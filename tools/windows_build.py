@@ -351,6 +351,8 @@ def windows_configure_inputs() -> List[Path]:
         Path(__file__).with_name("windows_cross_build.py"),
         Path("tools/bgfx_build.py"),
         PORT_CONFIG,
+        # (copied into build/windows by windows_resources)
+        PORT_DIR / "halo.rc",
         PORT_DIR / "src",
         LINUX_DIR / "src",
         LINUX_DIR / "game",
