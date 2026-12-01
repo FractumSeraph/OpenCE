@@ -77,7 +77,6 @@ display.metal_asked is written */
 void config_metal_ask_answer(int use_opengl);
 #endif
 /* how many times config_write has changed a setting: what keeps one reads
-/* how many times config_write has changed a setting: what keeps one reads
 it again when this moves */
 unsigned long config_changes(void);
 /* (the tests') the first setting or environment variable named twice: 1

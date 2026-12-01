@@ -2990,9 +2990,6 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"host seats the last two players in one first), then the host mutes and\n"
 		"unmutes a player, refuses a link and turns the chat off, and the\n"
 		"clients type on the on-screen keyboard (port/linux/NETCODE.md); 0 never." },
-	{ "debug.network_test_name", _config_string, "\"\"", "HALO_NETWORK_TEST_NAME", _environment_value, _platform_all,
-		"The name this machine's player takes in an automated test game (ASCII);\n"
-		"empty keeps its profile's." },
 	{ "debug.network_test_password", _config_string, "\"\"", "HALO_NETWORK_TEST_PASSWORD", _environment_value,
 		_platform_all,
 		"With debug.network_test: the host's game password, like Server Setup's\n"
@@ -5011,9 +5008,6 @@ static const struct
 	file that names "dashboard" keeps it; one that left it commented out
 	follows "off" (config_find_new_defaults: the Xbox asks nothing) */
 	{ "display.widescreen", "\"dashboard\"", 0, "The 4:3 picture, as the original game had", 7 },
-	/* the whole sum, 6 dB over the Xbox's level, the only one until 0.9.2
-	(a file from before the setting is asked; "louder" keeps it) */
-	{ "audio.loudness", "\"louder\"", 0, "Sound at the original Xbox's level, 6 dB quieter", 8 },
 	/* hits with no line of sight refused, the default until 0.9.3 made the
 	check log only while it is reworked (#2022): a file that names true
 	keeps refusing them; one that left it commented out follows */
