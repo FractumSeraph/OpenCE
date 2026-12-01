@@ -48,9 +48,10 @@ Neither OpenCE nor ChupathingyCE has these.
   your device as you saw them, without anyone's address, to watch in the
   same viewer (**Open a recording** on the watch page). The browser version
   keeps them in the browser, never on a server.
-- **Tools against cheaters.** ChupathingyCE's hosts refuse a hit through a
-  wall; this fork's also check each move and hit for shots off aim,
-  teleports and flying, and refuse or log them (`network.fair_play`;
+- **Tools against cheaters.** ChupathingyCE's hosts log a hit through a
+  wall (refusing it is off by default); this fork's also check each move
+  and hit for shots through solid walls, off aim, teleports and flying,
+  and refuse or log them (`network.fair_play`;
   `sv_suspects` on a dedicated server); record every game for their admins
   (`network.record_games`), who watch it with the doubted hits marked; let
   moderators **Watch** any player through their eyes, as Halo PC's
