@@ -66,8 +66,11 @@ def test_default_logs_and_enforced_refuses():
     refuse = re.search(r"if \(verdict == _line_of_sight_refuse\)\s*\{\s*"
                        r"damage_report_refused_line_of_sight = TRUE;\s*return FALSE;", source)
     assert refuse
-    # (refused only there: a logged hit goes on to be dealt)
-    assert source.count("damage_report_refused_line_of_sight = TRUE;") == 1
+    # (refused only there: a logged hit goes on to be dealt. port (this fork): and in OpenCE's
+    # check, which runs only when the setting enforces it)
+    assert source.count("damage_report_refused_line_of_sight = TRUE;") == 2
+    opence = source.index("if (damage_line_of_sight_enforced && !melee && !collision && !area &&")
+    assert opence < source.index("damage_report_refused_line_of_sight = TRUE;") < refuse.start()
     log = re.search(r'"damage: no line of sight: shooter %d target %ld %s %\.1f %s"', source)
     assert log and log.start() < refuse.start()
 
