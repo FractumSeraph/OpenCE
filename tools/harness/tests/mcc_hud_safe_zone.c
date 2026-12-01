@@ -13,6 +13,9 @@ struct hud_placement_definition { point2d offset; short pad; };
 
 static int mcc = 1, safe_zone_on, safe_zone_asked;
 static short mcc_weapon_frame = NONE;
+/* (port, this fork: OpenCE's whole-view native frame, mcc_hud_draw.c; not
+ * one here) */
+static boolean mcc_native_view = FALSE;
 #define mcc_cache_tags_loaded() mcc
 static long halo_screen_width(void) { return 640; }
 static int config_boolean(char const *name)
