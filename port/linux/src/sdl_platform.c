@@ -448,6 +448,48 @@ static void new_defaults_offer(BOOL quiet)
 	config_new_defaults_answer(answer);
 }
 
+#ifdef HALO_METAL_ASK
+/* a Mac player on Metal asked once whether to go back to OpenGL (#2028:
+0.9.1's setup screen offered Metal with no testing mark). Asked before the
+window opens, so a yes draws with OpenGL from this start; either answer
+writes display.metal_asked, and it is never asked again. A player on
+OpenGL has the flag written without a question, so choosing Metal later
+(marked TESTING now) asks nothing. A run that cannot ask leaves both as they
+are and says so in the log */
+static void metal_testing_offer(BOOL quiet)
+{
+	static const SDL_MessageBoxButtonData buttons[] = {
+		{ SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Yes" },
+		{ SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "No" },
+	};
+	SDL_MessageBoxData question = { SDL_MESSAGEBOX_INFORMATION, NULL, "Fractum Halo: renderer",
+		"Metal is still in testing. Switch back to OpenGL?", 2, buttons, NULL };
+	int answer = 0;
+
+	if (quiet)
+	{
+		if (config_metal_ask_pending())
+			platform_log("settings: the game draws with Metal, which is still in testing; whether to switch back "
+				"to OpenGL is asked when the game is run where it can ask");
+		return;
+	}
+	if (!config_metal_ask_pending())
+	{
+		if (!config_boolean("display.metal_asked"))
+			config_metal_ask_answer(0);
+		return;
+	}
+	if (!SDL_ShowMessageBox(&question, &answer))
+	{
+		platform_log("settings: the question about Metal could not be shown; display.renderer stays \"bgfx\"");
+		return;
+	}
+	config_metal_ask_answer(answer == 1);
+	platform_log("settings: the player %s", answer == 1 ? "switched from Metal back to OpenGL (display.renderer = \"gl\")" :
+		"kept Metal (display.renderer = \"bgfx\")");
+}
+#endif
+
 #ifndef HALO_ANDROID
 static BOOL data_has_xbox_maps(const char *destination);
 #ifdef HALO_LAUNCHER
@@ -480,6 +522,9 @@ static void data_check_maps(void)
 	BOOL quiet = platform_run_is_quiet();
 
 	new_defaults_offer(quiet);
+#ifdef HALO_METAL_ASK
+	metal_testing_offer(quiet);
+#endif
 	platform_maps_folder_check(&maps);
 	snprintf(where, sizeof(where),
 		"Put the Xbox maps from your Halo: Combat Evolved disc image in %s/maps. "
@@ -3302,7 +3347,7 @@ static void platform_vulkan_offer(void)
 		{ SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Use the phone's driver" },
 		{ SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Not now" },
 	};
-	SDL_MessageBoxData question = { SDL_MESSAGEBOX_INFORMATION, NULL, "Chupathingy: renderer",
+	SDL_MessageBoxData question = { SDL_MESSAGEBOX_INFORMATION, NULL, "Fractum Halo: renderer",
 		"Vulkan didn't get going, so the game is using OpenGL ES for now.\n\n"
 		"Switch to OpenGL ES for good? You can change it later in config.toml (display.renderer).",
 		2, renderer_buttons, NULL };
@@ -5292,7 +5337,7 @@ static void platform_opengl_offer(void)
 		{ SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Switch to OpenGL" },
 		{ SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Not now" },
 	};
-	SDL_MessageBoxData question = { SDL_MESSAGEBOX_INFORMATION, NULL, "Chupathingy: renderer",
+	SDL_MessageBoxData question = { SDL_MESSAGEBOX_INFORMATION, NULL, "Fractum Halo: renderer",
 		"Vulkan didn't get going last time, so the game is using OpenGL for now.\n\n"
 		"Switch to OpenGL for good? You can change it later on the RENDERER row of the display settings.",
 		2, buttons, NULL };

@@ -77,6 +77,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from tools import package_check  # noqa: E402
 from tools.version import base_version, commit, release_build, version  # noqa: E402
 
 # what each port's build leaves, and what goes into dist/
@@ -406,15 +407,29 @@ def main() -> int:
         # OpenCE's dedicated server's examples (halo --server: init.txt's
         # commands and gametype files, docs/dedicated_server.md, "Files");
         # ChupathingyCE's server, the fork's servers' own, has its
-        # downloads of its own (server_dist)
+        # downloads of its own (server_dist). The gametypes in
+        # deploy/gametypes, never gametypes/: that folder is the server
+        # owner's (their web page writes it), and an update would put the
+        # examples over their files (package_check.py)
         shutil.copy2(ROOT / "deploy/init.txt.example", dist / "init.txt.example")
-        shutil.copytree(ROOT / "deploy/gametypes", dist / "gametypes")
+        if args.platform in ("windows", "windows64"):
+            shutil.copytree(ROOT / "deploy/gametypes", dist / "deploy" / "gametypes")
     if args.platform in ("linux", "linux64"):
         # halo --server's script, and the ways to deploy a server
         # (deploy/: systemd, Docker, Pterodactyl, Kubernetes, other panels)
         shutil.copy2(ROOT / "deploy/halo-server", dist / "halo-server")
         shutil.copytree(ROOT / "deploy", dist / "deploy", ignore=shutil.ignore_patterns("*.zip", "__pycache__"))
-    return 0
+    return no_player_files(dist)
+
+
+def no_player_files(dist: Path) -> int:
+    """1, with each named, if dist holds a player's own file (config.toml, a
+    log, a save: tools/package_check.py), which an update would put over the
+    player's (#2029)"""
+    found = package_check.check([dist])
+    for line in found:
+        print(f"error: a player's own file in a release package: {line}", file=sys.stderr)
+    return 1 if found else 0
 
 
 def ffmpeg_built(platform: str) -> bool:
@@ -591,7 +606,7 @@ def server_dist(platform: str, config: str, outputs: list) -> int:
         shutil.copy2(ROOT / source, dist / name)
     write_build_ids(symbols)
     print(f"{output} -> {dist.relative_to(ROOT)}", flush=True)
-    return 0
+    return no_player_files(dist)
 
 
 if __name__ == "__main__":

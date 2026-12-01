@@ -8,6 +8,7 @@ tools/test_ai_nav.py
 tools/test_air_turn_aim.py
 tools/test_android_asm_convert.py
 tools/test_android_mcc_memory.py
+tools/test_ark_mode.py
 tools/test_audio_balance.py
 tools/test_audio_levels.py
 tools/test_bgfx_build_patches.py
@@ -33,6 +34,7 @@ tools/test_ci_select.py
 tools/test_compressed_maps.py
 tools/test_conduct_rules.py
 tools/test_config_console_replace.py
+tools/test_config_template_repair.py
 tools/test_console_claims.py
 tools/test_console_gates.py
 tools/test_console_gl_check.py
@@ -100,6 +102,7 @@ tools/test_line_of_sight.py
 tools/test_linux_port.py
 tools/test_listen_address.py
 tools/test_lobby_budget.py
+tools/test_lobby_directions.py
 tools/test_lobby_host_crown.py
 tools/test_lobby_layout.py
 tools/test_lobby_switch_prompt.py
@@ -153,8 +156,10 @@ tools/test_mcc_skulls.py
 tools/test_mcc_validation.py
 tools/test_mcc_workshop.py
 tools/test_medal_rules.py
+tools/test_menu_patches.py
 tools/test_menu_text_fit.py
 tools/test_menu_unique_rows.py
+tools/test_metal_ask.py
 tools/test_mod_archives.py
 tools/test_model_obscurer.py
 tools/test_net43_host.py
@@ -165,11 +170,14 @@ tools/test_networks.py
 tools/test_no_game_browser_calls.py
 tools/test_online_games_list.py
 tools/test_opence_welcome.py
+tools/test_opensauce_maps.py
 tools/test_opensauce_scripts.py
+tools/test_opensauce_session.py
 tools/test_p2p_public_address.py
 tools/test_p2p_signal_sockets.py
 tools/test_p2p_spoofed_source.py
 tools/test_pack_movies.py
+tools/test_package_check.py
 tools/test_packaged_install.py
 tools/test_pause_leave.py
 tools/test_picture_check.py
@@ -191,6 +199,7 @@ tools/test_search_answer.py
 tools/test_server_accounts.py
 tools/test_server_badge.py
 tools/test_server_bans.py
+tools/test_server_changelog.py
 tools/test_server_control.py
 tools/test_server_deploy.py
 tools/test_server_mcc_playable.py
@@ -219,6 +228,7 @@ tools/test_tuning_table.py
 tools/test_update_channels.py
 tools/test_update_manifest.py
 tools/test_updater_follow_ups.py
+tools/test_updater_player_files.py
 tools/test_virtual_keyboard_input.py
 tools/test_voice.py
 tools/test_vote_notice.py

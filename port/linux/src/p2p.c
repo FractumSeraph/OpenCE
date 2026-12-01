@@ -1410,7 +1410,7 @@ static void peer_heard(struct peer *peer, unsigned long address, unsigned short 
 		if (peer->probe)
 			return;
 		platform_log("Internet play: connected to %s %s at %s", peer->is_host && !peer->is_player ? "host" : "player",
-			peer->name, log_address_ipv4(address, port, text, sizeof(text)));
+			peer->name, log_address_ipv4_peer(address, port, text, sizeof(text)));
 		if (peer->is_host && !peer->is_player)
 		{
 			if (p2p.joining && !memcmp(p2p.join_host, peer->identifier, P2P_IDENTIFIER_SIZE))

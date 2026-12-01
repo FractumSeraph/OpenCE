@@ -212,6 +212,9 @@ def rewritten_inputs(extra_roots: Sequence[Path] = ()) -> List[Path]:
     including file find the rewritten copies."""
     roots = [Path("source"), LINUX_PORT_DIR / "game", LINUX_PORT_DIR / "src", LINUX_PORT_DIR / "include",
              Path("port/include"), KCP_DIR, TOML_DIR, Path("server/src"), *extra_roots]
+    # (Project Ark's units, port/linux/game/ark, are 32-bit code only: no
+    # 64-bit build compiles or includes them)
+    ark = LINUX_PORT_DIR / "game" / "ark"
     files = []
     for root in roots:
         for path in sorted(root.rglob("*")):
@@ -219,7 +222,7 @@ def rewritten_inputs(extra_roots: Sequence[Path] = ()) -> List[Path]:
             # posix_server.c, integers and strings only, as posix.h, which
             # its server's game units include)
             if path.is_file() and path.suffix.lower() in (".c", ".h", ".inl", ".inc") and \
-                    (not path.name.startswith("posix_") or path.name == "posix_server.h"):
+                    (not path.name.startswith("posix_") or path.name == "posix_server.h") and ark not in path.parents:
                 files.append(path)
     return files
 

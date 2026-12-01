@@ -834,6 +834,11 @@ result does not establish that the profiles recognize every stock derivative.
 One load diagnostic reports native/authored frame counts and ownership copies;
 no diagnostic runs per draw.
 
+With `display.mcc_hud_safe_zone` on (Interface > MCC Safe Zones, off by
+default), every MCC corner and edge-center anchor uses `hud_safe_zone_bounds`
+instead, the frame `display.hud_safe_zone` gives a stock map's corners. Off,
+the MCC frame is laid out as before.
+
 Recognition is read-only and runs once on each distinct pristine root.
 Conversion then writes the chosen marker into runtime-owned MCC placement
 padding, replacing map-supplied values. A weapon and its inherited parent HUDs share one

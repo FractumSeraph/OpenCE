@@ -45,6 +45,7 @@ area      tools/harness/tests/test_link_join.py
 area      tools/harness/tests/test_mcc_boat.py
 area      tools/harness/tests/test_mcc_damage.py
 area      tools/harness/tests/test_mcc_hud_child_anchor.py
+area      tools/harness/tests/test_mcc_hud_safe_zone.py
 area      tools/harness/tests/test_mcc_meter_bleed.py
 area      tools/harness/tests/test_mcc_pause_objective_wrap.py
 area      tools/harness/tests/test_mcc_pickup_icon.py
@@ -86,6 +87,7 @@ maps      tools/test_ai_nav.py
 area      tools/test_air_turn_aim.py
 area      tools/test_android_asm_convert.py
 area      tools/test_android_mcc_memory.py
+area      tools/test_ark_mode.py port/linux/game/ark_mode.c port/linux/include/ark_mode.h port/linux/include/ark_names.h port/linux/src/ark_files.c port/linux/src/ark_files.h port/linux/tests/ark_files_test.c port/linux/src/launcher.c port/linux/src/xbox_files.c port/linux/src/steam_workshop.c source/networking/network_client_manager.c source/networking/network_server_manager.c
 area      tools/test_audio_balance.py
 area      tools/test_audio_doppler.py
 area      tools/test_audio_levels.py
@@ -116,6 +118,7 @@ maps      tools/test_compare_stock_maps.py
 security  tools/test_compressed_maps.py
 security  tools/test_conduct_rules.py
 security  tools/test_config_console_replace.py
+area      tools/test_config_template_repair.py
 local     tools/test_config_upgrade.py
 security  tools/test_console_claims.py
 core      tools/test_console_gates.py
@@ -189,6 +192,7 @@ area      tools/test_line_of_sight.py
 core      tools/test_linux_port.py
 security  tools/test_listen_address.py
 security  tools/test_lobby_budget.py
+area      tools/test_lobby_directions.py
 area      tools/test_lobby_host_crown.py
 area      tools/test_lobby_layout.py
 area      tools/test_lobby_switch_prompt.py
@@ -244,10 +248,13 @@ security  tools/test_mcc_validation.py
 area      tools/test_mcc_workshop.py
 area      tools/test_medal_rules.py
 area      tools/test_menu_key_caps.py
+area      tools/test_menu_patches.py port/assets/menus/ce tools/ce_menus.py
 area      tools/test_menu_text_fit.py
 core      tools/test_menu_unique_rows.py
+area      tools/test_metal_ask.py
 security  tools/test_mod_archives.py
 area      tools/test_model_obscurer.py
+maps      tools/test_name_ban_server.py
 maps      tools/test_net43_host.py
 local     tools/test_network_messages.py
 core      tools/test_network_rules.py
@@ -257,11 +264,14 @@ security  tools/test_networks.py
 core      tools/test_no_game_browser_calls.py
 area      tools/test_online_games_list.py
 area      tools/test_opence_welcome.py
+area      tools/test_opensauce_maps.py
 area      tools/test_opensauce_scripts.py
+area      tools/test_opensauce_session.py
 security  tools/test_p2p_public_address.py
 security  tools/test_p2p_signal_sockets.py
 security  tools/test_p2p_spoofed_source.py
 area      tools/test_pack_movies.py
+area      tools/test_package_check.py
 security  tools/test_packaged_install.py
 area      tools/test_pause_leave.py
 area      tools/test_picture_check.py
@@ -288,6 +298,7 @@ security  tools/test_search_answer.py
 security  tools/test_server_accounts.py
 security  tools/test_server_badge.py
 security  tools/test_server_bans.py
+area      tools/test_server_changelog.py server/CHANGELOG.md docs/release-notes VERSION
 security  tools/test_server_control.py
 security  tools/test_server_deploy.py
 area      tools/test_server_mcc_playable.py
@@ -324,6 +335,7 @@ security  tools/test_update_channels.py
 security  tools/test_update_install.py
 security  tools/test_update_manifest.py
 security  tools/test_updater_follow_ups.py
+security  tools/test_updater_player_files.py
 area      tools/test_vertex_byte_order.py
 area      tools/test_virtual_keyboard_input.py
 security  tools/test_voice.py
