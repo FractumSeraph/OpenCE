@@ -3207,10 +3207,6 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Scripted chat for tests, as steps separated by ;. Each step is\n"
 		"\"<seconds>:<all|team|server|mute|unmute|localmute|log|close|type>[:<text>]\".\n"
 		"Leave it empty for none." },
-	{ "debug.fixed_step", _config_boolean, "false", "HALO_FIXED_STEP", _environment_set_is_true, _platform_all,
-		"A game of this machine alone runs one tick a frame, whatever time has\n"
-		"passed, so that it plays the same every time (tests); game_speed has no\n"
-		"effect." },
 #ifdef HALO_PORT_VOICE_AUDIO
 	{ "debug.voice_test", _config_string, "\"\"", "HALO_VOICE_TEST", _environment_value, _platform_all,
 		"Voice chat tests: \"tone\" (a 440 Hz tone) or a WAV file (16-bit, 48 kHz)\n"
@@ -3353,14 +3349,19 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Log a hash of everything the renderer is given each frame (the draws in\n"
 		"order, the draws in any order, and the picture), to show that a change\n"
 		"to the renderer draws the same frames: tools/draw_hash.py." },
-	{ "debug.fixed_step", _config_boolean, "false", "HALO_FIXED_STEP", _environment_value, _platform_all,
-		"A repeatable run for debug.draw_hash: every frame is a thirtieth of a\n"
-		"second of game time, one tick, however long it took to draw. With\n"
-		"display.interpolation on." },
 	{ "debug.draw_hash_trace", _config_integer, "-1", "HALO_DRAW_HASH_TRACE", _environment_value, _platform_all,
 		"With debug.draw_hash, log every draw of the first frame drawn at this\n"
 		"tick of a map, with its parts' hashes. -1 for none." },
 #endif
+	/* (port, this fork: one entry for both upstreams' setting, ChupathingyCE's
+	draw hash runs and OpenCE's test games, outside the draw hash's #ifndef:
+	consoles read it for OpenCE's halo_fixed_step) */
+	{ "debug.fixed_step", _config_boolean, "false", "HALO_FIXED_STEP", _environment_value, _platform_all,
+		"A repeatable run for debug.draw_hash and tests: every frame is a\n"
+		"thirtieth of a second of game time, one tick, however long it took to\n"
+		"draw; a game of this machine alone runs one tick a frame, so that it\n"
+		"plays the same every time, and game_speed has no effect. With\n"
+		"display.interpolation on." },
 	{ "debug.gpu_skip_vertex_shaders", _config_string, "\"\"", "HALO_GPU_SKIP_VS", _environment_value, _platform_all,
 		"Ids of vertex shaders not to draw with, separated by commas." },
 	{ "debug.gpu_dump_shaders", _config_string, "\"\"", "HALO_GPU_DUMP_SHADERS", _environment_value, _platform_all,
