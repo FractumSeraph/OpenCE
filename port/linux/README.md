@@ -762,7 +762,7 @@ the setting for one start of the game. It has priority over the file.
 | `debug.door_portals_log` | `false` | `HALO_DOOR_PORTALS_LOG` | Logs the level portals each door covers when it is paired with them (`source/objects/door_portals.c`). |
 | `debug.time_code` | `false` | `HALO_TIME_CODE` | Draws the time code the cutscene scripts turn on (`time_code_show`): the ticks since it started, in the top-left corner, as Bungie's tools showed it. The Xbox's game never drew it. |
 | `display.interpolation` | `true` | `HALO_INTERPOLATION` | `true`: one frame for each refresh of the display. `false`: 30 frames each second, as on the Xbox. Video Setup's Frame Rate sets it (30 (Xbox) is `false`, the others `true`). Refer to "Frame rate". |
-| `display.menu_cursor` | `"large"` | `HALO_MENU_CURSOR` | Windows, Linux and the web: the menus' pointer for the mouse, the game's blue arrow, sized to the window as Halo PC's was: `"small"`, `"medium"`, `"large"` or `"extra_large"` (18, 24, 32 or 40 of the menus' 480 lines tall), or `"off"` for the system's pointer. MENU CURSOR in Settings > Mouse writes its choice here. |
+| `display.menu_cursor` | `"large"` | `HALO_MENU_CURSOR` | Windows, Linux and the web: the menus' pointer for the mouse, the game's blue arrow, sized to the window as Halo PC's was: `"small"`, `"medium"`, `"large"` or `"extra_large"` (18, 24, 32 or 40 of the menus' 480 lines tall; on Windows at most 64 pixels, the largest standard cursor size, which older graphics drivers need to show it in fullscreen), or `"off"` for the system's pointer. MENU CURSOR in Settings > Mouse writes its choice here. |
 | `display.show_fps` | `false` | `HALO_SHOW_FPS=1` sets `true` | `true`: the frame rate at the bottom right of a game, counted over half a second and green from 30 frames each second, red below. The game's own counter, which the Xbox version's `display_framerate` console variable showed. Refer to "Frame rate". |
 | `display.direct_camera` | `true` | `HALO_DIRECT_CAMERA` | `true`: in first person, on foot, the view points where the player aims in each frame, not where the last tick left it. Refer to "Frame rate". Not in Video Setup: config.toml only. |
 | `display.field_of_view` | `70.0` | `HALO_FIELD_OF_VIEW` | How wide the first-person view is, in degrees across a 4:3 picture: `70`, as on the Xbox, from `50` to `120`. On a wider screen the view shows more at the sides, as before. Zoomed in, the view is the Xbox's own (a 2x scope shows what it shows at `70`), so the scope's reticle and marks line up with the world as on the Xbox. Only the first-person view changes: cutscenes, the third-person views and the game itself (aim, auto-aim, what each machine sends) do not. Video Setup's Field of View sets it in the menus. |
@@ -964,6 +964,7 @@ the setting for one start of the game. It has priority over the file.
 | `network.address` | `""` | `HALO_NET_ADDRESS` | The IPv4 address of this machine for system link. Refer to "Play on one computer". |
 | `network.broadcast` | `""` | `HALO_NET_BROADCAST` | IPv4 addresses, with commas between them, that get the broadcasts of the game. Empty: 255.255.255.255. |
 | `network.online` | `true` | `HALO_NET_ONLINE` | `true`: internet play. `false`: system link on the local network only. The browser build plays online through its page (WebRTC and the native gateway) either way; internet play's own machinery (its UDP tunnel, the brokers, the pings) never runs there (`p2p_native_online`, `port/linux/src/p2p.c`). |
+| `network.ipv6` | `true` | `HALO_NET_IPV6` | `true`: internet play also connects over IPv6 when the computer has a global IPv6 address. `false`: IPv4 only. Refer to "Internet play", "Connection". |
 | `network.join_from_clipboard` | `"never"` | `HALO_NET_JOIN_FROM_CLIPBOARD` | An invite link on the clipboard when the game comes to the front: `"ask"` asks over the menus whether to join its game (with its name and map when the game list knows them; No is kept for that invite), `"always"` joins it, `"never"` leaves it. `true` and `false`, from older versions, mean `"always"` and `"never"`. Network Settings in the Chupathingy and Gearbox menus. |
 | `network.copy_to_clipboard` | `false` | `HALO_NET_COPY_TO_CLIPBOARD` | `true`: when this copy starts to host a game, its invite link goes on the clipboard. `false`: the game leaves the clipboard alone; the link is in the log, and INVITE LINK in the Gearbox menus' Server Settings copies it. Network Settings in the Chupathingy and Gearbox menus. |
 | `network.map_downloads` | `"ask"` | `HALO_NET_MAP_DOWNLOADS` | A Custom Edition map a game you join needs and you don't have, from the community map repositories (maps.halonet.net and its mirrors, as Chimera downloads from them). `"ask"`: the Online Games screen offers to download it (Yes, No, Don't ask again, which writes `"always"` or `"never"` here). `"always"`: downloaded without asking. `"never"`: the game only says which map is missing. Network Settings in the PC menus. The map is checked before it goes in `maps_ce`: refer to "Halo PC maps" in [docs/maps.md](../../docs/maps.md#halo-pc-maps). Not on the dedicated server. |
@@ -1115,7 +1116,7 @@ the setting for one start of the game. It has priority over the file.
 | `server.afk_kick_minutes` | `5` | `HALO_SERVER_AFK_KICK_MINUTES` | The minutes a player may be away from the controls in a game (no button, stick, trigger or turn of the view) before being kicked, told a minute before (`0`: never; up to `60`). The lobby, the postgame, cinematics and time dead do not count. |
 | `server.afk_kick_when_full` | `false` | `HALO_SERVER_AFK_KICK_WHEN_FULL` | `true`: players away are kicked only while the game is full, after `server.afk_kick_full_minutes`. |
 | `server.afk_kick_full_minutes` | `3` | `HALO_SERVER_AFK_KICK_FULL_MINUTES` | With `server.afk_kick_when_full`, the minutes away before a kick (`2` to `60`). |
-| `server.coop_bsp_switch` | `"majority"` | `HALO_SERVER_COOP_BSP_SWITCH` | A co-op loading zone: `"majority"`, it switches the level's part once more than half of the living players who are not away stand in zones to it (the others are told how many more must cross); `"anyone"`, the first player in one. A mission script's switch is not held. |
+| `server.coop_bsp_switch` | `"majority"` | `HALO_SERVER_COOP_BSP_SWITCH` | A co-op loading zone: `"majority"`, it switches the level's part once more than half of the living players who are not away stand in zones to it (the others are told how many more must cross); `"anyone"`, the first player in one. A mission script's switch is not held, except one back while players still stand in the volume a script switched it for (NETCODE.md). |
 | `server.coop_bsp_switch_cooldown_seconds` | `15` | `HALO_SERVER_COOP_BSP_SWITCH_COOLDOWN_SECONDS` | The seconds after a loading zone switched the level's part before another may (`0` to `300`). Each switch is told, logged and a `coop_bsp_switch` event. |
 | `server.vehicle_riding_override_gametype` | `false` | `HALO_SERVER_VEHICLE_RIDING_OVERRIDE_GAMETYPE` | `true`: turns the gametype's override off on a dedicated server, so multiplayer uses the base setting, `network.vehicle_riding`; a map's own choice still wins. Counts from the next map. Ignored by a listen host. |
 | `server.map_vote` | `false` | `HALO_SERVER_MAP_VOTE` | `true`: as the lobby opens after a game, the players vote for the next game among `server.map_vote_choices` entries of the rotation at random, on a screen of their lobby; the rotation goes on after the winner. |
@@ -1302,10 +1303,10 @@ tire tracks. Each needs engine work, sized first by testers'
 ## MCC maps
 
 Halo 1 MCC packages use a separate `mcc_maps` folder and MCC-owned readers,
-conversion, rendering and script adapters. Desktop builds can discover installed
-Steam Workshop packages when **WORKSHOP MAPS** is enabled; Android and browsers
-import local packages. **CAMPAIGN MISSIONS** enables explicit campaign manifests,
-mission ordering and host-controlled progression. These options default off.
+conversion, rendering and script adapters. On desktop, **Steam Discovery** finds
+installed Workshop packages. Android and browsers can import local packages.
+**Campaign Missions** uses a campaign's authored mission order. In co-op the host
+advances the campaign. Both settings are on by default and respect saved choices.
 See [MCC maps](../../docs/mcc_maps.md) for supported formats, resources and limits,
 [MCC previews](../../docs/reading/mcc_level_previews.md) for menu discovery, and
 [browser imports](../../docs/reading/browser_imports.md) for browser storage.
@@ -2378,6 +2379,33 @@ connect. To connect, forward the host's port (UDP 2302 by default,
 names the port, and says "Forward UDP <port> on your router to this
 computer" when UPnP did not forward it.
 
+#### IPv6
+
+A machine with a global IPv6 address (2000::/3, as most home fibre, cable and
+mobile networks give now) also offers that address, on a second UDP socket of
+the same port (`network.ipv6`). IPv6 has no NAT, so two machines behind
+carrier-grade NATs (CGNAT), which let no IPv4 connection through and which
+UPnP cannot open, usually connect over IPv6: both send at once, and each
+router's firewall takes the other machine's packets as answers. The game
+traffic then goes straight from one machine to the other; the brokers only
+carry the few messages that set it up. The log says which machine connected,
+and with `debug.log_addresses` the address too (`connected to host ... at
+[2001:db8::1]:51234`).
+
+- Both machines need a global IPv6 address. Teredo (2001::/32) and 6to4
+  (2002::/16) addresses are not offered.
+- A router whose firewall drops all IPv6 from the internet, answers too,
+  stops it: allow the game's UDP port (`network.tunnel_port`, fixed) in the
+  router's IPv6 firewall. On Windows, allow the game in Windows Defender
+  Firewall when it asks.
+- Browsers connect over IPv4 only (their WebRTC).
+- Builds without IPv6 play with this one as before, over IPv4: the address
+  goes where they do not look.
+- To use IPv4 alone, set `network.ipv6` to `false`.
+
+A host's bans and kick votes take an IPv6 player by their /64, the network
+their router gives them: `bans.txt` names it as `ip=2001:db8:1:2::/64`.
+
 The game can ask the router to forward the port (UPnP,
 `src/posix_upnp.c`, with `port/third_party/miniupnpc`):
 
@@ -3055,6 +3083,9 @@ Other changes:
 | `effects/player_effects.c` | A camera shake or impulse is drawn as the first frame after a tick made it by every frame until the next tick, as the Xbox drew it for the tick: its full scale showed only on that first frame, an eighth of the tick at 240 frames a second, so firing shook the view a fraction as much, and the assault rifle's short kick hardly at all. |
 | `camera/camera_scripting.c` | A cut the scripts make (a camera point set at once, unless the camera is at it already, an animated camera started, the scripted camera turned on or off, a first-person or dead camera) tells the frames' interpolation (`render_interpolation_cut`), which draws that tick's camera and objects as they are, not mixed from the shot before (`display.interpolation`). |
 | `camera/observer.c` | The camera's turns however small are made and measured (`observer_apply_rotational_displacement`, `observer_rotation_vector_from_matrices`). The observer, which the port moves every frame drawn, turns the camera a step a frame toward where it is to look; `normalize3d` calls a vector of less than 0.0001 none, so at thousands of frames a second a slow turn's steps were not made and a turn left of less than 0.0002 was taken for none: the main menu's camera moved but never turned. |
+| `sound/sound_manager.c` | Music and scripted dialogue keep their channels when effects fill a pool. Other sounds, including ordinary unit combat chatter, retain their class priorities and distance tie-breaks (OpenH1 issue 1125). |
+| `sound/sound_preferences.c` | Larger channel pools accommodate replacement sounds that share music's stereo format. Android and web use smaller budgets; these are allocation limits, not measured device performance guarantees. |
+| `sound/sound_definitions.c`, `sound/sound_definitions.h` | Sound ranges can choose from up to 256 variations. Extra played bits are kept outside the tag, reused when mod ranges retire and reset on map changes. Allocation failure temporarily limits a pick to the first 32 without changing the tag; ranges of 32 or fewer keep their original picks and random-seed progression. See [sound channels and variation selection](../../docs/reading/audio_channels.md). |
 | `sound/sound_manager.c`, `camera/observer.c`, `camera/director.c` | (OpenCE's; in this fork, the consoles' only: the desktop builds take the observer's velocity over a tick, ChupathingyCE's `observer_get_tick_velocity`, for its mixer's Doppler shift) The listener's velocity, which the Doppler effect takes, is the game's velocity for the camera's position as if it were fixed to the unit the camera follows (`director_get_followed_unit`, `object_get_point_velocity`), as the sounds on that unit get theirs, so that they cancel exactly, from a chase camera too, even through a network client's corrections and a turret's swing, and swinging the camera round adds nothing. With no such unit (a cinematic's camera, a flying one) it is measured from how far the focus moves from one tick to the next (`listener_measure_velocity`, `observer_get_focus_position`), and none across a jump of more than 10 world units a tick. The observer's velocity, which the game gave, is a tick's motion divided by a frame's time on the native ports, several times too fast at a high frame rate, and zero while a cinematic forces the camera, so that sounds moving with the camera rose in pitch. |
 | `sound/sound_manager.c`, `sound/sound_dsound_xbox.c` | A stereo sound in the world, panned towards where it is, is shifted by the Doppler effect as a mono one is: the game gives the mixer how fast it comes towards the listener (`dsound_port_set_channel_stereo_position`). The Xbox played stereo sounds flat; panned, without it, a Pelican's wind held its pitch while its engines' changed. The mixer applies it only with `audio.stereo_doppler`, off by default. |
 | `sound/game_sound.c`, `objects/objects.c` | A sound on an object moves as the point it is attached to does, with the spin of the object it rides (`object_get_point_velocity`), not only as the object's centre does, for the Doppler effect. The listener's velocity has the spin in it: without the sounds' too, a vehicle's own engine rose and fell in pitch for whoever rode it as it turned. |
@@ -3119,6 +3150,7 @@ Other changes:
 | `input/input_xbox.c`, `physics/collision_usage.c` | The clock is read only for a button held, and for collision tests only when their times are shown: a read of the clock is slow in a browser. |
 | `main/main.c`, `interface/hud.c`, `interface/hud_unit.c`, `interface/hud_draw.c`, `game/game_engine.c` | The text chat of network games (`game/network_chat.c`): its keys are read each frame, and the debug keys are not while a line is typed; each view's HUD draws its lines, above the motion sensor, whose place the HUD notes (the left of the last picture drawn); the scoreboard's menu has Mute voice and chat, and the host's Mute for everyone. |
 | `main/main.c`, `cutscene/cinematics.c`, `saved games/game_state.c` | While a cutscene can be skipped and the checkpoint its skip goes back to is taken, another checkpoint waits until the cutscene can no longer be skipped (`cinematic_skip_stop`) as one that is not safe would: a `game_save` gives up after as many ticks, a `game_save_totally_unsafe` at once, and a skip lets go of it. A map's script that saves every so often (Mercury Rising's `passive_saving`, a50's and b40's `general_save`) replaced the skip's checkpoint with one partway into the cutscene, and the skip played the rest of the cutscene again. |
+| `sound/game_sound.c`, `physics/collisions.c`, `physics/collisions.h` | A sound's wall test asks only whether something is in the way (`collision_port_test_vector_blocked`), as a ray tracer's shadow and occlusion rays do, and ends at the first hit: a ray blocked by the level tests no objects, and among objects it ends at the first that blocks. Each sound is tested as often as before and its answer is the same; the nearest hit, which the sound never used, is no longer looked for. In a 32x co-op crowd on Assault on the Control Room, a sound's test took about a quarter less time with this and per-type cluster lists of objects together (1.24 to 0.92 microseconds on average, over about 48,000 rays in each of two runs each way). |
 | `math/real_math.h` | `square_root` takes the root in single precision, one instruction on every port (`__builtin_elementwise_sqrt`; the double root, as before, where the compiler lacks it), not of the float as a double rounded back: the same bits for every float (a double carries more than twice a float's precision), without two conversions and the slower double root. `sqrtf` would not do: on 32-bit Windows it can be a call into the C runtime. |
 
 The x86 inline assembly of the game is replaced by C. Thus the compiler

@@ -315,6 +315,20 @@ twice the Xbox's, 8 MB, holding twice the sounds (xbox_sound_cache.c) */
 #endif
 #endif
 
+/* sound mods can put weapons, music and speech in the same stereo pool.
+The software mixer can use more channels than the Xbox. Android and the web
+keep smaller pools to go with their smaller sound cache. Actual channels
+share the 256 streams in sound_dsound_xbox.c. A stopped sound releases its
+channel immediately because the mixer captures its fade separately.
+(OpenCE's: source/sound/sound_preferences.c) */
+#if defined(HALO_ARM64_GUEST) || defined(HALO_WEB)
+#define HALO_PORT_SOUND_VIRTUAL_CHANNELS { 16, 72, 24, 40 } /* ({ 9, 46, 9, 9 }) */
+#define HALO_PORT_SOUND_ACTUAL_CHANNELS { 18, 78, 27, 44 } /* ({ 10, 51, 10, 10 }) */
+#else
+#define HALO_PORT_SOUND_VIRTUAL_CHANNELS { 24, 96, 32, 80 } /* ({ 9, 46, 9, 9 }) */
+#define HALO_PORT_SOUND_ACTUAL_CHANNELS { 26, 104, 36, 86 } /* ({ 10, 51, 10, 10 }) */
+#endif
+
 /* ---------- structure rendering
 
 The structure BSP's surfaces (its triangles) drawn in a frame

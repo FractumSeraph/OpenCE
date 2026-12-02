@@ -1070,7 +1070,9 @@ void compute_sound_obstruction(
 					&listener_to_source,
 					NONE))
 #else
-				if (!collision_test_vector(
+				/* port: whether it is blocked, from a test that ends at its
+				first hit (collision_port_test_vector_blocked) */
+				if (!collision_port_test_vector_blocked(
 					FLAG(_collision_test_front_facing_surfaces_bit) |
 						FLAG(_collision_test_structure_bit) |
 						FLAG(_collision_test_media_bit) |

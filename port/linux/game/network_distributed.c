@@ -57,6 +57,7 @@ machine (their datum identifiers need not be).
 #include "mcc_cache.h"
 #include "cseries/errors.h"
 #include "cache/cache_files.h"
+#include "cutscene/cinematics.h"
 #include "devices/devices.h"
 #include "models/model_animation_definitions.h"
 #include "game/game.h"
@@ -144,6 +145,8 @@ void p2p_hardware_id_sanitize(char *destination, int size, const char *source);
 void p2p_discord_sanitize(char *destination, int size, const char *source, int name);
 void p2p_discord_identity(char *id, int id_size, char *name, int name_size);
 unsigned long p2p_peer_endpoint_address(unsigned long virtual_address);
+int p2p_peer_endpoint_text(unsigned long virtual_address, char *text, int size);
+int p2p_address_text_normal(const char *text, int length, char *normal, int size);
 /* network_connection.c's, ui_widget.c's, port_config.c's, network_client_manager.c's */
 boolean network_connection_last_read_was_unreliable(void);
 boolean main_menu_is_active(void);
@@ -708,7 +711,8 @@ static struct distributed_accepted_state
 	long taken_air_unit_index;
 	long taken_air_vehicle;
 } distributed_accepted[MAXIMUM_TRACKED_PLAYERS];
-/* fixed before either pass, since taking a word clears its valid bit */
+/* fixed before either pass, since taking a word clears its valid bit;
+cleared as each player's rider pass begins */
 static boolean distributed_rider_pass[MAXIMUM_TRACKED_PLAYERS];
 /* ... what its own ticks did to its copy of each client's player's unit on
 foot, beyond the client's word it took (an explosion's throw, a jump): how
@@ -2534,7 +2538,7 @@ static word distributed_unit_state_read(
 tolerance from it: within blend_distance part of the way, further all of it,
 no faster than maximum_speed across and up and maximum_fall_speed down (0
 for any); a negative tolerance always reconciles; FALSE for a state that cannot be */
-static boolean distributed_apply_state(
+static boolean distributed_apply_state_with_blend(
 	int correction_kind,
 	long unit_index,
 	struct distributed_unit_state const *state,
@@ -2543,7 +2547,8 @@ static boolean distributed_apply_state(
 	real tolerance,
 	real blend_distance,
 	real maximum_speed,
-	real maximum_fall_speed)
+	real maximum_fall_speed,
+	boolean already_blended)
 {
 	struct object_datum *object = object_get(unit_index);
 	real_vector3d error;
@@ -2584,13 +2589,31 @@ static boolean distributed_apply_state(
 	recover that orientation, even when position already agrees. */
 	if (tolerance >= 0.0f && !state->scripted_pose && error.i * error.i + error.j * error.j + error.k * error.k <= tolerance * tolerance)
 		return TRUE;
-	if (network_objects_reconcile(unit_index, position, &forward, &up, &taken_velocity, NULL, blend_distance, _network_vehicle_write_state))
+	/* (OpenCE's: a word the take blended already, distributed_take_riding, is no
+	correction; a full move is) */
+	if (network_objects_reconcile(unit_index, position, &forward, &up, &taken_velocity, NULL, blend_distance, _network_vehicle_write_state) &&
+		!already_blended)
 	{
 		real distance = (real)sqrt(error.i * error.i + error.j * error.j + error.k * error.k);
 
 		distributed_count_correction(correction_kind, distance, net_monitor_snap(distance, blend_distance));
 	}
 	return TRUE;
+}
+
+static boolean distributed_apply_state(
+	int correction_kind,
+	long unit_index,
+	struct distributed_unit_state const *state,
+	real_point3d const *position,
+	real_vector3d const *velocity,
+	real tolerance,
+	real blend_distance,
+	real maximum_speed,
+	real maximum_fall_speed)
+{
+	return distributed_apply_state_with_blend(correction_kind, unit_index, state, position, velocity, tolerance,
+		blend_distance, maximum_speed, maximum_fall_speed, FALSE);
 }
 
 /* the elevator (a machine of an elevator's definition) a biped is in floor
@@ -3578,7 +3601,7 @@ static boolean distributed_take_riding(
 	struct distributed_accepted_state accepted = distributed_accepted[player_index];
 	long now = game_time_get();
 	real_point3d base, host_place, place, host_now, anchor, taken_host;
-	real_point3d target;
+	real_point3d target, carried, aim;
 	real_vector3d world_velocity;
 	real height, width;
 	real ground_place_height = distributed_host_speeds[player_index].ground_place_height;
@@ -3586,6 +3609,7 @@ static boolean distributed_take_riding(
 	boolean leash;
 	boolean landing;
 	boolean keep_air;
+	boolean blended;
 	boolean client_node;
 	short path;
 
@@ -3684,22 +3708,47 @@ static boolean distributed_take_riding(
 	{
 		return FALSE;
 	}
+	/* (a riding copy still owes its next carry the vehicle pass's write, which the target already sits on: a blend
+	from where the copy stands would halve the write with the word's error and leave the copy behind its place on
+	the deck. A copy in its window is not carried, and blends from where it is) */
+	carried = object->object.position;
+	if (vehicle_riding_is_riding(&host))
+	{
+		carried.x += host_now.x - base.x;
+		carried.y += host_now.y - base.y;
+		carried.z += host_now.z - base.z;
+	}
+	aim = target;
+	/* (so written that a place not a number is put in full; a co-op cutscene puts it in full as
+	distributed_object_follows_host does, to keep up with the host's camera) */
+	blended = !leash && !landing && !(network_coop_active() && cinematic_in_progress()) &&
+		distance_squared3d(&target, &carried) <= HOST_BLEND_DISTANCE * HOST_BLEND_DISTANCE;
+	if (blended)
+	{
+		aim.x = carried.x + (target.x - carried.x) * 0.5f;
+		aim.y = carried.y + (target.y - carried.y) * 0.5f;
+		aim.z = carried.z + (target.z - carried.z) * 0.5f;
+	}
 	if (deck_part || leash)
 	{
-		/* (the word's place passed every check, while the copy was put in the air by an aim at the client's world place (a world take, a leash take or an along route) off it by the two
-		vehicle copies' offset: half of that would be the state this tick sends, and a word further than the blend
-		would be put there in full anyway) */
-		if (!distributed_apply_state(_net_monitor_host, unit_index, state, &target, &world_velocity, 0.0f,
-			leash || landing ? 0.f : HOST_BLEND_DISTANCE, 0.0f, 0.0f))
+		/* (the aim is already blended above, from where the carry will leave the copy) */
+		if (!distributed_apply_state_with_blend(_net_monitor_host, unit_index, state, &aim, &world_velocity, 0.0f, 0.0f, 0.0f,
+			0.0f, blended))
 			return FALSE;
 		if (leash)
 			accepted.transition_leash_time = now;
 		biped_riding_rebase(unit_index);
 	}
-	else if (!distributed_apply_state(_net_monitor_host, unit_index, state, &target, NULL, 0.0f, HOST_BLEND_DISTANCE, bound->speed,
-		distributed_on_foot_fall_speed(bound, target.z)))
+	else
 	{
-		return FALSE;
+		if (!distributed_apply_state_with_blend(_net_monitor_host, unit_index, state, &aim, NULL, 0.0f, 0.0f, bound->speed,
+			distributed_on_foot_fall_speed(bound, target.z), blended))
+			return FALSE;
+		/* (the target is placed by the deck as the vehicle pass left it, while the copy's snapshot is still the one its last
+		tick left: its next carry would add the pass's write a second time, or find it moved alone and open its
+		window. A copy in its window is not carried, and keeps its anchor) */
+		if (vehicle_riding_is_riding(&host))
+			biped_riding_rebase(unit_index);
 	}
 	distributed_predictions[player_index].taken_time = distributed_predictions[player_index].time;
 	distributed_predictions[player_index].taken_host_time = now;
@@ -4027,6 +4076,26 @@ static boolean distributed_prediction_rides(
 		distributed_predictions[player_index].state.deck_present;
 }
 
+/* a pending rider take supplies its own glide, including the vehicle pass's write */
+boolean distributed_rider_prediction_pending(
+	short player_index,
+	long unit_index)
+{
+	if (game_connection() != _game_connection_network_server || !distributed_machines.in_tick ||
+		player_index < 0 || player_index >= MAXIMUM_TRACKED_PLAYERS ||
+		!distributed_rider_pass[player_index] || !distributed_predictions[player_index].valid ||
+		mcc_script_effects_host_movement())
+	{
+		return FALSE;
+	}
+	return unit_index != NONE &&
+		distributed_living_unit(distributed_player(player_index)) == unit_index &&
+		distributed_predictions[player_index].state.unit_index == unit_index &&
+		object_get(unit_index)->object.parent_object_index == NONE &&
+		unit_get(unit_index)->unit.player_index != NONE &&
+		network_coop_player_has_structure_bsp(unit_get(unit_index)->unit.player_index);
+}
+
 static void distributed_apply_predictions(
 	boolean riders)
 {
@@ -4042,6 +4111,9 @@ static void distributed_apply_predictions(
 
 		if (distributed_rider_pass[player_index] != riders)
 			continue;
+		/* (only writes before this player's rider pass can leave the glide to its take) */
+		if (riders)
+			distributed_rider_pass[player_index] = FALSE;
 		unit_index = distributed_living_unit(distributed_player(player_index));
 		if (unit_index != NONE && object_get(unit_index)->object.parent_object_index != NONE)
 			unit_index = NONE;
@@ -6219,14 +6291,23 @@ unsigned long distributed_machine_real_address(
 }
 
 /* (the host) a client machine's address as text: its real one, for an
-internet play peer's stand-in (distributed_real_address). Whole, for the
-host's own CHEATERS_FILE and BANS_FILE, which match on it: never for the log
-(log_address.h) */
+internet play peer's stand-in (p2p.c; an IPv6 peer's /64; else
+distributed_real_address). Whole, for the host's own CHEATERS_FILE and
+BANS_FILE, which match on it: never for the log (log_address.h) */
 static void distributed_address_text(
 	unsigned long address,
 	char *text,
 	long size)
 {
+	/* 100.64.0.0/10: an internet play peer's, by its real address */
+	if ((address & 0xFFC00000) == 0x64400000)
+	{
+		unsigned long network = (address >> 24) | ((address >> 8) & 0xFF00) | ((address << 8) & 0xFF0000) |
+			(address << 24);
+
+		if (p2p_peer_endpoint_text(network, text, (int)size))
+			return;
+	}
 	if (address)
 	{
 		address = distributed_real_address(address);
@@ -6768,12 +6849,19 @@ static boolean distributed_banned_in(
 		if (!distributed_ban_line(line) || (until && (unsigned long)time(NULL) >= until))
 			continue;
 
-		/* (the whole address: 1.2.3.4 is not 1.2.3.45) */
-		if (length && ip && !strncmp(ip + 3, text, length) &&
-			(ip[3 + length] == '\t' || ip[3 + length] == '\n' || ip[3 + length] == '\r' ||
-				ip[3 + length] == ' ' || ip[3 + length] == 0))
+		/* (the whole address: 1.2.3.4 is not 1.2.3.45; an IPv6 /64 however
+		a person wrote it, p2p_peer_endpoint_text's way or another) */
+		if (length && ip)
 		{
-			banned = TRUE;
+			char const *value = ip + 3;
+			size_t value_length = strcspn(value, "\t\n\r ");
+			char normal[64];
+
+			if (p2p_address_text_normal(value, (int)value_length, normal, sizeof(normal)) ?
+				!strcmp(normal, text) : value_length == length && !strncmp(value, text, length))
+			{
+				banned = TRUE;
+			}
 		}
 		/* (or the whole hardware id) */
 		if (hardware_id_length && hwid && !strncmp(hwid + 5, kept_hardware_id, hardware_id_length) &&
@@ -8120,6 +8208,9 @@ static void distributed_handle_message(
 		distributed_tell_aim_assist(machine_index);
 		network_shield_effects_send(machine_index);
 		network_riding_map_send(machine_index);
+		/* (OpenCE: the chat settings, which its clients wait for, after the
+		snapshot's end marker: network_chat.c) */
+		network_chat_send_config(machine_index);
 		/* (a machine new at its index, which may have joined the game in
 		progress: every player's statistics and the game type's state, after
 		the objects it names) */

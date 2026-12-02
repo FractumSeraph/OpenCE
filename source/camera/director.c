@@ -139,6 +139,7 @@ symbols in this file:
 
 #include "editor/editor_stubs.h"
 #include "game/game.h" /* port: game_connection */
+#include "game/game_engine.h"
 #include "game/players.h"
 #include "input/input.h"
 #include "main/console.h"
@@ -813,7 +814,9 @@ static void director_choose_camera_game(
 		the level's first checkpoint, watches too */
 		boolean use_dead_camera = player->unit_index == NONE &&
 			(player->statistics.deaths > 0 || players_coop_waiting_to_start(player_index) ||
-				late_join_waiting(player_index));
+				late_join_waiting(player_index) ||
+				/* (OpenCE: a team switch's dead unit, with no death counted) */
+				(game_engine_running() && player->dead_unit_index != NONE));
 
 		/* port (this fork): a moderator watching a player sees through their
 		eyes (port/linux/game/sightjack.c), their own player held still and

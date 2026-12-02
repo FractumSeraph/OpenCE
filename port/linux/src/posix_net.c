@@ -71,6 +71,15 @@ int macos_register_discord_scheme(const char *application);
 #endif
 #endif
 
+/* (the source address preferences of RFC 5014, which older C libraries'
+headers lack) */
+#ifndef IPV6_ADDR_PREFERENCES
+#define IPV6_ADDR_PREFERENCES 72
+#endif
+#ifndef IPV6_PREFER_SRC_TMP
+#define IPV6_PREFER_SRC_TMP 0x0001
+#endif
+
 /* Winsock error codes (winsockx.h) */
 #define WSAEINTR 10004
 #define WSAEBADF 10009
@@ -878,6 +887,195 @@ posix_ulong posix_resolve_ipv4(const char *host)
 (posix_socket_create) */
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0
+#endif
+
+/* ---------- IPv6 (internet play's tunnel)
+
+(port, this fork: none in this fork's browser build, whose sockets are the
+page's, web_net_socket, as OpenCE's port/web/src/web_net.c has none. macOS
+and the BSDs: a sockaddr_in6 with its length, SIN6_LEN, and SOCK_CLOEXEC only
+where there is one; sent natively, not through posix_socket_sendto, whose
+addresses are the game's Winsock layout) */
+
+#ifdef HALO_BROWSER
+int posix_socket_udp6(const unsigned char *bind_address, unsigned short port, unsigned short *bound_port)
+{
+	(void)bind_address;
+	(void)port;
+	(void)bound_port;
+	last_error = WSAEAFNOSUPPORT;
+	return -1;
+}
+
+int posix_socket_sendto6(int socket, const void *buffer, int length, const unsigned char *address,
+	unsigned short port)
+{
+	(void)socket;
+	(void)buffer;
+	(void)length;
+	(void)address;
+	(void)port;
+	last_error = WSAEAFNOSUPPORT;
+	return -1;
+}
+
+int posix_socket_recvfrom6(int socket, void *buffer, int length, unsigned char *address, unsigned short *port)
+{
+	(void)socket;
+	(void)buffer;
+	(void)length;
+	(void)address;
+	(void)port;
+	last_error = WSAEAFNOSUPPORT;
+	return -1;
+}
+
+int posix_local_ipv6_address(unsigned char *address)
+{
+	(void)address;
+	return 0;
+}
+
+int posix_ipv6_address_present(const unsigned char *address)
+{
+	(void)address;
+	return 0;
+}
+#else
+static int ipv6_socket(void)
+{
+#ifdef SOCK_CLOEXEC
+	return socket(AF_INET6, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+#else
+	int result = socket(AF_INET6, SOCK_DGRAM, 0);
+
+	if (result >= 0)
+		fcntl(result, F_SETFD, FD_CLOEXEC);
+	return result;
+#endif
+}
+
+static void ipv6_address_init(struct sockaddr_in6 *address)
+{
+	memset(address, 0, sizeof(*address));
+#ifdef SIN6_LEN
+	address->sin6_len = sizeof(*address);
+#endif
+	address->sin6_family = AF_INET6;
+}
+
+int posix_socket_udp6(const unsigned char *bind_address, unsigned short port, unsigned short *bound_port)
+{
+	struct sockaddr_in6 address;
+	socklen_t length = sizeof(address);
+	int only = 1;
+	int result = ipv6_socket();
+
+	if (result < 0)
+		return fail();
+#ifdef SO_NOSIGPIPE
+	{
+		int set = 1;
+
+		setsockopt(result, SOL_SOCKET, SO_NOSIGPIPE, &set, sizeof(set));
+	}
+#endif
+	ipv6_address_init(&address);
+	address.sin6_port = port;
+	address.sin6_addr = in6addr_any;
+	if (bind_address)
+		memcpy(&address.sin6_addr, bind_address, 16);
+	/* (the IPv4 tunnel has its own socket, on the same port) */
+	if (setsockopt(result, IPPROTO_IPV6, IPV6_V6ONLY, &only, sizeof(only)) < 0 ||
+		bind(result, (struct sockaddr *)&address, sizeof(address)) < 0 ||
+		getsockname(result, (struct sockaddr *)&address, &length) < 0 ||
+		posix_socket_set_nonblocking(result, 1) < 0)
+	{
+		fail();
+		close(result);
+		return -1;
+	}
+	if (bound_port)
+		*bound_port = address.sin6_port;
+	last_error = 0;
+	return result;
+}
+
+int posix_socket_sendto6(int socket, const void *buffer, int length, const unsigned char *address,
+	unsigned short port)
+{
+	struct sockaddr_in6 to;
+
+	ipv6_address_init(&to);
+	to.sin6_port = port;
+	memcpy(&to.sin6_addr, address, 16);
+	return traffic_sent(succeed((int)sendto(socket, buffer, (size_t)length, MSG_NOSIGNAL, (struct sockaddr *)&to,
+		sizeof(to))));
+}
+
+int posix_socket_recvfrom6(int socket, void *buffer, int length, unsigned char *address, unsigned short *port)
+{
+	/* (the port and the address are where a sockaddr_in6 has them in either
+	layout, the system's or the game's: posix_socket_recvfrom's) */
+	struct sockaddr_in6 from;
+	int from_length = sizeof(from);
+	int result;
+
+	memset(&from, 0, sizeof(from));
+	result = posix_socket_recvfrom(socket, buffer, length, 0, &from, &from_length);
+	if (result >= 0)
+	{
+		memcpy(address, &from.sin6_addr, 16);
+		*port = from.sin6_port;
+	}
+	return result;
+}
+
+int posix_local_ipv6_address(unsigned char *address)
+{
+	/* the address the default route leaves from, as for IPv4: a UDP socket
+	"connected" to an internet address (a documentation one, 2001:db8::1;
+	nothing is sent) has it */
+	static const unsigned char destination[16] = { 0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 };
+	struct sockaddr_in6 route;
+	socklen_t length = sizeof(route);
+	int found = 0;
+	int preferences = IPV6_PREFER_SRC_TMP;
+	int probe = ipv6_socket();
+
+	if (probe < 0)
+		return 0;
+	/* (a temporary address, which the machine changes, over its stable one,
+	which would be the same in every game: RFC 4941. Ignored if not had) */
+	setsockopt(probe, IPPROTO_IPV6, IPV6_ADDR_PREFERENCES, &preferences, sizeof(preferences));
+	ipv6_address_init(&route);
+	route.sin6_port = htons(9);
+	memcpy(&route.sin6_addr, destination, 16);
+	if (connect(probe, (struct sockaddr *)&route, sizeof(route)) == 0 &&
+		getsockname(probe, (struct sockaddr *)&route, &length) == 0 && route.sin6_family == AF_INET6)
+	{
+		memcpy(address, &route.sin6_addr, 16);
+		found = 1;
+	}
+	close(probe);
+	return found;
+}
+
+int posix_ipv6_address_present(const unsigned char *address)
+{
+	/* (binding to it succeeds while the machine has it, deprecated or not) */
+	struct sockaddr_in6 local;
+	int present;
+	int probe = ipv6_socket();
+
+	if (probe < 0)
+		return 0;
+	ipv6_address_init(&local);
+	memcpy(&local.sin6_addr, address, 16);
+	present = bind(probe, (struct sockaddr *)&local, sizeof(local)) == 0;
+	close(probe);
+	return present;
+}
 #endif
 
 /* ---------- the process and the desktop */

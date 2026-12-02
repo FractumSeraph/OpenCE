@@ -213,49 +213,55 @@ is. The site's `maps.txt` names those three as `custom_maps/<name>` (its
 folder beside `maps/`), and MCC's shared files as `mcc_shared/<set>/<name>`
 with each one's SHA-256; builds from before this skip such lines.
 
-## MCC maps
+## MCC maps and campaigns
 
-This fork plays Halo 1 MCC maps with OpenCE's support, below: Steam
-discovery on Windows and Linux, package imports on Android and in the
-browser, and local installation. ChupathingyCE's Workshop in the Delta
-Guide is here too ([its section](#new-halo-mcc-maps)). You still need the
-[Xbox game data](#game-data) to run the game.
-Obtain required MCC resources from your own installed copy of Halo 1 in MCC.
+This fork plays Halo 1 MCC maps, Workshop multiplayer maps and campaign
+packages, with OpenCE's support, below: Steam discovery on Windows and Linux,
+Steam Workshop downloads and package imports on Android, imports in the
+browser, and local installation. ChupathingyCE's Workshop in the Delta Guide
+is here too ([its section](#new-halo-mcc-maps)). Compatibility is
+experimental; some maps or scripted features may not work correctly. You
+still need the [Xbox game data](#game-data) to run the game. Obtain required
+MCC resources from your own installed copy of Halo 1 in MCC.
 
 ### Windows and Linux
 
-Subscribe to a Halo 1 MCC Workshop mod and let Steam finish downloading it.
-The game reads the installed package directly; Steam can be closed while playing.
-Steam discovery, campaign mission ordering and package collections are enabled
-by default. Their controls are under **Settings > Network Setup > Map Sharing >
-MCC Packages**. Reopen the map list after changing them or restart the game after
-installing a new package.
+1. Install Halo: Combat Evolved through your copy of MCC on Steam.
+2. Subscribe to the Halo 1 Workshop maps or campaigns you want and let Steam finish downloading them.
+3. Start the game and open the MCC map or campaign selector.
 
-If your Steam library is not detected, set `steam = 'C:\Steam'` under `[paths]`
-in `config.toml` to point to your Steam installation or library.
+**Steam Discovery and Campaign Missions are enabled by default.** Existing configurations retain your previous choices. Find these settings under **Settings > Network Setup > Map Sharing > MCC Packages**.
 
-### Local installation
+The game reads installed Workshop packages directly. When a map needs MCC's shared base resources, it can also read them directly from your installed MCC copy. **You do not normally need to extract or copy those resources yourself.** Package-supplied resources take priority, and Steam does not need to stay open while you play.
 
-Copy the complete folder from `steamapps/workshop/content/976730/<workshop ID>`
-into `mcc_maps`, beside `maps` and `custom_maps`. Keep its maps, JSON files,
-resources and artwork together. The game reads the mod's name and supported PNG
-previews from its metadata, even with Steam discovery disabled.
+If a newly downloaded package is missing, reopen the map list or restart the game. If your Steam installation is not detected, set its installation or library folder in the existing `[paths]` section of `config.toml`:
 
-You can also make your own folder, such as `mcc_maps/MyMod`, and place `.map`
-files directly inside it. Keep package-supplied `bitmaps.map` and `sounds.map`
-with that package; do not mix resources from different mods. Metadata is
-optional for map-only installs, but needed for authored titles, previews and
-campaign ordering. See the [package layout guide](docs/mcc_maps.md#installation-and-menus).
+```toml
+[paths]
+steam = 'C:\Steam'
+```
 
 ### Android
+
+Download MCC's shared files and Halo 1 Workshop maps directly in the game:
+
+1. Open **Settings > Network Setup > Steam Workshop**.
+
+2. Sign in with a Steam account that owns **Halo: The Master Chief Collection** and **Halo: Combat Evolved Anniversary**, then complete Steam Guard approval if requested.
+
+3. Use **MCC File Status** to download the shared resources, then **Browse Workshop** to find and install Halo 1 maps or campaigns.
+
+When you join an MCC game while signed in, the game can install its Workshop package and missing shared resources directly from Steam. It checks the package against the host's copy; if it differs or the download fails, the existing host-download prompt remains available. See the [Steam Workshop guide](docs/steam_workshop.md).
+
+**Manual installation remains a fallback:**
 
 1. Copy the complete Workshop package folder, or a ZIP of it, to your phone. Find it on your computer under `steamapps/workshop/content/976730/<workshop ID>`.
 2. Keep its maps, resources, JSON files and artwork together.
 3. Quit the game, long-press its launcher icon and select **Import MCC maps**.
 4. Choose **Workshop package**, then **Choose folder** or **Choose ZIP**, and follow the prompts.
-5. Import any required shared resources separately. Enable **CAMPAIGN MISSIONS** in MCC Packages for campaign ordering and progression.
+5. Import any required base resources using **Singleplayer shared resources** or **Multiplayer shared resources**. Enable **CAMPAIGN MISSIONS** in MCC Packages for campaign ordering and progression.
 
-Steam is not needed on Android. See the [Android import guide](port/android/README.md#importing-mcc-packages).
+See the [Android import guide](port/android/README.md#importing-mcc-packages).
 
 ### In the browser (this fork's)
 
@@ -265,22 +271,13 @@ Steam is not needed on Android. See the [Android import guide](port/android/READ
 
 Maps that need MCC's [shared resources](#shared-mcc-resources) cannot be added in the browser yet; self-contained packages, and those carrying their own resources, can. MCC maps a host shares are downloaded into the same storage.
 
-### Manual installation
+### Local installation
 
-Create a folder such as `mcc_maps/MercuryRising` beside your existing `maps` and `custom_maps` folders.
+Copy the complete downloaded Workshop folder from `steamapps/workshop/content/976730/<workshop ID>` into `mcc_maps`, beside `maps` and `custom_maps`. Keep its contents unchanged: the game reads the nested maps, metadata and previews, showing the authored mod and level names instead of the numeric folder name. Steam Discovery is not required for local packages.
 
-- Place the package’s level `.map` files directly inside it.
-- Keep any supplied `bitmaps.map` and `sounds.map` beside those levels. **Do not mix resources from different packages.**
-- Keep the package’s JSON files and PNG previews, preserving their metadata and image subfolders.
-- Enable **CAMPAIGN MISSIONS** for campaign ordering and progression.
+The manual method still works: create `mcc_maps/MyCampaign` and place `.map` files directly inside it, with any supplied `bitmaps.map` and `sounds.map`. Metadata and previews are optional; without them, the menu uses folder/map names and its placeholder picture. **Do not mix resources from different packages.** Enable **CAMPAIGN MISSIONS** for campaign ordering and progression.
 
-Map-only packages are valid, but copying only the maps from a complete package loses its metadata features. See the [package layout guide](docs/mcc_maps.md#installation-and-menus).
-
-### Shared MCC resources
-
-With Steam discovery enabled, desktop builds can read required base resources
-from your installed Halo 1 MCC files. They are not copied into the mod. For
-manual setup, or when that installation is unavailable, use these locations:
+If Steam Discovery is unavailable or disabled, required base resources can be copied from your MCC installation into these locations:
 
 | File in your MCC installation | Destination in the game's data folder |
 | --- | --- |
@@ -288,10 +285,13 @@ manual setup, or when that installation is unavailable, use these locations:
 | `halo1/maps/custom_edition/bitmaps.map` | `mcc_maps/_shared/multiplayer/bitmaps.map` |
 | `halo1/maps/custom_edition/sounds.map` | `mcc_maps/_shared/multiplayer/sounds.map` |
 
-Use MCC's files, not standalone Custom Edition resources. Package-supplied
-resources take priority. On Android, use the shared-resource import options.
-Self-contained maps need no shared files; missing or incompatible resources
-produce a diagnostic.
+These are MCC's resources, including its own `custom_edition` directory. Self-contained packages do not need shared resources. See the [package layout guide](docs/mcc_maps.md#installation-and-menus) for manual layouts and supported metadata.
+
+### Selecting a map
+
+Choose **MCC Singleplayer** or **MCC Multiplayer**, open the package and select a level.
+
+Campaign Missions uses the package's metadata for mission order and progression. Supported titles and previews appear automatically.
 
 This fork's builds also download them from its site, beside the game's maps
 (`data.download_url`), when they aren't there. Choosing a map that needs them

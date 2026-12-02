@@ -720,10 +720,12 @@ void animation_frame_get_xy_translation(
 {
 	if (animation->frame_info_type == 1)
 	{
-		*translation = *(real_vector2d const *)animation_get_frame_info(
+		/* port (OpenCE): the frame info may sit off 4 bytes, where 32-bit ARM's
+		float loads fault: copied out */
+		memcpy(translation, animation_get_frame_info(
 			animation,
 			frame_index,
-			sizeof(struct animation_frame_info_dx_dy));
+			sizeof(struct animation_frame_info_dx_dy)), sizeof(*translation));
 	}
 	else
 	{

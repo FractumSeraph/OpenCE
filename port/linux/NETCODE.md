@@ -98,7 +98,16 @@ with ideas from VALORANT's netcode articles, keeping the 30 Hz tick:
   standing on a loading zone is told it waits for the host. A player
   outside the loaded BSP for two seconds, falling or standing on nothing
   at all (not on an object, such as an elevator in its shaft), is brought back beside
-  the host, else a teammate. A dead
+  the host, else a teammate. A level's scripts switch the BSP too
+  (`switch_bsp`), for whoever stands in one of their volumes, and move no
+  one else (Operation Purgepoint's x05): in the two seconds after any
+  switch, a player it left outside the new BSP, falling or standing in the
+  void, is brought at once beside a teammate in it. And with players in two
+  volumes whose scripts switch to different BSPs, a continuous script's
+  switch back waits while anyone still stands in the volume a script
+  switched it for. The switch must run in the true arm of the player-volume
+  test or the expression following its sleep_until, in the same tick. A later
+  loading-zone transition clears the hold. A dead
   player watches a living teammate (`coop_spectate.c`) and comes back
   beside one once it is safe. With everyone dead, TEAM WIPE in Co-op
   Options (`network.coop_team_wipe`) defaults to AUTO: private games revert
@@ -784,7 +793,12 @@ added to `bans.txt` beside `debug.txt` (a line each, as in `cheaters.txt`,
 with `ip=` and `hwid=`): the host refuses a machine joining whose address or
 hardware id is in it (a line taken out unbans). Both are as the player's
 machine tells them: anyone with administrator or root access can change
-them, and players behind one address share it. The console's `kick <player
+them, and players behind one address share it. An internet play peer the
+tunnel reaches over IPv6 is known by its /64, the network its router hands
+out, in which it picks its addresses at will: `ip=2001:db8:1:2::/64`
+(`p2p_peer_endpoint_text`, as RFC 5952 writes it; a line's IPv6 address or
+/64 matches however it is written, `2001:DB8:1:2:0::/64` or an address in it), and for the votes a stand-in address in
+240.0.0.0/4 made from it (`p2p_peer_endpoint_address`). The console's `kick <player
 name>` drops a player as `ban` does (every machine told), but adds no line
 and keeps no address out: the player may join again at once. Besides
 `bans.txt`, the host keeps out a machine dropped for cheating or banned for
@@ -863,9 +877,11 @@ machine's own scoreboard mute stays its own: it plays none of that
 machine's voice and shows none of its players' lines, and tells no one.
 The host's chat settings (`network.text_chat`: on, links allowed, or off),
 in every game, listed in the server browser or not, go to every client in
-`_distributed_message_chat_config` (one byte of flags), reliably, as they
-change and every 3 seconds. A client without them (from a host without the
-chat, or before they come) has the chat off. (Older builds keep the chat
+`_distributed_message_chat_config` (one byte of flags), reliably, after the
+joining client's initial object snapshot, whenever the settings change, and
+every 3 seconds. Until the settings arrive, the client blocks outgoing chat
+and shows "Waiting for host chat settings" if a player tries to chat.
+(Older builds keep the chat
 off in a public game a player hosts, whatever its host sends: they take no
 line from that host and send none, so their players there have no chat;
 the messages are unchanged, and the network version with them.) A client refuses a line the

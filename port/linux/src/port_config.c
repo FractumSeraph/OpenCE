@@ -1956,6 +1956,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "network.allow_upnp", _config_boolean, "true", "HALO_NET_ALLOW_UPNP", _environment_value,
 		_platform_all | _platform_server,
 		"Ask your router to forward the internet play port (UPnP)." },
+	{ "network.ipv6", _config_boolean, "true", "HALO_NET_IPV6", _environment_value, _platform_all,
+		"Let internet play reach machines over IPv6 too, where this machine has\n"
+		"a global IPv6 address: IPv6 has no NAT, so it connects machines whose\n"
+		"carrier NATs stop IPv4 connections. False uses IPv4 alone." },
 	{ "network.map_downloads", _config_string, "\"ask\"", "HALO_NET_MAP_DOWNLOADS", _environment_value,
 		_platform_all,
 		"A Custom Edition map a game you join needs and you don't have: \"ask\"\n"
@@ -3339,7 +3343,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Leave it empty for none." },
 #endif
 	{ "debug.gpu_stats", _config_boolean, "false", "HALO_GPU_STATS", _environment_set_is_true, _platform_all,
-		"Log the renderer's draw counts once a second." },
+		"Log the renderer's draw counts once a second, and when a map's geometry buffers are made, replaced or released." },
 	{ "debug.gpu_trace_frame", _config_integer, "-1", "HALO_GPU_TRACE", _environment_value, _platform_all,
 		"Log every draw of this frame. -1 for none." },
 	{ "debug.gpu_trace_constants", _config_boolean, "false", "HALO_GPU_TRACE_CONSTANTS", _environment_set_is_true, _platform_all,

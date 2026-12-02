@@ -7637,8 +7637,14 @@ enum ui_mouse_target_kind
 	/* a tab of a screen of ours, which the d-pad never reaches (the
 	Chupathingy menus' game type editor's, named tab_...): a click sends
 	its A to it, which opens its page */
-	_ui_mouse_target_tab
+	_ui_mouse_target_tab,
+	/* (OpenCE's) a Server Setup scroll arrow: a click focuses the option past
+	the rows shown (pc_menu_setup_scroll_target) */
+	_ui_mouse_target_scroll_to_row
 };
+
+/* port: port/linux/game/menu_functions.c (OpenCE's Server Setup scrolling) */
+struct widget_instance *pc_menu_setup_scroll_target(struct widget_instance *arrow);
 
 struct ui_mouse_target
 {
@@ -8119,6 +8125,7 @@ static void ui_mouse_note_target(
 	rectangle2d icon_bounds = bounds;
 	rectangle2d target_label_bounds = bounds;
 	struct widget_instance *target_label = NULL;
+	struct widget_instance *scroll_row;
 	short button_index;
 	short kind;
 
@@ -8198,6 +8205,12 @@ static void ui_mouse_note_target(
 			return;
 		kind = _ui_mouse_target_value;
 	}
+	else if ((scroll_row = pc_menu_setup_scroll_target(widget)) != NULL)
+	{
+		/* port: hit-test the arrow and focus its option when clicked. */
+		widget = scroll_row;
+		kind = _ui_mouse_target_scroll_to_row;
+	}
 	else if (ui_mouse_widget_is_item(widget))
 	{
 		kind = _ui_mouse_target_item;
@@ -8217,6 +8230,25 @@ static void ui_mouse_note_target(
 	target->button_index = button_index;
 	target->split_x = (bounds.x0 + bounds.x1) / 2;
 	target->split_y = (bounds.y0 + bounds.y1) / 2;
+	/* port: a spinner's arrows are drawn outside its value's box
+	(ui_widget_render's list header and footer), so a mouse click reaches
+	them here; ui_mouse_widen_values covers them for a finger */
+	if (kind == _ui_mouse_target_value && !ui_mouse_pointer_is_touch)
+	{
+		rectangle2d header = definition->list_header_bounds;
+		short shift = spinner_string_list_extra_count(definition->text_label_string_list.index) ? SPINNER_EXTRA_WIDTH : 0;
+
+		if (definition->list_header_bitmap.index != NONE)
+		{
+			target->bounds.x0 = MIN(target->bounds.x0, (short)(header.x0 - shift + offset.x));
+			target->bounds.x1 = MAX(target->bounds.x1, (short)(header.x1 - shift + offset.x));
+		}
+		if (definition->list_footer_bitmap.index != NONE)
+		{
+			target->bounds.x0 = MIN(target->bounds.x0, (short)(definition->list_footer_bounds.x0 + offset.x));
+			target->bounds.x1 = MAX(target->bounds.x1, (short)(definition->list_footer_bounds.x1 + offset.x));
+		}
+	}
 	target->icon_bounds = icon_bounds;
 	target->label = target_label;
 	target->label_bounds = target_label_bounds;
@@ -9287,6 +9319,9 @@ static void ui_widgets_process_mouse(
 					ui_mouse_press(_gamepad_analog_button_a);
 					break;
 				case _ui_mouse_target_row:
+					ui_mouse_give_focus(target->widget);
+					break;
+				case _ui_mouse_target_scroll_to_row:
 					ui_mouse_give_focus(target->widget);
 					break;
 				case _ui_mouse_target_button:

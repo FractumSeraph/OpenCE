@@ -1034,6 +1034,9 @@ game's) */
 static struct tag_schema_field const sound_pitch_range_fields[] =
 {
 	TAG_SCHEMA_STRING(struct sound_pitch_range, name),
+	/* (the played bits past played_permutation_mask's 32, reset with it:
+	sound_definitions.c) */
+	TAG_SCHEMA_RESET(struct sound_pitch_range, played_beyond_index, 0),
 	TAG_SCHEMA_RESET(struct sound_pitch_range, played_permutation_mask, 0),
 	TAG_SCHEMA_RESET(struct sound_pitch_range, previous_permutation_index, NONE),
 	TAG_SCHEMA_RESET(struct sound_pitch_range, forced_permutation_index, NONE),
@@ -2214,7 +2217,9 @@ static long tag_index_get(
 their samples as the tag's, and names it by them); samples of less than a
 block of each channel cannot be played (the first packet would end past
 them: sound_dsound_xbox.c, dsound_channel_queue_packet), nor can a pitch
-range choose from more permutations than its played bits hold; a promotion
+range choose from more permutations than it has (it may choose from all of
+them, past 32 too: sound_definitions.c keeps their played bits, OpenH1
+issue 1170); a promotion
 is counted in a long, and promotes for ever if the count never fills
 (sound_manager.c, sound_definition_promotion) */
 static boolean sound_check(
@@ -2251,7 +2256,7 @@ static boolean sound_check(
 		long most = range->permutations.count;
 		long permutation_index;
 
-		if (range->permutations.count &&
+		if (most &&
 			(range->actual_permutation_count < 1 || range->actual_permutation_count > most))
 		{
 			tag_validate_correct(validation, "has pitch range %ld choosing from %d of %ld permutations",

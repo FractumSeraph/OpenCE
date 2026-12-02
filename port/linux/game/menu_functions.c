@@ -6435,6 +6435,8 @@ last, after HOST OPTIONS') */
 
 /* whether this machine has a publisher key (read as Server Setup opens) */
 static boolean server_settings_publisher;
+enum { SERVER_SETTINGS_VISIBLE_ROWS = 9 };
+static short server_settings_first_row;
 
 /* co-op's EXTRA ENEMIES' choices (network.coop_enemies_mode's values, as
 gametype_options' coop_extra_enemies_spinner has them, in this order): its
@@ -6504,6 +6506,7 @@ static boolean server_settings_initialize(struct widget_instance *list)
 {
 	struct widget_instance *spinner = named(list, "max_players_spinner", 0);
 
+	server_settings_first_row = 0;
 	/* (co-op has no gametype to edit) */
 	if (!hosting_cooperative())
 		gametype_setup_begin();
@@ -6549,6 +6552,67 @@ static void wide_to_text(wchar_t const *wide, char *text, short size)
 	for (index = 0; wide[index] && index < size - 1; index++)
 		text[index] = wide[index] < 0x80 ? (char)wide[index] : '?';
 	text[index] = 0;
+}
+
+/* Keep the native row art, text and hit area together as the focus moves.
+Offscreen options stay in the list so the d-pad, wheel and touch can reach them. */
+static void server_settings_place_rows(struct widget_instance *list)
+{
+	enum { row_pitch = 30, first_top = 73 };
+	struct widget_instance *row;
+	short count = 0, focused = NONE, index = 0;
+
+	for (row = list->child; row && row->next; row = row->next)
+	{
+		if (!row->visible)
+			continue;
+		if (row == list->focused_child)
+			focused = count;
+		count++;
+	}
+	if (focused != NONE)
+		server_settings_first_row = PIN(server_settings_first_row,
+			focused - SERVER_SETTINGS_VISIBLE_ROWS + 1, focused);
+	server_settings_first_row = (short)PIN(server_settings_first_row, 0, MAX(0, count - SERVER_SETTINGS_VISIBLE_ROWS));
+	for (row = list->child; row && row->next; row = row->next)
+	{
+		short place;
+
+		if (!row->visible)
+			continue;
+		place = index++ - server_settings_first_row;
+		row->vertical_offset = place >= 0 && place < SERVER_SETTINGS_VISIBLE_ROWS ? (short)(first_top + place * row_pitch) : -480;
+	}
+	visible_set(named(list->parent, "scroll_up_arrow", 0), server_settings_first_row > 0);
+	visible_set(named(list->parent, "scroll_down_arrow", 0), server_settings_first_row + SERVER_SETTINGS_VISIBLE_ROWS < count);
+}
+
+/* (menu_tags.c: whether a widget's tag is one of the port's menus) */
+boolean pc_menu_tag(long tag_index);
+
+/* A click on a scroll arrow focuses the next option beyond the visible rows. */
+struct widget_instance *pc_menu_setup_scroll_target(struct widget_instance *arrow)
+{
+	struct widget_instance *list, *row;
+	short index = 0, wanted;
+
+	if (!arrow->parent || strcmp(arrow->parent->name, "server_settings_screen"))
+		return NULL;
+	if (!strcmp(arrow->name, "scroll_up_arrow"))
+		wanted = server_settings_first_row - 1;
+	else if (!strcmp(arrow->name, "scroll_down_arrow"))
+		wanted = server_settings_first_row + SERVER_SETTINGS_VISIBLE_ROWS;
+	else
+		return NULL;
+	if (!pc_menu_tag(arrow->definition_tag_index))
+		return NULL;
+	list = named(arrow->parent, "options_menu", 0);
+	for (row = list ? list->child : NULL; row && row->next; row = row->next)
+	{
+		if (row->visible && index++ == wanted)
+			return row;
+	}
+	return NULL;
 }
 
 /* "server settings update" */
@@ -6662,6 +6726,7 @@ static void server_settings_update(struct widget_instance *list)
 		if (help && list->focused_child == row)
 			help->parameters.text_box.string_list_index = SERVER_PASSWORD_HELP;
 	}
+	server_settings_place_rows(list);
 }
 
 static void server_password_done(char const *text)
@@ -6825,10 +6890,10 @@ static short browser_row_index(struct widget_instance *row)
 	return row && !strncmp(row->name, "server_item_", 12) ? (short)(atoi(row->name + 12) - 1) : NONE;
 }
 
-/* the ping each row shows (-1: none), coloured by pc_menu_text_color: green
-under PING_GOOD milliseconds, yellow under PING_FAIR, red above; a row's
-status word (JOINING, NEWER, OLDER) in yellow (marked), and a game of
-another network version's row grey */
+/* unavailable campaign levels are dark blue; the ping each server row shows
+(-1: none) is green under PING_GOOD milliseconds, yellow under PING_FAIR,
+red above; a row's status word (JOINING, NEWER, OLDER) is yellow (marked),
+and a game of another network version's row grey */
 static short browser_row_pings[BROWSER_ROWS];
 static boolean browser_row_marked[BROWSER_ROWS];
 static boolean browser_row_greyed[BROWSER_ROWS];
@@ -10210,10 +10275,37 @@ long pc_menu_text_marquee(struct widget_instance const *widget, boolean focus)
 	return (long)(now - since);
 }
 
+/* (OpenCE's) New Game's campaign levels the profile has not reached
+(UNAVAILABLE) in dark blue: pc_menu_text_color */
+static boolean locked_level_color(struct widget_instance const *widget, real_rgb_color *color)
+{
+	short campaign_row, level;
+	unsigned long rgba = 0x0C3D70FFUL;
+
+	if (!widget->parent || !widget->parent->parent || strcmp(widget->name, "list_item_text") ||
+		strcmp(widget->parent->parent->name, "solo_level_select_list") ||
+		strncmp(widget->parent->name, "list_item_", 10) || level_list.kind != MAP_KIND_SINGLEPLAYER)
+	{
+		return FALSE;
+	}
+	campaign_row = (short)atoi(widget->parent->name + 10);
+	if (campaign_row <= 0 || campaign_row >= MAXIMUM_ROWS)
+		return FALSE;
+	level = (short)(level_list.first + campaign_row - 1);
+	if (level < 0 || level >= NUMBER_OF_SINGLE_PLAYER_LEVELS || campaign.levels[level].available)
+		return FALSE;
+	color->red = (real)((rgba >> 24) & 0xFF) / 255.0f;
+	color->green = (real)((rgba >> 16) & 0xFF) / 255.0f;
+	color->blue = (real)((rgba >> 8) & 0xFF) / 255.0f;
+	return TRUE;
+}
+
 boolean pc_menu_text_color(struct widget_instance const *widget, real_rgb_color *rgb)
 {
 	short index;
 
+	if (locked_level_color(widget, rgb))
+		return TRUE;
 	/* (OpenCE's: the server browser's pings, coloured by how good they are) */
 	if (browser_ping_color(widget, rgb))
 		return TRUE;
@@ -11485,7 +11577,7 @@ static boolean join4_open(struct widget_instance *screen)
 			continue;
 		if (lobby_controller_playing(controller))
 			ui_widget_port_dispatch_event(quarters[index], JOIN4_EVENT_PLAYING, controller, &deleted);
-		else if (controller > 0 && controller == join4.opener && input_has_gamepad(controller))
+		else if (controller == join4.opener && input_has_gamepad(controller))
 			ui_widget_port_dispatch_event(quarters[index], JOIN4_EVENT_OPENER, controller, &deleted);
 	}
 	join4.opener = NONE;
@@ -11493,10 +11585,10 @@ static boolean join4_open(struct widget_instance *screen)
 }
 
 /* "port join4 join" (A, START): a controller not playing joins (FALSE:
-its quarter stays) */
+its quarter stays), port 0 included, whichever controller opened the menu */
 static boolean join4_join(short controller)
 {
-	return controller > 0 && controller < MAXIMUM_LOCAL_PLAYERS && input_has_gamepad(controller) &&
+	return controller >= 0 && controller < MAXIMUM_LOCAL_PLAYERS && input_has_gamepad(controller) &&
 		!lobby_controller_playing(controller);
 }
 
@@ -11558,11 +11650,22 @@ static boolean join4_set(short controller, unsigned char state)
 	return TRUE;
 }
 
-/* "port join4 back" (player 1's B): back to the lobby, nobody added
-(FALSE for another player's) */
+/* The screen handles B before the quarters. Let a joining pad's quarter
+handle it, even when that pad is port 0. */
 static boolean join4_back(short controller)
 {
-	if (controller > 0)
+	short other;
+
+	if (controller < 0 || controller >= MAXIMUM_LOCAL_PLAYERS || join4.state[controller] != _join4_away)
+		return FALSE;
+	if (controller == 0 && !lobby_controller_playing(0))
+	{
+		/* The keyboard can still close an empty screen. */
+		for (other = 1; other < MAXIMUM_LOCAL_PLAYERS; other++)
+			if (lobby_controller_playing(other))
+				return FALSE;
+	}
+	else if (controller != 0 && (lobby_controller_playing(0) || !lobby_controller_playing(controller)))
 		return FALSE;
 	lobby_join_reset();
 	return TRUE;
@@ -11578,7 +11681,7 @@ static boolean join4_done(short pressed_by)
 
 	if (pressed_by == 0 && halo_keyboard_join_held())
 		return FALSE;
-	for (controller = 1; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
+	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
 	{
 		if (join4.state[controller] == _join4_choosing)
 		{
@@ -11586,7 +11689,7 @@ static boolean join4_done(short pressed_by)
 			return FALSE;
 		}
 	}
-	for (controller = 1; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
+	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
 	{
 		long profile = player_ui_get_active_player_profile_index(controller);
 
@@ -12540,7 +12643,7 @@ static void gametype_option_help(struct widget_instance *list)
 				if (row->visible && !strncmp(row->name, "op_coop_", 8))
 					visible++;
 			if (visible > 1)
-				spacing = MIN(30, (341 - 1 - 73 - 28) / (visible - 1));
+				spacing = MIN(30, (356 - 1 - 73 - 28) / (visible - 1));
 
 			for (row = list->child; row; row = row->next)
 				if (row->visible && !strncmp(row->name, "op_coop_", 8))
