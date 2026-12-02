@@ -448,6 +448,10 @@ void director_set_mode(
 	return;
 }
 
+/* port: the debug camera's file, camera.txt (this fork: in the working
+directory, as OpenCE has it; the Xbox's d:\camera.txt). A downloaded map's
+scripts can't save it (hs_functions_denied_to_downloaded_maps): such a map
+must not write files. */
 void director_save_camera(
 	void)
 {

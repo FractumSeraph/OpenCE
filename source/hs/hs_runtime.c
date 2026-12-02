@@ -1127,6 +1127,12 @@ short hs_runtime_port_scenario_boolean(
 	return (boolean)hs_global_evaluate(designator)!=FALSE;
 }
 
+boolean hs_runtime_thread_is_console(
+	long thread_index)
+{
+	return thread_index != NONE && hs_thread_get(thread_index)->type==_hs_thread_type_console_command;
+}
+
 /* port: a map's own script global by its name (the case kept), for a Lua
 script's get_global and set_global (port/linux/game/lua_chimera_api.c, as
 Chimera's read_global): its type, _hs_unparsed for none, and where its

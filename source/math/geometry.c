@@ -1185,11 +1185,14 @@ short convex_polygon2d_clip_to_plane(
 			}
 
 			vector_from_points2d(point, previous_point, &vector);
-			scale = PIN(vector_intersect_plane2d(point, &vector, plane), 0.f, 1.f);
-			/* port: a corner on the clip line, with the corner before it a rounding error behind, is a 0/0 crossing:
-			PIN keeps the NaN, which spread through the portal walk's later clips and left the clusters past that portal
-			undrawn for the frame (the level "flashing" to the fog colour). The corner on the line is the crossing. */
-			if (scale != scale) scale = 0.f;
+			scale = vector_intersect_plane2d(point, &vector, plane);
+			/* port: a point and the one before it both on the plane, as
+			rounded, make 0/0 here, not a number, which PIN keeps (as the
+			retail Xbox's does); the new point was then not a number, and a
+			portal window clipped by it hid the clusters seen through it
+			(#964). Every point between the two is on the plane, so the
+			point itself is taken */
+			scale = scale >= 0.f ? CEILING(scale, 1.f) : 0.f;
 			point_from_line2d(point, &vector, scale, result + result_count);
 			SET_FLAG(result_clip_flags, result_count, TRUE);
 			result_count++;
