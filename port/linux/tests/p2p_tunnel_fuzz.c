@@ -452,6 +452,47 @@ int posix_socket_sendto(int socket, const void *buffer, int length, int flags, c
 	return length;
 }
 
+/* (OpenCE's IPv6 tunnel socket: none here, as on a system with no IPv6) */
+int posix_socket_udp6(const unsigned char *address, unsigned short port, unsigned short *bound_port)
+{
+	(void)address;
+	(void)port;
+	(void)bound_port;
+	return -1;
+}
+
+int posix_socket_sendto6(int socket, const void *buffer, int length, const unsigned char *address,
+	unsigned short port)
+{
+	(void)socket;
+	(void)buffer;
+	(void)address;
+	(void)port;
+	return length;
+}
+
+int posix_socket_recvfrom6(int socket, void *buffer, int length, unsigned char *address, unsigned short *port)
+{
+	(void)socket;
+	(void)buffer;
+	(void)length;
+	(void)address;
+	(void)port;
+	return -1;
+}
+
+int posix_local_ipv6_address(unsigned char *address)
+{
+	(void)address;
+	return 0;
+}
+
+int posix_ipv6_address_present(const unsigned char *address)
+{
+	(void)address;
+	return 0;
+}
+
 int posix_socket_set_nodelay(int socket)
 {
 	(void)socket;
@@ -510,10 +551,11 @@ static struct peer *set_up(int is_host)
 	static const unsigned char other[P2P_IDENTIFIER_SIZE] = { 0x11, 0x22, 0x33, 0x44, 0x55, 0x66 };
 	static const unsigned char other_key[P2P_KEY_SIZE] = { 0x77 };
 	unsigned char secret[P2P_SHA256_SIZE];
-	struct p2p_candidate candidate = { 0x0200007F, 0x3412 };
+	struct p2p_candidate candidate;
 	struct p2p_webrtc webrtc;
 	int index;
 
+	p2p_candidate_ipv4(&candidate, 0x0200007F, 0x3412);
 	/* (the last run's streams let go, so that nothing is left allocated) */
 	for (index = 0; index < MAXIMUM_STREAMS; index++)
 	{
@@ -571,7 +613,7 @@ static int seal_packet(const struct peer *peer, unsigned long long counter, cons
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
 	unsigned char packet[MAXIMUM_PACKET_SIZE + 64];
-	struct sockaddr_in from;
+	struct p2p_candidate from;
 	struct peer *peer;
 	unsigned long long counter = 1;
 	size_t at = 1;
@@ -581,10 +623,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 		return 0;
 	mode = data[0];
 	peer = set_up(mode & 1);
-	memset(&from, 0, sizeof(from));
-	from.sin_family = AF_INET;
-	from.sin_addr.s_addr = 0x0200007F;
-	from.sin_port = 0x3412;
+	/* (a candidate, as tunnel_readable makes one from its socket's address:
+	OpenCE's IPv6 change) */
+	p2p_candidate_ipv4(&from, 0x0200007F, 0x3412);
 	while (at < size)
 	{
 		int length = data[at++];

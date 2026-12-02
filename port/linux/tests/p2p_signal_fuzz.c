@@ -182,15 +182,28 @@ int p2p_shared_secret(const unsigned char *public_key, unsigned char *shared)
 	return public_key[0] != 0xFF;
 }
 
+/* (OpenCE's IPv6 change: p2p.c's, which make every candidate) */
+void p2p_candidate_ipv4(struct p2p_candidate *candidate, unsigned long address, unsigned short port)
+{
+	memset(candidate, 0, sizeof(*candidate));
+	candidate->address = address;
+	candidate->port = port;
+}
+
+void p2p_candidate_ipv6(struct p2p_candidate *candidate, const unsigned char *address, unsigned short port)
+{
+	memset(candidate, 0, sizeof(*candidate));
+	candidate->ipv6 = 1;
+	memcpy(candidate->address6, address, 16);
+	candidate->port = port;
+}
+
 int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count)
 {
 	int index;
 
 	for (index = 0; index < 2 && index < maximum_count; index++)
-	{
-		candidates[index].address = 0x0100007F + (unsigned long)index;
-		candidates[index].port = 0x1234;
-	}
+		p2p_candidate_ipv4(&candidates[index], 0x0100007F + (unsigned long)index, 0x1234);
 	return index;
 }
 

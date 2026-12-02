@@ -35,6 +35,8 @@ def generated(fault=None):
         array(externals, 'hs_external_globals_denied_to_maps'),
         'static ' + function(externals, 'hs_external_global_settable_by_maps'),
         function(hs, 'hs_name_listed'),
+        # (port, this fork: the refusal is the fork's shared check, for maps)
+        function(hs, 'hs_syntax_node_check'),
         function(hs, 'hs_syntax_node_refusal'),
     ])
     if fault:
@@ -50,7 +52,7 @@ def test_case(case):
 
 def test_negative_control_functions():
     # (no list of what no map may call: profile_unlock_solo_levels runs)
-    fault = ('if (hs_name_listed(function->name, hs_functions_denied_to_maps))', 'if (0)')
+    fault = ('if (from_map && hs_name_listed(function->name, hs_functions_denied_to_maps))', 'if (0)')
     status, output = run(build('map_script_refusals', generated(fault)), 'installed-map')
     assert status == CHECK_FAILED, output
 

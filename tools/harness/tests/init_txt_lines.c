@@ -23,6 +23,8 @@ static FILE *test_fopen(char const *path, char const *mode)
 }
 #define fopen test_fopen
 static boolean game_in_editor(void) { return FALSE; }
+/* (port, this fork: a dedicated server runs its init file itself; not one here) */
+static int halo_server_mode(void) { return 0; }
 static boolean hs_compile_and_evaluate(char const *expression)
 {
 	CHECK(command_count < 16, "too many commands");

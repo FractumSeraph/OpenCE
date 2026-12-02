@@ -10,6 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, function, mutated, read, run, structure
 from harness.riding import engine, without_includes  # noqa: E402
 
+pytestmark = pytest.mark.skip(reason="this fork: ChupathingyCE's render_interpolation.c (with OpenCE's rider carry), which has no pose_jumps or carried node matrices for this test (2026-12-01)")
+
 CASES = ['deck', 'other vehicle', 'unmoved camera', 'remote take', 'smooth off', 'remote off']
 CONTROLS = [
     # (the vehicle's glide never handed to its riders)

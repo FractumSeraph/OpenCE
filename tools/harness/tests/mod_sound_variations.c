@@ -104,6 +104,10 @@ static long tag_loaded(unsigned long group_tag, char const *name) { (void)group_
 static char *tag_get_name(long tag_index) { (void)tag_index; return "sound\\test"; }
 static unsigned long memory_left = 512UL * 1024 * 1024;
 static unsigned long mods_memory_left(void) { return memory_left; }
+/* (port, this fork: mod_sounds.c lists a played sound's memory for the mod
+memory checks; none here) */
+static void mods_memory_remove(void const *pointer) { (void)pointer; }
+static void mods_memory_add(void const *pointer, unsigned long size) { (void)pointer; (void)size; }
 /* the game's seeded random (real_math.c's: a linear congruential step) */
 static short seed_random_range(unsigned long *seed, short lower, short upper)
 {

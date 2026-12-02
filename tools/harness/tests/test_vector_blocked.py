@@ -16,6 +16,9 @@ ENUMS = [('source/physics/collisions.h', '_collision_test_structure_bit'),
 def generated(fault=None):
     enums = '\n'.join(enum_with(read(header), member) for header, member in ENUMS)
     collisions = read('source/physics/collisions.c')
+    # (port, this fork: the definition's head is the desktop's, in an #else of
+    # ChupathingyCE's console collision caches; the body after the #endif)
+    collisions = collisions.replace('\tboolean any_hit)\n#endif\n{', '\tboolean any_hit)\n{', 1)
     structures = '\n'.join([
         structure(read('source/physics/collisions.h'), 'collision_result'),
         structure(read('source/physics/collision_bsp.h'), 'collision_bsp_test_vector_result'),

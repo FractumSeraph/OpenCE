@@ -345,15 +345,38 @@ int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count)
 	return 0;
 }
 
-int p2p_peer_offered(const unsigned char *identifier, const unsigned char *secret,
-	const struct p2p_candidate *candidates, int count, int is_host)
+int p2p_peer_offered(const unsigned char *identifier, const unsigned char *public_key, const unsigned char *secret,
+	const struct p2p_candidate *candidates, int count, const struct p2p_webrtc *webrtc, int offered)
 {
 	(void)identifier;
+	(void)public_key;
 	(void)secret;
 	(void)candidates;
 	(void)count;
-	(void)is_host;
+	(void)webrtc;
+	(void)offered;
 	return 0;
+}
+
+/* (the WebRTC side a native machine describes: none here) */
+int p2p_webrtc_ready(void)
+{
+	return 0;
+}
+
+int p2p_webrtc_describe(const unsigned char *identifier, int proven, struct p2p_webrtc *local,
+	struct p2p_candidate *candidates, int maximum_count)
+{
+	(void)identifier;
+	(void)proven;
+	(void)candidates;
+	(void)maximum_count;
+	memset(local, 0, sizeof(*local));
+	return 0;
+}
+
+void p2p_webrtc_new_request(void)
+{
 }
 
 int p2p_peer_turned_away(const unsigned char *identifier, int is_host)
@@ -364,12 +387,13 @@ int p2p_peer_turned_away(const unsigned char *identifier, int is_host)
 }
 
 int p2p_peer_reoffered(const unsigned char *identifier, const unsigned char *secret,
-	const struct p2p_candidate *candidates, int count)
+	const struct p2p_candidate *candidates, int count, const struct p2p_webrtc *webrtc)
 {
 	(void)identifier;
 	(void)secret;
 	(void)candidates;
 	(void)count;
+	(void)webrtc;
 	return 0;
 }
 

@@ -93,6 +93,9 @@ static void *hs_syntax_data;
 #define mcc_script_function(index) ((struct hs_function_definition *)NULL)
 #define mcc_script_call_valid(expression, data) FALSE
 #define mcc_parameter_set_valid(variable, value) (-1)
+#define mcc_script_call_arguments_valid(expression, data) FALSE
+/* (port, this fork: MCC's campaign controls, none here) */
+#define mcc_campaign_global_settable(index) FALSE
 
 static struct hs_syntax_node nodes[128];
 static long node_count;

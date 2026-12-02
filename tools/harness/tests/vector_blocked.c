@@ -172,6 +172,11 @@ static long cluster_marks[CLUSTERS], object_marks[OBJECTS], marker;
 #define structure_cluster_mark(cluster) (cluster_marks[cluster] != marker && (cluster_marks[cluster] = marker))
 #define object_mark_function(object_index) (object_marks[object_index] != marker && (object_marks[object_index] = marker))
 #define object_bounds_cache_missed_by_vector(object_index, point, vector) FALSE
+/* (port, this fork: a cluster's object list, from GulchCE; none here, so the
+cluster's objects are walked as the game's are) and its timings, none */
+#define object_bounds_cache_cluster_objects(cluster_index, flags, count) ((long const *)NULL)
+#define HALO_PERF_BEGIN(counter) ((void)0)
+#define HALO_PERF_END(counter) ((void)0)
 
 static long cluster_get_first_collideable_object(long *reference, long cluster)
 {

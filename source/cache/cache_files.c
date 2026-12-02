@@ -2074,8 +2074,10 @@ long scenario_tags_load(
 	/* port: the map being loaded, by its name (cache_file_loaded_map_name) */
 	csstrncpy(cache_file_loaded_name, stripped_scenario_name, sizeof(cache_file_loaded_name) - 1);
 	cache_file_loaded_name[sizeof(cache_file_loaded_name) - 1] = 0;
-#ifdef HALO_ANDROID
-	/* port: the next map may reuse any of the previous map's geometry addresses */
+#if defined(HALO_ANDROID) && defined(HALO_ARM64_GUEST)
+	/* port: the next map may reuse any of the previous map's geometry addresses
+	(port, this fork: only the Android guest app keeps static buffers; the native
+	android64 and android32 apps stream them) */
 	xgpu_static_buffers_invalidate(NULL, 0);
 #endif
 	texture_cache_open();
@@ -2700,7 +2702,7 @@ boolean scenario_structure_bsp_load(
 #endif
 
 	tag_cache_base_address = physical_memory_get_tag_cache_base_address();
-#ifdef HALO_ANDROID
+#if defined(HALO_ANDROID) && defined(HALO_ARM64_GUEST)
 	/* port (OpenCE): the clear replaces the whole BSP area, including an
 	older, larger BSP; a Custom Edition BSP loads into its own tag cache */
 #ifdef HALO_CUSTOM_EDITION

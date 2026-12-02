@@ -37,8 +37,9 @@ def generated(fault=None):
     types += "#define SOUND_DEFINITION_TAG 0x736E6421\n"
     types += "".join(line + "\n" for line in mods_header.splitlines()
                      if line.startswith(("#define MOD_TAG_FILE_", "#define MAXIMUM_MOD_TAG_FILE_SIZE")))
-    encoder = read("port/linux/game/custom_edition_sounds.c")
-    code = encoder[encoder.index("/* ---------- constants */"):]
+    # (port, this fork: no custom_edition_sounds.c, OpenCE's encoder; the fork's
+    # mod_sounds.c converts a mod's sounds itself)
+    code = ""
     mods = read("port/linux/game/mods.c")
     code += "\n".join(function(mods, name) for name in ["mods_read_be16", "mods_read_be32", "mods_read_short",
                                                          "mods_read_real", "mods_in_file", "mods_finite_real",

@@ -40,6 +40,8 @@ static boolean hs_runtime_port_executing_console_command(void) { return console;
 static short hs_runtime_port_executing_script_type(void) { return (short)script_type; }
 static short scripted_multiplayer_bsp = NONE;
 static boolean scripted_multiplayer_bsp_reported;
+/* (ChupathingyCE's: a menu script's switch, none here) */
+static boolean hs_menu_script_running = FALSE;
 struct hs_arguments_word { word value; };
 static struct hs_arguments_word argument;
 static void *hs_macro_function_evaluate(short function_index, long thread_index, boolean initialize) { return &argument; }

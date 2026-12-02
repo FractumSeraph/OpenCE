@@ -14,8 +14,12 @@ CASES = ["shared-corners-a", "shared-corners-b", "ordinary-clip"]
 
 # a fault and the case that must catch it
 NEGATIVE_CONTROLS = {
-    "nan-crossing": (("if (scale != scale) scale = 0.f;\n", ""), "shared-corners-a"),
-    "nan-crossing-b": (("if (scale != scale) scale = 0.f;\n", ""), "shared-corners-b"),
+    # (port, this fork: ChupathingyCE's fix, a crossing that is not a number taken as 0; the fault is PIN's, which
+    # keeps it, as the Xbox's did)
+    "nan-crossing": (("scale = scale >= 0.f ? CEILING(scale, 1.f) : 0.f;", "scale = PIN(scale, 0.f, 1.f);"),
+                     "shared-corners-a"),
+    "nan-crossing-b": (("scale = scale >= 0.f ? CEILING(scale, 1.f) : 0.f;", "scale = PIN(scale, 0.f, 1.f);"),
+                       "shared-corners-b"),
     "no-clip": (("result_count = convex_polygon2d_clip_to_plane(", "result_count = 0 * convex_polygon2d_clip_to_plane("),
                 "shared-corners-a"),
 }

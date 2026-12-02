@@ -11,8 +11,11 @@ static short global_current_collision_user_depth;
 struct biped_data {unsigned long flags; long elevator_object_index;};
 struct unit_data {long driver_object_index; long player_index;};
 struct location {long cluster_index;};
-struct object_data {struct location location; long parent_object_index; real_point3d position;};
+enum {_object_outside_of_map_bit = 3};
+struct object_data {struct location location; long parent_object_index; real_point3d position; unsigned long flags;};
 struct biped_datum {struct object_data object; struct unit_data unit; struct biped_data biped; int is_biped;};
+/* (port, this fork: an object is a biped here; OpenCE's in-structure test reads its flags too) */
+#define object_datum biped_datum
 static struct biped_datum objects[4];
 static long object_get_ultimate_parent(long i){while(objects[i].object.parent_object_index!=NONE)i=objects[i].object.parent_object_index;return i;}
 static struct biped_datum *object_get(long i){return &objects[i];}
@@ -38,7 +41,7 @@ static boolean collision_test_vector(unsigned long flags,real_point3d const *p,r
 static void on_foot(int inside,int airborne,long elevator)
 {
  object_underfoot=NONE;
- for(int i=0;i<4;i++){objects[i].object.parent_object_index=NONE;objects[i].object.location.cluster_index=NONE;objects[i].biped.elevator_object_index=NONE;objects[i].unit.driver_object_index=NONE;objects[i].unit.player_index=NONE;}
+ for(int i=0;i<4;i++){objects[i].object.parent_object_index=NONE;objects[i].object.location.cluster_index=NONE;objects[i].biped.elevator_object_index=NONE;objects[i].unit.driver_object_index=NONE;objects[i].unit.player_index=NONE;objects[i].object.flags=0;}
  objects[0].is_biped=1;objects[0].unit.player_index=0;
  objects[0].object.location.cluster_index=inside?3:NONE;
  objects[0].biped.flags=airborne?FLAG(_biped_airborne_bit):0;
@@ -48,14 +51,14 @@ static void on_foot(int inside,int airborne,long elevator)
 int main(int argc,char **argv)
 {
  const char *case_name=argc>1?argv[1]:"";
- CASE("inside") {on_foot(1,0,NONE);CHECK(!players_coop_unit_stranded(0),"a player standing in the BSP is not stranded");}
- else CASE("falling") {on_foot(0,1,NONE);CHECK(players_coop_unit_stranded(0),"a player falling outside the BSP is stranded");}
- else CASE("standing-in-void") {on_foot(0,0,NONE);CHECK(players_coop_unit_stranded(0),"a player left standing outside the BSP (the last one's floor) is stranded");}
- else CASE("elevator-shaft") {on_foot(0,0,2);objects[2].is_biped=0;CHECK(!players_coop_unit_stranded(0),"a player riding an elevator through its shaft is left alone");}
- else CASE("elevator-airborne") {on_foot(0,1,2);CHECK(players_coop_unit_stranded(0),"a player falling outside the BSP is stranded, even one an elevator dropped a moment ago");}
- else CASE("on-object") {on_foot(0,0,NONE);object_underfoot=3;CHECK(!players_coop_unit_stranded(0)&&downward_tests==1,"a player standing on an object outside the BSP (a vehicle's roof, scenery, a machine) is left alone");CHECK(global_current_collision_user_depth==0,"the collision user is popped");}
- else CASE("ai-pelican") {on_foot(0,0,NONE);objects[0].object.parent_object_index=1;objects[1].unit.driver_object_index=2;objects[2].unit.player_index=NONE;CHECK(!players_coop_unit_stranded(0),"a player in an AI-flown vehicle outside the BSP is left alone");}
- else CASE("player-vehicle") {on_foot(0,0,NONE);objects[0].object.parent_object_index=1;objects[1].unit.driver_object_index=0;CHECK(players_coop_unit_stranded(0),"a player-driven vehicle outside the BSP is stranded");}
+ CASE("inside") {on_foot(1,0,NONE);CHECK(!players_coop_unit_stranded(0,FALSE),"a player standing in the BSP is not stranded");}
+ else CASE("falling") {on_foot(0,1,NONE);CHECK(players_coop_unit_stranded(0,FALSE),"a player falling outside the BSP is stranded");}
+ else CASE("standing-in-void") {on_foot(0,0,NONE);CHECK(players_coop_unit_stranded(0,FALSE),"a player left standing outside the BSP (the last one's floor) is stranded");}
+ else CASE("elevator-shaft") {on_foot(0,0,2);objects[2].is_biped=0;CHECK(!players_coop_unit_stranded(0,FALSE),"a player riding an elevator through its shaft is left alone");}
+ else CASE("elevator-airborne") {on_foot(0,1,2);CHECK(players_coop_unit_stranded(0,FALSE),"a player falling outside the BSP is stranded, even one an elevator dropped a moment ago");}
+ else CASE("on-object") {on_foot(0,0,NONE);object_underfoot=3;CHECK(!players_coop_unit_stranded(0,FALSE)&&downward_tests==1,"a player standing on an object outside the BSP (a vehicle's roof, scenery, a machine) is left alone");CHECK(global_current_collision_user_depth==0,"the collision user is popped");}
+ else CASE("ai-pelican") {on_foot(0,0,NONE);objects[0].object.parent_object_index=1;objects[1].unit.driver_object_index=2;objects[2].unit.player_index=NONE;CHECK(!players_coop_unit_stranded(0,FALSE),"a player in an AI-flown vehicle outside the BSP is left alone");}
+ else CASE("player-vehicle") {on_foot(0,0,NONE);objects[0].object.parent_object_index=1;objects[1].unit.driver_object_index=0;CHECK(players_coop_unit_stranded(0,FALSE),"a player-driven vehicle outside the BSP is stranded");}
  else return 2;
  return 0;
 }

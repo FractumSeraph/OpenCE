@@ -24,6 +24,8 @@ static struct object_datum objects[OBJECT_COUNT];
 static int errors;
 
 static struct object_datum *object_get(long index) { return &objects[index & 0xFFFF]; }
+/* (#1861: an object deleted since the script had it is none; every one here is live) */
+static struct object_datum *object_try_and_get(long index) { return index == NONE ? NULL : object_get(index); }
 #define item_get(index) object_get(index)
 #define unit_get(index) object_get(index)
 #define weapon_get(index) object_get(index)
