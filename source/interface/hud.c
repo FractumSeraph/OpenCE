@@ -1550,17 +1550,11 @@ is back on the map at every multiple of its period on the clock. */
 static boolean hud_match_timer_setting(
 	void)
 {
-	static boolean setting = FALSE;
-	static unsigned long read_at = (unsigned long)-1;
-
-	/* (read again when Settings changes it) */
-	if (read_at != config_changes())
-	{
-		read_at = config_changes();
-		setting = config_boolean("display.match_timer") != 0;
-	}
-
-	return setting;
+	/* (port, this fork: OpenCE's clock is left out: display.match_timer is
+	ChupathingyCE's, "off", "remaining" or "elapsed", which game_engine.c
+	draws; read as a boolean here it is no setting, and the log said so
+	each time Settings changed) */
+	return FALSE;
 }
 
 static void hud_draw_match_timer(
