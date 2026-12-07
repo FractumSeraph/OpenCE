@@ -3775,7 +3775,13 @@ static int platform_swap_interval_wanted(int vsync, long maximum)
 		holds it, frame_interval_ns. Not with SDL's Wayland driver, which
 		takes any interval above 1 as 1, nor with adaptive's late frames) */
 		float held = platform_vsync_held_rate(maximum);
+		/* (port, this fork: the Android guest has no SDL video driver;
+		its host's display is no Wayland one) */
+#if !defined(HALO_ARM64_GUEST) || defined(HALO_BROWSER)
 		const char *video = SDL_GetCurrentVideoDriver();
+#else
+		const char *video = NULL;
+#endif
 
 		if (held > 0.0f && !platform_present_adaptive() && !(video && !strcmp(video, "wayland")))
 		{

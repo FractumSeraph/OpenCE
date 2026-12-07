@@ -3095,4 +3095,51 @@ unsigned int halo_ml_lab_generation(void)
 	return 0;
 }
 
+#ifdef HALO_ARM64_GUEST
+/* port, this fork: the guest builds (Android's, the browser's) have no
+Vulkan side path (posix_modern_lighting_rt.c stays out of the guest), but
+modern_lighting_scene.c still calls it behind halo_ml_ray_tracing_mode;
+a release build drops the calls, a debug one links them: none here */
+void ml_rt_world(unsigned int world) { (void)world; }
+int ml_rt_ready(void) { return 0; }
+int ml_rt_level_begin(const void *key) { (void)key; return 0; }
+void ml_rt_level_material(const void *vertices, int vertex_count, int vertex_stride, const unsigned short *triangles,
+	int triangle_count, int texture, const float scale[2])
+{
+	(void)vertices; (void)vertex_count; (void)vertex_stride; (void)triangles; (void)triangle_count;
+	(void)texture; (void)scale;
+}
+int ml_rt_level_end(void) { return 0; }
+int ml_rt_texture_find(const void *key) { (void)key; return -2; }
+int ml_rt_part(const void *key, const void *vertices, int vertex_count, int kind, const unsigned short *indices,
+	int index_count, int strip)
+{
+	(void)key; (void)vertices; (void)vertex_count; (void)kind; (void)indices; (void)index_count; (void)strip;
+	return -2;
+}
+void ml_rt_object(int slot, int key, const struct ml_rt_part_use *parts, int part_count, const float *matrices,
+	int node_count, unsigned int custom, unsigned int mask)
+{
+	(void)slot; (void)key; (void)parts; (void)part_count; (void)matrices; (void)node_count; (void)custom; (void)mask;
+}
+int ml_rt_static_mesh(const void *key, const float *positions, int vertex_count, const unsigned int *indices,
+	int triangle_count)
+{
+	(void)key; (void)positions; (void)vertex_count; (void)indices; (void)triangle_count;
+	return 0;
+}
+int ml_rt_mesh_find(const void *key) { (void)key; return -1; }
+int ml_rt_mesh_add(const void *key, const float *positions, int vertex_count, const unsigned int *indices,
+	int triangle_count)
+{
+	(void)key; (void)positions; (void)vertex_count; (void)indices; (void)triangle_count;
+	return -1;
+}
+void ml_rt_instances_begin(void) {}
+void ml_rt_instance(int mesh, const float transform[12], unsigned int custom, unsigned int mask)
+{
+	(void)mesh; (void)transform; (void)custom; (void)mask;
+}
+#endif
+
 #endif
