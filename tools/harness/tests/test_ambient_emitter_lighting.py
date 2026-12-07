@@ -1,4 +1,5 @@
 """Run the production ambient profiles and flame aggregation against a fake world."""
+import re
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -6,8 +7,8 @@ from harness import CHECK_FAILED, build, read, run
 
 
 def source():
-    emitters = read('port/linux/game/object_emitter_lighting.c')
-    return emitters[emitters.index('struct emitter_sample\n'):emitters.index('enum { EMITTER_LIGHTS')]
+    return re.sub(r'^#include.*$', '', read('port/linux/game/ambient_emitter_lighting.h') + '\n' +
+                  read('port/linux/game/ambient_emitter_lighting.c'), flags=re.M)
 
 
 def test_ambient_emitters():
