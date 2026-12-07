@@ -3038,8 +3038,8 @@ static short menus_chosen(void)
 }
 
 /* whether display.menus asks for Gearbox's Halo PC menus (OpenCE's
-menu_tags_pc_chosen, menu_switch.c's; this fork: its MAIN MENU switch is left
-out for ChupathingyCE's MENU STYLE, nothing calls it, so the file still links) */
+menu_tags_pc_chosen, for its menu_switch.c; this fork: its MAIN MENU switch is
+left out for ChupathingyCE's MENU STYLE, menu_switch.c with it) */
 boolean menu_tags_pc_chosen(
 	void)
 {
