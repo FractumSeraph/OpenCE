@@ -787,7 +787,7 @@ static void hud_nav_point_labels_draw(
 		if (sized && other < drawn_count)
 			continue;
 		hud_draw_numbers(local_player_index, &label->placement, &label->numbers, label->value,
-			label->decimal_value, 0, 0, 0.0f);
+			label->decimal_value, FLAG(_hud_draw_halo_pc_waypoint_bit), 0, 0.0f); /* port (OpenCE's): as Halo PC */
 		drawn[drawn_count++] = index;
 	}
 }
@@ -935,7 +935,9 @@ void custom_render_nav_point(
 #endif
 					hud_draw_numbers(local_player_index, &placement, &numbers,
 						fast_ftol_C(distance), decimal_value,
-						0, 0, 0.f);
+						/* port (OpenCE's): as Halo PC draws it on a Custom
+						Edition map (hud_draw_numbers) */
+						FLAG(_hud_draw_halo_pc_waypoint_bit), 0, 0.f);
 				}
 			}
 		}

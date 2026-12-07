@@ -104,7 +104,7 @@
 		<on event="a" run="port settings accept"/>
 		<on event="start" run="port settings accept"/>
 		<on event="y" run="port settings defaults"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_main" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_mode" x="54" y="73" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_resolution" x="54" y="97" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_window_size" x="54" y="97" platform="desktop"/>
@@ -170,13 +170,13 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_link_lighting" x="54" y="361" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_link_lighting" x="54" y="313" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_link_lighting" x="54" y="289" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_view" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_view" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_field_of_view" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_vehicle_field_of_view" x="54" y="97"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_viewmodel_field_of_view" x="54" y="121"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scales_with_fov" x="54" y="145"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_first_person_weapon" x="54" y="169"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_advanced" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_advanced" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_shadow_resolution" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_shadow_filtering" x="54" y="97"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_per_pixel_lighting" x="54" y="121"/>
@@ -196,13 +196,13 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_far_clip_distance" x="54" y="313" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_far_clip_distance" x="54" y="289" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_ragdolls" x="54" y="337" platform="desktop"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_viewmodels" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_viewmodels" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_viewmodel_visible" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_passenger_third_person" x="54" y="97"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_viewmodel_shield" x="54" y="121"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_first_person_legs" x="54" y="145"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_shield_color" x="54" y="169"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_extra_effects" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_extra_effects" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_overshield_effect" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_shield_glow" x="54" y="97"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_shield_glow_intensity" x="54" y="121"/>
@@ -226,42 +226,65 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_button_look" x="54" y="217" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hud_buttons" x="54" y="289" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hud_buttons" x="54" y="241" platform="switch"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_names" x="54" y="313" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_adaptive_triggers" x="54" y="313" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_trigger_strength" x="54" y="337" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_lightbar" x="54" y="361" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_names" x="54" y="385" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_names" x="54" y="313" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_names" x="54" y="193" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_names" x="54" y="265" platform="switch"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_name_scale" x="54" y="337" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_name_scale" x="54" y="409" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_name_scale" x="54" y="337" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_name_scale" x="54" y="217" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_player_name_scale" x="54" y="289" platform="switch"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="361" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="433" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="361" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="241" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="313" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_team_layout" x="54" y="121" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="385" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="457" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="385" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="265" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="337" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_background" x="54" y="145" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="409" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="481" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="409" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="289" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="361" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_scoreboard_icons" x="54" y="169" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="433" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="505" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="433" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="313" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="385" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_powerup_timers" x="54" y="193" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="457" platform="desktop android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="529" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="457" platform="android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="337" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="409" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_match_timer" x="54" y="217" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="481" platform="desktop android"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="361" platform="web"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="433" platform="switch"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="241" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="505" platform="desktop android"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="385" platform="web"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="457" platform="switch"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="265" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_join_screen" x="54" y="529" platform="desktop android"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_hdr" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_talking_timer" x="54" y="553" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_talking_timer" x="54" y="481" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_talking_timer" x="54" y="361" platform="web"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_talking_timer" x="54" y="433" platform="switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_talking_timer" x="54" y="241" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_timer_volume" x="54" y="577" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_timer_volume" x="54" y="505" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_timer_volume" x="54" y="385" platform="web"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_timer_volume" x="54" y="457" platform="switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_timer_volume" x="54" y="265" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="601" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="529" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="409" platform="web"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="481" platform="switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_follow_camera" x="54" y="289" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="625" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="553" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="433" platform="web"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="505" platform="switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_reticle_scale" x="54" y="313" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_join_screen" x="54" y="649" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_join_screen" x="54" y="577" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_hdr" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr" x="54" y="73" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr_output" x="54" y="97" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr_tone_mapping" x="54" y="121" platform="desktop"/>
@@ -269,7 +292,7 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr_paper_white" x="54" y="169" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr_peak" x="54" y="193" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_hdr_ui_nits" x="54" y="217" platform="desktop"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_lighting" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/view_lighting" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_glow" x="54" y="73" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_glow_intensity" x="54" y="97" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/video_settings/op_ray_tracing" x="54" y="121" platform="desktop"/>
@@ -294,7 +317,7 @@
 		<on event="a" run="port settings accept"/>
 		<on event="start" run="port settings accept"/>
 		<on event="y" run="port settings defaults"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/view_main" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_volume" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_music_volume" x="54" y="97"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_effects_volume" x="54" y="121"/>
@@ -317,7 +340,7 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_enabled" x="54" y="289" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_link_voice" x="54" y="385" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_link_voice" x="54" y="313" platform="android web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/view_voice" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/view_voice" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_voice_chat" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/audio_settings/op_voice_volume" x="54" y="97"/>
 	</widget>
@@ -340,7 +363,7 @@
 		<on event="a" run="port settings accept"/>
 		<on event="start" run="port settings accept"/>
 		<on event="y" run="port settings defaults"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_main" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_online" x="54" y="73" platform="desktop android web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_allow_upnp" x="54" y="95" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_allow_upnp" x="54" y="73" platform="switch"/>
@@ -379,11 +402,11 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_link_privacy" x="54" y="227" platform="web"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_link_privacy" x="54" y="293" platform="switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_link_privacy" x="54" y="205" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_updates" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_updates" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_auto" x="54" y="73" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_channel" x="54" y="95" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_install_update" x="54" y="117" platform="desktop"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_chat" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_chat" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_enabled" x="54" y="73" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_show" x="54" y="95" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_filter" x="54" y="117" platform="desktop android web switch"/>
@@ -392,7 +415,7 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_text_chat" x="54" y="73" platform="console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_chat_style" x="54" y="183" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_chat_style" x="54" y="95" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_map_sharing" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_map_sharing" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_download" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_workshop_maps" x="54" y="95" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_mcc_campaigns" x="54" y="117" platform="desktop"/>
@@ -403,20 +426,22 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_seed" x="54" y="139" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_seed_upload" x="54" y="183" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_seed_upload" x="54" y="161" platform="android web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_steam_workshop" x="54" y="183" platform="android"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_streamer" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_share_compress" x="54" y="205" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_map_share_compress" x="54" y="183" platform="android web switch console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_steam_workshop" x="54" y="205" platform="android"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_streamer" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_streamer_enabled" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_slurs" x="54" y="95"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_swearing" x="54" y="117"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_insults" x="54" y="139"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_server_browser" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_server_browser" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_listings" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_browser_show_empty" x="54" y="95"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_browser_show_full" x="54" y="117"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_browser_maps" x="54" y="139"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_browser_sort" x="54" y="161"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_master_servers" x="54" y="183"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_privacy" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/view_privacy" x="54" y="337"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_report_hosted_games" x="54" y="73" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_report_events" x="54" y="95" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/op_report_joined_games" x="54" y="117" platform="desktop android web switch"/>
@@ -491,13 +516,13 @@
 		<on event="a" run="port settings accept"/>
 		<on event="start" run="port settings accept"/>
 		<on event="y" run="port settings defaults"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_main" x="54" y="313"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_link_chat" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_link_multiplayer_hud" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_link_map_sharing" x="54" y="133" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_link_streamer" x="54" y="163" platform="desktop android"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_link_streamer" x="54" y="133" platform="web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_chat" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_chat" x="54" y="313"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_enabled" x="54" y="73" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_show" x="54" y="103" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_filter" x="54" y="133" platform="desktop android web switch"/>
@@ -506,14 +531,18 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_text_chat" x="54" y="73" platform="console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_chat_style" x="54" y="223" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_chat_style" x="54" y="103" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_multiplayer_hud" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_multiplayer_hud" x="54" y="313"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_player_names" x="54" y="73" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_player_name_scale" x="54" y="103" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_scoreboard_team_layout" x="54" y="133" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_scoreboard_team_layout" x="54" y="73" platform="console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_scoreboard_background" x="54" y="163" platform="desktop android web switch"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_scoreboard_background" x="54" y="103" platform="console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_map_sharing" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_talking_timer" x="54" y="193" platform="desktop android web switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_talking_timer" x="54" y="133" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_timer_volume" x="54" y="223" platform="desktop android web switch"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_timer_volume" x="54" y="163" platform="console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_map_sharing" x="54" y="313"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_download" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_workshop_maps" x="54" y="103" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_mcc_campaigns" x="54" y="133" platform="desktop"/>
@@ -524,7 +553,9 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_seed" x="54" y="163" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_seed_upload" x="54" y="223" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_seed_upload" x="54" y="193" platform="android web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_streamer" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_share_compress" x="54" y="253" platform="desktop"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_map_share_compress" x="54" y="223" platform="android web switch console"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/view_streamer" x="54" y="313"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_streamer_enabled" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_slurs" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/network_setup/in_game/op_swearing" x="54" y="133"/>
@@ -549,7 +580,7 @@
 		<on event="a" run="port settings accept"/>
 		<on event="start" run="port settings accept"/>
 		<on event="y" run="port settings defaults"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_main" x="54" y="343"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_share_profile" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_report_joined_games" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_report_hosted_games" x="54" y="133"/>
@@ -562,7 +593,7 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_profile_names" x="54" y="283" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_link_friends" x="54" y="343" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_link_friends" x="54" y="313" platform="android web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_friends" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_friends" x="54" y="343"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_appear_offline" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_friend_requests" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_who_can_join" x="54" y="133"/>
@@ -581,7 +612,7 @@
 	<widget name="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/options_menu" type="column_list" width="640" height="480" flags="pass_unhandled_to_focused_child up_down_tabs_children" description="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/help">
 		<data input="port settings help"/>
 		<on event="created" run="port settings views init"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_main" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_main" x="54" y="343"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_share_profile" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_report_joined_games" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_report_hosted_games" x="54" y="133"/>
@@ -594,7 +625,7 @@
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_profile_names" x="54" y="283" platform="android web switch console"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_link_friends" x="54" y="343" platform="desktop"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_link_friends" x="54" y="313" platform="android web switch console"/>
-		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_friends" x="54" y="73"/>
+		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/view_friends" x="54" y="343"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_appear_offline" x="54" y="73"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_friend_requests" x="54" y="103"/>
 		<child widget="main_menu/settings_select/player_setup/player_profile_edit/delta_privacy_setup/op_who_can_join" x="54" y="133"/>

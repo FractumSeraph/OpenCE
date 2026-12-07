@@ -38,6 +38,7 @@ and the debug keyboard that the game's console reads.
 #include "networks_game.h"
 #include "map_repo.h"
 #include "crash_report.h"
+#include "dualsense.h"
 #include "../game/text_filter.h"
 #include "launcher.h"
 #include "vrr.h"
@@ -119,6 +120,11 @@ level) */
 static BOOL ui_pointer_warp_pending;
 static float ui_pointer_warp_x, ui_pointer_warp_y;
 static float ui_pointer_wheel;
+/* (the guest builds, Android's and this fork's browser's, ask the host:
+platform_menu_has_touchscreen) */
+#if !defined(HALO_WEB) && !defined(HALO_ANDROID)
+static int menu_has_direct_touch;
+#endif
 #endif
 static pthread_mutex_t input_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -6311,6 +6317,8 @@ void platform_pump_events(void)
 				SDL_Gamepad *gamepad = SDL_GetGamepadFromID(event.gdevice.which);
 
 				gamepad_presses_forget(event.gdevice.which);
+				/* (a DualSense's triggers let go first) */
+				dualsense_removed(gamepad);
 				if (gamepad)
 					SDL_CloseGamepad(gamepad);
 			}
@@ -6357,6 +6365,9 @@ void platform_pump_events(void)
 	}
 #endif
 	pthread_mutex_unlock(&input_lock);
+	/* a DualSense's adaptive triggers, lightbar and player lights: what
+	changed since the last frame (dualsense.c) */
+	dualsense_frame();
 	looked_at_clipboard = TRUE;
 	#ifndef HALO_BROWSER
 	platform_invite_clipboard(look_at_clipboard);
@@ -6402,6 +6413,23 @@ int platform_binding_capture_poll(int *input)
 	return result;
 }
 
+/* A touch-only player needs the return action even after the controller
+hint has faded. Android and the browser report hardware to the guest
+(this fork's browser build is HALO_ANDROID too, with HALO_BROWSER: the
+host's touch devices, as touch_input.c asks them) */
+int platform_menu_has_touchscreen(void)
+{
+#ifdef HALO_ANDROID
+	extern int host_touch_devices(void);
+	return host_touch_devices() & 1;
+#elif defined(HALO_WEB)
+	extern int web_has_touchscreen(void);
+	return web_has_touchscreen();
+#else
+	return menu_has_direct_touch;
+#endif
+}
+
 #if (!defined(HALO_ANDROID) || defined(HALO_BROWSER)) && !defined(HALO_ANDROID32)
 /* ---------- the menus' pointer */
 
@@ -6431,6 +6459,21 @@ void platform_ui_pointer_set_active(BOOL active)
 	{
 		int width, height;
 
+#if !defined(HALO_WEB) && !defined(HALO_ANDROID)
+		int count = 0, index;
+		SDL_TouchID *devices = SDL_GetTouchDevices(&count);
+
+		menu_has_direct_touch = FALSE;
+		for (index = 0; devices && index < count; index++)
+		{
+			if (devices[index] != SDL_MOUSE_TOUCHID && SDL_GetTouchDeviceType(devices[index]) == SDL_TOUCH_DEVICE_DIRECT)
+			{
+				menu_has_direct_touch = TRUE;
+				break;
+			}
+		}
+		SDL_free(devices);
+#endif
 		SDL_GetWindowSize(platform_window, &width, &height);
 		pthread_mutex_lock(&input_lock);
 		ui_pointer_warp_pending = TRUE;

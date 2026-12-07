@@ -324,6 +324,10 @@ def main() -> int:
     # the game list's and the self-updater's TLS (port/third_party/mbedtls),
     # in every build (HALO_GAME_BROWSER), whose Apache license asks the same
     shutil.copy2(ROOT / "port/third_party/mbedtls/LICENSE", dist / "mbedtls-LICENSE.txt")
+    # DualSense effect packing and SDL's PS5 output format/palette.
+    for name in ("TriggerEffectGenerator", "SDL"):
+        shutil.copy2(ROOT / f"port/third_party/dualsense/{name}-LICENSE.txt",
+                     dist / f"dualsense-{name}-LICENSE.txt")
     # internet play's UPnP (port/third_party/miniupnpc), in every build,
     # whose BSD license asks binaries to carry its notice
     shutil.copy2(ROOT / "port/third_party/miniupnpc/LICENSE", dist / "miniupnpc-LICENSE.txt")
@@ -389,6 +393,9 @@ def main() -> int:
             bgfx_licenses.append(("bgfx/3rdparty/spirv-cross/LICENSE", "SPIRV-Cross-LICENSE.txt"))
         for source, name in bgfx_licenses:
             shutil.copy2(bgfx_sources / source, dist / name)
+    # the talking timer's voice, shipped with every build: CC BY 4.0 asks
+    # copies to credit its creator
+    shutil.copy2(ROOT / "port/assets/sound/talking_timer/LICENSE", dist / "talking-timer-voice-LICENSE.txt")
     # internet play's MQTT brokers, a file beside the game (network.brokers_file;
     # Android's APK has its own copy; the macOS application reads its settings
     # folder in Application Support, never beside the app, so it uses the
@@ -403,6 +410,11 @@ def main() -> int:
         masters = ROOT / "port/assets/network/masters.txt"
         if masters.exists():
             shutil.copy2(masters, dist / "masters.txt")
+    if args.platform in ("linux", "windows", "windows64"):
+        # OpenCE's talking timer's clips, packed beside the game
+        # (talking_timer_pack.py; not yet by lp64_build.py's 64-bit Linux,
+        # FreeBSD and macOS builds)
+        shutil.copy2(ROOT / "build" / args.platform / "talking-timer.bin", dist)
     if args.platform in ("linux", "linux64", "windows", "windows64"):
         # OpenCE's dedicated server's examples (halo --server: init.txt's
         # commands and gametype files, docs/dedicated_server.md, "Files");

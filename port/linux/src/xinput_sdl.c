@@ -43,6 +43,7 @@ drive the controller.
 #include "port_config.h"
 #include "touch_input.h"
 #include "controller_layout.h"
+#include "dualsense.h"
 #include "halo_keyboard.h"
 #ifdef HALO_GUIDE
 #include "guide_input.h"
@@ -4003,6 +4004,10 @@ DWORD WINAPI XInputSetState(HANDLE device, PXINPUT_FEEDBACK feedback)
 		low = low > GUIDE_BUZZ_LOW ? low : GUIDE_BUZZ_LOW;
 		high = high > GUIDE_BUZZ_HIGH ? high : GUIDE_BUZZ_HIGH;
 	}
+	/* (a DualSense's adaptive triggers: which pad this port has, and the
+	motors, after which the triggers are sent again: dualsense.c; the
+	motors with the Guide's buzz, as they are sent below) */
+	dualsense_port(port, port_gamepad(gamepads, count, port), low, high);
 	if (port_gamepad(gamepads, count, port))
 	{
 		/* the game refreshes the motors every frame; rumble a little longer

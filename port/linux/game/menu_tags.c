@@ -107,6 +107,8 @@ char const *ui_widget_event_handler_function_name(long function_index);
 void menu_tags_loaded(char const *map_name);
 void menu_tags_unloaded(void);
 char const *pc_menus_root_name(void);
+char const *menu_tags_main_menu_name(void);
+boolean menu_tags_pc_chosen(void);
 char const *pc_menu_function_name(long function_index);
 char const *pc_menu_game_data_input_name(long function_index);
 boolean pc_menu_tag(long tag_index);
@@ -3035,6 +3037,15 @@ static short menus_chosen(void)
 	return _menus_xbox;
 }
 
+/* whether display.menus asks for Gearbox's Halo PC menus (OpenCE's
+menu_tags_pc_chosen, menu_switch.c's; this fork: its MAIN MENU switch is left
+out for ChupathingyCE's MENU STYLE, nothing calls it, so the file still links) */
+boolean menu_tags_pc_chosen(
+	void)
+{
+	return menus_chosen() == _menus_pc;
+}
+
 /* which menus display.menus asks for: 0 the Xbox's, 1 Gearbox's, 2 the
 Chupathingy menus (for what follows them outside the menus: the
 scoreboard's platform logos) */
@@ -3987,6 +3998,14 @@ char const *pc_menus_root_name(
 			}
 		}
 	}
+	return menu_tags_main_menu_name();
+}
+
+/* the main menu's screen: the PC version's, when they are there, else the
+Xbox's */
+char const *menu_tags_main_menu_name(
+	void)
+{
 	return menu_tags.loaded && menu_tags.root[0] ? menu_tags.root : "ui\\shell\\main_menu\\main_menu";
 }
 

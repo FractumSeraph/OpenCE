@@ -45,18 +45,26 @@ from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Sequence
 
 from .version import VERSION_SOURCES, identity_defines, release_build, resource_version, version
-from .linux_build import (JOLT_CXX_FLAGS, JOLT_DEFINES, JOLT_DIR, jolt_sources, LUA_DEFINES, LUA_DIR, lua_sources, LZMA_DIR, OPUS_DIR, VOICE_SOURCE, COMPRESSED_MAP_DEFINES, MODS_DEFINES, CUSTOM_EDITION_DEFINES, ZSTD_DEFINES, ZSTD_DIR, ZSTD_SOURCES, LINUX_PROFILE, MBEDTLS_DIR, MINIUPNPC_DIR, OPTIMISATION, STB_DIR, WINDOWS_PROFILE,
+# (this fork: ChupathingyCE's targets (bgfx, Lua, Jolt, the server) with
+# OpenCE's shared definitions from linux_build.py, 41a2ce002)
+from .linux_build import (JOLT_CXX_FLAGS, JOLT_DEFINES, JOLT_DIR, jolt_sources, LUA_DEFINES, LUA_DIR, lua_sources,
+                          LZMA_DIR, OPUS_DIR, VOICE_SOURCE, COMPRESSED_MAP_DEFINES, MODS_DEFINES,
+                          CUSTOM_EDITION_DEFINES, ZSTD_DEFINES, ZSTD_DIR, ZSTD_SOURCES, LINUX_PROFILE, MBEDTLS_DIR,
+                          MINIUPNPC_DIR, OPTIMISATION, STB_DIR, WINDOWS_PROFILE,
+                          EXPAT_DIR, EXPAT_SOURCES as LINUX_EXPAT_SOURCES, GAME_BASE_FLAGS, KCP_DIR, MONOCYPHER_DIR,
+                          PLATFORM_WARNING_FLAGS, TOML_DIR, ZLIB_DEFINES, ZLIB_DIR, ZLIB_SOURCES,
                           XDK_INCLUDE, build_info_defines, configuration_defines, ffmpeg_build, game_browser_defines, lto_mode,
                           march_flag, miniupnpc_sources,
                           pgo_mode, compile_launcher, game_defines_and_includes,
                           game_sources, musl_math_cflags, musl_math_sources, opus_cflags, opus_sources, pgo_profile,
-                          profile_use_flags, xdk_headers)
+                          profile_use_flags, quote_path, updater_defines, xdk_headers)
 from .bgfx_build import BgfxTarget, bgfx_build, bgfx_available, bgfx_include_flags
 from .lp64_build import lp64_excluded
 from .embed_assets import hud_assets_build, hud_configure_inputs, server_ui_build, ui_fonts_build
 from .ninja_syntax import Writer
 from .server_build import (OUTPUT_NAME as SERVER_OUTPUT_NAME, SERVER_EXCLUDED, SERVER_NATIVE_SOURCES,
                            SERVER_PLATFORM_SOURCES, SERVER_WINDOWS_SOURCES, webui_build)
+from . import talking_timer_pack
 from .windows_cross_build import cross_toolchain_prefix
 
 LINUX_DIR = Path("port/linux")
@@ -74,6 +82,9 @@ SDL_SHA256 = "1a784cb2a5c64d56fe7a62090fe9d242d9865f235e4ea9678f1a6ba4e693e7de"
 THIRD_PARTY = BUILD / "third_party"
 SDL_DIR = THIRD_PARTY / f"SDL3-{SDL_VERSION}"
 
+# Expat adds rand_s entropy on Windows.
+EXPAT_SOURCES = (*LINUX_EXPAT_SOURCES, "random_rand_s.c")
+
 # Flags shared by every unit. The Microsoft target gives the game the ABI it
 # was written against natively: 16-bit wchar_t, MSVC structure layout,
 # __declspec, calling conventions and COMDAT inline functions.
@@ -83,40 +94,16 @@ SDL_DIR = THIRD_PARTY / f"SDL3-{SDL_VERSION}"
 #  - no optimisations that assume the absence of MSVC-tolerated UB,
 #  - EBP frames (MSVC /Oy-): get_return_eip and the stack walker follow the
 #    frame chain.
-# the TOML parser the platform layer reads config.toml with (port_config.c)
-TOML_DIR = Path("port/third_party/tomlc17")
-EXPAT_DIR = Path("port/third_party/expat")
-EXPAT_SOURCES = ("xmlparse.c", "xmlrole.c", "xmltok.c", "random_rand_s.c")
-KCP_DIR = Path("port/third_party/kcp")
+# (the TOML, Expat, KCP, Monocypher and zlib directories and the
+# self-updater's defines: linux_build.py's, 41a2ce002; zlib with its deflate
+# for compressed map transfers, 2a44d71b5)
+# Link Profile's QR codes (port/third_party/qrcodegen; browser.c)
 QRCODEGEN_DIR = Path("port/third_party/qrcodegen")
-MONOCYPHER_DIR = Path("port/third_party/monocypher")
-# internet play's DTLS with browsers (port/linux/src/posix_dtls.c)
-MBEDTLS_DIR = Path("port/third_party/mbedtls")
 # Mbed TLS with its own locks, as on Linux (tools/linux_build.py
 # MBEDTLS_DEFINES), but Windows' slim reader/writer locks
 # (port/windows/mbedtls/threading_alt.h; win32_mbedtls.c sets them up before
 # main): every unit that includes its headers needs these too
 WINDOWS_MBEDTLS_DEFINES = ["-DMBEDTLS_THREADING_C", "-DMBEDTLS_THREADING_ALT", f"-I{PORT_DIR / 'mbedtls'}"]
-# the port's zlib (port/third_party/zlib/zlib_prefixed.h), which inflates
-# the maps, the menus' and the HUD's PNGs and the updates
-ZLIB_DIR = Path("port/third_party/zlib")
-ZLIB_SOURCES = ("adler32.c", "crc32.c", "inffast.c", "inflate.c", "inftrees.c", "uncompr.c", "zutil.c")
-# (its names prefixed, and the one Z_PREFIX leaves, its error messages, which
-# the game's zlib names the same)
-ZLIB_DEFINES = ("-DZ_PREFIX", "-Dz_errmsg=z_port_errmsg")
-
-
-def updater_defines(release: bool) -> str:
-    """the version's defines (port/linux/src/updater.c, the self-updater, has
-    them, and gives the version to the rest): the version (tools/version.py),
-    whether this build is a release's (only those look for updates), and its
-    configuration; and the channel and commit (build_identity.c)"""
-    defines = (f'-DHALO_VERSION=\\"{version()}\\" -DHALO_RELEASE_BUILD={int(release_build())} '
-               f'{build_info_defines(release)} {identity_defines()}')
-    # (HALO_UPDATE_REPOSITORY, the repository whose releases it updates from:
-    # identity_defines, tools/version.py; tools/ci_build.py gives the one it is
-    # built in)
-    return defines
 
 WINDOWS_ABI_FLAGS = [
     "--target=i686-pc-windows-msvc",
@@ -143,30 +130,12 @@ WINDOWS_ABI_FLAGS = [
     "-D_CRT_NON_CONFORMING_WCSTOK",
 ]
 
-GAME_FLAGS = [
-    "-std=gnu89",
-    "-w",
-    "-Wno-error=incompatible-pointer-types",
-    "-Wno-error=incompatible-function-pointer-types",
-    "-Wno-error=int-conversion",
-    "-Wno-error=implicit-function-declaration",
-    "-Wno-error=implicit-int",
-    "-Wno-error=return-type",
-]
+GAME_FLAGS = list(GAME_BASE_FLAGS)
 
 PLATFORM_FLAGS = [
     "-std=gnu11",
     "-DHALO_LINUX_PLATFORM_LAYER",
-    "-Wall",
-    "-Wno-unused-function",
-    "-Wno-unknown-pragmas",
-    "-Wno-microsoft-anon-tag",
-    "-Wno-pragma-pack",
-    "-Wno-ignored-attributes",
-    "-Wno-duplicate-decl-specifier",
-    "-Wno-missing-braces",
-    "-Wno-unused-variable",
-    "-Wno-ignored-pragmas",
+    *PLATFORM_WARNING_FLAGS,
     "-Wno-microsoft-enum-forward-reference",
     "-Wno-language-extension-token",
 ]
@@ -363,11 +332,6 @@ def windows_configure_inputs() -> List[Path]:
         Path("server/platform"),
         Path("server/webui"),
     ]
-
-
-def _quote(path: Any) -> str:
-    text = str(path).replace(os.sep, "/")
-    return f'"{text}"' if " " in text else text
 
 
 def fetch_sdl() -> None:
@@ -642,7 +606,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
     # (the server links no SDL: server/platform/sdl_headless.c has the few
     # functions it calls)
     libs = " ".join(
-        ([] if target.server else [_quote(sdl_lib / "SDL3.lib")])
+        ([] if target.server else [quote_path(sdl_lib / "SDL3.lib")])
         + [str(library) for library in bgfx_libraries]
         # (bgfx's OpenGL renderer sets the window's pixel format and swaps
         # its buffers with GDI's functions)
@@ -744,7 +708,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
             # wrappers next to it
             f"-iquote {LINUX_DIR / 'include'}",
             "-Isource -Isource/cseries",
-            f"-I{_quote(sdl_include)}",
+            f"-I{quote_path(sdl_include)}",
             f"-I{XDK_INCLUDE}",
             bgfx_cflags,
         ])
@@ -753,7 +717,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
             " ".join(target.win32_flags),
             f"-I{posix_include}",
             f"-I{linux_platform}",
-            f"-I{_quote(sdl_include)}",
+            f"-I{quote_path(sdl_include)}",
         ])
         replaced = set(config.get("replaced_platform_sources", []))
         mbedtls_include = " ".join([f"-I{MBEDTLS_DIR / 'include'}", *WINDOWS_MBEDTLS_DEFINES])
@@ -896,7 +860,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
         runtime_cflags = " ".join([
             "--target=i686-pc-windows-msvc", OPTIMISATION, "-g", "-gcodeview", "-w",
             "-D_CRT_SECURE_NO_WARNINGS", "-DCOMPILER_RT_HAS_ATOMICS=1",
-            f"-I{_quote(runtime / 'include')}", f"-I{_quote(runtime / 'lib' / 'profile')}",
+            f"-I{quote_path(runtime / 'include')}", f"-I{quote_path(runtime / 'lib' / 'profile')}",
         ])
         generate_dir = BUILD / "pgo-generate"
         runtime_objects: List[Path] = []
@@ -948,8 +912,11 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
     # (network.masters_file, server.masters_file)
     masters = build / "masters.txt"
     n.build(outputs=masters, rule=f"{prefix}_copy", inputs=Path("port/assets/network/masters.txt"))
+    # (OpenCE's talking timer's clips, packed beside the game: talking_timer_pack.py;
+    # not the dedicated server's)
+    timer = [] if target.server else [talking_timer_pack.build(n, prefix, build)]
     n.build(outputs=prefix, rule="phony",
-            inputs=[output, *([] if target.server else [sdl_dll]), brokers, map_torrents, masters])
+            inputs=[output, *([] if target.server else [sdl_dll]), brokers, map_torrents, masters, *timer])
     if target.server:
         # the playlists the Linux server's download has (server/playlists)
         playlists = []

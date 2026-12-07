@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .linux_build import (CUSTOM_EDITION_DEFINES, MODS_DEFINES, LINUX_PROFILE, MBEDTLS_DEFINES, MBEDTLS_DIR, MINIUPNPC_DEFINES, MINIUPNPC_DIR, MUSL_MATH_DIR, STB_DIR,
+                          GAME_FLAGS, MONOCYPHER_SOURCES, NO_BUILTIN_WCS_FLAGS,
                           XDK_INCLUDE, compile_launcher, configuration_defines, game_browser_defines, game_defines_and_includes,
                           game_sources, miniupnpc_sources, musl_math_sources, opus_flags, opus_sources, pgo_mode,
                           pgo_profile, profile_use_flags, updater_defines, xdk_headers)
@@ -34,6 +35,7 @@ from .embed_assets import hud_assets_build, hud_configure_inputs, ui_fonts_build
 from .ninja_syntax import Writer
 from .third_party_notices import ninja_build as ninja_notices
 from .version import VERSION_SOURCES
+from . import talking_timer_pack
 
 PORT_DIR = Path("port/android")
 LINUX_DIR = Path("port/linux")
@@ -46,11 +48,13 @@ EXPAT_SOURCES = ("xmlparse.c", "xmlrole.c", "xmltok.c")
 KCP_DIR = Path("port/third_party/kcp")
 QRCODEGEN_DIR = Path("port/third_party/qrcodegen")
 MONOCYPHER_DIR = Path("port/third_party/monocypher")
-# the port's zlib (port/third_party/zlib/zlib_prefixed.h): what inflates the
-# maps, the menus' and the HUD's PNGs and the updates, data from anywhere,
-# instead of the game's own 1.1.3 (its inflate only, its names prefixed z_)
+# the port's zlib (port/third_party/zlib/zlib_prefixed.h): what inflates and
+# deflates the maps, the menus' and the HUD's PNGs, updates and compressed map
+# transfers (OpenCE's 2a44d71b5), instead of the game's own 1.1.3 (its names
+# prefixed z_)
 ZLIB_DIR = Path("port/third_party/zlib")
-ZLIB_SOURCES = ("adler32.c", "crc32.c", "inffast.c", "inflate.c", "inftrees.c", "uncompr.c", "zutil.c")
+ZLIB_SOURCES = ("adler32.c", "crc32.c", "deflate.c", "inffast.c", "inflate.c", "inftrees.c", "trees.c",
+                "uncompr.c", "zutil.c")
 # (its names prefixed, and the one Z_PREFIX leaves, its error messages, which
 # the game's zlib names the same)
 ZLIB_DEFINES = ("-DZ_PREFIX", "-Dz_errmsg=z_port_errmsg")
@@ -128,11 +132,7 @@ GUEST_CODE_FLAGS = [
     "-fwrapv",
     "-fno-delete-null-pointer-checks",
     "-fno-omit-frame-pointer",
-    *(f"-fno-builtin-{name}" for name in (
-        "wcslen", "wcsnlen", "wcschr", "wcsrchr", "wcscmp", "wcsncmp", "wcscpy",
-        "wcsncpy", "wcscat", "wcsncat", "wmemchr", "wmemcmp", "wmemcpy",
-        "wmemmove", "wmemset",
-    )),
+    *NO_BUILTIN_WCS_FLAGS,
 ]
 
 MUSL_DIRECTORIES = [
@@ -181,11 +181,6 @@ VARIADIC_PROTOTYPE_FILES = {
 }
 
 HOST_LIBRARIES = ["SDL3", "GLESv3", "EGL", "log", "android", "m", "dl"]
-
-
-def _quote(path: Any) -> str:
-    text = str(path).replace(os.sep, "/")
-    return f'"{text}"' if " " in text else text
 
 
 def _find_ndk() -> Optional[Path]:
@@ -614,17 +609,8 @@ def generate_android_build(n: Writer, sln: Any) -> None:
 
     # the game
     objects: List[Path] = []
-    game_flags = [
-        "-std=gnu89", "-D__STRICT_ANSI__", "-w",
-        "-Wno-error=incompatible-pointer-types",
-        "-Wno-error=incompatible-function-pointer-types",
-        "-Wno-error=int-conversion",
-        "-Wno-error=implicit-function-declaration",
-        "-Wno-error=implicit-int",
-        "-Wno-error=return-type",
-    ]
     game_cflags = " ".join([
-        guest_abi, guest_code, " ".join(game_flags), profile_flags,
+        guest_abi, guest_code, " ".join(GAME_FLAGS), profile_flags,
         f"-include {prefix_header}", f"-include {semantics_header}",
         f"-I{LINUX_DIR}/include",
         # the headers of the port's own game units (port/linux/game), for the
@@ -696,7 +682,7 @@ def generate_android_build(n: Writer, sln: Any) -> None:
     objects.append(guest_object(QRCODEGEN_DIR / "qrcodegen.c", platform_cflags))
     # internet play's signatures, for public games' listings
     # (port/third_party/monocypher; p2p_crypto.c)
-    for name in ("monocypher.c", "monocypher-ed25519.c"):
+    for name in MONOCYPHER_SOURCES:
         objects.append(guest_object(MONOCYPHER_DIR / name, platform_cflags))
     # the port's zlib
     for name in ZLIB_SOURCES:
@@ -876,6 +862,11 @@ def generate_android_build(n: Writer, sln: Any) -> None:
         staged_ffmpeg_license = assets_dir / "FFmpeg-LICENSE.txt"
         n.build(outputs=staged_ffmpeg_license, rule="android_copy", inputs=Path("port/notices/FFmpeg-LICENSE.txt"))
         staged.append(staged_ffmpeg_license)
+    # (OpenCE's talking timer's clips and their voice's license: talking_timer_pack.py)
+    timer = talking_timer_pack.build(n, "android", assets_dir)
+    timer_notice = assets_dir / "talking-timer-voice-LICENSE.txt"
+    n.build(outputs=timer_notice, rule="android_copy", inputs=talking_timer_pack.NOTICE)
+    staged += [timer, timer_notice]
     n.build(outputs="android", rule="phony", inputs=staged)
 
     apk = PORT_DIR / "app" / "build" / "outputs" / "apk" / "debug" / "app-debug.apk"
@@ -888,7 +879,8 @@ def generate_android_build(n: Writer, sln: Any) -> None:
         pool="console",
     )
     n.build(outputs=apk, rule="android_gradle",
-            inputs=[libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents, staged_bcdec_license],
+            inputs=[libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents, staged_bcdec_license,
+                    timer, timer_notice],
             implicit=[SDL_DIR / SDL_ANDROID_MOUSE_LISTENER])
     n.build(outputs="android_apk", rule="phony", inputs=apk)
     n.newline()

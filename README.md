@@ -447,6 +447,9 @@ Public License as published by the Free Software Foundation, either version
   `port/linux/ui/fonts`, `port/assets/prompts`, `port/assets/hud`,
   `port/assets/text_filter`, `port/assets/hrtf`), and the release downloads
   and the web site's `licenses.txt` carry their notices.
+- **The talking timer's voice** is recorded by Rose on Toast
+  (https://www.instagram.com/NyxFinSharkCat/), under CC BY 4.0
+  (`port/assets/sound/talking_timer`).
 - **Halo itself is not covered.** The license covers the work of the
   authors. It gives no rights in Halo, its maps or anything else Microsoft
   owns.

@@ -681,7 +681,8 @@ void hud_render_damage_indicators(
 		rectangle2d safe_bounds;
 
 		hud_safe_zone_bounds(&safe_bounds);
-		/* port: an MCC map's indicator bitmap's own scale (mcc_hud.c) */
+		/* port: an MCC map's indicator bitmap's own scale (mcc_hud.c; a
+		Custom Edition map's is hud_bitmap_group_scale's, as it draws) */
 		scale *= mcc_hud_bitmap_scale(definition->indicator_bitmap.index);
 
 		player_effect_get_damage_indicators(

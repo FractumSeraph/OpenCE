@@ -477,6 +477,9 @@ boolean profile_timebase_ticks = FALSE;
 boolean profile_global_enable = FALSE;
 boolean profile_dump_frames = FALSE;
 boolean profile_dump_lost_frames = FALSE;
+/* port: latched per frame in profile_frame_start so idle frames skip QPC
+and 4 KB history copies without mismatching start/end pairs if a flag flips */
+static boolean profile_frame_active = FALSE;
 
 #ifdef HALO_PROFILE
 /* port: the profiling build: each section's name in the trace
@@ -1118,6 +1121,7 @@ void profile_initialize(
 	}
 
 	profile_global_enable = TRUE;
+	profile_frame_active = FALSE;
 	profile_globals.section_count = 0;
 	profile_globals.stack_depth = 0;
 	profile_globals.initialization_pending = TRUE;
@@ -1158,6 +1162,11 @@ void profile_initialize(
 	return;
 }
 
+/* port: frame and texture timers are read only by the profile trace, graph
+and frame dumps; skip timing work while nothing reads it */
+#define PROFILE_FRAME_TIMED() \
+	(profile_global_enable || profile_graph || profile_dump_frames || profile_dump_lost_frames)
+
 void profile_frame_start(
 	void)
 {
@@ -1181,6 +1190,9 @@ void profile_frame_start(
 	the console no longer turns it off mid-frame, console.c) */
 	profile_global_enable = profile_trace_recording();
 #endif
+	profile_frame_active = PROFILE_FRAME_TIMED();
+	if (!profile_frame_active)
+		return;
 
 	csmemset(&profile_globals.current_frame, 0, sizeof(profile_globals.current_frame));
 
@@ -1204,6 +1216,9 @@ void profile_tick_start(
 	{
 		profile_internal_step();
 	}
+
+	if (!profile_frame_active)
+		return;
 
 	if (profile_globals.current_frame.game_tick_count<MAXIMUM_GAME_TICKS_PER_FRAME)
 	{
@@ -1230,6 +1245,9 @@ void profile_tick_end(
 {
 	struct profile_timer *timer;
 
+	if (!profile_frame_active)
+		return;
+
 	match_assert("c:\\halo\\SOURCE\\cseries\\profile.c", 320,
 		(profile_globals.current_frame.game_tick_count > 0) && (profile_globals.current_frame.game_tick_count <= MAXIMUM_GAME_TICKS_PER_FRAME));
 
@@ -1246,6 +1264,9 @@ void profile_render_window_start(
 	boolean player_window)
 {
 	struct profile_timer *timer;
+
+	if (!profile_frame_active)
+		return;
 
 	if (profile_globals.current_frame.window_count<MAXIMUM_WINDOWS)
 	{
@@ -1272,6 +1293,9 @@ void profile_render_window_end(
 {
 	struct profile_timer *timer;
 
+	if (!profile_frame_active)
+		return;
+
 	match_assert("c:\\halo\\SOURCE\\cseries\\profile.c", 362,
 		(profile_globals.current_frame.window_count > 0) && (profile_globals.current_frame.window_count <= MAXIMUM_WINDOWS));
 
@@ -1287,6 +1311,9 @@ void profile_render_window_end(
 void profile_render_start(
 	void)
 {
+	if (!profile_frame_active)
+		return;
+
 	profile_globals.current_frame.window_count = 0;
 	profile_timesection_begin_now(&profile_globals.current_frame.render);
 #ifdef HALO_PROFILE
@@ -1299,6 +1326,9 @@ void profile_render_start(
 void profile_render_end(
 	void)
 {
+	if (!profile_frame_active)
+		return;
+
 	profile_timesection_end_now(&profile_globals.current_frame.render);
 #ifdef HALO_PROFILE
 	profile_trace_end(profile_trace_timer_names.render);
@@ -1307,15 +1337,10 @@ void profile_render_end(
 	return;
 }
 
-/* port: the texture timer is read only by the profile graph and the frame
-dumps; a texture set per draw, it is not timed while nothing reads it */
-#define PROFILE_TEXTURE_TIMED() \
-	(profile_global_enable || profile_graph || profile_dump_frames || profile_dump_lost_frames)
-
 void profile_texture_start(
 	void)
 {
-	if (PROFILE_TEXTURE_TIMED())
+	if (profile_frame_active)
 	{
 		profile_timesection_begin_now(&profile_globals.current_frame.texture);
 #ifdef HALO_PROFILE
@@ -1329,7 +1354,7 @@ void profile_texture_start(
 void profile_texture_end(
 	void)
 {
-	if (PROFILE_TEXTURE_TIMED())
+	if (profile_frame_active)
 	{
 		profile_timesection_end_now(&profile_globals.current_frame.texture);
 #ifdef HALO_PROFILE
@@ -1343,6 +1368,9 @@ void profile_texture_end(
 void profile_idle_start(
 	void)
 {
+	if (!profile_frame_active)
+		return;
+
 	profile_timesection_begin_now(&profile_globals.current_frame.idle);
 #ifdef HALO_PROFILE
 	profile_trace_begin(profile_trace_timer_names.idle);
@@ -1354,6 +1382,9 @@ void profile_idle_start(
 void profile_idle_end(
 	void)
 {
+	if (!profile_frame_active)
+		return;
+
 	profile_timesection_end_now(&profile_globals.current_frame.idle);
 #ifdef HALO_PROFILE
 	profile_trace_end(profile_trace_timer_names.idle);
@@ -1630,6 +1661,9 @@ void profile_frame_end(
 	short game_tick_index;
 	short window_index;
 	short frame_index;
+
+	if (!profile_frame_active)
+		return;
 
 	profile_timesection_end_now(&profile_globals.current_frame.frame);
 #ifdef HALO_PROFILE

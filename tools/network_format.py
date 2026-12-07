@@ -79,6 +79,15 @@ def _desktop(text):
     return "".join(lines)
 
 
+def _enum_members(block):
+    value = -1
+    for member in block[block.index("{") + 1:block.rindex("}")].split(","):
+        if member.strip():
+            name, _, expression = (part.strip() for part in member.partition("="))
+            value = int(expression, 0) if expression else value + 1
+            yield name, value
+
+
 def items(root=None):
     """the wire format's items, name to value (of this tree, or the source
     tree at root)"""
@@ -105,10 +114,7 @@ def items(root=None):
             if ("_distributed_" not in block and "network_game_message_type" not in block and
                     "_vehicle_riding_deck_falling_bit" not in block):
                 continue
-            value = -1
-            for member in filter(None, map(str.strip, block[block.index("{") + 1:block.rindex("}")].split(","))):
-                name, _, expression = (part.strip() for part in member.partition("="))
-                value = int(expression, 0) if expression else value + 1
+            for name, value in _enum_members(block):
                 # (nor a range's ends, ChupathingyCE's _distributed_message_mcc_first
                 # and _last: the numbers of kinds already counted)
                 if not name.startswith("NUMBER_OF_") and not re.search(r"_(first|last)$", name):
@@ -183,7 +189,10 @@ def items(root=None):
         share += re.sub(r"/\*.*?\*/", " ", (ROOT / "port/linux/game" / header).read_text(), flags=re.S)
     for name in ("mcc_share_request", "mcc_share_response", "mcc_share_entry"):
         add(f"struct {name}", _hash(next(_blocks(share, rf"^struct {name}\s*\{{"))))
-    for name in ("mcc_share_op", "mcc_share_result", "mcc_share_file_kind"):
+    # Peers negotiate new sharing operations; existing operation numbers must stay stable.
+    for name, value in _enum_members(next(_blocks(share, r"^enum mcc_share_op\s*\{"))):
+        add(f"enum {name}", value)
+    for name in ("mcc_share_result", "mcc_share_file_kind"):
         add(f"enum {name}", _hash(next(_blocks(share, rf"^enum {name}\s*\{{"))))
     for name, value in re.findall(r"^#define (MCC_SHARE_(?:LEVEL_SIZE|CHUNK_BYTES|MANIFEST_PAGE|LEAF_SIZE|CREDIT_SIZE|STAGE_FILES|"
                                   r"MAXIMUM_\w+)) ([^\n]+)", share, re.M):

@@ -324,6 +324,15 @@ SCREENS = {
                  "The buttons in menus and the Guide.", "desktop android switch"),
                 ("HUD BUTTONS:", "input.hud_buttons", [("CLASSIC", "classic"), ("HD", "hd")],
                  "The buttons in a game's prompts. Classic is\nthe map's own, HD the flat ones.", "desktop android switch"),
+                # (OpenCE's DualSense rows, its BUTTON APPEARANCE page's, here
+                # with the fork's button rows: dualsense.c, dualsense_game.c)
+                ("ADAPTIVE TRIGGERS:", "input.adaptive_triggers", ON_OFF,
+                 "Feel weapon, grenade and zoom effects on a\nPS5 DualSense's triggers.", "desktop"),
+                ("TRIGGER STRENGTH:", "input.trigger_strength",
+                 [("LIGHT", "light"), ("NORMAL", "normal"), ("STRONG", "strong")],
+                 "How much resistance the DualSense's triggers\ngive when adaptive triggers are on.", "desktop"),
+                ("LIGHTBAR:", "input.lightbar", [("OFF", "off"), ("PLAYER COLOR", "player_color")],
+                 "A DualSense's lightbar in your team or armor\ncolor, its player lights your number.", "desktop"),
                 ("PLAYER NAMES:", "display.player_names",
                  [("NONE", "none"), ("ALL", "all"), ("ALLIES", "allies"), ("ENEMIES", "enemies")],
                  "Names above players, where the host allows them.", NOT_CONSOLE),
@@ -341,6 +350,13 @@ SCREENS = {
                 ("MATCH TIMER:", "display.match_timer",
                  [("OFF", "off"), ("REMAINING", "remaining"), ("ELAPSED", "elapsed")],
                  "Show the time left, or the time played, in multiplayer.", None),
+                # (OpenCE's talking timer: the multiplayer clock called aloud,
+                # talking_timer.c; its HUD page's rows, here and in the game's
+                # MULTIPLAYER HUD, _hud_settings)
+                ("TALKING TIMER:", "audio.talking_timer", ON_OFF,
+                 "Call the game clock aloud in multiplayer: the\nseconds left, a countdown, and each new minute.", None),
+                ("TIMER VOLUME:", "audio.timer_volume", VOLUMES,
+                 "The talking timer's voice: 8 plays it as\nrecorded, 10 is 25% louder.", None),
                 ("FOLLOW CAMERA:", "display.follow_camera",
                  [("OFF", "off"), ("LONG WAITS", "long_waits"), ("ALWAYS", "always")],
                  "While dead, follow a player's view,\nif the host allows it.", None),
@@ -520,6 +536,10 @@ SCREENS = {
                  [(f"{kb} KB/S" if kb < 1024 else f"{kb // 1024} MB/S", str(kb)) for kb in (64, 128, 256, 512, 1024,
                                                                                          2048, 4096, 8192, 10240)],
                  "The most you send of maps to other players, so\nthat the game keeps the rest of your upload.", None),
+                # (OpenCE's: zlib on shared maps' blocks when both ends have
+                # it, map_share.c and mcc_share.c)
+                ("COMPRESS TRANSFERS:", "network.map_share_compress", ON_OFF,
+                 "Compress shared CE and MCC map transfers to\nreduce download size and transfer time.", None),
                 # (OpenCE's Steam Workshop, Android's: signing in with Steam
                 # and downloading MCC content, a screen of its own,
                 # _steam_workshop)
@@ -675,13 +695,13 @@ SCREENS["network_setup"]["views"] = [view if view[3] != "STREAMER_ROWS" else (*v
 # of Video Setup's INTERFACE
 _network_views = {view[0]: view for view in SCREENS["network_setup"]["views"]}
 _hud_settings = ("display.player_names", "display.player_name_scale", "display.scoreboard_team_layout",
-                 "display.scoreboard_background")
+                 "display.scoreboard_background", "audio.talking_timer", "audio.timer_volume")
 SCREENS["network_setup/in_game"] = {
     "screen": "in_game_network_settings_screen", "header": SCREENS["network_setup"]["header"], "spacing": 30,
     "rows": [],
     "views": [
         _network_views["chat"],
-        ("multiplayer_hud", "MULTIPLAYER HUD", "Players' names above their heads, and the\nscoreboard.",
+        ("multiplayer_hud", "MULTIPLAYER HUD", "Players' names above their heads, the\nscoreboard and the talking timer.",
          [row for view in SCREENS["video_settings"]["views"] for row in view[3] if row[1] in _hud_settings]),
         # (without OpenCE's Steam Workshop, which is the main menu's: its
         # sign-in and downloads are not for the middle of a game)
@@ -1667,7 +1687,7 @@ AIM_ASSIST_HELP = [
     "Disable mouse aim assist for mouse/keyboard players.\\nController and touch aim assist are unchanged.",
 ]
 # the host's shield effects, for every player of a network game
-# (network_shield_effects.c): their words, then their helps
+# (network_host_policy.c): their words, then their helps
 SHIELD_EFFECTS = ['STOCK', 'GLOW', 'LIGHT SHOW', 'OVERSHIELD', 'GLOW+OVERSHIELD', 'SHOW+OVERSHIELD',
                   "PLAYERS' OWN"]
 SHIELD_EFFECTS_HELP = [

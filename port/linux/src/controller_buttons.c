@@ -112,3 +112,14 @@ int controller_button_style_for_port(short port)
         !strcmp(style, "xbox") || !strcmp(style, "duke") ? CONTROLLER_XBOX : device.family;
     return family == CONTROLLER_PLAYSTATION ? 4 : family == CONTROLLER_SWITCH ? 8 : 0;
 }
+
+/* the menus' own button art (menu_button_glyphs.c): the family's gem set */
+int controller_menu_button_style(short port)
+{
+    switch (controller_button_style_family(controller_button_style_for_port(port)))
+    {
+    case CONTROLLER_PLAYSTATION: return controller_button_style_index("ps_dark_gems");
+    case CONTROLLER_SWITCH: return controller_button_style_index("switch_gems");
+    default: return controller_button_style_index("menu_gems");
+    }
+}

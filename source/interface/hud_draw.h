@@ -24,6 +24,8 @@ enum hud_draw_flags
 	_hud_draw_flashing_bit = 0,
 	_hud_draw_disabled_bit,
 	_hud_draw_in_multiplayer_bit,
+	_hud_draw_half_digit_advance_bit, /* port: CE paired ammo counters */
+	_hud_draw_halo_pc_waypoint_bit, /* port: a CE waypoint's distance (hud_nav_points.c) */
 
 	NUMBER_OF_HUD_DRAW_FLAGS
 };
@@ -68,6 +70,12 @@ void hud_set_screen_effect_mask(
 	long bitmap_group_index);
 real hud_screen_effect_mask_scale(
 	struct bitmap_data const *mask);
+/* port (OpenCE's paired ammo counters): the HUD digits' widths and their
+bitmap's flags as the map has them (hud_weapon.c) */
+boolean hud_digits_metrics(
+	short *character_width,
+	short *screen_width,
+	unsigned short *map_flags);
 #endif
 void hud_retrieve_bitmap_and_bounding_rect(
 	long bitmap_group_index,

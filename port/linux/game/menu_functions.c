@@ -344,6 +344,23 @@ static boolean text_is_number(char const *text, double *number)
 	return *text && !*end;
 }
 
+/* Both reticle spinners offer 50% to 200% in steps of ten. Keep a size from
+config.toml selectable even when it falls between or outside those presets. */
+boolean pc_menu_custom_reticle_size(char *value, char *label, unsigned int capacity)
+{
+	double multiple;
+	long tenths;
+
+	if (!config_text("display.reticle_scale", value, capacity) ||
+		!text_is_number(value, &multiple) || !(multiple >= 0.25 && multiple <= 4.0))
+		return FALSE;
+	tenths = (long)(multiple * 10.0 + 0.5);
+	if (tenths >= 5 && tenths <= 20 && multiple == tenths / 10.0)
+		return FALSE;
+	snprintf(label, capacity, "%.15g%%", multiple * 100.0);
+	return TRUE;
+}
+
 /* whether the widget is one of a spinner's items, which the game makes of
 its strings from its own definition, handlers and all (ui_widget.c,
 ui_widget_load_children_recursive) */
@@ -3299,6 +3316,7 @@ static void discord_account_show(struct widget_instance *list)
 
 /* Button Appearance filters its rows in the controller feature module. */
 #include "controller_buttons.h"
+#include "../src/dualsense.h"
 #include "keyboard_prompts.h"
 #include "menu_button_glyphs.h"
 #include "controller_button_menu.inl"
@@ -11020,12 +11038,10 @@ short menu_functions_glyph_offset(struct widget_instance *widget)
     return compact ? extra - balance / 2 : -extra;
 }
 
-/* MCC owns its generated key items. Only keyboard mode asks it for their
- * identities; native controller drawing and the Xbox menu choice stay intact. */
+/* MCC's generated footer icons carry their button identity in the parent. */
 short menu_functions_glyph_button(struct widget_instance *widget, short native)
 {
-    if (native == NONE && widget->parent &&
-        menu_button_glyph_keyboard_active(controller_of(widget)))
+    if (native == NONE && widget->parent)
         return mcc_pause_key_button(widget->parent->definition_tag_index, widget->definition_tag_index);
     return native;
 }
@@ -12093,7 +12109,7 @@ static struct gametype_option const gametype_options[] =
 	/* (and the text chat: port/linux/game/network_chat.c) */
 	{ "text_chat_spinner", _option_setting, 0, 0, 3, { 0 }, "network.text_chat", { "on", "links", "off" } },
 	{ "aim_assist_spinner", _option_setting, 0, 0, 2, { 0 }, "network.block_mouse_aim_assist", { "false", "true" } },
-	/* (the shield effects every machine draws: network_shield_effects.c) */
+	/* (the shield effects every machine draws: network_host_policy.c) */
 	{ "shield_effects_spinner", _option_setting, 0, 0, 7, { 0 }, "network.shield_effects",
 		{ "stock", "glow", "light_show", "overshield", "glow_overshield", "light_show_overshield", "players" } },
 	/* co-op's options (Server Setup's CO-OP OPTIONS: tools/port_settings.py's

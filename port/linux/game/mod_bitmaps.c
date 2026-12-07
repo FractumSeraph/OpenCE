@@ -27,9 +27,11 @@ same ratio, has each HUD placement that draws it
 its size, sharper. A bitmap the HUD draws that is not the map's redrawn so
 (its sprites made to other sizes: Halo PC's HUD is not the Xbox's) is left
 out, and the map's drawn. The HUD's digits are drawn as the digits tag
-says, whose bitmap's half HUD scale flag halves their size
-(hud_draw_numbers): a mod's digits twice the map's size get it, of the
-map's size lose it, and of any other are left out. Menus draw their bitmaps
+says (hud_draw_numbers). A same-size replacement keeps the map's digit
+scale flags (the 0.5 HUD scale, and on a Custom Edition map the forced high
+resolution scale: hud_bitmap_group_scale, hud_draw.c); a double-size one
+gets the 0.5 HUD scale where the map's digits have not; any other is left
+out. Menus draw their bitmaps
 in their widgets' bounds, whatever their size.
 
 A bitmap's pixels are read from the file as the texture cache loads them
@@ -1125,16 +1127,20 @@ static long hud_bitmaps_check(
 
 /* Gives the map's digits back where the HUD cannot draw a mod's at the
 map's size, and has it draw the others at it, once each: how many were
-given back. The map draws its digits at their size, or half of it with
-the flag (a Custom Edition map's halved digits); a mod's twice the size get
-the flag where the map's have not, a mod's of the same size the map's. */
+given back. A mod's of the same size take the map's scale flags, a mod's
+twice the size the 0.5 HUD scale as well where the map's have not it (this
+fork: ChupathingyCE's rule, with OpenCE's keeping of a Custom Edition map's
+other scale flag) */
 static long hud_digits_check(
 	void)
 {
 	struct tag_iterator iterator;
 	long tag_index;
 	long given_back = 0;
+	unsigned short scale_mask = FLAG(_bitmap_group_half_hud_scale_bit);
 
+	if (cache_file_tags_are_ce())
+		scale_mask |= FLAG(_bitmap_group_force_hud_high_resolution_scale_bit);
 	tag_iterator_new(&iterator, HUD_NUMBER_GROUP_TAG);
 	while ((tag_index = tag_iterator_next(&iterator)) != NONE)
 	{
@@ -1143,21 +1149,19 @@ static long hud_digits_check(
 		struct mod_bitmap_override *override = handle != NONE ? override_get(handle) : NULL;
 		struct mod_bitmap *made = override ? override->bitmap : NULL;
 
-		boolean map_half;
+		unsigned short map_scale_flags, scale_flags;
 
 		if (!made || made->tag_index != handle || made->digits)
 		{
 			continue;
 		}
-		map_half = TEST_FLAG(override->map_group.flags, _bitmap_group_half_hud_scale_bit);
-		if (difference(made->hud_scale, 1.f) < 0.01f || (difference(made->hud_scale, 0.5f) < 0.01f && !map_half))
+		map_scale_flags = override->map_group.flags & scale_mask;
+		if (difference(made->hud_scale, 1.f) < 0.01f)
+			scale_flags = map_scale_flags;
+		else if (!TEST_FLAG(map_scale_flags, _bitmap_group_half_hud_scale_bit) &&
+			difference(made->hud_scale, 0.5f) < 0.01f)
 		{
-			boolean half = map_half || difference(made->hud_scale, 0.5f) < 0.01f;
-
-			SET_FLAG(made->group.flags, _bitmap_group_half_hud_scale_bit, half);
-			SET_FLAG(bitmap_group_get(handle)->flags, _bitmap_group_half_hud_scale_bit, half);
-			/* (its placements are not scaled: the digits' are their own) */
-			made->digits = TRUE;
+			scale_flags = map_scale_flags | FLAG(_bitmap_group_half_hud_scale_bit);
 		}
 		else
 		{
@@ -1168,7 +1172,12 @@ static long hud_digits_check(
 			bitmap_unplug(handle, override);
 			bitmap_forget(made);
 			given_back++;
+			continue;
 		}
+		made->group.flags = (made->group.flags & ~scale_mask) | scale_flags;
+		bitmap_group_get(handle)->flags = made->group.flags;
+		/* (its placements are not scaled: the digits' are their own) */
+		made->digits = TRUE;
 	}
 
 	return given_back;
@@ -1631,6 +1640,16 @@ void mod_bitmaps_tags_unloaded(
 	memset(&mod_bitmaps_globals, 0, sizeof(mod_bitmaps_globals));
 
 	return;
+}
+
+/* (OpenCE) the map's bitmap group flags, before a mod replaced them */
+unsigned short mod_bitmaps_map_flags(long tag_index)
+{
+	struct mod_bitmap_override const *override = override_get(tag_index);
+
+	if (override && override->bitmap && override->bitmap->tag_index == tag_index)
+		return override->map_group.flags;
+	return bitmap_group_get(tag_index)->flags;
 }
 
 boolean mod_bitmaps_contain(

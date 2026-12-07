@@ -94,6 +94,11 @@ symbols in this file:
 #include "cache/texture_cache.h"
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "mcc_hud_draw.h" /* port: port/linux/game/mcc_hud_draw.h */
+#ifdef HALO_CUSTOM_EDITION
+/* port: a bitmap group's flags as the map has them, before a mod's
+(OpenCE's, port/linux/game/mod_bitmaps.c) */
+unsigned short mod_bitmaps_map_flags(long tag_index);
+#endif
 #include "effects/particles.h"
 #include "game/game.h"
 #include "game/players.h"
@@ -405,7 +410,7 @@ static void hud_draw_bitmap_internal(
 	real_vector2d const *xy_scale,
 	real theta,
 	pixel32 color,
-	real reticle_scale);	/* port: (display.fov, view_fov.c) */
+	real reticle_scale);	/* port: (display.fov, display.reticle_scale, view_fov.c) */
 static void hud_draw_bitmap_with_meter(
 	void *meter_parameters,
 	struct bitmap_data const *bitmap,
@@ -1971,20 +1976,21 @@ static void hud_draw_bitmap_internal(
 
 	if (reticle_scale != 1.0f)
 	{
-		real center_x = (render.camera.window_bounds.x1 + render.camera.window_bounds.x0) / 2 -
+		point2d center;
+		center.x = (render.camera.window_bounds.x1 + render.camera.window_bounds.x0) / 2 -
 			render.camera.viewport_bounds.x0;
-		real center_y = (render.camera.window_bounds.y1 + render.camera.window_bounds.y0) / 2 -
+		center.y = (render.camera.window_bounds.y1 + render.camera.window_bounds.y0) / 2 -
 			render.camera.viewport_bounds.y0;
 
-		/* port: the reticle scaled about the view's centre, where it aims,
-		with display.fov (view_fov.c): its offsets and separate pieces
-		shrink with its picture */
+		/* port: scale all pieces around the shot. The passenger camera has
+		already moved the reticle away from the centre of the view. */
+		passenger_camera_reticle_offset(&center);
 		for (vertex_index = 0; vertex_index < 4; vertex_index++)
 		{
-			vertices[vertex_index].position.x = center_x +
-				(vertices[vertex_index].position.x - center_x) * reticle_scale;
-			vertices[vertex_index].position.y = center_y +
-				(vertices[vertex_index].position.y - center_y) * reticle_scale;
+			vertices[vertex_index].position.x = center.x +
+				(vertices[vertex_index].position.x - center.x) * reticle_scale;
+			vertices[vertex_index].position.y = center.y +
+				(vertices[vertex_index].position.y - center.y) * reticle_scale;
 		}
 	}
 
@@ -2123,9 +2129,10 @@ static void hud_draw_bitmap_with_meter(
 		&xy_scale,
 		theta,
 		color,
-		/* port: a reticle at the centre keeps to its aim (view_fov.c) */
+		/* port: a reticle at the centre keeps to its aim or its own size
+		(view_fov.c) */
 		is_crosshair_bitmap && absolute_placement->corner == _hud_anchor_center ?
-			render_fov_reticle_scale(render.local_player_index) : 1.0f);
+			render_reticle_scale(render.local_player_index) : 1.0f);
 
 	match_assert_stack_frame("c:\\halo\\SOURCE\\interface\\hud_draw.c", 814);
 
@@ -2521,6 +2528,29 @@ boolean hud_numbers_unscaled_size(
 	*height = (clip ? clip->y1 - clip->y0 : 1.0f)*bitmap->height*hud_bitmap_group_scale(hud_number->number_bitmap.index);
 	return TRUE;
 }
+
+/* port (OpenCE's paired ammo counters): the HUD digits' character and
+screen widths, and their bitmap group's flags as the map has them, before a
+mod's (mod_bitmaps_map_flags): for hud_weapon.c. FALSE without the HUD's
+digits */
+boolean hud_digits_metrics(
+	short *character_width,
+	short *screen_width,
+	unsigned short *map_flags)
+{
+	long hud_number_index = interface_get_tag_index(_interface_hud_digits);
+	struct hud_number_definition const *hud_number;
+
+	if (hud_number_index == NONE)
+		return FALSE;
+	hud_number = hud_number_definition_get(hud_number_index);
+	if (hud_number->number_bitmap.index == NONE)
+		return FALSE;
+	*character_width = hud_number->character_width;
+	*screen_width = hud_number->screen_width;
+	*map_flags = mod_bitmaps_map_flags(hud_number->number_bitmap.index);
+	return TRUE;
+}
 #else
 #define hud_digits_elsewhere_allowed(source_bitmap, number_bitmap) FALSE
 #endif
@@ -2605,6 +2635,9 @@ void hud_draw_numbers(
 #else
 #define digit_scale scale
 #endif
+			/* port: CE pairs which use half-size digit spacing keep their authored anchor. */
+			short integer_advance = TEST_FLAG(draw_flags, _hud_draw_half_digit_advance_bit) ?
+				(hud_number->screen_width + 1) / 2 : hud_number->screen_width;
 			point2d origin;
 			point2d cursor;
 			short digit_index;
@@ -2624,6 +2657,18 @@ void hud_draw_numbers(
 			/* port: the digits' bitmap drawn at its HUD scale, their spacing
 			(the HUD number's widths, in pixels of the screen) at the HUD's */
 			digit_scale = scale*hud_bitmap_group_scale(hud_number->number_bitmap.index);
+			/* port (OpenCE's, #849): a Custom Edition map's waypoint distance
+			as Halo PC draws it, digits and spacing at half the HUD's scale,
+			where the map's digits have no HUD scale flags of their own (a mod's
+			digits twice their size draw at the map's: mod_bitmaps.c) */
+			if (TEST_FLAG(draw_flags, _hud_draw_halo_pc_waypoint_bit) && cache_file_tags_are_ce() &&
+				!mcc_cache_tags_loaded() && hud_number->number_bitmap.index != NONE &&
+				!(mod_bitmaps_map_flags(hud_number->number_bitmap.index) &
+					(FLAG(_bitmap_group_half_hud_scale_bit) | FLAG(_bitmap_group_force_hud_high_resolution_scale_bit))))
+			{
+				scale *= 0.5f;
+				digit_scale *= 0.5f;
+			}
 			/* port: an MCC map's digits, as Halo PC's: at half size for a
 			number flagged to use its high resolution scale or a bitmap of half
 			HUD scale, on the MCC HUD canvas (mcc_hud.c) */
@@ -2839,7 +2884,7 @@ void hud_draw_numbers(
 						0.0f,
 						color,
 						bitmap_group->type == _bitmap_group_type_interface_bitmaps);
-					cursor.x = (short)(cursor.x - hud_number->screen_width*scale);
+					cursor.x = (short)(cursor.x - integer_advance*scale); /* port: CE paired digit spacing */
 					value /= 10;
 				}
 

@@ -138,10 +138,10 @@ enum
 	to a client when it has loaded and when the host's setting changes
 	(network.block_mouse_aim_assist): 12 bytes, the header and a 16-bit
 	value (1: blocked) and 16 bits of 0. 90 as in OpenCE's network version 32
-	(whose network_aim_assist.c reads the same message: network_distributed.c
+	(whose network_host_policy.c reads the same message: network_distributed.c
 	hands it on) */
 	_distributed_message_aim_assist_policy = 90,
-	/* the host's shield effects (network_shield_effects.c), to every client,
+	/* the host's shield effects (network_host_policy.c), to every client,
 	reliably, when it is ready and when they change: 12 bytes, the header and
 	a 16-bit value (0 stock to 6, 38's "players") and 16 bits of 0. 91 as in OpenCE's network
 	version 36; a host before it sends none, and its clients draw the stock
@@ -178,7 +178,7 @@ enum
 	/* MCC conversion progress without dispatching incomplete game state. */
 	_distributed_message_mcc_load_progress = 106,
 
-	/* the map's riding choice and the host's riding values (network_riding_map.c), reliably from the host.
+	/* the map's riding choice and the host's riding values (network_host_policy.c), reliably from the host.
 	It must stay dispatched before the MCC-only id filter (network_distributed_handle_message), which drops
 	ids from _distributed_message_mcc_grenades up outside MCC games */
 	_distributed_message_vehicle_riding_map = 107,

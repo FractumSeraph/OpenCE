@@ -383,9 +383,9 @@ symbols in this file:
 #include "networking/network_server_manager.h" /* port: a co-op game's level won */
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
 #include "coop_scripts.h" /* port: port/linux/game/coop_scripts.c */
+#include "talking_timer.h" /* port: port/linux/game/talking_timer.c */
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
-#include "network_shield_effects.h" /* port: port/linux/game/network_shield_effects.c */
-#include "network_riding_map.h" /* port: port/linux/game/network_riding_map.c */
+#include "network_host_policy.h" /* port: port/linux/game/network_host_policy.c */
 #include "map_share.h" /* port: port/linux/game/map_share.c */
 #include "profile_sections.h" /* port: port/linux/include/profile_sections.h */
 #ifdef HALO_PROFILE
@@ -4998,13 +4998,13 @@ static boolean main_loop_iteration(
 
 				network_voice_update();
 			}
-			/* port: (the host's mouse aim assist policy is sent by
-			network_distributed.c, which hands it to OpenCE's network_aim_assist.c
-			on a client: its network_aim_assist_update would send it twice) */
-			/* port: the host's shield effects, for every machine (port/linux/game/network_shield_effects.c) */
-			network_shield_effects_update();
-			/* port: the map's riding choice, for every machine (port/linux/game/network_riding_map.c) */
-			network_riding_map_update();
+			/* port: the talking timer (port/linux/game/talking_timer.c) */
+			talking_timer_update();
+			/* port: the host's shield effects and the map's riding choice, for
+			every machine (port/linux/game/network_host_policy.c; the host's
+			mouse aim assist policy is sent by network_distributed.c, which
+			hands it to network_host_policy.c on a client) */
+			network_host_policy_update();
 			/* port: map sharing, in the lobby and in game (port/linux/game/map_share.c) */
 			map_share_update();
 			/* changing teams during a game (port/linux/game/team_change.c) */

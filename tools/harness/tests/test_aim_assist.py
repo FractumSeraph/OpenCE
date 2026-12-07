@@ -3,10 +3,11 @@ import re,sys
 from pathlib import Path
 import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
-from harness import build,read,function,mutated,run,CHECK_FAILED
+from harness import build,read,enum_with,function,mutated,run,CHECK_FAILED
 
 def generated(fault=None):
-    policy=re.sub(r'^#include "[^"\n]+"\n','',read('port/linux/game/network_aim_assist.c'),flags=re.M)
+    enums=enum_with(read('port/linux/game/network_host_policy.h'),'_shield_effects_stock')+'\n'
+    policy=enums+re.sub(r'^#include "[^"\n]+"\n','',read('port/linux/game/network_host_policy.c'),flags=re.M)
     input_source=read('port/linux/src/xinput_sdl.c')
     # (this fork: xinput_sdl.c asks network_distributed.c's copy of the host's
     # policy, network_aim_assist_blocked, which the same message 90 sets as it

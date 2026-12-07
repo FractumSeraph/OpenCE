@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from .embed_assets import hud_assets_build, hud_configure_inputs, server_ui_build, ui_fonts_build
 from .ninja_syntax import Writer
 from .version import VERSION_SOURCES, identity_defines, release_build, version
+from . import talking_timer_pack
 
 PORT_DIR = Path("port/linux")
 PORT_CONFIG = PORT_DIR / "port.json"
@@ -41,12 +42,17 @@ def game_sources(config: Dict[str, Any]) -> List[Path]:
     )
 
 
+def quote_path(path: Any) -> str:
+    text = str(path).replace(os.sep, "/")
+    return f'"{text}"' if " " in text else text
+
+
 def game_defines_and_includes(config: Dict[str, Any]) -> str:
     """the game sources' defines and include directories (port.json "game")"""
     game = config["game"]
     return " ".join(
         [f"-D{define}" for define in game.get("defines", [])]
-        + [f"-I{_quote(Path(directory))}" for directory in game.get("include_dirs", [])]
+        + [f"-I{quote_path(Path(directory))}" for directory in game.get("include_dirs", [])]
     )
 
 
@@ -58,6 +64,15 @@ def compile_launcher(sln: Any) -> str:
 
 # The optimisation level of every unit, and of link-time optimisation.
 OPTIMISATION = "-O2"
+
+# The C library on Linux, Android and the web has a 32-bit wchar_t while the
+# game uses 16-bit wchar_t (-fshort-wchar); stop clang from turning loops into
+# calls to its wide string functions (it rewrites a counting loop as wcslen).
+NO_BUILTIN_WCS_FLAGS = tuple(f"-fno-builtin-{name}" for name in (
+    "wcslen", "wcsnlen", "wcschr", "wcsrchr", "wcscmp", "wcsncmp", "wcscpy",
+    "wcsncpy", "wcscat", "wcsncat", "wmemchr", "wmemcmp", "wmemcpy",
+    "wmemmove", "wmemset",
+))
 
 # Flags shared by the game and the XDK-facing half of the platform layer.
 # They reproduce the MSVC/Xbox ABI the source was written against:
@@ -92,21 +107,14 @@ LINUX_ABI_FLAGS = [
     "-ffp-contract=off",
     OPTIMISATION,
     "-g",
-    # glibc's wide string functions assume a 32-bit wchar_t; stop clang from
-    # turning loops into calls to them (it rewrites a counting loop as
-    # wcslen even under -fshort-wchar)
-    *(f"-fno-builtin-{name}" for name in (
-        "wcslen", "wcsnlen", "wcschr", "wcsrchr", "wcscmp", "wcsncmp", "wcscpy",
-        "wcsncpy", "wcscat", "wcsncat", "wmemchr", "wmemcmp", "wmemcpy",
-        "wmemmove", "wmemset",
-    )),
+    *NO_BUILTIN_WCS_FLAGS,
 ]
 
-# The game is compiled with glibc restricted to ISO C so that POSIX names
-# (random, strnlen, ...) cannot collide with the game's own declarations.
-GAME_FLAGS = [
+# C89 flags shared by the game sources across every port. Linux, Android and
+# the web also pass -D__STRICT_ANSI__ so POSIX names (random, strnlen, ...)
+# cannot collide with the game's own declarations.
+GAME_BASE_FLAGS = [
     "-std=gnu89",
-    "-D__STRICT_ANSI__",
     "-w",
     "-Wno-error=incompatible-pointer-types",
     "-Wno-error=incompatible-function-pointer-types",
@@ -115,6 +123,7 @@ GAME_FLAGS = [
     "-Wno-error=implicit-int",
     "-Wno-error=return-type",
 ]
+GAME_FLAGS = ["-std=gnu89", "-D__STRICT_ANSI__", *GAME_BASE_FLAGS[1:]]
 
 # the TOML parser the platform layer reads config.toml with (port_config.c)
 TOML_DIR = Path("port/third_party/tomlc17")
@@ -142,12 +151,14 @@ def lua_sources() -> List[Path]:
 # Link Profile's QR code (port/linux/src/browser.c)
 QRCODEGEN_DIR = Path("port/third_party/qrcodegen")
 MONOCYPHER_DIR = Path("port/third_party/monocypher")
+MONOCYPHER_SOURCES = ("monocypher.c", "monocypher-ed25519.c")
 MUSL_MATH_DIR = Path("port/third_party/musl-math")
-# the port's zlib (port/third_party/zlib/zlib_prefixed.h): what inflates the
-# maps, the menus' and the HUD's PNGs and the updates, data from anywhere,
-# instead of the game's own 1.1.3 (its inflate only, its names prefixed z_)
+# the port's zlib (port/third_party/zlib/zlib_prefixed.h): what inflates and
+# deflates the maps, the menus' and the HUD's PNGs, updates and compressed map
+# transfers, instead of the game's own 1.1.3 (its names prefixed z_)
 ZLIB_DIR = Path("port/third_party/zlib")
-ZLIB_SOURCES = ("adler32.c", "crc32.c", "inffast.c", "inflate.c", "inftrees.c", "uncompr.c", "zutil.c")
+ZLIB_SOURCES = ("adler32.c", "crc32.c", "deflate.c", "inffast.c", "inflate.c", "inftrees.c", "trees.c", "uncompr.c",
+                "zutil.c")
 # (its names prefixed, and the one Z_PREFIX leaves, its error messages, which
 # the game's zlib names the same)
 ZLIB_DEFINES = ("-DZ_PREFIX", "-Dz_errmsg=z_port_errmsg")
@@ -165,6 +176,13 @@ ZSTD_DEFINES = ("-DZSTD_DISABLE_ASM=1", "-DZSTD_LEGACY_SUPPORT=0", "-DZSTD_TRACE
 # the LZMA SDK's decoder (port/third_party/lzma, public domain): the Steam
 # content client's chunks (port/linux/src/steam_content, lp64_build.py)
 LZMA_DIR = Path("port/third_party/lzma")
+THIRD_PARTY_INCLUDES = (
+    f"-I{TOML_DIR}",
+    f"-I{EXPAT_DIR}",
+    f"-I{KCP_DIR}",
+    f"-I{MONOCYPHER_DIR}",
+    f"-I{ZLIB_DIR}",
+)
 # the self-updater's TLS (port/linux/src/posix_update.c)
 MBEDTLS_DIR = Path("port/third_party/mbedtls")
 # Mbed TLS with its own locks (pthread mutexes): its PSA crypto (setup,
@@ -235,6 +253,11 @@ MINIUPNPC_DIR = Path("port/third_party/miniupnpc")
 # miniupnpc's own build's definitions (its Makefile), and a static library
 MINIUPNPC_DEFINES = ["-DMINIUPNP_STATICLIB", "-DMINIUPNPC_SET_SOCKET_TIMEOUT", "-DMINIUPNPC_GET_SRC_ADDR",
                      "-D_BSD_SOURCE", "-D_DEFAULT_SOURCE"]
+
+
+def mbedtls_sources() -> List[Path]:
+    """Mbed TLS's library sources (port/third_party/mbedtls/library)"""
+    return sorted((MBEDTLS_DIR / "library").glob("*.c"))
 
 
 def miniupnpc_sources() -> List[Path]:
@@ -311,10 +334,7 @@ def check_profile_options(profile: bool, pgo: str) -> None:
         raise ValueError("--profile cannot be used with --pgo=train: train profiles with a normal build")
 
 
-PLATFORM_FLAGS = [
-    "-std=gnu11",
-    "-D_GNU_SOURCE",
-    "-DHALO_LINUX_PLATFORM_LAYER",
+PLATFORM_WARNING_FLAGS = [
     "-Wall",
     "-Wno-unused-function",
     "-Wno-unknown-pragmas",
@@ -325,6 +345,13 @@ PLATFORM_FLAGS = [
     "-Wno-missing-braces",
     "-Wno-unused-variable",
     "-Wno-ignored-pragmas",
+]
+
+PLATFORM_FLAGS = [
+    "-std=gnu11",
+    "-D_GNU_SOURCE",
+    "-DHALO_LINUX_PLATFORM_LAYER",
+    *PLATFORM_WARNING_FLAGS,
 ]
 
 # Platform files named posix_*.c talk to glibc only. They are built with the
@@ -483,6 +510,25 @@ def game_browser_defines(sln: Any) -> List[str]:
     return defines
 
 
+def common_third_party_objects(abi: str, expat_sources: Sequence[str] = EXPAT_SOURCES) -> List[Tuple[Path, str]]:
+    """third-party libraries built directly with the platform layer's ABI
+    (tomlc17, expat, kcp, opus, monocypher, zlib, musl-math)"""
+    plain = " ".join([abi, "-std=gnu11", "-w"])
+    expat = " ".join([abi, "-std=gnu11", f"-I{EXPAT_DIR}", "-w"])
+    zlib = " ".join([abi, "-std=gnu11", *ZLIB_DEFINES, "-w"])
+    opus = opus_cflags(abi)
+    musl = musl_math_cflags(abi)
+    return [
+        (TOML_DIR / "tomlc17.c", plain),
+        *((EXPAT_DIR / name, expat) for name in expat_sources),
+        (KCP_DIR / "ikcp.c", plain),
+        *((source, opus) for source in opus_sources()),
+        *((MONOCYPHER_DIR / name, plain) for name in MONOCYPHER_SOURCES),
+        *((ZLIB_DIR / name, zlib) for name in ZLIB_SOURCES),
+        *((source, musl) for source in musl_math_sources()),
+    ]
+
+
 def march_flag(sln: Any) -> str:
     """The instruction set of the native x86 builds: this machine's
     (-march=native, the default), or with configure.py --portable the
@@ -596,7 +642,7 @@ def portable_sdl(n: Writer, sln: Any, build_dir: Path, cc: str, sysroot: Path, s
     # (DT_RPATH rather than DT_RUNPATH: it comes before LD_LIBRARY_PATH,
     # which Steam sets for the games it starts, so that the SDL beside the
     # executable is the one loaded, whatever other SDL that path holds)
-    ldflags = [f"--sysroot={_quote(sysroot)}", f"-L{_quote(sdl_build)}", "'-Wl,-rpath,$$ORIGIN'",
+    ldflags = [f"--sysroot={quote_path(sysroot)}", f"-L{quote_path(sdl_build)}", "'-Wl,-rpath,$$ORIGIN'",
                "-Wl,--disable-new-dtags"]
     sdl_license = build_dir / "SDL3-LICENSE.txt"
     n.build(outputs=sdl_license, rule=f"{name}_copy", inputs=sdl_license_source)
@@ -616,7 +662,7 @@ def lto_flags(sln: Any, cache_dir: Path) -> Tuple[List[str], List[str]]:
     flag = "-flto=thin" if mode == "thin" else "-flto=full"
     ldflags = [flag, "-fuse-ld=lld", OPTIMISATION]
     if mode == "thin":
-        ldflags.append(f"-Wl,--thinlto-cache-dir={_quote(cache_dir)}")
+        ldflags.append(f"-Wl,--thinlto-cache-dir={quote_path(cache_dir)}")
     return [flag], ldflags
 
 
@@ -673,7 +719,7 @@ def pgo_profile(sln: Any, own: Optional[Path], others: Sequence[Path], cc: str) 
 
 
 def profile_use_flags(profile: Any) -> List[str]:
-    return [f"-fprofile-use={_quote(profile)}", *PROFILE_USE_FLAGS] if profile else []
+    return [f"-fprofile-use={quote_path(profile)}", *PROFILE_USE_FLAGS] if profile else []
 
 
 def _load_port_config() -> Dict[str, Any]:
@@ -1184,5 +1230,8 @@ def generate_linux_build(n: Writer, sln: Any) -> None:
     # (network.masters_file, server.masters_file)
     masters = build_dir / "masters.txt"
     n.build(outputs=masters, rule="linux_copy", inputs=Path("port/assets/network/masters.txt"))
-    n.build(outputs="linux", rule="phony", inputs=[output, brokers, map_torrents, masters, validator, *sdl_outputs])
+    # (OpenCE's talking timer's clips, packed beside the game: talking_timer_pack.py)
+    timer = talking_timer_pack.build(n, "linux", build_dir)
+    n.build(outputs="linux", rule="phony",
+            inputs=[output, brokers, map_torrents, masters, timer, validator, *sdl_outputs])
     n.newline()

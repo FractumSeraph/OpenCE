@@ -95,6 +95,12 @@ none here, so audio.hrtf "on" stays off and its 3D voices are panned) */
 const unsigned int dsound_hrtf_data[1] = { 0 };
 const unsigned long dsound_hrtf_data_size = 0;
 
+static void talking_timer_audio_mix(float *output, unsigned long frames)
+{
+	(void)output;
+	(void)frames;
+}
+
 #ifdef UNDER_TEST_I3DL2_SOURCE
 typedef struct { LONG lHFLevel; float flLFRatio; } DSI3DL2OBSTRUCTION, DSI3DL2OCCLUSION;
 typedef struct

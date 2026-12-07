@@ -123,6 +123,8 @@ boolean mod_bitmaps_contain(struct bitmap_data const *bitmap);
 its channels in, as Halo PC does where it draws it: 1 a model shader's
 multipurpose map's, 2 a HUD meter's; 0 the game's (and any other bitmap's) */
 short mod_bitmaps_channel_order(struct bitmap_data const *bitmap);
+/* The map's bitmap flags before an active mod replaced them. */
+unsigned short mod_bitmaps_map_flags(long tag_index);
 
 /* ---------- prototypes/MOD_STRINGS.C */
 

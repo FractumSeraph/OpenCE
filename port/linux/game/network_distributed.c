@@ -95,9 +95,7 @@ void ce_replay_check_tick(void);
 #include "mcc_object_names_network.h"
 #include "mcc_game_speed.h"
 #include "network_chat.h"
-#include "network_aim_assist.h"
-#include "network_shield_effects.h"
-#include "network_riding_map.h"
+#include "network_host_policy.h"
 #include "map_share.h"
 #include "mcc_share.h"
 #include "mcc_admission.h"
@@ -5321,7 +5319,7 @@ boolean network_rules_of_version(
 }
 
 /* (the host's shield effects, message 91 of network version 36, are
-network_shield_effects.c's: this build draws them) */
+network_host_policy.c's: this build draws them) */
 
 /* the distributed message kinds this game has seen from a client that this
 build does not know, a bit a kind (each said in the log once a game) */
@@ -5840,9 +5838,7 @@ void network_distributed_new_game(
 	network_damage_new_game();
 	network_actors_new_game();
 	network_coop_new_game();
-	network_aim_assist_reset();
-	network_shield_effects_reset();
-	network_riding_map_reset();
+	network_host_policy_reset();
 	network_votekick_new_game();
 	network_afk_new_game();
 	network_map_vote_reset();
@@ -7746,10 +7742,17 @@ static void distributed_handle_message(
 	word entry_size;
 
 	/* (voice chat's, in the lobby too: network_voice.c) */
-	if (network_riding_map_handles_message(message, size))
+	/* (the map's riding choice: network_host_policy.c, OpenCE's; the host's
+	aim assist policy and shield effects go on to their cases below, which
+	read them and hand them to it too) */
+	if (network_host_policy_handles_message(message, size) && size >= sizeof(header))
 	{
-		network_riding_map_handle_message(machine_index, message, size);
-		return;
+		csmemcpy(&header, message, sizeof(header));
+		if (header.type == _distributed_message_vehicle_riding_map)
+		{
+			network_host_policy_handle_message(machine_index, message, size);
+			return;
+		}
 	}
 	if (network_voice_handles_message(message, size))
 	{
@@ -7901,7 +7904,7 @@ static void distributed_handle_message(
 	case _distributed_message_votekick: entry_size = network_votekick_request_entry_size(); break;
 	case _distributed_message_votekick_status: entry_size = network_votekick_status_entry_size(); break;
 	case _distributed_message_aim_assist_policy: entry_size = NETWORK_RULES_AIM_ASSIST_SIZE - sizeof(header); break;
-	/* (its effects and a reserved word: network_shield_effects.c) */
+	/* (its effects and a reserved word: network_host_policy.c) */
 	case _distributed_message_shield_effects: entry_size = 2 * sizeof(word); break;
 #ifdef HALO_PORT_CHAT
 	case _distributed_message_chat_up:
@@ -8347,11 +8350,11 @@ static void distributed_handle_message(
 		/* (its count 1: the client asks again, having failed to make one of
 		the host's objects) */
 		network_objects_client_asked(machine_index, header.count != 0);
-		/* (and the host's policy on aiming assist, and its shield effects:
-		network_shield_effects.c) */
+		/* (and the host's policy on aiming assist, and its shield effects and
+		riding choice: network_host_policy.c, which leaves the aim assist to
+		distributed_tell_aim_assist) */
 		distributed_tell_aim_assist(machine_index);
-		network_shield_effects_send(machine_index);
-		network_riding_map_send(machine_index);
+		network_host_policy_send(machine_index);
 		/* (OpenCE: the chat settings, which its clients wait for, after the
 		snapshot's end marker: network_chat.c) */
 		network_chat_send_config(machine_index);
@@ -8408,19 +8411,19 @@ static void distributed_handle_message(
 		{
 			distributed_aim_assist_blocked_by_host = block != 0;
 		}
-		/* (and OpenCE's copy of the policy, network_aim_assist.c, which
+		/* (and OpenCE's copy of the policy, network_host_policy.c, which
 		checks the same message itself: one wire, one message 90) */
-		network_aim_assist_handle_message(machine_index, message, size);
+		network_host_policy_handle_message(machine_index, message, size);
 		break;
 	}
 	case _distributed_message_shield_effects:
 		/* the host's shield effects (network version 36): the host's alone,
-		over its stream, whole (network_shield_effects.c checks it: the size,
+		over its stream, whole (network_host_policy.c checks it: the size,
 		one entry, effects 0 to 6, 38's "players" the last, or to a newer
 		host's layout's largest, drawn as stock; the word after them 0); a
 		host of an older version sends none, and its clients draw the stock
 		ones */
-		network_shield_effects_handle_message(machine_index, message, size);
+		network_host_policy_handle_message(machine_index, message, size);
 		break;
 	case _distributed_message_pickups:
 	{

@@ -80,6 +80,8 @@ symbols in this file:
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "mcc_hud_draw.h" /* port: port/linux/game/mcc_hud_draw.c */
+#include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
+#include "cache/cache_files.h" /* port: cache_file_tags_are_ce */
 #include "hud_hires_crosshairs.h" /* port: port/linux/game/hud_hires_tags.c */
 
 /* port: CE warning placement and reticle classification (OpenCE's,
@@ -426,6 +428,9 @@ static struct hud_absolute_placement_definition const *weapon_hud_element_placem
 	struct hud_absolute_placement_definition *storage);
 #ifdef HALO_CUSTOM_EDITION
 short ce_hud_child_anchor(short child_anchor);
+static boolean weapon_hud_number_half_advance(
+	struct weapon_hud_interface_definition const *definition,
+	short element_index);
 #endif
 
 /* ---------- globals */
@@ -1482,6 +1487,106 @@ static struct hud_absolute_placement_definition const *weapon_hud_element_placem
 	return placement;
 }
 
+#ifdef HALO_CUSTOM_EDITION
+/* port: OpenCE's paired ammo counters (46abe8e1a, by chestahh: its Custom
+Edition loader marks them as the map loads; this fork's, ChupathingyCE's,
+has no such pass, so they are found as they are drawn). A Custom Edition
+HUD can put a weapon's loaded and total ammo (or its secondary's) side by
+side on one baseline, anchored to a right corner, with room between them
+for the digits at half their advance: the HUD's digits tag's full advance
+would run the outer number's last digit into the inner one. Halo PC draws
+such pairs at half the advance, each keeping its anchor. Not where the
+map's digits have the 0.5 HUD scale (their advance is already the half),
+nor on any other map */
+static boolean weapon_hud_number_padded_ammo_count(
+	struct weapon_hud_number_element const *number)
+{
+	short state = number->header.state_type;
+
+	return (state == 0 || state == 1 || state == 4 || state == 5) &&
+		!TEST_FLAG(number->header.runtime_flags, _hud_element_runtime_invalid_bit) &&
+		TEST_FLAG(number->number_element.placement.multiplayer_scaling_flags, _hud_use_high_resolution_scale_bit) &&
+		number->number_element.number_flags == 1 && !number->number_element.fractional_digits &&
+		number->number_element.digits > 0 && number->number_element.digits <= 5;
+}
+
+/* whether outer's digits, at the full advance, would reach inner's anchor
+and at half of it would not (one HUD pixel of vertical rounding allowed) */
+static boolean weapon_hud_numbers_paired(
+	struct weapon_hud_interface_definition const *definition,
+	struct weapon_hud_number_element const *outer,
+	struct weapon_hud_number_element const *inner,
+	short advance,
+	short half_width)
+{
+	struct hud_absolute_placement_definition outer_storage;
+	struct hud_absolute_placement_definition inner_storage;
+	struct hud_absolute_placement_definition const *outer_placement;
+	struct hud_absolute_placement_definition const *inner_placement;
+	long gap = (long)inner->number_element.placement.offset.x - outer->number_element.placement.offset.x;
+	long intervals = outer->number_element.digits - 1;
+	long dy = (long)outer->number_element.placement.offset.y - inner->number_element.placement.offset.y;
+
+	if ((outer->header.state_type ^ 1) != inner->header.state_type ||
+		!weapon_hud_number_padded_ammo_count(outer) || !weapon_hud_number_padded_ammo_count(inner) ||
+		outer->header.use_on_map_type != inner->header.use_on_map_type ||
+		outer->number_element.placement.multiplayer_scaling_flags !=
+			inner->number_element.placement.multiplayer_scaling_flags ||
+		dy > 1 || dy < -1)
+	{
+		return FALSE;
+	}
+	/* (each at its own anchor: this fork's child anchors, a right corner) */
+	outer_placement = weapon_hud_element_placement(&definition->absolute_placement, outer, outer->header.pad,
+		&outer_storage);
+	inner_placement = weapon_hud_element_placement(&definition->absolute_placement, inner, inner->header.pad,
+		&inner_storage);
+	if (outer_placement->corner != inner_placement->corner ||
+		(outer_placement->corner != _hud_anchor_top_right && outer_placement->corner != _hud_anchor_bottom_right))
+	{
+		return FALSE;
+	}
+	return gap <= intervals * advance && gap >= intervals * ((advance + 1) / 2) + half_width;
+}
+
+static boolean weapon_hud_number_half_advance(
+	struct weapon_hud_interface_definition const *definition,
+	short element_index)
+{
+	struct weapon_hud_number_element const *element;
+	short character_width;
+	short advance;
+	unsigned short map_flags;
+	short half_width;
+	short other_index;
+
+	if (!cache_file_tags_are_ce() || mcc_cache_tags_loaded() ||
+		definition->numbers.count > 16 || element_index < 0 || element_index >= definition->numbers.count ||
+		!hud_digits_metrics(&character_width, &advance, &map_flags) ||
+		TEST_FLAG(map_flags, _bitmap_group_half_hud_scale_bit))
+	{
+		return FALSE;
+	}
+	half_width = (short)((character_width + 1) / 2);
+	if (advance < 2 || half_width <= 0)
+		return FALSE;
+	element = TAG_BLOCK_GET_ELEMENT(&definition->numbers, element_index, struct weapon_hud_number_element);
+	for (other_index = 0; other_index < definition->numbers.count; other_index++)
+	{
+		struct weapon_hud_number_element const *other = TAG_BLOCK_GET_ELEMENT(
+			&definition->numbers, other_index, struct weapon_hud_number_element);
+
+		if (other_index != element_index &&
+			(weapon_hud_numbers_paired(definition, element, other, advance, half_width) ||
+				weapon_hud_numbers_paired(definition, other, element, advance, half_width)))
+		{
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+#endif
+
 static void render_weapon_hud(
 	long hud_index,
 	short local_player_index,
@@ -2006,7 +2111,14 @@ static void render_weapon_hud(
 				&element->number_element,
 				value,
 				decimal_value,
-				state_flags[state_index],
+				state_flags[state_index]
+#ifdef HALO_CUSTOM_EDITION
+					/* port: a Custom Edition HUD's paired ammo counters, whose
+					digits would overlap at their full spacing (OpenCE's) */
+					| (weapon_hud_number_half_advance(definition, element_index) ?
+						FLAG(_hud_draw_half_digit_advance_bit) : 0)
+#endif
+				,
 				hud_state->last_weapon_flash_time[state_index],
 				0.0f);
 #ifdef HALO_PORT_WIDE_INTERFACE

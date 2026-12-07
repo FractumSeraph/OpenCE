@@ -1252,6 +1252,13 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	/* (the original Xbox plays its own DirectSound: dsound_sdl.c's) */
 	{ "audio.enabled", _config_boolean, "true", "HALO_NO_AUDIO", _environment_set_is_false, _platform_all,
 		"Play sound." },
+	{ "audio.talking_timer", _config_boolean, "false", "HALO_TALKING_TIMER", _environment_value, _platform_all,
+		"Call the game clock aloud in multiplayer: the seconds left in each\n"
+		"minute, a countdown from 10, and each minute as it turns, up to 30\n"
+		"minutes." },
+	{ "audio.timer_volume", _config_real, "0.8", "HALO_TIMER_VOLUME", _environment_value, _platform_all,
+		"The talking timer's voice, 0.0 to 1.0 (of audio.volume). 0.8 plays its\n"
+		"clips at their recorded level; 1.0 is 25% louder." },
 	/* (audio.voice_device is kept for a voice output of its own, later:
 	dsound_sdl.c's audio_device_named opens either) */
 	{ "audio.channels", _config_string, "\"auto\"", "HALO_AUDIO_CHANNELS", _environment_value, _platform_desktop,
@@ -1370,6 +1377,23 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"kernel's driver of it (hid-playstation, hid-sony), which needs no setup;\n"
 		"false: through SDL's own, which needs Steam's udev rules to open it. Read\n"
 		"at start-up." },
+	{ "input.adaptive_triggers", _config_boolean, "false", "HALO_ADAPTIVE_TRIGGERS", _environment_value,
+		_platform_desktop,
+		"A PS5 DualSense's adaptive triggers (dualsense.c): the trigger mapped\n"
+		"to fire feels like the weapon; grenade/zoom effects follow their\n"
+		"trigger. Only L2/R2 have actuators. Free while paused, in menus,\n"
+		"reloading or switching. Other controllers are never touched. On\n"
+		"Linux with input.playstation_kernel_driver it needs write access to the\n"
+		"controller's hidraw device (Steam's udev rules)." },
+	{ "input.trigger_strength", _config_string, "\"normal\"", "HALO_TRIGGER_STRENGTH", _environment_value,
+		_platform_desktop,
+		"How strong a DualSense's trigger effects are: \"light\" (a hair\n"
+		"trigger: every hold or click a short light break at the top of the\n"
+		"pull), \"normal\", \"strong\" (every effect two steps firmer)." },
+	{ "input.lightbar", _config_string, "\"off\"", "HALO_LIGHTBAR", _environment_value, _platform_desktop,
+		"A PS5 DualSense's lightbar and player lights: \"player_color\", the\n"
+		"lightbar in your color (your team's in a team game) and the player\n"
+		"lights your split-screen number. \"off\": left alone." },
 	{ "input.mouse_vertical_sensitivity", _config_real, "0.0", "HALO_MOUSE_VERTICAL_SENSITIVITY", _environment_value,
 		_platform_all,
 		"How fast the view turns up and down with the mouse.\n"
@@ -2063,6 +2087,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Games you host answer game searches from internet addresses (no\n"
 		"more than four answers a second). Off, only your local network's and\n"
 		"internet play's searches are answered." },
+	{ "network.map_share_compress", _config_boolean, "true", "HALO_NET_MAP_SHARE_COMPRESS", _environment_value,
+		_platform_all,
+		"Compress shared CE and MCC map transfers with zlib when both peers\n"
+		"support it, falling back to uncompressed transfers for older builds\n"
+		"or incompressible blocks. On-disk map files remain unchanged." },
 	{ "network.coop_public", _config_boolean, "false", "HALO_NET_COOP_PUBLIC", _environment_value, _platform_all,
 		"New online co-op games start as PUBLIC. false starts them as PRIVATE." },
 	{ "network.coop_team_wipe", _config_string, "\"auto\"", "HALO_NET_COOP_TEAM_WIPE", _environment_value,
