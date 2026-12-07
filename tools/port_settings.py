@@ -373,8 +373,7 @@ _video["rows"] = [row for row in _video["rows"] if row[1] not in _graphics | _ex
 _video["categories"] = [
     ("GRAPHICS:", "video_settings/graphics", "The HUD, text, anti-aliasing, shadows,\nlighting and HDR."),
     ("FOV AND VIEWMODELS:", "video_settings/fov_viewmodels",
-     "The field of view, the reticle and the
-first-person weapon."),
+     "The field of view, the reticle and the\nfirst-person weapon."),
     ("EXTRA EFFECTS:", "video_settings/extra_effects",
      "Visual modifiers the stock game does not\nhave, such as the shield glow."),
 ]
