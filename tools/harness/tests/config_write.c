@@ -30,6 +30,10 @@ static int config_answer_only;
 applied again; nothing of the written file) */
 static signed char config_touched[NUMBER_OF_CONFIG_SETTINGS];
 static void config_tuning_apply(long changed) { (void)changed; }
+/* (ChupathingyCE's display.look and [tuning] together, config_presets_apply;
+and its callback after display.renderer is written: none here) */
+static void config_presets_apply(long changed) { config_tuning_apply(changed); }
+static void (*config_renderer_written)(void);
 
 /* config.toml: what it holds, how many times it was written, and how many
 of those by a run that only answers its command line */

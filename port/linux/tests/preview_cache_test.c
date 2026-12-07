@@ -29,6 +29,17 @@ static int failures;
 		} \
 	} while (0)
 
+/* (ChupathingyCE removed preview_cache_clear in f95baae48, nothing in the
+game calling it: the test's own copy of its body, on the cache's fields) */
+static void preview_cache_clear(struct preview_cache *cache)
+{
+	int index;
+
+	for (index = 0; index < PREVIEW_CACHE_KEPT; index++)
+		free(cache->kept[index].pixels);
+	memset(cache, 0, sizeof(*cache));
+}
+
 static unsigned char *pixels(unsigned char value)
 {
 	unsigned char *made = malloc(4 * 4 * 4);

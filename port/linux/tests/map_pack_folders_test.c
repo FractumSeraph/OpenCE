@@ -9,6 +9,10 @@ nonzero on a failure.
 
 #include "../src/map_pack_folders.h"
 #include "../src/posix.h"
+/* (the unit itself, for its folders table: ChupathingyCE removed
+map_pack_folder_name and map_pack_folder_readme in f95baae48, nothing in the
+game calling them; the test's own copies below read the table) */
+#include "../src/map_pack_folders.c"
 
 #include <stdio.h>
 #include <string.h>
@@ -16,6 +20,18 @@ nonzero on a failure.
 #include <sys/stat.h>
 
 static int failures;
+
+/* the index-th folder's name and its README.txt's text (NULL past the
+last): f95baae48's bodies */
+static const char *map_pack_folder_name(int index)
+{
+	return index >= 0 && index < MAP_PACK_FOLDER_COUNT ? folders[index].folder : NULL;
+}
+
+static const char *map_pack_folder_readme(int index)
+{
+	return index >= 0 && index < MAP_PACK_FOLDER_COUNT ? folders[index].readme : NULL;
+}
 
 #define CHECK(condition) \
 	do \

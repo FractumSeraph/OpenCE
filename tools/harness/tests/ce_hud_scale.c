@@ -24,7 +24,9 @@ the tag instance's structure and the behaviours (config.inc) and the code
 
 #define NUMBEROF(array) (sizeof(array) / sizeof((array)[0]))
 #define _error_silent 0
-#define error(priority, ...) ((void)(priority))
+/* (a function, not a macro: ChupathingyCE's ce_hud_bitmap_scale_flags_clear
+counts what it logs) */
+static void error(int priority, char const *format, ...) { (void)priority; (void)format; }
 
 #include "config.inc"
 
@@ -90,6 +92,12 @@ static boolean ce_tags_writable(void const *field, unsigned long size) { (void)f
 static void ce_tags_guard_begin_loaded(void const *instances, long tag_count) { (void)instances; (void)tag_count; }
 static void ce_tags_guard_end(void) {}
 static void ce_contained(char const *format, ...) { (void)format; }
+/* (ChupathingyCE's list of maps made for Halo PC's look, ce_gearbox_maps.c,
+which says for the map loaded whether its bitmaps' HUD scale flags are
+cleared: set by a case, for that look alone) */
+static boolean test_map_clears_bitmap_flags;
+#define ce_gearbox_map_relies_on(look) \
+	(test_map_clears_bitmap_flags && !strcmp(#look, "_ce_look_disable_bitmap_hud_scale_flags"))
 
 #include "under_test.inc"
 
@@ -361,10 +369,12 @@ int main(int argc, char **argv)
 		CHECK(bitmap_flags(BITMAP_DIGITS) & BITMAP_GROUP_HALF_HUD_SCALE_FLAG, "flags %04x", bitmap_flags(BITMAP_DIGITS));
 		return 0;
 	}
-	/* disable_bitmap_hud_scale_flags (frogfoot v1.1): the bitmaps' flags
-	cleared first, so nothing is halved by them, the other flags kept */
+	/* disable_bitmap_hud_scale_flags (frogfoot v1.1, on ChupathingyCE's
+	list: ce_gearbox_map_relies_on): the bitmaps' flags cleared first, so
+	nothing is halved by them, the other flags kept */
 	CASE("bitmap-flags-cleared")
 	{
+		test_map_clears_bitmap_flags = TRUE;
 		load("frogfoot v1.1", 0xFC356BC2);
 		CHECK(bitmap_flags(BITMAP_HALF) == 1 && bitmap_flags(BITMAP_FORCE) == 0, "flags %04x, %04x",
 			bitmap_flags(BITMAP_HALF), bitmap_flags(BITMAP_FORCE));

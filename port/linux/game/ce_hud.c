@@ -526,30 +526,6 @@ static void ce_hud_items_placements(
 	}
 }
 
-/* disable_bitmap_hud_scale_flags: every bitmap's Halo PC HUD scale flags
-cleared, before the placements are halved by them */
-static void ce_hud_bitmap_scale_flags_clear(
-	void)
-{
-	long index;
-
-	for (index = 0; index < ce_hud_tag_count; index++)
-	{
-		struct ce_tag_instance *instance = (struct ce_tag_instance *)((byte *)ce_hud_tag_instances +
-			index * CE_TAG_INSTANCE_SIZE);
-		byte *bitmap_group;
-
-		if (instance->group_tag != 'bitm')
-			continue;
-		bitmap_group = ce_hud_tag_cache_pointer(instance->base_address, BITMAP_GROUP_SIZE);
-		if (bitmap_group)
-		{
-			*(unsigned short *)(bitmap_group + BITMAP_GROUP_FLAGS_OFFSET) &=
-				(unsigned short)~(BITMAP_GROUP_HALF_HUD_SCALE_FLAG | BITMAP_GROUP_FORCE_HIGH_RESOLUTION_SCALE_FLAG);
-		}
-	}
-}
-
 /* hud_number_scale: the HUD digits' metrics halved, rounding up, and their
 bitmap given Halo PC's half HUD scale, so that every number's digits are
 drawn at half size (hud_draw_numbers) and spaced for it */
@@ -1380,9 +1356,9 @@ void ce_hud_tags_loaded(
 			ce_contained("HUD globals %08lx are outside its tag cache", instance->base_address);
 	}
 	/* (what the map relies on first: the bitmaps' flags halve the
-	placements below) */
-	if (ce_hud_behaviours & BEHAVIOUR_FLAG(_ce_behaviour_disable_bitmap_hud_scale_flags))
-		ce_hud_bitmap_scale_flags_clear();
+	placements below; this fork: their flags are cleared above, by
+	ChupathingyCE's Chimera list, ce_gearbox_maps.c, which has every map
+	OpenCE's _ce_behaviour_disable_bitmap_hud_scale_flags lists) */
 	if (ce_hud_behaviours & BEHAVIOUR_FLAG(_ce_behaviour_hud_number_scale))
 		ce_hud_digits_halve();
 	ce_hud_image = &image;

@@ -8,6 +8,12 @@ static long now, owner = 42;
 static real_vector3d zero;
 static real_vector3d *global_zero_vector3d = &zero;
 static long game_time_get(void) { return now; }
+/* (the scripted camera's tick-counted timer, camera_script_ticks: not counted
+here, no game time for it) */
+static boolean game_time_initialized(void) { return FALSE; }
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
 /* The variation table is exercised by sound_played_beyond; observe its map reset here. */
 static int variation_resets;
 static void sound_definitions_played_beyond_clear(void) { variation_resets++; }

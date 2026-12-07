@@ -21,6 +21,26 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 static int failures;
 
+/* (ChupathingyCE removed guide_rect_overlap and guide_rect_inside in
+ef97adf5b, nothing in the game calling them: the test's own copies) */
+/* whether two boxes share any area (touching edges don't count) */
+static int guide_rect_overlap(struct guide_rect a, struct guide_rect b)
+{
+	if (a.width <= 0 || a.height <= 0 || b.width <= 0 || b.height <= 0)
+		return 0;
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/* whether inner lies wholly in outer */
+static int guide_rect_inside(struct guide_rect inner, struct guide_rect outer)
+{
+	/* (a little slack for float sums) */
+	const float slack = 0.01f;
+
+	return inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
+		inner.x + inner.width <= outer.x + outer.width + slack && inner.y + inner.height <= outer.y + outer.height + slack;
+}
+
 #define CHECK(condition, ...) \
 	do \
 	{ \

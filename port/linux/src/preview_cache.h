@@ -70,6 +70,8 @@ int preview_cache_put(struct preview_cache *cache, const char *id, unsigned char
 Retry-After said (0: none), asked again after a wait */
 void preview_cache_fail(struct preview_cache *cache, const char *id, unsigned long now, int permanent, int status,
 	long retry_after);
+/* whether id's picture failed (its page says so) */
+int preview_cache_failed(const struct preview_cache *cache, const char *id);
 /* whether id's picture may be asked for at now: never failed, or failed
 for a while and its wait is over */
 int preview_cache_ready(const struct preview_cache *cache, const char *id, unsigned long now);

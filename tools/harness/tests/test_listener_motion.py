@@ -1,4 +1,5 @@
 """Listener motion through real camera cuts, ownership changes and map resets."""
+import re
 import sys
 from pathlib import Path
 
@@ -16,7 +17,17 @@ def generated(fault=None):
     scripting = read("source/camera/camera_scripting.c")
     start = manager.index("#define LISTENER_SNAP_DISTANCE")
     end = manager.index("static void refresh_listener(", start)
+    # (not ChupathingyCE's sounds_leave_invalid_listeners, which follows the
+    # listeners' motion there and reads the sounds)
+    if "static void sounds_leave_invalid_listeners(" in manager[start:end]:
+        end = manager.index("static void sounds_leave_invalid_listeners(", start)
     code = manager[start:end] + function(manager, "sound_initialize_for_new_map")
+    # (the scripts' tick-counted copy of the camera's timer, camera_script_ticks,
+    # and its helpers, which scripted_camera_enable and scripted_camera_set call)
+    code += re.search(r"^static struct\n\{\n\treal timer;.*?\} camera_script_ticks = [^;]*;$", scripting,
+                      re.M | re.S).group(0) + "\n"
+    for name in ("scripted_camera_ticks_now", "scripted_camera_ticks_count", "scripted_camera_timer_set"):
+        code += function(scripting, name)
     code += function(scripting, "scripted_camera_set_camera_point_relative")
     code += function(scripting, "scripted_camera_enable")
     code += function(scripting, "scripted_camera_set")

@@ -49,7 +49,10 @@ typedef float real;
 #include "xbox_address.h"
 #endif
 """)
-    (directory / "cache/physical_memory_map.h").write_text("#define TAG_CACHE_SIZE 0x01600000\n")
+    # (and ChupathingyCE's TAG_CACHE_MAXIMUM_SIZE, the Japanese release's
+    # larger tag cache, which tag_validate.c's claims cover: 636d8b067)
+    (directory / "cache/physical_memory_map.h").write_text(
+        "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n")
     # (port, this fork: tag_validate.c leaves Stubbs mode's animation data to it, none here)
     (directory / "stubbs_mode.h").write_text("""
 #ifndef TEST_STUBBS_MODE_H

@@ -20,6 +20,19 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 static int failures;
 
+/* (ChupathingyCE removed lobby_rect_overlap and lobby_rect_inside in
+ef97adf5b, nothing in the game calling them: the test's own copies) */
+static int lobby_rect_overlap(struct lobby_rect a, struct lobby_rect b)
+{
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+static int lobby_rect_inside(struct lobby_rect inner, struct lobby_rect outer)
+{
+	return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width &&
+		inner.y + inner.height <= outer.y + outer.height;
+}
+
 #define CHECK(condition, ...) \
 	do \
 	{ \

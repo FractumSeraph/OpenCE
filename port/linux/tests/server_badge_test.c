@@ -19,6 +19,49 @@ SERVER_BADGE_TEST_SIGNED: a build without keys takes nothing).
 
 static int failures;
 
+/* (ChupathingyCE removed server_badge_from_text in e399a9d97, nothing in
+the game calling it: the test's own copy) */
+static int hex_value(char character)
+{
+	if (character >= '0' && character <= '9')
+		return character - '0';
+	if (character >= 'a' && character <= 'f')
+		return character - 'a' + 10;
+	if (character >= 'A' && character <= 'F')
+		return character - 'A' + 10;
+	return -1;
+}
+
+/* a certificate from its file's text (lowercase or uppercase hexadecimal on
+one line; lines starting with '#' and blank lines skipped): its size, 0 if
+there is none */
+static int server_badge_from_text(const char *text, unsigned char *certificate, int size)
+{
+	while (text && *text)
+	{
+		const char *end = text + strcspn(text, "\r\n");
+		const char *cursor = text;
+		int length = 0;
+
+		while (cursor < end && (*cursor == ' ' || *cursor == '\t'))
+			cursor++;
+		if (cursor < end && *cursor != '#')
+		{
+			while (cursor + 1 < end && hex_value(cursor[0]) >= 0 && hex_value(cursor[1]) >= 0 && length < size)
+			{
+				certificate[length++] = (unsigned char)(hex_value(cursor[0]) << 4 | hex_value(cursor[1]));
+				cursor += 2;
+			}
+			while (cursor < end && (*cursor == ' ' || *cursor == '\t'))
+				cursor++;
+			/* (the first line of digits is the certificate: all of it, or none) */
+			return cursor == end ? length : 0;
+		}
+		text = *end ? end + 1 : end;
+	}
+	return 0;
+}
+
 #define CHECK(condition) \
 	do \
 	{ \

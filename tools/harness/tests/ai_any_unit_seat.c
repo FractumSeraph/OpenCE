@@ -45,6 +45,8 @@ static void *vehicle_specific_definition_get(long definition_index)
 	return NULL;
 }
 static boolean cache_file_tags_are_ce(void) { return custom_edition_tags; } /* (port, this fork: OpenCE's custom_edition_cache_tags_loaded) */
+/* (ChupathingyCE's OpenSauce seats, opensauce_units.c: none here) */
+static struct unit_datum *opensauce_units_seat_parent(long object_index) { (void)object_index; return NULL; }
 static struct actor_datum *actor_get(long index) { return &actor; }
 static struct actor_datum *actor_try_and_get(long index) { return &actor; }
 static struct actor_definition *actor_definition_get(long index) { return &definition; }

@@ -25,6 +25,8 @@ static FILE *test_fopen(char const *path, char const *mode)
 static boolean game_in_editor(void) { return FALSE; }
 /* (port, this fork: a dedicated server runs its init file itself; not one here) */
 static int halo_server_mode(void) { return 0; }
+/* (ChupathingyCE's SPV3 initc.txt, run after init.txt: not SPV3 here) */
+static void spv3_mode_run_initc(void) {}
 static boolean hs_compile_and_evaluate(char const *expression)
 {
 	CHECK(command_count < 16, "too many commands");

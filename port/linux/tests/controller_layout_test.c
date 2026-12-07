@@ -10,11 +10,24 @@ tools/test_controller_layout.py.
 */
 
 #include "controller_layout.h"
+/* (the unit itself, for its glyph table: ChupathingyCE removed
+controller_layout_button_glyph in ef97adf5b, nothing in the game calling it;
+the test's own copy below reads the table) */
+#include "controller_layout.c"
 
 #include <stdio.h>
 #include <string.h>
 
 static int failures;
+
+/* a button as a kind of controller labels it, short ("RB", "R1", "Black"):
+ef97adf5b's body */
+static const char *controller_layout_button_glyph(int kind, int button)
+{
+	if (kind < 0 || kind >= CONTROLLER_KIND_COUNT)
+		kind = CONTROLLER_KIND_GENERIC;
+	return button >= 0 && button < CONTROLLER_BUTTON_COUNT ? glyphs[kind][0][button] : "";
+}
 
 #define CHECK(condition) \
 	do { if (!(condition)) { printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); failures++; } } while (0)

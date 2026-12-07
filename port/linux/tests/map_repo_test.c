@@ -26,6 +26,9 @@ refreshes ask for the index alone (as does a refresh's NOW:index).
 #include "map_index.h"
 #include "map_repo.h"
 #include "playlist_manifest.h"
+/* (map_index_parse and map_repo_reset, which ChupathingyCE removed in
+f95baae48: the test's own, map_repo_test_units.h) */
+#include "map_repo_test_units.h"
 
 #include <arpa/inet.h>
 #include <netinet/in.h>

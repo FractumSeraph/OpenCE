@@ -99,12 +99,6 @@ int main(int argc, char **argv)
 			map_family_pack_id(argv[index], pack, sizeof(pack));
 			printf("%d %d %s %s\n", family, ok, out, pack[0] ? pack : "-");
 		}
-		else if (!strcmp(argv[1], "mcc"))
-		{
-			/* (argv[index]: the header's version, in decimal) */
-			unsigned long header[2] = { 'head', strtoul(argv[index], NULL, 10) };
-			printf("%d\n", map_family_header_is_mcc(header));
-		}
 		else if (!strcmp(argv[1], "wire"))
 		{
 			map_family_wire_name(argv[index], out, sizeof(out));
@@ -610,10 +604,16 @@ def test_pack_listed(families):
     assert families("listed", "bloodgulch@cex", "longest@xyz") == ["4 bloodgulch", "4 longest"]
 
 
-def test_mcc_header_detected(families):
+def test_mcc_header_detected():
     # (cache version 13 is MCC's; Custom Edition's 609, Halo PC's 7 and the
-    # Xbox's 5 are not)
-    assert families("mcc", "13", "609", "7", "5", "0") == ["1", "0", "0", "0", "0"]
+    # Xbox's 5 are not. ChupathingyCE removed map_family_header_is_mcc in
+    # d8bb8e3d2, nothing in the game calling it: map_families.c's own
+    # mcc_cache_file reads the version, MCC_CACHE_VERSION)
+    source = (ROOT / "port/linux/game/map_families.c").read_text()
+    assert "#define MCC_CACHE_VERSION 13UL" in source
+    body = source[source.index("static boolean mcc_cache_file("):]
+    body = body[:body.index("\n}\n")]
+    assert "MCC_CACHE_VERSION" in body
 
 
 LEVELS = ["mcc_maps\\2900197929\\desert", "mcc_maps\\2900306344\\portent", "mcc_maps\\my_pack\\Portent",

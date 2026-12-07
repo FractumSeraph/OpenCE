@@ -44,7 +44,8 @@ def compiler(preferred=None):
 def build_unit(cc, directory):
 	program = directory / "controller_layout_test"
 	subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", "-I", str(ROOT / "port/linux/src"),
-		str(ROOT / "port/linux/tests/controller_layout_test.c"), str(UNIT), "-o", str(program)], check=True)
+		# (the test includes the unit: controller_layout_test.c)
+		str(ROOT / "port/linux/tests/controller_layout_test.c"), "-o", str(program)], check=True)
 	return program
 
 

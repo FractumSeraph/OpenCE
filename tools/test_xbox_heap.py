@@ -88,6 +88,15 @@ MAIN = r'''
 #define CHECK(c) do { if (!(c)) { fprintf(stderr, "line %d: %s\n", __LINE__, #c); return 1; } } while (0)
 #define WINDOW 0x50800000U
 
+/* (ChupathingyCE removed xbox_heap_contains in ef97adf5b, nothing in the
+game calling it: the test's own copy, on the heap's range) */
+static BOOL xbox_heap_contains(const void *pointer)
+{
+	unsigned long long offset = (unsigned long long)(uintptr_t)pointer - XBOX_ADDRESS_SPACE_BASE;
+
+	return offset >= heap_base && offset < XBOX_HEAP_END;
+}
+
 int main(void)
 {
 	unsigned char *reservation;

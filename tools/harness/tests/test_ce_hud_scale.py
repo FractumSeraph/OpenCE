@@ -34,7 +34,10 @@ FUNCTIONS = ("ce_range_within", "ce_hud_read_long", "ce_hud_tag_cache_pointer", 
 NEGATIVE_CONTROLS = {
     "bitmap-flags-ignored": (("unsigned short bitmap_flags = bitmap_group ?",
                               "unsigned short bitmap_flags = 0 && bitmap_group ?"), "ce_hud_placement", "elements"),
-    "items-by-flag-only": (("element + WEAPON_HUD_BITMAP_OFFSET);", "NULL);"), "ce_hud_items_placements", "items"),
+    # (the flags of a map on ChupathingyCE's list kept: ce_gearbox_map_relies_on)
+    "bitmap-flags-kept": (("if (ce_gearbox_map_relies_on(_ce_look_disable_bitmap_hud_scale_flags))",
+                           "if (FALSE)"), "ce_hud_tags_loaded", "bitmap-flags-cleared"),
+    "items-by-flag-only":(("element + WEAPON_HUD_BITMAP_OFFSET);", "NULL);"), "ce_hud_items_placements", "items"),
     "digits-rounded-down": (("(value + 1) / 2", "value / 2"), "ce_hud_digits_halve", "digits-halved"),
     "any-checksum": (("ce_hud_behaviour_maps[index].tags_checksum == tags_checksum &&", ""),
                      "ce_hud_map_identity", "behaviours"),

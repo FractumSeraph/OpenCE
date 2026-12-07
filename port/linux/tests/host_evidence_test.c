@@ -15,6 +15,41 @@ builds and runs them.
 
 static int failures;
 
+/* (ChupathingyCE removed host_evidence_summary, and its size, in d8bb8e3d2,
+nothing in the game calling it: the test's own copy, on the public calls) */
+#define HOST_EVIDENCE_SUMMARY_SIZE 160
+
+/* a machine's counts as text, the kinds it has any of: "movement 3,
+hit_report 1", or "none"; its length */
+static int host_evidence_summary(long machine_index, char *text, size_t size)
+{
+	size_t length = 0;
+	int kind;
+
+	if (!text || !size)
+		return 0;
+	text[0] = 0;
+	for (kind = 0; kind < NUMBER_OF_HOST_EVIDENCE_KINDS; kind++)
+	{
+		unsigned long count = host_evidence_count(machine_index, (enum host_evidence_kind)kind);
+		int written;
+
+		if (!count)
+			continue;
+		written = snprintf(text + length, size - length, "%s%s %lu", length ? ", " : "",
+			host_evidence_kind_name(kind), count);
+		if (written < 0 || (size_t)written >= size - length)
+		{
+			text[length] = 0;
+			break;
+		}
+		length += (size_t)written;
+	}
+	if (!length)
+		length = (size_t)snprintf(text, size, "none");
+	return (int)(length < size ? length : size - 1);
+}
+
 #define CHECK(condition) \
 	do \
 	{ \

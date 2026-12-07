@@ -17,6 +17,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 static int failures;
 
+/* (ChupathingyCE removed konami_code_reset in ef97adf5b, nothing in the
+game calling it: the test's own copy) */
+static void konami_code_reset(struct konami_code *code)
+{
+	code->matched = 0;
+}
+
 #define CHECK(condition) \
 	do \
 	{ \

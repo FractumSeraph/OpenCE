@@ -41,6 +41,10 @@ struct test_first_person { struct tag_block animations; };
 struct test_grenades {struct tag_block grenades;};
 struct test_equipment {short grenade_type;};
 static int callback_calls, callback_failures;
+/* (ChupathingyCE removed mcc_validation_callback_active in dc19c7d06,
+nothing in the game calling it: the MCC validation a callback ran under,
+which mcc_validation_owns must no longer claim once it is over) */
+static struct tag_validation *callback_validation;
 static void *valid_bitmap, *valid_model_part;
 static unsigned char external_vertices[32], external_indices[8];
 static int hardware;
@@ -67,10 +71,11 @@ static boolean check_root(struct tag_validation *validation, void *base)
     int mcc = mcc_validation_owns(validation);
     void *scenario = tag_validate_tag_get(validation, (long)0xe0000000UL, 'scnr');
     ++callback_calls;
+    if (mcc) callback_validation = validation;
     if (test_root(validation, base) != base || !tag_validate_contains(validation, base, sizeof(struct test_root)) ||
         !tag_validate_tag_get(validation, (long)0xe0000000UL, 'scnr') ||
         !test_file_contains(validation, 100, 10) || test_file_contains(validation, 1020, 20)) ++callback_failures;
-    if (mcc && (!mcc_validation_callback_active() || !tag_validate_any_claimed(base, sizeof(struct test_root)) ||
+    if (mcc && (!tag_validate_any_claimed(base, sizeof(struct test_root)) ||
         tag_validate_vertex_buffer_data(validation, &hardware) != external_vertices ||
         tag_validate_index_buffer_data(validation, &hardware) != (scenario == base ? external_indices : external_vertices) ||
         !tag_validate_contains(validation, external_vertices, sizeof(external_vertices)) ||
@@ -821,7 +826,7 @@ int main(int argc, char **argv)
         CHECK(anchor->corner==(input>=0 && input<5 ? input : 0));
         mcc_validation_dispose(&runtime);free(runtime.tags);return 0;
     }
-    CHECK(!mcc_validation_callback_active());
+    CHECK(!callback_validation || !mcc_validation_owns(callback_validation));
     if (!strncmp(argv[1], "syntax_", 7) && expected) {
         CHECK(root->hs_syntax_data.size == MCC_SYNTAX_MAXIMUM_DATA_BYTES);
         CHECK(root->hs_syntax_data.address == runtime.tags + 0x1000);

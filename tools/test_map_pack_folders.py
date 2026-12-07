@@ -40,7 +40,8 @@ def test_map_pack_folders(tmp_path):
     binary = tmp_path / "map_pack_folders_test"
     build = subprocess.run(
         [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O1", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64",
-         str(TEST), str(UNIT), str(SRC / "posix_files.c"), "-lpthread", "-o", str(binary)],
+         # (the test includes the unit: map_pack_folders_test.c)
+         str(TEST), str(SRC / "posix_files.c"), "-lpthread", "-o", str(binary)],
         capture_output=True, text=True,
     )
     assert build.returncode == 0, build.stdout + build.stderr

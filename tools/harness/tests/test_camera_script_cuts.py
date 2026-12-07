@@ -4,6 +4,7 @@ observer still glides to (a camera point relative to an object, or the player's 
 while a transition runs); a co-op client's camera, set each tick with scripted_camera_set_camera_point_relative,
 never is."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -45,9 +46,13 @@ def generated(fault=None):
         enum_with(scripting, "_camera_script_mode_point"),
         structure(scripting, "scripted_camera_globals"),
     ]) + "\n"
-    code = []
+    # (the scripts' tick-counted copy of the timer, camera_script_ticks, and
+    # its helpers, which scripted_camera_enable and the setters call)
+    code = [re.search(r"^static struct\n\{\n\treal timer;.*?\} camera_script_ticks = [^;]*;$", scripting,
+                      re.M | re.S).group(0)]
     for path, source, names in (
-            (SCRIPTING, scripting, ("scripted_camera_enable", "scripted_camera_set",
+            (SCRIPTING, scripting, ("scripted_camera_ticks_now", "scripted_camera_ticks_count",
+                                    "scripted_camera_timer_set", "scripted_camera_enable", "scripted_camera_set",
                                     "scripted_camera_set_camera_point_relative", "scripted_camera_mark_cut",
                                     "scripted_camera_control_from_script", "scripted_camera_set_from_script",
                                     "scripted_camera_set_absolute_from_script")),

@@ -66,6 +66,16 @@ static struct observer the_observer = { &pending };
 static struct observer *observer_get(short local_player_index) { return &the_observer; }
 static long local_player_get_player_index(short local_player_index) { return local_player_index == 0 ? 0 : NONE; }
 
+/* (no game time: the scripts' tick-counted timer, camera_script_ticks, is
+then not counted, and the camera's own timer is the one these cases read) */
+static boolean game_time_initialized(void) { return FALSE; }
+static long game_time_get(void) { return 0; }
+
+/* (this fork: OpenCE's whole-frame cut and the listener's motion reset, which
+scripted_camera_enable also makes: not the per-player marks counted here) */
+static void render_interpolation_cut(void) {}
+static void sound_listener_motion_reset(short local_player_index) { (void)local_player_index; }
+
 static int cuts;
 static void render_interpolation_camera_cut(short local_player_index) { cuts++; }
 

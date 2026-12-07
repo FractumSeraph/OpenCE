@@ -27,25 +27,20 @@ CASES = ['output-level',
  'hrtf-switch',
  'dry-2d',
  'master-volume']
-# (the desktop decode's lines after a fault's, which tell it from the console one's)
-DESKTOP_EXPAND = '\n\n\t\t\t\t\toutput[sample * channels + channel] = (short)content_ima_expand('
-DESKTOP_GROUP = ('\n\n\t\t\t\tfor (byte = 0; byte < 4; byte++)\n\t\t\t\t{\n\t\t\t\t\t/* nibble n codes sample n + 1 */\n'
-                 '\t\t\t\t\tunsigned long sample = group * 8 + byte * 2 + 1;' + DESKTOP_EXPAND)
 NEGATIVE_CONTROLS = {
  'output-too-loud': (('output[sample] *= 0.5f;', 'output[sample] *= 1.0f;'), 'output-level'),
  'output-extra-headroom': (('#define LIMITER_CEILING 1.0f', '#define LIMITER_CEILING 0.891f'), 'output-level'),
 'adpcm-high-nibble-first': (('ima_expand(nibbles[byte] & 0xf, &predictor, &index)',
                               'ima_expand(nibbles[byte] >> 4, &predictor, &index)'),
                              'adpcm'),
- # (port, this fork: the desktop's decode, which calls content_ima_expand; ChupathingyCE's console one, in
- # HALO_CONSOLE_DECODE_IN_MIXER, has the same lines)
- 'adpcm-no-header-sample': (('unsigned long sample = group * 8 + byte * 2 + 1;' + DESKTOP_EXPAND,
-                             'unsigned long sample = group * 8 + byte * 2;' + DESKTOP_EXPAND),
+ # (port, this fork: the desktop's decode is ChupathingyCE's content_xbox_adpcm_decode, content_audio.c, where
+ # these faults go (test_mixer.generated); its console one, in HALO_CONSOLE_DECODE_IN_MIXER, is dsound_sdl.c's)
+ 'adpcm-no-header-sample': (('int sample = group * 8 + byte * 2 + 1;', 'int sample = group * 8 + byte * 2;'),
                             'adpcm'),
  # (port, this fork: the clamp is ChupathingyCE's content_audio.c's, test_mixer.generated)
  'adpcm-index-87': (('if (*step > 88) *step = 88;', 'if (*step > 87) *step = 87;'), 'adpcm'),
- 'adpcm-not-interleaved': (('(group * channels + channel) * 4;' + DESKTOP_GROUP,
-                            '(channel * 8 + group) * 4;' + DESKTOP_GROUP), 'adpcm'),
+ 'adpcm-not-interleaved': (('block + 4 * channels + (group * channels + channel) * 4;',
+                            'block + 4 * channels + (channel * 8 + group) * 4;'), 'adpcm'),
  'doppler-off': (('\t\tdoppler_heard(stream);', '\t\t1.0;'), 'doppler'),
  'doppler-glide': (('stream->current_doppler = doppler_ratio(stream);',
                     'stream->current_doppler += (doppler_ratio(stream) - stream->current_doppler) *\n'

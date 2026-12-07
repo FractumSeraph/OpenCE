@@ -229,17 +229,6 @@ real global_default_animation_values[4];
 
 static struct king_globals king_globals = { 0 };
 
-#ifdef HALO_SERVER
-/* port: King of the Hill's scores (by team, a free-for-all's player its
-own) and its hill, as Custom Edition's clients are told them
-(server/src/server_ce.c) */
-long const *game_engine_king_get_state(
-	long *hill_id)
-{
-	*hill_id = king_globals.hill_id;
-	return king_globals.score;
-}
-#endif
 /* king_engine_num_hills: name from the 2003 PC demo PDB (file static short at king_globals+0x1AC),
  * corroborated by January: same .bss contribution offset, width and neighbours */
 static short king_engine_num_hills = 0;
@@ -247,6 +236,18 @@ static short king_engine_hills[MAXIMUM_HILLS] = { 0 };
 /* port: the hills in play (the first king_globals' own), and how many */
 static struct king_hill king_hills[MAXIMUM_HILLS_AT_ONCE] = { 0 };
 static short king_hill_count = 0;
+
+#ifdef HALO_SERVER
+/* port: King of the Hill's scores (by team, a free-for-all's player its
+own) and its hill, as Custom Edition's clients are told them
+(server/src/server_ce.c) */
+long const *game_engine_king_get_state(
+	long *hill_id)
+{
+	*hill_id = king_hills[0].hill_id;
+	return king_globals.score;
+}
+#endif
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -1595,10 +1596,11 @@ void game_engine_king_set_hill(
 	long hill_id,
 	boolean sound)
 {
-	if (hill_id == king_globals.hill_id)
+	/* (this fork: the first of Multi-Hill's hills, king_hills) */
+	if (hill_id == king_hills[0].hill_id)
 		return;
-	king_globals.hill_id = hill_id;
-	find_hill();
+	king_hills[0].hill_id = hill_id;
+	find_hill(&king_hills[0]);
 	if (sound)
 		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 }

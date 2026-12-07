@@ -126,6 +126,12 @@ void preview_cache_fail(struct preview_cache *cache, const char *id, unsigned lo
 		retry_backoff_failed(&failure->backoff, now, status, retry_after);
 }
 
+/* (this fork: workshop_browser.c reads it) */
+int preview_cache_failed(const struct preview_cache *cache, const char *id)
+{
+	return failure_find(cache, id) != NULL;
+}
+
 int preview_cache_ready(const struct preview_cache *cache, const char *id, unsigned long now)
 {
 	const struct preview_cache_failure *failure = failure_find(cache, id);

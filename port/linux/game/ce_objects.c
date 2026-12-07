@@ -513,7 +513,7 @@ unit is) */
 	}
 	axes_make(&valid_forward, &valid_up);
 	network_objects_reconcile(object_index, position, &valid_forward, &valid_up, velocity, angular_velocity,
-		CE_BLEND_DISTANCE);
+		CE_BLEND_DISTANCE, _network_vehicle_write_state);
 }
 
 static void object_update_delta(const struct ce_delta *delta)
