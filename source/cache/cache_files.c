@@ -2808,7 +2808,7 @@ boolean scenario_structure_bsp_load(
 	/* port (OpenCE): the clear replaces the whole BSP area, including an
 	older, larger BSP; a Custom Edition BSP loads into its own tag cache */
 #ifdef HALO_CUSTOM_EDITION
-	if (cache_file_is_ce)
+	if (map_kind_is(MAP_KIND_HALO_PC))
 		xgpu_static_buffers_invalidate(xbox_pointer(reference->base_address), (unsigned long)reference->file_size);
 	else
 #endif
