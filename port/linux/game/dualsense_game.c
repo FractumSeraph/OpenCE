@@ -29,6 +29,7 @@ Only L2 and R2 have actuators. Other mapped actions leave them free; non-playing
 #include "objects/objects.h"
 #include "units/units.h"
 #include "units/unit_definitions.h"
+#include "interface/ui_widget.h"
 #include "../src/dualsense.h"
 #include "dualsense_game.h"
 
