@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What the map loaders' shared pieces make, held to fixed figures
-(tools/tests/content_golden.c), so a cleanup that moves them (#1771) can show
+(tools/content_hashes.c), so a cleanup that moves them (#1771) can show
 it changed nothing:
 
 - every SHA-256 copy (p2p_crypto.c, identity.c, playlist_manifest.c,
@@ -43,7 +43,8 @@ except ImportError:
     pytest = None
 
 ROOT = Path(__file__).resolve().parent.parent
-DRIVER = ROOT / "tools" / "tests" / "content_golden.c"
+# (ChupathingyCE moved tools/tests/content_golden.c here, 88f7d2f2b)
+DRIVER = ROOT / "tools" / "content_hashes.c"
 SRC = ROOT / "port" / "linux" / "src"
 GAME = ROOT / "port" / "linux" / "game"
 MONOCYPHER = ROOT / "port" / "third_party" / "monocypher"

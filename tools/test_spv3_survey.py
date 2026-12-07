@@ -41,6 +41,8 @@ HARNESS = r"""#include <stdarg.h>
 static char const *pack_menus;
 char const *map_pack_menus(void) { return pack_menus; }
 boolean opensauce_map_active(void) { return FALSE; }
+/* (spv3_mode_initialize_saves's own save folder, platform.h: not called here) */
+void platform_save_drive_folder(char const *folder) { (void)folder; }
 /* (OpenSauce's larger window, opensauce_maps.c: not mapped here) */
 unsigned long opensauce_maps_header_tag_cache_size(void const *cache_header, unsigned long custom_edition_size)
 {

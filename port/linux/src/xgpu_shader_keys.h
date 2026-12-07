@@ -20,7 +20,12 @@ load on.
 #ifndef __HALO_LINUX_XGPU_SHADER_KEYS_H
 #define __HALO_LINUX_XGPU_SHADER_KEYS_H
 
+#ifdef XGPU_SHADER_KEYS_TEST
+/* (port/linux/tests/shader_keys_test.c: the key's types alone) */
+#include "nv2a_pixel_key.h"
+#else
 #include "xgpu.h"
+#endif
 
 #include <stdio.h>
 

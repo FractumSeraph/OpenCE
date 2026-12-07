@@ -428,15 +428,16 @@ def test_maplist_lines(packs):
 
 
 def test_names(packs):
+    # (the pack is "Halo CE+ Xbox", tagged CE+X, since ChupathingyCE's aeee5aace)
     # (no library entry for these files: maplist.txt's, then the file's)
-    assert packs("names", "cex", "bloodgulch") == ["1 Abyss|Halo CE+"]
-    assert packs("names", "cex", "wizard") == ["1 Gothra|Halo CE+"]
-    assert packs("names", "cex", "big_map_v2") == ["0 Big Map V2|Halo CE+"]
+    assert packs("names", "cex", "bloodgulch") == ["1 Abyss|Halo CE+ Xbox"]
+    assert packs("names", "cex", "wizard") == ["1 Gothra|Halo CE+ Xbox"]
+    assert packs("names", "cex", "big_map_v2") == ["0 Big Map V2|Halo CE+ Xbox"]
     assert packs("names", "foo", "bloodgulch") == ["0 Bloodgulch|the maps_foo pack"]
     # (a host's fingerprint the library knows names its map, for a player
     # without the pack)
     fingerprint, row = next((value, row) for value, row in xbox_mod_maps.load()[1] if row["file"] == "bloodgulch")
-    assert packs("names", "cex", "bloodgulch", f"{fingerprint:08x}") == [f"2 {row['name']}|Halo CE+"]
+    assert packs("names", "cex", "bloodgulch", f"{fingerprint:08x}") == [f"2 {row['name']}|Halo CE+ Xbox"]
     # (... only for its own pack's file of that name)
     assert packs("names", "foo", "bloodgulch", f"{fingerprint:08x}") == ["0 Bloodgulch|the maps_foo pack"]
 
@@ -450,14 +451,14 @@ def test_list(packs):
 def test_listing(packs):
     # (a host's announcement of a pack's map: its name, pack and tag; none
     # for another family's)
-    assert packs("listing", "bloodgulch@cex") == ["1 Abyss|Halo CE+|CE+"]
+    assert packs("listing", "bloodgulch@cex") == ["1 Abyss|Halo CE+ Xbox|CE+X"]
     assert packs("listing", "bloodgulch@foo") == ["1 Bloodgulch|maps_foo|FOO"]
     assert packs("listing", "bloodgulch") == ["0 ||"]
     assert packs("listing", "timberland@ce") == ["0 ||"]
 
 
 def test_tags(packs):
-    assert packs("tag", "cex") == ["CE+|Halo CE+"]
+    assert packs("tag", "cex") == ["CE+X|Halo CE+ Xbox"]
     assert packs("tag", "foo") == ["FOO|the maps_foo pack"]
 
 

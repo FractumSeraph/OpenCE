@@ -56,7 +56,10 @@ static struct {real game_time_sec;} global_frame_parameters;
     code += "\n" + function(text, "overshield_effect_color")
     renderer = (ROOT / "source/rasterizer/xbox/rasterizer_xbox_plasma_energy.c").read_text()
     draw = function(renderer, "rasterizer_plasma_energy_draw")
-    colors = draw[draw.index("perpendicular_color = plasma->perpendicular_color;"):draw.index("rasterizer_set_texture(0,")]
+    # (up to the stages' setup: ChupathingyCE's render-device sampler, or the
+    # first texture where there is none)
+    end = min(draw.index(marker) for marker in ("sampler.size =", "rasterizer_set_texture(0,") if marker in draw)
+    colors = draw[draw.index("perpendicular_color = plasma->perpendicular_color;"):end]
     code += "\n" + function((ROOT / "port/linux/game/shield_color.c").read_text(), "shield_color_apply")
     code += r'''
 static int selected_color;

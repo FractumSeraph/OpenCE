@@ -105,6 +105,8 @@ static unsigned long system_milliseconds(void) { return 0; }
 static boolean loading_screen_skip_pressed(void) { return FALSE; }
 static void game_loading_screen_hold_progress(unsigned long a, unsigned long b, boolean c) { (void)a; (void)b; (void)c; }
 static void game_loading_screen_hold(unsigned long a, unsigned long b) { (void)a; (void)b; }
+/* (the MCC loading screen's least time, mcc_loading.c) */
+static void mcc_loading_hold(unsigned long milliseconds) { (void)milliseconds; }
 static void main_pregame_render(void) {}
 static void main_rasterizer_throttle(void) {}
 static void main_present_frame(void) {}

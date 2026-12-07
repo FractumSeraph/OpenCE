@@ -39,7 +39,7 @@ static long ui_map_list_count_value, ui_map_list_found_multiplayer, ui_map_list_
 static long ui_map_list_multiplayer_count, ui_map_list_campaign_end;
 #define ROW(row) (&ui_map_list[ui_map_list_view[row]])
 static struct { short source, sort; char search[48]; unsigned long serial;
-	boolean present[NUMBER_OF_UI_MAP_LIST_SOURCES]; } view;
+	boolean present[NUMBER_OF_UI_MAP_LIST_SOURCES]; boolean coop_only; } view;
 static boolean hosting, view_mcc_offered;
 boolean ui_map_list_mcc_offered(void) { return !hosting; }
 static void view_entry_name(struct ui_map_entry const *entry, char *name, long size)
@@ -146,7 +146,7 @@ def output(tmp_path_factory):
     if not compiler:
         pytest.skip("no C compiler")
     code = PRELUDE + "\n".join(function(SOURCE, name) for name in (
-        "view_lower", "view_contains", "view_item_entry", "view_matches", "view_compare", "view_campaign_row", "view_apply")) + DRIVER
+        "view_lower", "view_contains", "view_item_entry", "view_search_matches", "view_matches", "view_compare", "view_campaign_row", "view_apply")) + DRIVER
     work = tmp_path_factory.mktemp("map-list-view")
     (work / "view.c").write_text(code)
     exe = work / "view"
@@ -173,11 +173,13 @@ def test_sort_by_name_and_by_recently_added(output):
 
 def test_show_and_search_narrow_the_multiplayer_rows(output):
     assert rows(output, "mcc")[:2] == ["mcc_maps\\1\\sidewinder_x", "|"]
-    assert rows(output, "search")[:2] == ["bloodgulch", "|"]
+    # (ChupathingyCE's 96d38702c: the search narrows the co-op levels too, so
+    # no campaign row follows "GULCH"'s map, nor "sarge"'s)
+    assert rows(output, "search") == ["bloodgulch"]
     # (a Workshop item's author, from its package's text)
-    assert rows(output, "author")[:2] == ["mcc_maps\\1\\sidewinder_x", "|"]
-    # (the campaign's rows stay, whatever the view)
-    assert rows(output, "search")[-2:] == ["a10", "mcc_maps\\2\\windfall"]
+    assert rows(output, "author") == ["mcc_maps\\1\\sidewinder_x"]
+    # (Show leaves the campaign's rows as they are)
+    assert rows(output, "mcc")[-2:] == ["a10", "mcc_maps\\2\\windfall"]
 
 
 def test_no_mcc_maps_while_hosting_a_network_game(output):

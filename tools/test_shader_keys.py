@@ -40,10 +40,11 @@ def code_hash(words):
 
 
 def lines_of(keys):
-    """the C test's lines for keys (shader_keys.read_keys' sets), in any order."""
+    """the C test's lines for keys (shader_keys.read_keys' sets), in any order: its "k" keys (the
+    C test prints no pipelines, "s" lines, which ChupathingyCE's bgfx adds to the lists)"""
     return sorted(f"{vertex:016x} {flags:x} {packed:x}" + "".join(f" {slot}:{value:x}" for slot, value in pixel
                                                                   if slot < 57 or 100 <= slot <= 121)
-                  for vertex, flags, packed, pixel in keys)
+                  for vertex, flags, packed, pixel in (key[:4] for key in keys if len(key) == 4))
 
 
 def compilers():

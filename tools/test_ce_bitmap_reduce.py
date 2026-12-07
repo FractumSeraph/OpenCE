@@ -235,8 +235,11 @@ def test_bits_match_bitmaps_c():
     text = (ROOT / "source" / "bitmaps" / "bitmaps.c").read_text()
     table = re.search(r"bitmap_format_bits_per_pixel_table\[[^\]]*\]\s*=\s*\{(.*?)\};", text, re.S).group(1)
     game = [int(value) for value in re.findall(r"-?\d+", table)]
-    header = HEADER.read_text()
-    ours = [int(value) for value in re.search(r"ce_bitmap_format_bits\[[^\]]*\]\s*=\s*\{(.*?)\};", header,
+    # (the table is content_bitmap_format.h's since ChupathingyCE's 5e4d9a74b,
+    # which ce_bitmap_reduce.h reads)
+    assert '#include "content_bitmap_format.h"' in HEADER.read_text()
+    header = (HEADER.parent / "content_bitmap_format.h").read_text()
+    ours = [int(value) for value in re.search(r"bits\[CONTENT_BITMAP_FORMATS\]\s*=\s*\{(.*?)\};", header,
                                                 re.S).group(1).split(",") if value.strip()]
     assert ours == game[:len(ours)] and len(ours) == 18
 

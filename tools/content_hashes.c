@@ -118,6 +118,20 @@ void platform_log(const char *format, ...)
 {
 	(void)format;
 }
+/* (p2p.c's, which the fork's p2p_webrtc_credentials calls) */
+void p2p_hex(const unsigned char *bytes, int size, char *text);
+void p2p_hex(const unsigned char *bytes, int size, char *text)
+{
+	static const char digits[] = "0123456789abcdef";
+	int i;
+
+	for (i = 0; i < size; i++)
+	{
+		text[i * 2] = digits[bytes[i] >> 4];
+		text[i * 2 + 1] = digits[bytes[i] & 15];
+	}
+	text[size * 2] = 0;
+}
 #define GOLDEN_STREAMING 0
 #elif defined(GOLDEN_SHA256_IDENTITY)
 void identity_sha256(const void *data, int size, unsigned char *digest);
