@@ -129,7 +129,7 @@ int main(void)
 	if (debug_realloc(z, 0, "test.c", 8) != NULL) return 15;
 	debug_free(NULL, "test.c", 9);
 
-	p = (unsigned char *)malloc(32);
+	p = (unsigned char *)match_malloc("test.c", 10, 32);
 	if (!p) return 16;
 	p[0] = 42;
 	p = (unsigned char *)match_realloc("test.c", 10, p, 64);
@@ -169,6 +169,12 @@ typedef struct { unsigned long dwAvailPhys; } MEMORYSTATUS;
 struct memory_status;
 enum { _error_silent = 0 };
 void error(long priority, const char *format, ...);
+/* this fork: release allocations use the system heap (cseries_windows.c),
+which the test stands in for with the C heap */
+void *system_calloc(long count, long size) { return calloc((size_t)count, (size_t)size); }
+void *system_malloc(long size) { return malloc((size_t)size); }
+void system_free(void *pointer) { free(pointer); }
+void *system_realloc(void *pointer, long size) { return realloc(pointer, (size_t)size); }
 #include "source/cseries/debug_memory.c"
 """
 

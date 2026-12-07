@@ -110,16 +110,18 @@ struct memory_status
 
 #ifdef HALO_RELEASE
 /* port: release builds bypass the tracking heap (CRC32, 0xCA fill, linked
-list, exit dump) and use the C allocator directly */
+list, exit dump). This fork: they allocate from the system heap as the
+tracking heap does (system_malloc), not the C heap: on the 64-bit builds
+that is the Xbox arena, where the game's pointers must lie */
 #undef realloc
 void debug_memory_manager_initialize(void) {}
 void debug_dump_memory_for_file(const char *file) { (void)file; }
 void debug_dump_memory_by_file(void) {}
 void debug_dump_memory(void) {}
 void debug_check_memory(const char *file, long line) { (void)file; (void)line; }
-void *debug_malloc(unsigned int size, boolean clear, const char *file, long line) { (void)file; (void)line; return clear ? calloc(1, size) : malloc(size); }
-void debug_free(void *pointer, const char *file, long line) { (void)file; (void)line; free(pointer); }
-void *debug_realloc(void *pointer, unsigned int size, const char *file, long line) { (void)file; (void)line; if (!size) { free(pointer); return NULL; } return realloc(pointer, size); }
+void *debug_malloc(unsigned int size, boolean clear, const char *file, long line) { (void)file; (void)line; return clear ? system_calloc(1, (long)size) : system_malloc((long)size); }
+void debug_free(void *pointer, const char *file, long line) { (void)file; (void)line; if (pointer) system_free(pointer); }
+void *debug_realloc(void *pointer, unsigned int size, const char *file, long line) { (void)file; (void)line; if (!size) { if (pointer) system_free(pointer); return NULL; } return system_realloc(pointer, (long)size); }
 #else
 
 /* ---------- constants */

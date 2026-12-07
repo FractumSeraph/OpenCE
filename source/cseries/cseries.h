@@ -325,10 +325,18 @@ void stack_walk_disregard_symbol_names(boolean disregard);
 #define memcpy csmemcpy
 
 #ifdef HALO_RELEASE
-/* port: release allocations use the C heap. Keep the game's zero-size realloc convention. */
-#define match_malloc(file, line, size) malloc(size)
-#define match_free(file, line, ptr) free(ptr)
+/* port: release allocations skip the tracking heap (debug_memory.c). Keep the
+game's zero-size realloc convention. This fork: they go through debug_malloc
+and debug_free, which use the system heap (system_malloc), not the C heap: on
+the 64-bit builds that is the Xbox arena, where the game's pointers must lie
+(a bitmap's base address from malloc is past 4 GB: xbox_address_out_of_range) */
+#define match_malloc(file, line, size) debug_malloc(size, FALSE, NULL, 0)
+#define match_free(file, line, ptr) debug_free(ptr, NULL, 0)
 #define match_realloc(file, line, ptr, size) debug_realloc(ptr, size, NULL, 0)
+/* (plain malloc and free too, as without HALO_RELEASE: tag_empty_data's and
+the like are Xbox addresses on the 64-bit builds) */
+#define malloc(size) match_malloc(__FILE__, __LINE__, size)
+#define free(ptr) match_free(__FILE__, __LINE__, ptr)
 #define realloc(ptr, size) match_realloc(__FILE__, __LINE__, ptr, size)
 #else
 #define match_malloc(file, line, size) debug_malloc(size, FALSE, MATCH_FILE(file), MATCH_LINE(line))
