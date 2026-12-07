@@ -12,7 +12,9 @@ button mapping, which names the buttons (host_touch_bindings), and how hard
 port 0 rumbles. The overlay also says whether the device has a touchscreen
 and a controller (host_touch_devices), for the game's own touchscreen
 buttons. It asks the activity for the system's gesture insets
-(host_gesture_insets).
+(host_gesture_insets). While the overlay's Options or its layout editor is
+open, the game is told so (host_touch_overlay_open) and pauses as its pause
+menu does (ChupathingyCE's).
 
 The native 64-bit build (tools/android64_build.py) links this file too: the
 game calls these functions directly there.
@@ -35,6 +37,10 @@ go down and up between two reads */
 /* view motion and rumble older than this are dropped: left over from the
 menus, a cinematic or the app in the background */
 #define TOUCH_STALE_NS 150000000LL
+/* the overlay counts as open this long after it closes: going from Options
+to one of its screens closes one dialog before the next opens, and the game
+would run for a frame or two between them */
+#define TOUCH_OVERLAY_LINGER_NS 250000000LL
 
 /* SDL's 15 gamepad buttons, then the left and right triggers */
 #define TOUCH_SDL_BUTTONS 15
@@ -63,6 +69,9 @@ and a count of its changes, which the overlay polls */
 #define TOUCH_BUTTONS 16
 static int32_t touch_bindings[TOUCH_BUTTONS];
 static int touch_bindings_serial;
+/* the overlay's Options or layout editor (nativeOverlayOpen) */
+static int overlay_open;
+static int64_t overlay_closed_ns;
 
 static int64_t now_ns(void)
 {
@@ -200,6 +209,32 @@ JNIEXPORT jint JNICALL Java_com_halo_decomp_TouchControls_nativeRumble(JNIEnv *e
 	amplitude = now_ns() - rumble_ns > TOUCH_STALE_NS ? 0 : rumble_amplitude;
 	pthread_mutex_unlock(&touch_lock);
 	return amplitude;
+}
+
+/* whether the overlay's Options (and the screens it opens) or its layout
+editor is up, from the UI thread at every change of its state */
+JNIEXPORT void JNICALL Java_com_halo_decomp_TouchControls_nativeOverlayOpen(
+	JNIEnv *env, jclass cls, jboolean open)
+{
+	(void)env;
+	(void)cls;
+	pthread_mutex_lock(&touch_lock);
+	if (overlay_open && !open)
+		overlay_closed_ns = now_ns();
+	overlay_open = open ? 1 : 0;
+	pthread_mutex_unlock(&touch_lock);
+}
+
+/* the guest's, at every read of port 0: 1 while the overlay's Options or
+layout editor is open, or closed less than TOUCH_OVERLAY_LINGER_NS ago */
+int host_touch_overlay_open(void)
+{
+	int open;
+
+	pthread_mutex_lock(&touch_lock);
+	open = overlay_open || (overlay_closed_ns && now_ns() - overlay_closed_ns < TOUCH_OVERLAY_LINGER_NS);
+	pthread_mutex_unlock(&touch_lock);
+	return open;
 }
 
 /* the guest's, at every read of port 0: port/linux/src/touch_input.c's

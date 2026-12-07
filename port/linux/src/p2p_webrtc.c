@@ -1089,7 +1089,7 @@ int p2p_webrtc_describe(const unsigned char *identifier, int proven, struct p2p_
 	memset(local, 0, sizeof(*local));
 	/* (no certificate: no browsers, only other native builds) */
 	local->kind = posix_dtls_fingerprint(local->fingerprint) ? _p2p_webrtc_native : _p2p_webrtc_none;
-	return p2p_local_candidates(candidates, maximum_count);
+	return p2p_local_candidates(candidates, maximum_count, NULL, 0);
 }
 
 int p2p_webrtc_ready(void)

@@ -41,7 +41,7 @@ on-screen keyboard is up (port/linux/game/network_chat.c), and where the
 latest was, 0 to 1 across and down the window */
 int touch_input_chat_taps(float *x, float *y);
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
+#if defined(HALO_ANDROID) || defined(HALO_WEB) || defined(HALO_ANDROID32)
 /* the on-screen touch controls (port/android/app/.../TouchControls.java; in
 a browser, port/web/site/touch.js),
 an Android view over the game: tells them whether a menu is up and

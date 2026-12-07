@@ -212,5 +212,7 @@ int host_steam_take_rescan(void);
 /* a Workshop item's author's name, asked of Steam on the host's thread (port/linux/src/workshop_authors.c's
 workshop_authors_get) */
 int host_steam_author(unsigned int item_id, unsigned int name, int name_size);
+/* 1 while the overlay's Options or layout editor is open: the game pauses */
+int host_touch_overlay_open(void);
 
 #endif

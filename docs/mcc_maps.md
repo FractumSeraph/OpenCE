@@ -707,9 +707,11 @@ informed by reading the existing engine's public interfaces and schemas.
 No Custom Edition implementation was copied or renamed. Generic engine
 operations, including vertex compression and GPU buffer construction, are
 shared. Custom Edition, mods and MCC share one compiled instance of
-`port/third_party/stb_vorbis/stb_vorbis.c` via `mcc_vorbis.c`. The
-MIT-licensed `port/third_party/bcdec` dependency decodes BC7 and DXT blocks;
-its accompanying license and provenance are retained. This statement does
+`port/third_party/stb_vorbis/stb_vorbis.c` via `mcc_vorbis.c`. DXT and BC7
+blocks go through the renderer's shared decoders
+(`content_bitmap_format.c`), with DXT rounded as a PC's GPU rounds it. That
+gives the same texels as the MIT-licensed `port/third_party/bcdec`, which
+decoded MCC's DXT blocks before. This statement does
 not claim the legal two-team meaning of formal clean-room reverse
 engineering.
 
@@ -2473,8 +2475,8 @@ every skull at false and refused an enable, would not load it.
 
 `port/linux/game/mcc_skulls.c` appends the same 29 globals (28 skulls and
 `force_coop`) to the engine's external global table (after every existing
-entry, so no index a map was compiled with moves), lets an MCC map's scripts set them
-(`mcc_campaign_global_settable`), clears them when a level starts and turns
+entry, so no index a map was compiled with moves), which an MCC map's scripts
+may set as they may any external global, clears them when a level starts and turns
 on the ones `game.mcc_skulls` names (`HALO_MCC_SKULLS`, a comma-separated
 list; the stand-in for MCC's skull menu), and carries them in the campaign
 snapshot (version 7, 776 bytes; older snapshots still restore) so

@@ -139,6 +139,9 @@ say; the game has its own, of other types (cseries.h, real_math.h) */
 #ifdef __ANDROID__
 #undef strnlen
 #undef random
+#if defined(HALO_LINUX_PLATFORM_LAYER) && defined(HALO_ANDROID32)
+extern size_t strnlen(const char *, size_t);
+#endif
 #endif
 #endif
 

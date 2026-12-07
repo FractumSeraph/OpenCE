@@ -18,7 +18,7 @@ finger down (host_gesture_insets).
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
+#if defined(HALO_ANDROID) || defined(HALO_WEB) || defined(HALO_ANDROID32)
 /* port/android/guest/runtime/guest_host.h (in a browser,
 port/web/src/web_touch.c) */
 void host_gesture_insets(int *insets);
@@ -31,6 +31,10 @@ void host_touch_bindings(const int *controls);
 #ifdef HALO_ANDROID
 int host_touch_devices(void);
 #endif
+#ifdef HALO_ANDROID
+/* (64-bit Android and iOS only: Chupathingy32's host has no overlay pause) */
+int host_touch_overlay_open(void);
+#endif
 
 /* the game's (port/linux/game/touch_game.c) */
 int touch_game_cinematic_skippable(void);
@@ -42,6 +46,9 @@ int touch_cinematic_tap(float x, float y);
 
 /* the gamepad's buttons (input.h), which the touch controls are named by */
 #define TOUCH_BUTTONS 16
+#ifdef HALO_ANDROID
+void touch_game_overlay_pause(int open);
+#endif
 
 /* a tap moves at most this far; a drag of this length is one wheel step */
 #define TOUCH_TAP_SLOP_DP 12.0f
@@ -99,7 +106,7 @@ static void menu_setup(void)
 and zones matter only at a down, so changing them between two fingers is safe */
 static void refresh_zones(int width, int height)
 {
-#ifdef HALO_ANDROID
+#if defined(HALO_ANDROID) || defined(HALO_ANDROID32)
 	int insets[4];
 
 	host_gesture_insets(insets);
@@ -236,7 +243,7 @@ void touch_input_gamepad(XINPUT_GAMEPAD *pad)
 	}
 }
 
-#if defined(HALO_ANDROID) || defined(HALO_WEB)
+#if defined(HALO_ANDROID) || defined(HALO_WEB) || defined(HALO_ANDROID32)
 /* ---------- the on-screen touch controls
 
 The overlay (port/android/app/.../TouchControls.java) draws and reads its
@@ -343,6 +350,11 @@ void touch_input_controls(XINPUT_GAMEPAD *pad, int menus)
 		bindings_known = TRUE;
 		host_touch_bindings(bindings);
 	}
+#ifdef HALO_ANDROID
+	/* (the overlay's Options or layout editor pauses the game:
+	ChupathingyCE's) */
+	touch_game_overlay_pause(host_touch_overlay_open());
+#endif
 	host_touch_read(state);
 	/* Touch retains native prompts while automatic detection is enabled. */
 	for (index = 0; index < 7; index++)
@@ -402,7 +414,7 @@ int touch_input_move(float *forward, float *strafe)
 
 void touch_input_look(float scale, float *yaw, float *pitch, float *gyro_yaw, float *gyro_pitch)
 {
-	float delta[4];
+	float delta[4] = { 0 };
 
 	host_touch_look_read(delta);
 	if (delta[0] || delta[1]) keyboard_prompt_touch();

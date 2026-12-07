@@ -35,6 +35,20 @@ static int failures;
 		} \
 	} while (0)
 
+/* whether every machine of the game shares capability, as the peer sees it:
+ChupathingyCE removed delta_peer_room_has (e399a9d97, no caller in the game),
+so its body is here (peer->mode: delta_peer.c's _mode_off 0, _mode_client 1) */
+static int room_has(const struct delta_peer *peer, int capability)
+{
+	if (capability < 0 || capability >= 32)
+		return 0;
+	if (peer->mode == 1 && peer->client_state != _delta_peer_client_delta)
+		return 0;
+	if (peer->mode == 0)
+		return 0;
+	return (peer->room_capabilities & ((delta_u32)1 << capability)) != 0;
+}
+
 #define PLATFORM_BIT ((delta_u32)1 << _delta_capability_platform)
 #define PROFILE_BIT ((delta_u32)1 << _delta_capability_profile)
 #define MODERATION_BIT ((delta_u32)1 << _delta_capability_moderation)
@@ -3029,8 +3043,8 @@ static void test_handshake(void)
 	CHECK(machine.flags & DELTA_ROSTER_PROFILE && machine.profile.player_id[0] == 0x11);
 	CHECK(delta_peer_machine(&nodes[0].peer, 3, &machine) && !(machine.flags & DELTA_ROSTER_PROFILE));
 	/* the room: every machine has platform, not profile (3 lacks it) */
-	CHECK(delta_peer_room_has(&nodes[0].peer, _delta_capability_platform));
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_profile));
+	CHECK(room_has(&nodes[0].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_profile));
 	CHECK(delta_peer_room_limit(&nodes[0].peer, _delta_peer_limit_players) == 128);
 
 	/* client 1's view through the roster: the host, 2 (with its profile)
@@ -3041,8 +3055,8 @@ static void test_handshake(void)
 	CHECK(delta_peer_machine(&nodes[1].peer, 3, &machine) && machine.key.platform == _delta_platform_android);
 	CHECK(!(machine.flags & DELTA_ROSTER_PROFILE));
 	CHECK(delta_peer_machine(&nodes[1].peer, 1, &machine) && machine.key.platform == _delta_platform_pc_linux);
-	CHECK(delta_peer_room_has(&nodes[1].peer, _delta_capability_platform));
-	CHECK(!delta_peer_room_has(&nodes[1].peer, _delta_capability_profile));
+	CHECK(room_has(&nodes[1].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[1].peer, _delta_capability_profile));
 	/* client 3 agreed to no profile: none shown to it */
 	CHECK(delta_peer_machine(&nodes[3].peer, 2, &machine) && !(machine.flags & DELTA_ROSTER_PROFILE));
 
@@ -3053,8 +3067,8 @@ static void test_handshake(void)
 		frame(now, 4, joined, 1);
 	CHECK(nodes[3].peer.client_state == _delta_peer_client_off);
 	CHECK(!delta_peer_machine(&nodes[0].peer, 3, NULL));
-	CHECK(delta_peer_room_has(&nodes[0].peer, _delta_capability_profile));
-	CHECK(delta_peer_room_has(&nodes[1].peer, _delta_capability_profile));
+	CHECK(room_has(&nodes[0].peer, _delta_capability_profile));
+	CHECK(room_has(&nodes[1].peer, _delta_capability_profile));
 	CHECK(!delta_peer_machine(&nodes[1].peer, 3, NULL));
 
 	/* client 2 says BYE (leaves Delta, stays in the game: an OpenCE
@@ -3067,8 +3081,8 @@ static void test_handshake(void)
 		deliver(now);
 	}
 	CHECK(!delta_peer_machine(&nodes[0].peer, 2, NULL));
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_platform));
-	CHECK(!delta_peer_room_has(&nodes[1].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[1].peer, _delta_capability_platform));
 }
 
 static void test_fallback(void)
@@ -3085,7 +3099,7 @@ static void test_fallback(void)
 	delta_peer_client_frame(&nodes[1].peer, now, 1, HOST_IPV4, DELTA_PEER_PORT, 0, 1, player_machines);
 	CHECK(nodes[1].peer.client_state == _delta_peer_client_legacy);
 	CHECK(queued == 0);
-	CHECK(!delta_peer_room_has(&nodes[1].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[1].peer, _delta_capability_platform));
 	CHECK(delta_peer_room_limit(&nodes[1].peer, _delta_peer_limit_players) == DELTA_PEER_NO_LIMIT);
 	/* (it knows itself still) */
 	CHECK(delta_peer_machine(&nodes[1].peer, 1, NULL));
@@ -3163,7 +3177,7 @@ static void test_limits(void)
 	/* (client 2 offers nothing: Delta, but no shared capability; the room
 	shares none) */
 	CHECK(nodes[2].peer.client_state == _delta_peer_client_delta && nodes[2].peer.agreed == 0);
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_platform));
 
 	/* (co-op: not offered while the Xbox is in the game, nor by an Xbox
 	host; the policy's defaults) */
@@ -3351,8 +3365,8 @@ static void test_kill_switch(void)
 	CHECK(nodes[1].peer.client_state == _delta_peer_client_delta && nodes[1].peer.agreed == PLATFORM_BIT);
 	CHECK(nodes[0].peer.peers[1].hello.capabilities == PLATFORM_BIT && nodes[0].peer.peers[1].agreed == PLATFORM_BIT);
 	CHECK(nodes[2].peer.agreed == (PLATFORM_BIT | PROFILE_BIT));
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_profile));
-	CHECK(delta_peer_room_has(&nodes[0].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_profile));
+	CHECK(room_has(&nodes[0].peer, _delta_capability_platform));
 	/* (no profile sent by it, none kept by it) */
 	CHECK(delta_peer_machine(&nodes[0].peer, 1, &machine) && !(machine.flags & DELTA_ROSTER_PROFILE));
 	CHECK(delta_peer_machine(&nodes[1].peer, 2, &machine) && !(machine.flags & DELTA_ROSTER_PROFILE));
@@ -3363,8 +3377,8 @@ static void test_kill_switch(void)
 	nodes[0].disabled = PLATFORM_BIT;
 	for (step = 0; step < 30; step++, now += 300)
 		frame(now, 3, joined, 1);
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_platform));
-	CHECK(!delta_peer_room_has(&nodes[2].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[2].peer, _delta_capability_platform));
 	CHECK(delta_peer_machine(&nodes[0].peer, 2, &machine) && !(machine.flags & DELTA_ROSTER_PLATFORM));
 	delta_peer_stop(&nodes[2].peer);
 	deliver(now);
@@ -3385,7 +3399,7 @@ static void test_kill_switch(void)
 	for (step = 0; step < 30; step++, now += 300)
 		frame(now, 3, joined, 1);
 	CHECK(delta_peer_machine(&nodes[2].peer, 1, &machine) && !(machine.flags & DELTA_ROSTER_PLATFORM));
-	CHECK(!delta_peer_room_has(&nodes[2].peer, _delta_capability_platform));
+	CHECK(!room_has(&nodes[2].peer, _delta_capability_platform));
 	queued = 0;
 }
 
@@ -3602,7 +3616,7 @@ static void test_bomb(void)
 	CHECK(delta_peer_machine_lacks(&nodes[0].peer, now, 2, _delta_capability_bomb_traits));
 	CHECK(!delta_peer_machine_lacks(&nodes[0].peer, now, 3, _delta_capability_bomb));
 	CHECK(delta_peer_machine_pending(&nodes[0].peer, now, 3));
-	CHECK(!delta_peer_room_has(&nodes[0].peer, _delta_capability_bomb_traits));
+	CHECK(!room_has(&nodes[0].peer, _delta_capability_bomb_traits));
 	/* the window over: the silent machine lacks it too */
 	for (step = 0; step < 12; step++, now += 300)
 		frame(now, 4, joined, 1);
@@ -3636,8 +3650,8 @@ static void test_bomb(void)
 	game_remove(3);
 	for (step = 0; step < 4; step++, now += 300)
 		frame(now, 4, joined, 1);
-	CHECK(delta_peer_room_has(&nodes[0].peer, _delta_capability_bomb));
-	CHECK(delta_peer_room_has(&nodes[1].peer, _delta_capability_bomb));
+	CHECK(room_has(&nodes[0].peer, _delta_capability_bomb));
+	CHECK(room_has(&nodes[1].peer, _delta_capability_bomb));
 	game_add(2);
 	for (step = 0; step < 4; step++, now += 300)
 		frame(now, 4, joined, 1);

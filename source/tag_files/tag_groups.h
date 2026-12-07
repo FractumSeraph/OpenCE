@@ -174,7 +174,8 @@ and that function where something does not, which notes and handles it
 (__inline__: msvc_comdat.c makes __inline weak, which a static function
 cannot be) */
 #ifdef HALO_CUSTOM_EDITION
-extern boolean cache_file_is_ce;
+/* (whether the map is Halo PC's: port/linux/include/map_kind.h) */
+#include "map_kind.h"
 #endif
 static __inline__ void *tag_block_get_element_fast(
 	struct tag_block const *block,
@@ -190,7 +191,7 @@ static __inline__ void *tag_block_get_element_fast(
 	Edition sound) */
 	if (block && index >= 0 && index < block->count && block->address &&
 #ifdef HALO_CUSTOM_EDITION
-		!cache_file_is_ce &&
+		!map_kind_is(MAP_KIND_HALO_PC) &&
 #endif
 #ifdef HALO_64BIT
 		TRUE)
@@ -220,9 +221,6 @@ always */
 extern struct cache_file_tag_instance *global_tag_instances;
 /* (the loaded tags' count, 0 while none are: cache_files.c) */
 extern long const *cache_file_loaded_tag_count;
-#ifdef HALO_CUSTOM_EDITION
-extern boolean cache_file_is_ce;
-#endif
 
 static __inline__ void *tag_get_fast(
 	long group_tag,
@@ -236,7 +234,7 @@ static __inline__ void *tag_get_fast(
 
 		if ((!(tag_index & 0xFFFF0000) || tag_instance->tag_index == tag_index
 #ifdef HALO_CUSTOM_EDITION
-				|| cache_file_is_ce
+				|| map_kind_is(MAP_KIND_HALO_PC)
 #endif
 			) &&
 			(tag_instance->group_tag == group_tag ||

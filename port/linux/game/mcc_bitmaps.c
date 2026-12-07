@@ -19,15 +19,9 @@
 #include "../src/port_config.h"
 #include <stdlib.h>
 #include <string.h>
-/* Unmodified iOrange/bcdec, MIT option (see third_party/bcdec/LICENSE).
- * Revision 80859ed3b7afb1c527a2a99d70c61457bea72d0c.
- * https://github.com/iOrange/bcdec
- * Header SHA-256: 134520764d96f70a27db814173616c89ad85db95fbd3328417c7a8c77e7ca189. */
-#define BCDEC_STATIC
-#define BCDEC_IMPLEMENTATION
-#include "../../third_party/bcdec/bcdec.h"
 #include "../../third_party/zlib/zlib_prefixed.h"
 #include "mcc_host_memory.h"
+#include "content_bitmap_format.h"
 
 /* port: GulchCE's dedicated server switch (config_server_mode_enabled); ours
 is HALO_DEDICATED, which runs no renderer */
@@ -306,14 +300,10 @@ static int mcc_bitmap_usages(struct mcc_runtime *runtime,struct mcc_textures *te
     return 1;
 }
 
+/* (an uncompressed format's bytes per pixel: content_bitmap_format.h) */
 static int mcc_bitmap_bytes(short format)
 {
-    switch (format) {
-        case 0: case 1: case 2: case 17: return 1;
-        case 3: case 6: case 8: case 9: return 2;
-        case 10: case 11: return 4;
-        default: return 0;
-    }
+    return content_bitmap_format_bytes(format);
 }
 
 static uint32_t mcc_pixel(unsigned char const *source,int format)
@@ -352,17 +342,17 @@ static void mcc_bitmap_decode(unsigned char const *input,uint32_t *output,
     if (format>=14 && format!=17) {
         unsigned step=format==14 ? 8 : 16;
         for (y=0;y<height;y+=4) for (x=0;x<width;x+=4) {
-            unsigned char rgba[64];
+            uint32_t texels[16];
             unsigned dx,dy;
             if (!x && !(y & 63u)) mcc_loading_pulse();
-            if (format==14) bcdec_bc1(input,rgba,16);
-            else if (format==15) bcdec_bc2(input,rgba,16);
-            else if (format==16) bcdec_bc3(input,rgba,16);
-            else bcdec_bc7(input,rgba,16);
+            /* (DXT and BC7 by the game's decoders, content_bitmap_format.c:
+             * DXT rounded as a PC's GPU does, as MCC draws it) */
+            if (format<=16) {
+                content_dxt_decode_block(format,input,_content_dxt_rounding_pc,texels);
+            } else content_bc7_decode_block(input,texels);
             input+=step;
             for (dy=0;dy<4 && y+dy<height;dy++) for (dx=0;dx<4 && x+dx<width;dx++) {
-                unsigned char const *p=rgba+(dy*4+dx)*4;
-                uint32_t color=p[2]|((uint32_t)p[1]<<8)|((uint32_t)p[0]<<16)|((uint32_t)p[3]<<24);
+                uint32_t color=texels[dy*4+dx];
                 output[(y+dy)*width+x+dx]=mcc_channels(color,usage);
             }
         }
@@ -815,25 +805,35 @@ int mcc_bitmaps_contains(struct mcc_runtime *runtime,uint32_t offset,uint32_t by
     return 0;
 }
 
-static struct mcc_texture const *mcc_bitmap_valid_texture(struct mcc_textures const *textures,
-    struct bitmap_data const *bitmap)
+/* whether this texture's converted pixels are the bitmap's, as made */
+static int mcc_texture_owns(struct mcc_texture const *texture,struct bitmap_data *bitmap)
 {
-    uint32_t index;
-    for (index=0;textures && index<textures->count;index++) {
-        struct mcc_texture const *texture=&textures->items[index];
-        if (texture->bitmap!=bitmap) continue;
-        return texture->pixels && (uint32_t)bitmap->tag_index==texture->handle &&
-            (uint32_t)bitmap->pixels_offset==texture->offset && (uint32_t)bitmap->pixels_size==texture->size &&
-            bitmap_verify(texture->bitmap,FALSE) &&
-            rasterizer_xbox_bitmap_get_pixel_data_size(texture->bitmap)<=(long)texture->size ? texture : NULL;
-    }
-    return NULL;
+    return texture->pixels && (uint32_t)bitmap->tag_index==texture->handle &&
+        (uint32_t)bitmap->pixels_offset==texture->offset && (uint32_t)bitmap->pixels_size==texture->size &&
+        bitmap_verify(bitmap,FALSE) && rasterizer_xbox_bitmap_get_pixel_data_size(bitmap)<=(long)texture->size;
 }
 
 int mcc_bitmaps_valid(struct mcc_runtime *runtime,struct bitmap_data *bitmap)
 {
-    return mcc_bitmap_valid_texture(runtime->bitmaps,bitmap)!=NULL;
+    struct mcc_textures *textures=runtime->bitmaps;
+    uint32_t index;
+    for (index=0;textures && index<textures->count;index++) {
+        struct mcc_texture const *texture=&textures->items[index];
+        if (texture->bitmap!=bitmap) continue;
+        return mcc_texture_owns(texture,bitmap);
+    }
+    return 0;
 }
+
+/* the texture mcc_bitmaps_pixels found last: the CPU's lighting reads the
+ * same lightmap and floor texture many times in a row (bitmaps.c's
+ * bitmap_2d_get_pixel), and a scan of a big campaign's list each time adds
+ * up. Checked again before use; forgotten with the textures */
+static struct {
+    struct mcc_textures const *textures;
+    struct bitmap_data const *bitmap;
+    uint32_t index;
+} mcc_bitmaps_last;
 
 /* MCC pixels are owned allocations, not the legacy file stream (whose
  * per-bitmap budget is smaller). Structural validation precedes this call. */
@@ -862,15 +862,29 @@ int mcc_bitmaps_group_valid(struct mcc_runtime *runtime,void *address)
 void const *mcc_bitmaps_pixels(struct mcc_runtime *runtime,struct bitmap_data const *bitmap,uint32_t *bytes,int *coverage)
 {
     struct mcc_textures const *textures=runtime ? runtime->bitmaps : NULL;
-    struct mcc_texture const *texture;
+    uint32_t index;
     if (bytes) *bytes=0;
     if (coverage) *coverage=0;
     if (!textures || !bitmap) return NULL;
-    texture=mcc_bitmap_valid_texture(textures,bitmap);
-    if (!texture) return NULL;
-    if (bytes) *bytes=texture->size;
-    if (coverage) *coverage=texture->channels==4;
-    return texture->pixels;
+    if (mcc_bitmaps_last.textures==textures && mcc_bitmaps_last.bitmap==bitmap &&
+        mcc_bitmaps_last.index<textures->count && textures->items[mcc_bitmaps_last.index].bitmap==bitmap)
+        index=mcc_bitmaps_last.index;
+    else {
+        for (index=0;index<textures->count && textures->items[index].bitmap!=bitmap;index++)
+            ;
+        if (index==textures->count) return NULL;
+    }
+    {
+        struct mcc_texture const *texture=&textures->items[index];
+        /* (the first texture of the bitmap, as mcc_bitmaps_valid checks it) */
+        if (!mcc_texture_owns(texture,(struct bitmap_data *)bitmap)) return NULL;
+        mcc_bitmaps_last.textures=textures;
+        mcc_bitmaps_last.bitmap=bitmap;
+        mcc_bitmaps_last.index=index;
+        if (bytes) *bytes=texture->size;
+        if (coverage) *coverage=texture->channels==4;
+        return texture->pixels;
+    }
 }
 
 int mcc_bitmaps_source_crc(struct mcc_runtime *runtime,struct bitmap_data const *bitmap,uint32_t *crc)
@@ -946,6 +960,7 @@ void mcc_bitmaps_dispose(struct mcc_runtime *runtime)
     }
     if (textures->items) free(textures->items);
     if (textures->clones) free(textures->clones);
+    if (mcc_bitmaps_last.textures==textures) memset(&mcc_bitmaps_last,0,sizeof(mcc_bitmaps_last));
     free(textures);runtime->bitmaps=NULL;
 }
 #endif /* HALO_MCC */

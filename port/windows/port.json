@@ -23,6 +23,9 @@
     "crypt32",
     "dbghelp",
     "dxguid",
-    "version"
+    "version",
+    "mfuuid",
+    "ole32",
+    "strmiids"
   ]
 }

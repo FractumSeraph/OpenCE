@@ -352,11 +352,8 @@ static void test_quick_connect(void)
 
 	identity_device_code(device_public, nonce, code);
 	CHECK(!strcmp(code, "DVG6-9E5J"));
-	CHECK(identity_clean_code("dvg6 9e5j", code) && !strcmp(code, "DVG6-9E5J"));
-	CHECK(identity_clean_code(VECTOR_DEVICE_CODE, code) && !strcmp(code, "DVG6-9E5J"));
-	CHECK(!identity_clean_code("DVG6-9E5", code) && !code[0]);
-	CHECK(!identity_clean_code("DVG6-9E5JX", code));
-	CHECK(!identity_clean_code("DVG6-9E5O", code));
+	/* (identity_clean_code's checks gone with it: ChupathingyCE's e399a9d97
+	removed it, which nothing in the game called) */
 	/* (Link a device takes an older copy's 6-character code too) */
 	CHECK(identity_approval_code("dvg6-9e5j", code) && !strcmp(code, "DVG69E5J"));
 	CHECK(identity_approval_code("K7Q-4MD", code) && !strcmp(code, "K7Q4MD"));

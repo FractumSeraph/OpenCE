@@ -198,9 +198,13 @@ void p2p_candidate_ipv6(struct p2p_candidate *candidate, const unsigned char *ad
 	candidate->port = port;
 }
 
-int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count)
+int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count, const struct p2p_candidate *peer,
+	int peer_count)
 {
 	int index;
+
+	(void)peer;
+	(void)peer_count;
 
 	for (index = 0; index < 2 && index < maximum_count; index++)
 		p2p_candidate_ipv4(&candidates[index], 0x0100007F + (unsigned long)index, 0x1234);
@@ -250,7 +254,7 @@ int p2p_webrtc_describe(const unsigned char *identifier, int proven, struct p2p_
 	memset(local, 0, sizeof(*local));
 	local->kind = _p2p_webrtc_native;
 	memset(local->fingerprint, 0x3C, sizeof(local->fingerprint));
-	return p2p_local_candidates(candidates, maximum_count);
+	return p2p_local_candidates(candidates, maximum_count, NULL, 0);
 }
 
 void p2p_webrtc_new_request(void)

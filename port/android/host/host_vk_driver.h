@@ -60,4 +60,9 @@ afterwards. The driver cannot be opened again in the same process (libadrenotool
 hooks stay installed), so host_vk_driver_open() returns NULL from then on. */
 void host_vk_driver_close(void);
 
+/* The library host_vk_driver_open opened (the system loader, or the one libadrenotools made for a custom driver), or
+NULL before it: bgfx's Vulkan renderer is given it in place of its own dlopen (d3d8_bgfx.inl, bgfx_vk_library), so
+both renderers run on the same driver. */
+void *host_vk_driver_library(void);
+
 #endif

@@ -286,7 +286,7 @@ int p2p_webrtc_describe(const unsigned char *identifier, int proven, struct p2p_
 {
 	struct p2p_candidate all[P2P_MAXIMUM_CANDIDATES];
 	int count = p2p_local_candidates(all, maximum_count < P2P_MAXIMUM_CANDIDATES ? maximum_count :
-		P2P_MAXIMUM_CANDIDATES);
+		P2P_MAXIMUM_CANDIDATES, NULL, 0);
 	int kept = 0;
 	int index;
 

@@ -15,6 +15,9 @@ game. The platform layer cannot see the game's types, so it asks here
 #include "interface/ui_widget.h"
 #include "network_coop.h"
 
+/* ui_widget.c: the game paused (or let go) as a menu that pauses it does */
+void ui_widgets_port_pause_game(boolean pause);
+
 /* asks whether a cinematic is playing that A would skip
 (player_control.c, player_control_action_test_check_reset_input_blob), or
 in network co-op vote to skip: a client's own cinematic is never skippable,
@@ -63,3 +66,22 @@ void touch_game_button_controls(int *controls)
 		controls[index] = buttons[index];
 	}
 }
+
+#ifdef HALO_ANDROID
+/* the touch controls' Options or layout editor is open (touch_input.c,
+port/android/host/host_touch.c): a game on this phone alone pauses, as its
+pause menu pauses it, and goes on when they close; a network game does not
+stop, as it does not for the pause menu either. A game that ended under it
+lets go of its pause, as the Guide's does (guide.c) */
+void touch_game_overlay_pause(int open)
+{
+	static boolean paused;
+	boolean pause = open && touch_game_playing() && !main_menu_is_active() &&
+		game_connection() == _game_connection_local;
+
+	if (pause == paused)
+		return;
+	ui_widgets_port_pause_game(pause);
+	paused = pause;
+}
+#endif

@@ -131,6 +131,7 @@ too) */
 #include "units/unit_definitions.h"
 #include "units/units.h"
 #include "mcc_skulls.h" /* port: MCC's skulls on MCC maps */
+#include "lua_scripting.h" /* port: mods' Lua scripts (port/linux/game/lua_scripting.c) */
 
 /* ---------- constants */
 
@@ -1700,6 +1701,8 @@ void hud_draw_screen(
 		network_chat_draw(render.local_player_index);
 		/* port: the players' vote running, its box (F1 yes, F2 no) */
 		network_votekick_draw(render.local_player_index);
+		/* port: mods' Lua scripts' draw_text (port/linux/game/lua_chimera_text.c) */
+		lua_scripting_draw_text(render.local_player_index);
 		mcc_hud_view_end(); /* port: no frame choice leaks to another view */
 	}
 

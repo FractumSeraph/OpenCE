@@ -270,6 +270,8 @@ symbols in this file:
 #include "render/render_debug.h"
 #include "players.h"
 #include "stubbs_horde.h" /* port: port/linux/game/stubbs_horde.c */
+#include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
+#include "stubbs_functions.h" /* port: port/linux/game/stubbs_functions.c */
 #include "player_queues_new.h"
 #include "objects/objects.h"
 #include "saved games/game_state.h"
@@ -290,6 +292,9 @@ symbols in this file:
 #include "networking/network_messages.h"
 #endif
 #include "mcc_seats.h" /* port: port/linux/game/mcc_seats.c */
+#if HALO_MPBOTS
+#include "mpbots.h" /* port: port/linux/game/mpbots.c */
+#endif
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -632,6 +637,10 @@ void players_initialize_for_new_map(
 	the last map, whose player indices this map's reuse
 	(server_team_switch.c) */
 	server_team_switch_initialize_for_new_map();
+#if HALO_MPBOTS
+	/* port: the multiplayer bots' map (port/linux/game/mpbots.c) */
+	mpbots_initialize_for_new_map();
+#endif
 
 	return;
 }
@@ -641,6 +650,9 @@ void players_dispose_from_old_map(
 {
 	/* port: the bots of local games (port/linux/game/bots.c) */
 	bots_dispose_from_old_map();
+#if HALO_MPBOTS
+	mpbots_dispose_from_old_map();
+#endif
 	data_make_invalid(player_data);
 	data_make_invalid(team_data);
 
@@ -1937,6 +1949,10 @@ static void players_compute_combined_pvs(
 					activating_cluster_index),
 				combined_pvs);
 		}
+		/* port: the Stubbs scripts' activation list (Stubbs mode only:
+		port/linux/game/stubbs_functions.c) */
+		if (stubbs_mode_active())
+			stubbs_functions_activation_pvs(combined_pvs);
 	}
 	else
 	{
@@ -5154,6 +5170,11 @@ void players_update_before_game(
 		/* port: the controls of a local game's bots this tick
 		(port/linux/game/bots.c), in place of what their queues held */
 		bots_update_actions(actions);
+#if HALO_MPBOTS
+		/* port: the multiplayer bots' controls this tick
+		(port/linux/game/mpbots.c), in place of what their queues held */
+		mpbots_update_actions(actions);
+#endif
 		data_iterator_new(&iterator, player_data);
 		while (player = data_iterator_next(&iterator))
 		{

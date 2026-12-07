@@ -101,6 +101,8 @@ void player_ui_get_active_player_profile(
 	void *profile);
 void player_ui_activate_all_solo_levels(
 	void);
+boolean player_ui_assign_player1_profile(
+	void);
 /* port: the first player's profile's campaign progress cleared (hs.c's
 profile_reset_campaign) */
 boolean player_ui_reset_campaign_progress(

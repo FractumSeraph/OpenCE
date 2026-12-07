@@ -49,7 +49,25 @@ final class TouchLayout {
     private static final float[] RADII = {
         36, 32, 34, 32, 39, 35, 32, 32, 27, 29, 28, 28, 25, 25, 25, 25, 64, 39
     };
-
+    /**
+     * ChupathingyCE's layout for a small, wide screen (a 5.5 inch 960x480 Echo Show 5): the
+     * controls in pixels of that screen, listed in the full layout's y of 540 (y * 1.125) so the
+     * same scaling applies. The d-pad and the second Fire are hidden; the rest are larger where it
+     * matters (the stick, Fire, Jump) and put in the lower corners, leaving the middle and the top
+     * free for swipe aiming.
+     */
+    private static final float[][] COMPACT_DEFAULTS = {
+        {790, 456}, {900, 467}, {690, 473}, {900, 191}, {880, 315}, {770, 321},
+        {255, 338}, {245, 456}, {380, 495}, {580, 495}, {560, 38}, {400, 38},
+        {100, 237}, {100, 335}, {51, 286}, {149, 286}, {110, 411}, {255, 239}
+    };
+    private static final float[] COMPACT_RADII = {
+        42, 38, 36, 34, 54, 40, 34, 34, 30, 30, 28, 28, 25, 25, 25, 25, 62, 39
+    };
+    private static final boolean[] COMPACT_SHOWN = {
+        true, true, true, true, true, true, true, true, true, true, true, true,
+        false, false, false, false, true, false
+    };
     private static final class Control {
         final int type;
         float x;
@@ -94,8 +112,15 @@ final class TouchLayout {
     private float optionsY = Float.NaN;
     /** the display is a circle (a watch): every control, and a dragged Options, is kept inside it */
     private boolean round;
+    /** ChupathingyCE's compact layout's sizes and defaults (COMPACT_DEFAULTS) */
+    private final boolean compact;
 
     TouchLayout() {
+        this(false);
+    }
+
+    TouchLayout(boolean compact) {
+        this.compact = compact;
         resetDefaults();
     }
 
@@ -158,7 +183,7 @@ final class TouchLayout {
     }
 
     float radius(int control) {
-        return Math.max(RADII[type(control)] * sizeScale(control), minimumRadius);
+        return Math.max((compact ? COMPACT_RADII : RADII)[type(control)] * sizeScale(control), minimumRadius);
     }
 
     float sizeScale(int control) {
@@ -190,8 +215,13 @@ final class TouchLayout {
     void resetDefaults() {
         optionsX = optionsY = Float.NaN;
         controls.clear();
-        for (int i = 0; i < DEFAULTS.length; i++)
-            controls.add(new Control(i, DEFAULTS[i][0] * width / GRID_WIDTH, DEFAULTS[i][1] * height / GRID_HEIGHT));
+        float[][] defaults = compact ? COMPACT_DEFAULTS : DEFAULTS;
+        for (int i = 0; i < defaults.length; i++) {
+            Control control = new Control(i, defaults[i][0] * width / GRID_WIDTH, defaults[i][1] * height / GRID_HEIGHT);
+            if (compact)
+                control.shown = COMPACT_SHOWN[i];
+            controls.add(control);
+        }
         keepAllInside();
     }
 
@@ -339,6 +369,11 @@ final class TouchLayout {
 
     /** reads a layout file's text; throws IllegalArgumentException for anything not valid */
     static Configuration importConfiguration(String text) {
+        return importConfiguration(text, false);
+    }
+
+    /** ... with the compact layout's sizes and defaults when compact (TouchControls' compactLayoutWanted) */
+    static Configuration importConfiguration(String text, boolean compact) {
         if (text == null || text.length() > MAX_FILE_LENGTH)
             throw new IllegalArgumentException("Invalid layout file");
         Properties values = new Properties();
@@ -349,7 +384,7 @@ final class TouchLayout {
             float sensitivity = Float.parseFloat(values.getProperty("sensitivity"));
             if (count < BASE_COUNT || count > MAX_CONTROLS || !validSensitivity(sensitivity))
                 throw new IllegalArgumentException("Invalid layout settings");
-            TouchLayout layout = new TouchLayout();
+            TouchLayout layout = new TouchLayout(compact);
             layout.controls.clear();
             if (version >= 2) {
                 layout.rumbleEnabled = readBoolean(values, "rumble");

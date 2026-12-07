@@ -67,9 +67,12 @@ void p2p_hex(const unsigned char *bytes, int size, char *text)
 	text[size * 2] = 0;
 }
 
-int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count)
+int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count, const struct p2p_candidate *peer,
+	int peer_count)
 {
 	(void)maximum_count;
+	(void)peer;
+	(void)peer_count;
 	memset(candidates, 0, sizeof(*candidates));
 	candidates[0].address = local_address;
 	candidates[0].port = tunnel_port;

@@ -178,14 +178,18 @@ public final class TouchControls extends View implements SensorEventListener, In
     private static native int nativeScene();
     private static native int nativeBindings(int[] controls);
     private static native void nativeDevices(boolean touchscreen, boolean controller);
+    /** Options (and the screens it opens) or the layout editor is up: the game pauses (host_touch.c) */
+    private static native void nativeOverlayOpen(boolean open);
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** the compact layout of a small, wide screen, for an app that asks for it (compactLayoutWanted) */
+    private final boolean compactLayout;
     private final SharedPreferences preferences;
     private final SensorManager sensors;
     private final Sensor gyroscope;
     private final Vibrator vibrator;
     private final InputManager inputManager;
-    private final boolean touchscreenFeature;
+    private final boolean touchscreenFeature, television;
     /** the display is a circle (a watch's): TouchLayout keeps the controls inside it */
     private final boolean round;
     /** a rotating bezel or crown (a watch's): rotary */
@@ -197,7 +201,7 @@ public final class TouchControls extends View implements SensorEventListener, In
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build();
 
-    private TouchLayout layout = new TouchLayout();
+    private TouchLayout layout;
     private float sensitivity = 1f;
     /** the controls removed by the toolbar's Hide, until its Touch */
     private boolean hidden;
@@ -266,6 +270,24 @@ public final class TouchControls extends View implements SensorEventListener, In
         }
     };
 
+    /**
+     * The compact layout is for a small, wide screen (a 5.5 inch 960x480 smart display): the application's
+     * manifest meta-data "halo.compact_touch_layout" is true (the 32-bit app's; the other apps do not ask
+     * and keep the full layout) and the screen is 6.5 inches or less and at least 1.8 times as wide as high.
+     */
+    private static boolean compactLayoutWanted(Context context) {
+        try {
+            android.content.pm.ApplicationInfo application = context.getPackageManager()
+                .getApplicationInfo(context.getPackageName(), PackageManager.GET_META_DATA);
+            if (application.metaData == null || !application.metaData.getBoolean("halo.compact_touch_layout"))
+                return false;
+        } catch (PackageManager.NameNotFoundException e) { return false; }
+        android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        double inches = Math.hypot(metrics.widthPixels / metrics.xdpi, metrics.heightPixels / metrics.ydpi);
+        return inches <= 6.5 && Math.max(metrics.widthPixels, metrics.heightPixels)
+            >= 1.8 * Math.min(metrics.widthPixels, metrics.heightPixels);
+    }
+
     public TouchControls(Context context) {
         super(context);
         sensors = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
@@ -277,7 +299,13 @@ public final class TouchControls extends View implements SensorEventListener, In
             vibrator = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         }
         inputManager = (InputManager) context.getSystemService(Context.INPUT_SERVICE);
-        touchscreenFeature = context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
+        compactLayout = compactLayoutWanted(context);
+        layout = new TouchLayout(compactLayout);
+        // (a television's box can claim a touchscreen of its remote's: its UI mode says what it is)
+        android.app.UiModeManager uiMode = (android.app.UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+        television = uiMode != null
+            && uiMode.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION;
+        touchscreenFeature = !television && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
         round = context.getResources().getConfiguration().isScreenRound();
         rotaryFeature = context.getPackageManager().hasSystemFeature("android.hardware.rotaryencoder.lowres")
             || context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH);
@@ -309,7 +337,7 @@ public final class TouchControls extends View implements SensorEventListener, In
         if (configuration == null)
             return;
         try {
-            TouchLayout.Configuration saved = TouchLayout.importConfiguration(configuration);
+            TouchLayout.Configuration saved = TouchLayout.importConfiguration(configuration, compactLayout);
             layout = saved.layout;
             sensitivity = saved.sensitivity;
         } catch (IllegalArgumentException e) {
@@ -469,7 +497,7 @@ public final class TouchControls extends View implements SensorEventListener, In
             if (isController(device))
                 controller = true;
             boolean touchSource = (device.getSources() & InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN;
-            if (!device.isVirtual() && touchSource)
+            if (!television && !device.isVirtual() && touchSource)
                 touch = true;
         }
         if (controllerConnected != controller) {
@@ -564,6 +592,7 @@ public final class TouchControls extends View implements SensorEventListener, In
     }
 
     private void publish() {
+        nativeOverlayOpen(editing || openDialogs > 0);
         if (editing || openDialogs > 0) {
             nativeState(0, 0, 0, 0, 0, 0, 0);
             return;
@@ -990,7 +1019,7 @@ public final class TouchControls extends View implements SensorEventListener, In
 
     /** replaces the layout with a layout file's (saved first: it throws if the file is not valid) */
     public void importLayout(String text) {
-        TouchLayout.Configuration imported = TouchLayout.importConfiguration(text);
+        TouchLayout.Configuration imported = TouchLayout.importConfiguration(text, compactLayout);
         imported.layout.bounds(logicalWidth, logicalHeight);
         imported.layout.setMinimumRadius(minimumRadius());
         imported.layout.setRound(round);

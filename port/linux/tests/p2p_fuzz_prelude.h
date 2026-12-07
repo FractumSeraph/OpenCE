@@ -16,6 +16,8 @@ const char *platform_save_root(void);
 
 #define WSAEWOULDBLOCK 10035
 #define WSAEINPROGRESS 10036
+#define WSAEMSGSIZE 10040
+#define WSAECONNRESET 10054
 
 #ifdef __HALO_LINUX_POSIX_H
 

@@ -644,6 +644,9 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
     libs = " ".join(
         ([] if target.server else [_quote(sdl_lib / "SDL3.lib")])
         + [str(library) for library in bgfx_libraries]
+        # (bgfx's OpenGL renderer sets the window's pixel format and swaps
+        # its buffers with GDI's functions)
+        + (["-lgdi32"] if use_bgfx else [])
         + ffmpeg_libs
         + [f"-l{lib}" for lib in config.get("libraries", [])]
     )
@@ -709,7 +712,12 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
             else:
                 add_object(source, game_cflags)
         for source in sorted(Path(linux_config["game_sources"]).glob("*.c")):
-            add_object(source, game_cflags)
+            if source.name == "mpbots.c":
+                # (the bots' path searches on a thread of their own: the
+                # pthreads the platform layer has, win32_posix.c)
+                add_object(source, f"{game_cflags} -I{posix_include}")
+            else:
+                add_object(source, game_cflags)
         # the dedicated server's director, with the game browser (server/)
         if getattr(sln, "game_browser", False):
             for source in sorted(Path("server/src").glob("*.c")):

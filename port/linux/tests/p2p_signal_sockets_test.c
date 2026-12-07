@@ -338,10 +338,13 @@ int p2p_shared_secret(const unsigned char *public_key, unsigned char *shared)
 	return 1;
 }
 
-int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count)
+int p2p_local_candidates(struct p2p_candidate *candidates, int maximum_count, const struct p2p_candidate *peer,
+	int peer_count)
 {
 	(void)candidates;
 	(void)maximum_count;
+	(void)peer;
+	(void)peer_count;
 	return 0;
 }
 

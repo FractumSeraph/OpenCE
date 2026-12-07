@@ -147,6 +147,9 @@ short main_get_current_solo_level(
 boolean main_campaign_in_progress(
 	void);
 
+boolean main_current_map_is_campaign(
+	void);
+
 char const *main_get_solo_level_name(
 	short level);
 

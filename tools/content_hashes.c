@@ -1,25 +1,24 @@
 /*
-CONTENT_GOLDEN.C
+CONTENT_HASHES.C
 
-What the loaders' shared pieces make, printed so tools/test_content_golden.py
-can hold it against the figures it keeps: the SHA-256 copies' digests, the
-Ogg Vorbis decoders' samples and the IMA ADPCM coders' samples and codes.
-Built once per piece with only that piece's units (the test's build lines),
-so it runs before and after the pieces are moved and must print the same.
+The driver tools/content_hashes.py builds the loaders' shared pieces into:
+it prints what each piece makes of the files named (the SHA-256 copies'
+digests, the Ogg Vorbis decoders' samples, the IMA ADPCM coders' samples
+and codes). Built once per piece with only that piece's units, so the list
+from one build of the code can be held against another's.
 
   GOLDEN_SHA256_P2P       p2p_sha256 and p2p_hmac_sha256 (p2p_crypto.c)
   GOLDEN_SHA256_IDENTITY  identity_sha256 (identity.c)
   GOLDEN_SHA256_PLAYLIST  playlist_sha256_* (playlist_manifest.c), in pieces
   GOLDEN_SHA256_UPDATE    update_sha256 (update_manifest.c)
   GOLDEN_SHA256_MCC       mcc_sha256_* (mcc_sha256.c), in pieces
-  GOLDEN_VORBIS           ce_vorbis.c's decoders and resampler, and
-                          mcc_vorbis_decode, on the Ogg files named
+  GOLDEN_VORBIS           the Ogg Vorbis decoders and resampler, on the Ogg
+                          files named
   GOLDEN_ADPCM            the desktop mixer's Xbox ADPCM decoder and MCC's
                           IMA coder (their code, cut out of dsound_sdl.c and
-                          mcc_audio.c by the test)
+                          mcc_audio.c by content_hashes.py)
 
-Every input is made here from a fixed seed: no game's data. Given files
-(tools/content_hashes.py), the SHA-256 and ADPCM builds read those instead.
+With no files named, the inputs are made here from a fixed seed.
 */
 
 #include <stdint.h>
@@ -236,7 +235,7 @@ static int golden_sha256_files(int count, char **paths)
 #endif
 
 /* each line: "<case> <hex digest>"; the cases' data (golden_bytes of their
-size and seed) the test makes again to check them with Python's hashlib */
+size and seed) content_hashes.py makes again to check them with Python's hashlib */
 static int golden_sha256(void)
 {
 	static const size_t sizes[] = { 1000, 4095, 4096, 4097, 65536 + 17, (1 << 20) + 3 };
@@ -456,7 +455,7 @@ static int golden_vorbis(int count, char **paths)
 /* ---------- IMA ADPCM */
 
 #if defined(GOLDEN_ADPCM)
-/* (from dsound_sdl.c and mcc_audio.c, put in by the test) */
+/* (from dsound_sdl.c and mcc_audio.c, put in by content_hashes.py) */
 @GOLDEN_ADPCM_CODE@
 
 /* each file named, its bytes as Xbox ADPCM blocks, mono then stereo, through

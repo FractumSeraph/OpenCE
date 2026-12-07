@@ -28,6 +28,9 @@ const char *config_string(const char *name);
 /* sets a setting from its value as text ("true", "60", "1.5", "all"), and
 writes it into config.toml (only its line changes); 1 on success */
 int config_write(const char *name, const char *value);
+/* called after display.renderer is written, whatever its value (the game's
+renderer record, sdl_platform.c); NULL in builds without one */
+extern void (*config_renderer_written)(void);
 int config_write_boolean(const char *name, int value);
 /* sets a setting for this run only, as its environment variable does
 (config.toml is not changed); 1 on success */
@@ -64,9 +67,10 @@ void config_new_defaults_answer(int use_new);
 /* the Mac's one question about Metal (#2028): 0.9.1's setup screen offered
 it as METAL, with no testing mark, so players who chose it are still on
 display.renderer = "bgfx". They are asked once whether to go back to
-OpenGL; display.metal_asked keeps the answer, so it is never asked again */
+OpenGL; display.metal_asked keeps the answer, so it is never asked again.
+A bgfx tester build (tools/version.py), on Metal by default, never asks */
 #if defined(HALO_BGFX) && defined(__APPLE__) && !defined(HALO_IOS) && !defined(HALO_ANDROID) && \
-	!defined(HALO_METAL_ASK)
+	!defined(HALO_BGFX_TESTER) && !defined(HALO_METAL_ASK)
 #define HALO_METAL_ASK
 #endif
 #ifdef HALO_METAL_ASK
@@ -79,9 +83,6 @@ void config_metal_ask_answer(int use_opengl);
 /* how many times config_write has changed a setting: what keeps one reads
 it again when this moves */
 unsigned long config_changes(void);
-/* (the tests') the first setting or environment variable named twice: 1
-and its name, else 0 */
-int config_duplicate_setting(char *name, size_t size);
 
 /* ---------- [tuning]: performance presets and knobs that change only what
 is drawn (port_config.c's config_tuning_apply) */
@@ -99,6 +100,20 @@ const char *config_tuning_knob(int index);
 /* the value a preset ("lan-party", "potato") gives a knob, as text: NULL
 for none (it keeps its default) */
 const char *config_tuning_preset_value(const char *preset, const char *name);
+
+/* ---------- display.look: the look presets ("chupathingy", "xbox"),
+port_config.c's config_look_apply */
+
+/* the look and its settings, as the log says them: "look=xbox
+shadows=128(look) doors_block_light=false(look) ...", a value followed by
+where it came from when that is not the default: (look), (hand) or
+(tuning). Its length (0 on a build without display.look) */
+int config_look_summary(char *text, size_t size);
+/* the log's "look: at=<where> <summary>" line (at=map at each map's start) */
+void config_look_log(const char *where);
+/* the look's value for a setting now, as text: NULL where the look leaves
+the setting's own default */
+const char *config_look_value(const char *name);
 
 /* ---------- every setting, for the setup screen's Settings (launcher.c) */
 

@@ -2537,9 +2537,6 @@ boolean hs_external_global_settable_by_maps(
 {
 	char const *const *denied;
 
-	/* port: MCC's separately scoped campaign controls (mcc_campaign.c) */
-	if (mcc_campaign_global_settable(global_index))
-		return TRUE;
 	if (global_index<0 || global_index>=(short)NUMBEROF(hs_external_globals))
 		return FALSE;
 	for (denied = hs_external_globals_denied_to_maps; *denied; denied++)

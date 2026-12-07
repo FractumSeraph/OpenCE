@@ -24,7 +24,8 @@ We don't include any SPV3 files, and the game never downloads them.
 
 The game checks that it's SPV3 3.3.0, then copies what it uses into
 `maps_spv3` and `lua/spv3`: the maps, `bitmaps.map`, `sounds.map`,
-`loc.map`, the three movies and the Lua scripts. It never copies or runs an
+`loc.map`, the three movies, the Lua scripts, and `initc.txt` and
+`spv33.xml` for CONTINUE. It never copies or runs an
 `.exe` or `.dll`. You need about 12 GB free.
 
 Press **B** to stop it. Pick **ADD SPV3** again and it carries on where it
@@ -52,6 +53,9 @@ install into it:
    of the campaign. Without them, the game's own intro plays instead. To
    skip the movie at start, set `skip_intro = true` under `[display]` in
    `config.toml`.
+5. Copy `initc.txt` and `spv33.xml` from your SPV3 install into
+   `maps_spv3`. Without them, CONTINUE on SPV3's menu has no mission to
+   resume.
 
 When you're done, it looks like this:
 
@@ -64,6 +68,8 @@ maps_spv3/
   bitmaps.map
   sounds.map
   loc.map
+  initc.txt
+  spv33.xml
   bink/
     attract.bik
     credits.bik
@@ -89,7 +95,7 @@ folder and load only their own modules.
 
 Only SPV3's own files run this way: the ones the setup screen installs,
 unchanged. A file that's been edited, or an extra `.lua` file dropped into
-`lua/spv3`, doesn't run unless you turn on `lua.scripts`.
+`lua/spv3`, doesn't run unless CHIMERA SCRIPTS (`lua.scripts`) is on.
 
 SPV3's scripts also read and change the game's memory, for things like its
 HUD and skulls. That goes through Twiddlings, which translates the Halo PC
@@ -97,8 +103,9 @@ addresses they use into this game's. The `lua.twiddlings` setting (on by
 default) controls it: turn it off and every read gives 0 and every write is
 refused, so those scripts' extras stop working.
 
-The `lua.scripts` setting in `config.toml` is for your own scripts in
-`lua/scripts`. It stays off unless you turn it on.
+CHIMERA SCRIPTS (`lua.scripts` in `config.toml`, on by default) is for
+your own scripts and for scripts that come inside a map. See
+[chimera-lua.md](chimera-lua.md).
 
 ## Play it
 
@@ -119,18 +126,23 @@ All 22 levels and the menu load. SPV3's Lua scripts run.
 What works:
 
 - SPV3's own menus. Pick a level and a difficulty and it starts.
+- CONTINUE, as SPV3's launcher sets it up: the mission and difficulty of
+  your last profile's saved game (Save and Quit), or the first mission on
+  Legendary when there's none. SPV3's `initc.txt` runs at start, after
+  `init.txt`.
 - Its post-processing, on OpenGL and on bgfx. It costs frame rate. Turn it
   off with `display.opensauce_post_processing = false`.
 - Its skies and lighting change when its scripts ask, as on a30, b30 and
   d40.
 - All four grenade types, cluster and anti-matter included.
 - Enemies transform as SPV3 says, such as the Flood taking over Marines.
+- Seats on characters, such as your allies riding with you on d30 Evolved.
 - Its movies, at start and in the credits.
 
 Not working yet:
 
-- On bgfx with Vulkan or Direct3D 11 and anti-aliasing on, the effects that
-  need depth don't draw. OpenGL and Metal draw them.
+- On bgfx with Vulkan, Direct3D 11 or Direct3D 12 and MSAA on, the effects
+  that need depth don't draw. OpenGL and Metal draw them.
 - In online co-op, players who join see zero of the third and fourth
   grenade types, and keep the old skies and lighting.
 - In online co-op Firefight, players who join don't get the loadout.

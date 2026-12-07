@@ -22,6 +22,19 @@ tools/test_network_rules.py builds and runs them.
 
 static int failures;
 
+/* (ChupathingyCE removed these two, d8bb8e3d2, which nothing in the game
+called: their bodies here, over the functions that remain) */
+static void network_rules_settings_fold_options(uint8_t *record, uint8_t *extended)
+{
+	network_rules_settings_fold(record, NETWORK_RULES_SETTINGS_EXTENDED_SIZE, NETWORK_RULES_OPTIONS_EXTENDED_SIZE,
+		extended);
+}
+
+static unsigned network_rules_client_noted_version(unsigned joined, int hosting, unsigned at_least)
+{
+	return !hosting && joined == NETWORK_RULES_VERSION_UNKNOWN ? at_least : joined;
+}
+
 #define CHECK(condition) \
 	do \
 	{ \
@@ -781,7 +794,10 @@ static void test_host_settings(void)
 
 		if (offset == 0x2A00)
 			CHECK(length == 0x950);
-		network_rules_settings_extended_copy(record, further, offset, length, wire + offset);
+		/* (ChupathingyCE removed network_rules_settings_extended_copy, d8bb8e3d2:
+		the layout copy it wrapped, at 35's options size) */
+		network_rules_settings_layout_copy(record, further, NETWORK_RULES_OPTIONS_EXTENDED_SIZE, offset, length,
+			wire + offset);
 	}
 	/* the options' further bytes of a plain game, at 0x333C to 0x334B */
 	CHECK(wire[0x333C] == 0x00 && wire[0x333D] == 0x00 && wire[0x333E] == 0x01 && wire[0x333F] == 0x96 &&
@@ -800,7 +816,7 @@ static void test_host_settings(void)
 	for (index = 0; index < NETWORK_RULES_EXTENDED_OPTIONS_SIZE; index++)
 		CHECK(extended[index] == further[index]);
 	/* one piece across the further bytes' edges */
-	network_rules_settings_extended_copy(record, further, 0x3338, 0x18, folded);
+	network_rules_settings_layout_copy(record, further, NETWORK_RULES_OPTIONS_EXTENDED_SIZE, 0x3338, 0x18, folded);
 	CHECK(folded[0] == record[0x3338] && folded[3] == record[0x333B] && folded[4] == further[0] &&
 		folded[19] == further[15] && folded[20] == record[0x333C] && folded[23] == record[0x333F]);
 }
@@ -841,7 +857,8 @@ static void test_host_settings_narrowed(void)
 	for (index = 0; index < NETWORK_RULES_EXTENDED_OPTIONS_SIZE; index++)
 		CHECK(extended[index] == record[0x333C + index]);
 	/* and widened again with those options, the record whole */
-	network_rules_settings_extended_copy(wire, extended, 0, (int)sizeof(widened), widened);
+	network_rules_settings_layout_copy(wire, extended, NETWORK_RULES_OPTIONS_EXTENDED_SIZE, 0, (int)sizeof(widened),
+		widened);
 	CHECK(memcmp(widened, record, sizeof(record)) == 0);
 	/* one piece across the further options' edge */
 	network_rules_settings_legacy_copy(record, 0x3330, 0x10, piece);

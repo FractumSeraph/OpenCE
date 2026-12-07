@@ -124,7 +124,9 @@ def test_table_appends_the_skulls_last():
     start = text.index("hs_external_globals_denied_to_maps[]=")
     denied = text[start:text.index("\n};", start)]
     assert "skull" not in denied
-    assert "mcc_skull_global(name)" in CAMPAIGN_C.read_text()
+    # (ChupathingyCE's c4ff2e22b: with the denylist, no MCC allowlist of its own,
+    # mcc_campaign_global_settable and mcc_skull_global, is asked)
+    assert "mcc_skull_global" not in CAMPAIGN_C.read_text()
 
 
 def test_snapshot_carries_the_skulls():

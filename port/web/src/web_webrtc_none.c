@@ -23,7 +23,7 @@ int p2p_webrtc_describe(const unsigned char *identifier, int proven, struct p2p_
 	(void)proven;
 	memset(local, 0, sizeof(*local));
 	local->kind = _p2p_webrtc_none;
-	return p2p_local_candidates(candidates, maximum_count);
+	return p2p_local_candidates(candidates, maximum_count, NULL, 0);
 }
 
 void p2p_webrtc_new_request(void)

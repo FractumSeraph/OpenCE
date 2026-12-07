@@ -260,6 +260,9 @@ static game_state_after_load_proc after_load_procs[] =
 	/* port: an OpenSauce map's lightmap and sky sets as they were saved
 	(port/linux/game/opensauce_bsp_sets.c) */
 	opensauce_bsp_sets_game_state_loaded,
+	/* port: an OpenSauce map's scripts' runtime values as they were saved
+	(port/linux/game/opensauce_scripts.c) */
+	opensauce_scripts_game_state_loaded,
 	/* port: a cinematic's skip goes back to the checkpoint gone back to
 	(last: once everything else is as it was) */
 	cinematic_port_checkpoint
