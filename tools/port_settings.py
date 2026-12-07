@@ -379,7 +379,7 @@ _video["categories"] = [
 ]
 SCREENS["video_settings/shadows"] = {
     "screen": "shadow_settings_screen", "header": _video["header"], "title": "SHADOWS", "spacing": 30,
-    "inputs": ["port shadow rows"], "help_font": "ui\\small_ui",
+    "inputs": ["port shadow rows"],
     "rows": [
         ("SHADOW MODE:", "display.modern_shadows",
          [("CLASSIC", "off"), ("MODERN HARD", "hard"), ("MODERN SOFT", "soft")],
