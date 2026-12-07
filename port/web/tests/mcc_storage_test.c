@@ -74,9 +74,9 @@ int main(int argc,char **argv) {
     }
     memset(files,0,sizeof(files));
     for (i=0;i<count;i++) {
-        struct sha256 hash;
+        struct mcc_sha256 hash;
         files[i].kind=(uint8_t)kinds[i];strcpy(files[i].leaf,names[i]);files[i].size=(uint32_t)strlen(contents[i]);
-        sha256_begin(&hash);sha256_add(&hash,contents[i],(int)files[i].size);sha256_end(&hash,files[i].sha256);
+        mcc_sha256_begin(&hash);mcc_sha256_add(&hash,contents[i],(int)files[i].size);mcc_sha256_end(&hash,files[i].sha256);
     }
     if (!strcmp(argv[1],"begin_reply_lost") || !strcmp(argv[1],"begin_proxy_delayed")) storage_wait_ms=1000;
     result=mcc_share_stage_begin(&stage,&io,"/data/",folder,"m0",files,count);
