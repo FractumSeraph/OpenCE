@@ -939,8 +939,7 @@ int modern_shadows_prepare_loaded_map(void)
     if (sunlight) sun_classify_surfaces();
     if (fixtures) prepare_fixture_patches();
     modern_shadow_preload(sunlight, config_boolean("display.environment_distant_sun"),
-        fixtures, config_boolean("display.flashlight_shadows"), config_integer("display.sun_shadow_detail_range"),
-        !strcmp(config_string("display.near_shadow_filter"), "cheaper"));
+        fixtures, config_boolean("display.flashlight_shadows"), config_integer("display.sun_shadow_detail_range"));
     return TRUE;
 }
 
