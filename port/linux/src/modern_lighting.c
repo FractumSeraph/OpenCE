@@ -3095,9 +3095,10 @@ unsigned int halo_ml_lab_generation(void)
 	return 0;
 }
 
-#ifdef HALO_ARM64_GUEST
-/* port, this fork: the guest builds (Android's, the browser's) have no
-Vulkan side path (posix_modern_lighting_rt.c stays out of the guest), but
+#if defined(HALO_ARM64_GUEST) && !defined(HALO_BROWSER)
+/* port, this fork: Android's guest has no Vulkan side path
+(posix_modern_lighting_rt.c stays out of it; the browser build compiles
+its stand-ins there), but
 modern_lighting_scene.c still calls it behind halo_ml_ray_tracing_mode;
 a release build drops the calls, a debug one links them: none here */
 void ml_rt_world(unsigned int world) { (void)world; }
