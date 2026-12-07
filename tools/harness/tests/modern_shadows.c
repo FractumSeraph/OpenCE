@@ -254,13 +254,12 @@ int main(int argc,char **argv)
  for(i=0;i<2;i++) {
   mode=i ? "soft" : "hard";modern_shadows_map_loaded(1);
   counter_holder=NONE;modern_shadows_prepare(1);
-  CHECK(skipped_world[map_for(1)]==NONE && skipped_view[map_for(1)]==NONE &&
-        skipped_emitter[map_for(1)]==firing_weapon && skipped_view_emitter[map_for(1)]==firing_weapon,
-        "an NPC casts in the counter glow while its rifle is excluded in both passes");
+  CHECK(skipped_world[map_for(1)]==NONE && skipped_view[map_for(1)]==NONE && skipped_emitter[map_for(1)]==NONE,
+        "an NPC and its rifle cast for the counter even when the weapon fires");
   counter_holder=0x10001;modern_shadows_prepare(1);
   CHECK(skipped_world[map_for(1)]==counter_holder && skipped_view[map_for(1)]==counter_holder &&
-        skipped_emitter[map_for(1)]==firing_weapon && skipped_view_emitter[map_for(1)]==firing_weapon &&
-        skipped_world[map_for(0)]==NONE, "the player's counter omits the rifle and holder only for its own glow");
+        skipped_emitter[map_for(1)]==NONE && skipped_world[map_for(0)]==NONE,
+        "only the player holder is omitted by the counter in world and viewmodel passes");
  }
  counter_light=NONE;
  muzzle_light=NONE;chassis_light=101;chassis_owner=0x10002;modern_shadows_prepare(1);
