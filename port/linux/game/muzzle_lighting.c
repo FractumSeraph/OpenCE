@@ -255,7 +255,7 @@ static struct launch_source
 static struct
 {
 	long light, weapon, shooter;
-} weapon_flashes[MAXIMUM_LIGHTS_PER_MAP];
+} plasma_flashes[MAXIMUM_LIGHTS_PER_MAP];
 
 static int plasma_weapon(struct weapon_datum const *weapon)
 {
@@ -292,30 +292,6 @@ void muzzle_lighting_projectile_created(long projectile, long weapon)
 	}
 }
 
-/* Charge and recovery are trigger states. A weapon can leave its recoil
-   animation while its own attachment is still lighting the shooter. */
-static int weapon_emitting_during_fire(struct weapon_datum const *weapon)
-{
-	int i;
-	if (weapon->weapon.state == _weapon_state_primary_recoil || weapon->weapon.state == _weapon_state_secondary_recoil ||
-		TEST_FLAG(weapon->weapon.flags, _weapon_overheated_bit)) return TRUE;
-	for (i = 0; i < NUMBEROF(weapon->weapon.triggers); i++)
-		switch (weapon->weapon.triggers[i].state)
-		{
-		case _trigger_idle:
-			/* Automatic triggers return to idle between rounds. */
-			if (weapon->weapon.triggers[i].rate_of_fire > 0.0f) return TRUE;
-			break;
-		case _trigger_overloading:
-		case _trigger_charging:
-		case _trigger_charged:
-		case _trigger_spewing:
-		case _trigger_recovering:
-			return TRUE;
-		}
-	return FALSE;
-}
-
 /* An impact light may be mounted on the target, or live on after the bolt
    disappears. A muzzle flash can likewise outlive the gun's attachment. */
 void muzzle_lighting_effect_light(long light, long owner, long mount)
@@ -327,26 +303,24 @@ void muzzle_lighting_effect_light(long light, long owner, long mount)
 	if (launch < MAXIMUM_OBJECTS_PER_MAP && launch_sources[launch].object == owner &&
 		launch_sources[launch].plasma_shooter != NONE)
 	{
-		weapon_flashes[slot].weapon = launch_sources[launch].weapon;
-		weapon_flashes[slot].shooter = launch_sources[launch].plasma_shooter;
+		plasma_flashes[slot].weapon = launch_sources[launch].weapon;
+		plasma_flashes[slot].shooter = launch_sources[launch].plasma_shooter;
 	}
 	else
 	{
 		weapon = weapon_try_and_get(mount);
-		if (!weapon || object_try_and_get_and_verify_type(weapon->object.parent_object_index, _object_mask_vehicle)) return;
-		if (!plasma_weapon(weapon) && weapon->object.parent_object_index == owner &&
-			weapon->weapon.game_time_last_fired != game_time_get() && !weapon_emitting_during_fire(weapon)) return;
+		if (!weapon || !plasma_weapon(weapon)) return;
 		/* A weapon struck by someone else's effect is just its mount. */
-		weapon_flashes[slot].weapon = NONE;
-		weapon_flashes[slot].shooter = NONE;
+		plasma_flashes[slot].weapon = NONE;
+		plasma_flashes[slot].shooter = NONE;
 		if (weapon->object.parent_object_index == owner &&
 			object_try_and_get_and_verify_type(owner, _object_mask_biped))
 		{
-			weapon_flashes[slot].weapon = mount;
-			weapon_flashes[slot].shooter = owner;
+			plasma_flashes[slot].weapon = mount;
+			plasma_flashes[slot].shooter = owner;
 		}
 	}
-	weapon_flashes[slot].light = light;
+	plasma_flashes[slot].light = light;
 }
 
 static long launching_weapon(long object, long *excluded_shooter)
@@ -377,7 +351,7 @@ void muzzle_lighting_forget(void)
 {
 	memset(pulses, 0, sizeof(pulses));
 	memset(launch_sources, 0xff, sizeof(launch_sources));
-	memset(weapon_flashes, 0xff, sizeof(weapon_flashes));
+	memset(plasma_flashes, 0xff, sizeof(plasma_flashes));
 }
 
 void muzzle_lighting_window_begin(void)
@@ -420,21 +394,49 @@ float muzzle_lighting_radius(long light_index, float radius)
 	return radius;
 }
 
+/* Charge and recovery are trigger states. A weapon can leave its recoil
+   animation while its own attachment is still lighting the shooter. */
+static int weapon_emitting_during_fire(struct weapon_datum const *weapon, int *charging)
+{
+	int i;
+	int emitting = weapon->weapon.state == _weapon_state_primary_recoil || weapon->weapon.state == _weapon_state_secondary_recoil ||
+		TEST_FLAG(weapon->weapon.flags, _weapon_overheated_bit);
+	*charging = FALSE;
+	for (i = 0; i < NUMBEROF(weapon->weapon.triggers); i++)
+		switch (weapon->weapon.triggers[i].state)
+		{
+		case _trigger_idle:
+			/* Automatic triggers return to idle between rounds. */
+			if (weapon->weapon.triggers[i].rate_of_fire > 0.0f) emitting = TRUE;
+			break;
+		case _trigger_overloading:
+		case _trigger_charging:
+		case _trigger_charged:
+			*charging = TRUE;
+			return TRUE;
+		case _trigger_spewing:
+		case _trigger_recovering:
+			emitting = TRUE;
+			break;
+		}
+	return emitting;
+}
+
 /* The authored flash can outlive recoil and its trigger's recovery state.
    Its attachment still identifies the emitting weapon for the light's lifetime. */
-long muzzle_lighting_shadow_caster(long light, long emitter_object,
+long muzzle_lighting_shadow_caster(long light, long emitter_object, long first_person_unit,
 	long *excluded_shooter, long *collision_owner)
 {
 	struct weapon_datum *weapon;
 	long slot = DATUM_INDEX_TO_ABSOLUTE_INDEX(light);
-	int i;
+	int i, charging;
 	*excluded_shooter = NONE;
 	*collision_owner = NONE;
 	if (light == NONE) return NONE;
-	if (slot < MAXIMUM_LIGHTS_PER_MAP && weapon_flashes[slot].light == light)
+	if (slot < MAXIMUM_LIGHTS_PER_MAP && plasma_flashes[slot].light == light)
 	{
-		*excluded_shooter = weapon_flashes[slot].shooter;
-		return weapon_flashes[slot].weapon;
+		*excluded_shooter = plasma_flashes[slot].shooter;
+		return plasma_flashes[slot].weapon;
 	}
 	/* Authored weapon attachments and generated glows also run when muzzle
 	   pulses are disabled. Use the weapon's actual firing state for those. */
@@ -455,16 +457,17 @@ long muzzle_lighting_shadow_caster(long light, long emitter_object,
 			}
 			return emitter_object;
 		}
-		if (weapon_emitting_during_fire(weapon))
+		if (weapon_emitting_during_fire(weapon, &charging))
 		{
 			/* Authored firing lights on a mounted weapon use the same chassis as a generated turret pulse. */
 			if (object_try_and_get_and_verify_type(weapon->object.parent_object_index, _object_mask_vehicle))
 			{
 				*collision_owner = weapon->object.parent_object_index;
-				return emitter_object;
+				return *collision_owner;
 			}
 			if (!object_try_and_get_and_verify_type(weapon->object.parent_object_index, _object_mask_biped)) return NONE;
-			*excluded_shooter = weapon->object.parent_object_index;
+			if (charging || weapon->object.parent_object_index == first_person_unit)
+				*excluded_shooter = weapon->object.parent_object_index;
 			return emitter_object;
 		}
 		return NONE;
@@ -476,15 +479,15 @@ long muzzle_lighting_shadow_caster(long light, long emitter_object,
 		if (!pulse->active || pulse->light != light) continue;
 		if (muzzle_profiles[pulse->profile].vehicle_occlusion)
 		{
-			if (!object_try_and_get_and_verify_type(pulse->owner, _object_mask_vehicle)) return NONE;
-			*collision_owner = pulse->owner;
-			return pulse->weapon;
+			if (object_try_and_get_and_verify_type(pulse->owner, _object_mask_vehicle))
+				*collision_owner = pulse->owner;
+			return *collision_owner;
 		}
 		weapon = weapon_try_and_get(pulse->weapon);
 		if (weapon && weapon->object.parent_object_index == pulse->owner &&
 			object_try_and_get_and_verify_type(pulse->owner, _object_mask_biped))
 		{
-			*excluded_shooter = pulse->owner;
+			if (pulse->owner == first_person_unit || plasma_weapon(weapon)) *excluded_shooter = pulse->owner;
 			return pulse->weapon;
 		}
 		break;
