@@ -117,21 +117,25 @@ def test_shield_effects_are_message_91():
     header = DISTRIBUTED_H.read_text(encoding="utf-8")
     assert re.search(r"_distributed_message_shield_effects = 91,", header)
     source = DISTRIBUTED_C.read_text(encoding="utf-8")
-    # (port, this fork: network_shield_effects.c's, which draws them) a client
-    # takes it from the host's stream only, whole; a host takes none; it is
-    # stock again at every game
+    # (port: OpenCE's network_host_policy.c's, since the merge of c936e9684,
+    # with this fork's acceptance) a client takes it from the host's stream
+    # only, whole; a host takes none; it is stock again at every game
     handler = source[source.index("case _distributed_message_shield_effects:\n"):]
     handler = handler[:handler.index("break;")]
-    assert "network_shield_effects_handle_message(machine_index, message, size);" in handler
+    assert "network_host_policy_handle_message(machine_index, message, size);" in handler
     # (and ChupathingyCE's message size by the host's layout)
     assert source.count("case _distributed_message_shield_effects:") == 4
-    assert "network_shield_effects_reset();" in source[source.index("void network_distributed_new_game("):]
-    effects = (ROOT / "port/linux/game/network_shield_effects.c").read_text(encoding="utf-8")
-    taken = effects[effects.index("void network_shield_effects_handle_message("):]
-    taken = taken[:taken.index("\n}\n")]
-    assert "machine_index != NONE" in taken and "game_connection() != _game_connection_network_client" in taken
-    assert "network_connection_last_read_was_unreliable()" in taken and "size != sizeof(message)" in taken
-    assert "client_effects = _shield_effects_stock;" in effects
+    assert "network_host_policy_reset();" in source[source.index("void network_distributed_new_game("):]
+    policy = (ROOT / "port/linux/game/network_host_policy.c").read_text(encoding="utf-8")
+    accept = policy[policy.index("static boolean host_policy_accept("):]
+    accept = accept[:accept.index("\n}\n")]
+    assert "machine_index != NONE" in accept and "game_connection() != _game_connection_network_client" in accept
+    assert "network_connection_last_read_was_unreliable()" in accept and "size != expected_size" in accept
+    taken = policy[policy.index("else if (header.type == _distributed_message_shield_effects)"):]
+    taken = taken[:taken.index("else if (header.type == _distributed_message_vehicle_riding_map)")]
+    assert "host_policy_accept(machine_index, data, size, FALSE, sizeof(message), &message)" in taken
+    assert "client_shield_effects = _shield_effects_stock;" in \
+        policy[policy.index("void network_host_policy_reset("):]
 
 
 def test_unknown_kinds_leave_the_forks_own():
@@ -151,8 +155,8 @@ def test_unknown_kinds_leave_the_forks_own():
     assert "csmemset(distributed_unknown_kinds_seen, 0, sizeof(distributed_unknown_kinds_seen));" in source
     # (the host's shield effects: up to the host's layout's largest, a value
     # this build has no look for drawn as stock)
-    effects = (ROOT / "port/linux/game/network_shield_effects.c").read_text(encoding="utf-8")
-    assert "network_rules_layout(network_game_client_host_network_version(), &layout);" in effects
+    policy = (ROOT / "port/linux/game/network_host_policy.c").read_text(encoding="utf-8")
+    assert "network_rules_layout(network_game_client_host_network_version(), &layout);" in policy
 
 
 def test_settings_record_by_the_hosts_version():

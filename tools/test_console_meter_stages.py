@@ -65,7 +65,10 @@ def function_body(text, name):
 
 def test_the_meter_takes_its_extra_stages_back():
     body = function_body(DYNAVOBGEOM.read_text(), "void _rasterizer_psuedo_dynamic_screen_quad_draw")
-    draw_end = body.rindex("IDirect3DDevice8_End(")
+    # (ChupathingyCE's render device draws the quad in one call,
+    # screen_geometry_draw_quad, where the Xbox's Begin/End were)
+    draw = "screen_geometry_draw_quad(" if "screen_geometry_draw_quad(" in body else "IDirect3DDevice8_End("
+    draw_end = body.rindex(draw)
     after = body[draw_end:]
     clear = re.search(r"if \(meter\)\s*\{\s*for \(combiner_index = 4; combiner_index < 6; combiner_index\+\+\)", after)
     assert clear, "the meter's stages 4 and 5 must be cleared after its draw"

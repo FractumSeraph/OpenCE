@@ -57,8 +57,9 @@ def test_tabs_follow_the_pages():
     rows = (SRC / "settings_rows.c").read_text()
     pages = re.findall(r'"(\w+)"', re.search(r"page_names\[NUMBER_OF_SETTINGS_PAGES\] =\s*\{(.*?)\};", rows, re.S)
         .group(1))
-    assert pages == ["DISPLAY", "SOUND", "GAME", "GUIDE", "ABOUT"]
+    # (ChupathingyCE's MODS page after GAME)
+    assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ABOUT"]
     launcher = (SRC / "launcher.c").read_text()
     tabs = re.findall(r'"(\w+)"', re.search(r"tab_names\[NUMBER_OF_TABS\] =\s*\{(.*?)\};", launcher, re.S).group(1))
-    assert tabs[:4] == pages[:4], tabs
-    assert tabs[4:] == ["NETWORK", "PATHS", "UPDATES", "ALL"], tabs
+    assert tabs[:5] == pages[:5], tabs
+    assert tabs[5:] == ["NETWORK", "PATHS", "UPDATES", "ALL"], tabs

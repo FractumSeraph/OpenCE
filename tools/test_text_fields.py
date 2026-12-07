@@ -4,6 +4,7 @@ port/third_party/msdfgen/msdf_gen.h, as port/linux/src/text_hires.c makes a
 glyph's field, and the verified mark's outline (halo_delta_mark.h). The
 units have no game dependency, so they compile anywhere; the generator is
 built with warnings as errors, as text_hires.c includes it."""
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -48,7 +49,12 @@ def test_shader_decodes_the_fields():
         assert "key->text_fields = " in source, name
     keys = (ROOT / "port" / "linux" / "src" / "xgpu_shader_keys.c").read_text(encoding="utf-8")
     assert "case _slot_text_fields: return &key->text_fields;" in keys
-    assert "_slot_last = _slot_text_fields" in keys
+    # (a slot up to _slot_last, which ChupathingyCE's OpenSauce slots now
+    # end, so a key list's text_fields entry is read)
+    last = re.search(r"_slot_last = (_slot_\w+)", keys)
+    assert last, "no _slot_last"
+    slots = keys[keys.index("_slot_texture_modes"):last.start()]
+    assert "\t_slot_text_fields,\n" in slots
 
 
 def test_console_keeps_rasterized_glyphs():
