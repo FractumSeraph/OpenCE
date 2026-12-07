@@ -114,7 +114,7 @@ struct nv2a_vertex_lighting
 	/* 1 by the ambient and distant lights, 2 by the point lights too */
 	int lights;
 	unsigned long normal_instruction, normal_register;
-	/* ~0UL when the program has no recognized world position */
+	/* (with the point lights only) */
 	unsigned long position_instruction, position_register;
 };
 
