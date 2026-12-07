@@ -1,16 +1,15 @@
 """Player arrows and names must agree on MCC bitmap units, and on a Custom Edition map's Halo PC high resolution HUD
-bitmaps, across map changes."""
+bitmaps, across map changes. (This fork: OpenCE's custom_edition_hud_scale.c is left out; ChupathingyCE's
+hud_bitmap_group_scale, hud_draw.c, scales the arrow on any map that is not MCC's, by its bitmap's flags.)"""
 import pytest
 from tools.harness import build, function, mutated, read, run
 
 
 def code():
     hud = read("source/interface/hud.c")
-    custom_edition = read("port/linux/game/custom_edition_hud_scale.c")
     return "\n".join([
         function(read("port/linux/game/mcc_hud_draw.c"), "mcc_hud_bitmap_scale"),
-        read("port/linux/game/custom_edition_hud_scale.h"),
-        function(custom_edition, "custom_edition_hud_bitmap_scale"),
+        function(read("source/interface/hud_draw.c"), "hud_bitmap_group_scale"),
         function(hud, "hud_draw_friendly_indicator"),
         function(hud, "hud_draw_player_name"),
     ])
@@ -27,9 +26,10 @@ def test_indicator_and_name_units(case):
 
 
 MCC_SCALE = "mcc_hud_bitmap_scale(interface_get_tag_index(_interface_bitmap_multiplayer_hud))"
-CE_SCALE = "custom_edition_hud_bitmap_scale(interface_get_tag_index(_interface_bitmap_multiplayer_hud))"
-ARROW = MCC_SCALE + " *\n\t\t\t\t\t" + CE_SCALE + ","
-NAME = "y -= (short)(bitmap->registration_point.y *\n\t\t\t\t" + MCC_SCALE + " *\n\t\t\t\t" + CE_SCALE + ");"
+CE_SCALE = "hud_bitmap_group_scale(interface_get_tag_index(_interface_bitmap_multiplayer_hud))"
+ARROW = "mcc_cache_tags_loaded() ? " + MCC_SCALE + " :\n\t\t\t\t\t" + CE_SCALE + ","
+NAME = ("y -= (short)(bitmap->registration_point.y * (mcc_cache_tags_loaded() ?\n\t\t\t\t" + MCC_SCALE + " :\n\t\t\t\t"
+        + CE_SCALE + "));")
 
 
 @pytest.mark.parametrize("fault, case", [
@@ -42,8 +42,9 @@ def test_missing_scaling_is_detected(fault, case):
     elif fault == "name":
         source = mutated(source, NAME, "y -= bitmap->registration_point.y;")
     elif fault == "ce-arrow":
-        source = mutated(source, ARROW, MCC_SCALE + ",")
+        source = mutated(source, ARROW, "mcc_cache_tags_loaded() ? " + MCC_SCALE + " : 1.0f,")
     else:
-        source = mutated(source, NAME, "y -= (short)(bitmap->registration_point.y *\n\t\t\t\t" + MCC_SCALE + ");")
+        source = mutated(source, NAME, "y -= (short)(bitmap->registration_point.y * (mcc_cache_tags_loaded() ?\n\t\t\t\t"
+                         + MCC_SCALE + " : 1.0f));")
     status, output = execute(source, case)
     assert status == 1 and "check failed" in output, output

@@ -19,6 +19,12 @@ int config_boolean(char const *name){return !strcmp(name,"input.mouse_aim_assist
 char const *config_string(char const *name){(void)name;return "stock";}
 unsigned long config_changes(void){return changes;}
 static boolean network_coop_active(void){return FALSE;}
+/* (this fork: shield effects check the host's version's layout, network_rules.c) */
+#define NETWORK_RULES_SHIELD_EFFECTS_MAXIMUM 6
+#define NETWORK_RULES_SHIELD_EFFECTS_LIMIT 15
+struct network_rules_layout { unsigned version; int shield_effects_maximum; };
+static unsigned int network_game_client_host_network_version(void){return 38;}
+static void network_rules_layout(unsigned version,struct network_rules_layout *layout){layout->version=version;layout->shield_effects_maximum=6;}
 struct distributed_riding_latched { real damage_speed, teleport_step, moved_alone, air_grip; word look_carry, cabin_grace; };
 static short vehicle_riding_map(void){return NONE;}
 static void vehicle_riding_map_received(short map){(void)map;}
@@ -43,7 +49,10 @@ int main(int argc,char **argv){CHECK(argc==2,"case");char const *case_name=argv[
  CASE("allowed") {CHECK(!halo_linux_mouse_aiming(0),"enabled preference lost");preference=0;changes++;CHECK(!halo_linux_mouse_aiming(0),"allowed default changed");mouse_aimed_ms=1;CHECK(halo_linux_mouse_aiming(0),"local disabled ignored");CHECK(!halo_linux_mouse_aiming(1),"other controller affected");}
  else CASE("devices") {block=1;CHECK(halo_linux_mouse_aiming(0),"keyboard default bypass");mouse_aimed_ms=20;stick_aimed_ms=10;CHECK(halo_linux_mouse_aiming(0),"mouse preference bypass");stick_aimed_ms=30;CHECK(!halo_linux_mouse_aiming(0),"controller blocked");CHECK(!halo_linux_mouse_aiming(1),"second controller blocked");mouse_aimed_ms=40;CHECK(halo_linux_mouse_aiming(0),"switch back bypass");touch_aimed_ms=50;CHECK(!halo_linux_mouse_aiming(0),"touch blocked");mouse_aimed_ms=60;CHECK(halo_linux_mouse_aiming(0),"mouse after touch bypass");}
  else CASE("scope") {block=1;connection=0;CHECK(!halo_linux_mouse_aiming(0),"singleplayer affected");connection=2;menu=1;CHECK(!network_aim_assist_block_mouse(),"main menu affected");menu=0;playing=0;CHECK(!network_aim_assist_block_mouse(),"loading affected");}
- else CASE("replication") {block=1;network_host_policy_update();CHECK(sends==1&&wire_size==12,"wire layout");network_host_policy_update();CHECK(sends==1,"unchanged spam");connection=1;block=0;network_host_policy_handle_message(NONE,(word*)wire,wire_size);CHECK(network_aim_assist_block_mouse(),"client preference beat host");connection=2;network_host_policy_send(7);CHECK(sends==2,"late join policy missing");block=0;network_host_policy_update();CHECK(sends==3,"changed policy missing");connection=1;network_host_policy_handle_message(NONE,(word*)wire,wire_size);CHECK(!network_aim_assist_block_mouse(),"Allowed not restored");}
+ else CASE("replication") {/* (this fork: message 90 is sent once, by network_distributed.c's distributed_tell_aim_assist; the policy module sends none, so a client never gets it twice) */
+  block=1;network_host_policy_update();CHECK(sends==0,"policy update sent 90");network_host_policy_send(7);CHECK(sends==0,"late join sent 90 again");
+  struct host_policy_word_message m={{8,_distributed_message_aim_assist_policy,1,0},1,0};connection=1;block=0;network_host_policy_handle_message(NONE,(word*)&m,12);CHECK(sizeof(m)==12&&network_aim_assist_block_mouse(),"client preference beat host");
+  m.value=0;network_host_policy_handle_message(NONE,(word*)&m,12);CHECK(!network_aim_assist_block_mouse(),"Allowed not restored");}
  else CASE("admission") {connection=1;receive(NONE,0,1,12);CHECK(!network_aim_assist_block_mouse(),"valid policy");unreliable=1;receive(NONE,1,1,12);CHECK(!network_aim_assist_block_mouse(),"datagram spoof");unreliable=0;receive(3,1,1,12);CHECK(!network_aim_assist_block_mouse(),"client spoof");receive(NONE,1,0,12);CHECK(!network_aim_assist_block_mouse(),"count accepted");receive(NONE,2,1,12);CHECK(!network_aim_assist_block_mouse(),"invalid policy accepted");for(int n=0;n<12;n++)receive(NONE,1,1,n);CHECK(!network_aim_assist_block_mouse(),"truncation accepted");receive(NONE,1,1,13);CHECK(!network_aim_assist_block_mouse(),"trailing bytes accepted");connection=2;receive(NONE,1,1,12);connection=1;CHECK(!network_aim_assist_block_mouse(),"host accepted policy");}
  else CASE("reset") {connection=1;receive(NONE,0,1,12);CHECK(!network_aim_assist_block_mouse(),"setup");network_host_policy_reset();CHECK(network_aim_assist_block_mouse(),"previous host rule retained");receive(NONE,0,1,12);CHECK(!network_aim_assist_block_mouse(),"Allowed inaccessible");}
  else return 2;return 0;

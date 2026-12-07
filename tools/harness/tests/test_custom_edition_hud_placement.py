@@ -11,6 +11,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, function, mutated, read, run
 
+pytestmark = pytest.mark.skip(reason="this fork: OpenCE's Custom Edition loader (cache_file_formats.c) and its "
+                                     "placement conversion are left out; ChupathingyCE's ce_hud.c and "
+                                     "hud_bitmap_group_scale scale the HUD (test_ce_hud_scale.py, "
+                                     "test_mcc_player_indicator.py)")
+
 CASES = ['stock', 'half', 'quarter', 'both', 'disable', 'items']
 DEFINES = ['HUD_PLACEMENT_WIDTH_SCALE_OFFSET', 'HUD_PLACEMENT_HEIGHT_SCALE_OFFSET', 'HUD_PLACEMENT_SCALING_FLAGS_OFFSET',
            'HUD_SCALING_USE_HIGH_RESOLUTION_SCALE_BIT', 'BITMAP_HALF_HUD_SCALE_BIT', 'BITMAP_QUARTER_HUD_SCALE_BIT',

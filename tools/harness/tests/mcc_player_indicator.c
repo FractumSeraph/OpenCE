@@ -1,3 +1,5 @@
+/* (every build of this fork defines it: hud.c's Custom Edition scaling) */
+#define HALO_CUSTOM_EDITION 1
 #include "harness.h"
 #include <wchar.h>
 
@@ -21,6 +23,7 @@ static struct {
     struct { real_point3d position; rectangle2d viewport_bounds; } camera;
 } render;
 static int mcc, ce;
+enum { _bitmap_group_half_hud_scale_bit = 4, _bitmap_group_force_hud_high_resolution_scale_bit = 7 };
 static real drawn_width, drawn_height, drawn_origin_y;
 static short name_bottom;
 #define mcc_cache_tags_loaded() mcc
@@ -87,21 +90,24 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[1], "half")) check_family(TRUE, 0x10, 0.25f);
     else if (!strcmp(argv[1], "highres")) check_family(TRUE, 0x80, 0.25f);
     /* (a Custom Edition map, 2: Halo PC's high resolution HUD bitmaps by their
-    flags, half, a quarter or an eighth, others at their own: custom_edition_hud_scale.c) */
+    flags, each halving, others at their own: hud_draw.c's hud_bitmap_group_scale) */
     else if (!strcmp(argv[1], "custom-edition")) {
         check_family(2, 0, 1.0f);
         check_family(2, 0x10, 0.5f);
-        check_family(2, 0x80, 0.25f); /* quarter */
-        check_family(2, 0x90, 0.25f); /* both, as the halopc-restored HUD's */
+        check_family(2, 0x80, 0.5f);
+        check_family(2, 0x90, 0.25f); /* both */
     }
     else {
         check_family(TRUE, 0x10, 0.25f);
         check_family(FALSE, 0, 1.0f); /* Xbox */
-        check_family(FALSE, 0x10, 1.0f); /* Xbox, its flag not Halo PC's */
+        /* (this fork: ChupathingyCE's scale reads the flags on any map that is
+        not MCC's; the Xbox's own tags set neither) */
+        check_family(FALSE, 0x10, 0.5f);
         check_family(2, 0x10, 0.5f); /* CE */
         check_family(TRUE, 0x80, 0.25f);
-        check_family(FALSE, 0x80, 1.0f);
+        check_family(FALSE, 0x80, 0.5f);
         check_family(2, 0, 1.0f);
+        check_family(TRUE, 0, 0.5f);
     }
     return 0;
 }

@@ -26,6 +26,12 @@ int config_boolean(char const *name) { (void)name; return 0; }
 char const *config_string(char const *name) { (void)name; return "stock"; }
 unsigned long config_changes(void) { return 0; }
 static boolean network_coop_active(void) { return FALSE; }
+/* (this fork: shield effects check the host's version's layout, network_rules.c) */
+#define NETWORK_RULES_SHIELD_EFFECTS_MAXIMUM 6
+#define NETWORK_RULES_SHIELD_EFFECTS_LIMIT 15
+struct network_rules_layout { unsigned version; int shield_effects_maximum; };
+static unsigned int network_game_client_host_network_version(void) { return 38; }
+static void network_rules_layout(unsigned version, struct network_rules_layout *layout) { layout->version = version; layout->shield_effects_maximum = 6; }
 static void distributed_send(void *data, byte type, int count, word size, int destination)
 {
     struct distributed_message_header *h = (void *)wire;

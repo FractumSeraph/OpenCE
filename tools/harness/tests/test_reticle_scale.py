@@ -1,5 +1,7 @@
-"""The reticle's size apart from the field of view (port/linux/game/view_fov.c, display.reticle_scale): its multiple
-at any view, the field of view's own scale by default, its menu rows, and the HUD's one place that scales it."""
+"""The reticle's size (this fork: ChupathingyCE's display.reticle_scale, main.c's first_person_reticle_scale, with
+display.reticle_scales_with_fov; OpenCE's own RETICLE setting is left out) and view_fov.c's render_reticle_scale, the
+view's own scale alone, which the HUD's one place that scales the centre crosshair uses, so the size is not applied
+twice: its multiple at any view, the field of view's scale when it follows it, its menu row."""
 import re
 import sys
 from pathlib import Path
@@ -7,18 +9,28 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from harness import CHECK_FAILED, build, function, mutated, read, run, structure
+from harness import CHECK_FAILED, build, function, mutated, read, run
 
-CASES = ["match", "fixed", "range", "live", "split", "ratio-kept"]
+CASES = ["match", "split", "ratio-kept", "fixed", "follows-fov", "range", "live", "first-person-only"]
 CONTROLS = {
-    # the view's scale used whatever display.reticle_scale is
-    "fixed-ignored": (("if (multiple != 0.0f)", "if (FALSE)"), "fixed"),
     # the default no longer following the view
     "ratio-ignored": (("return render_fov_reticle_scale(local_player_index);", "return 1.0f;"), "match"),
+    # the size setting applied in view_fov.c too: the reticle scaled twice
+    "twice": (("return render_fov_reticle_scale(local_player_index);",
+               "return render_fov_reticle_scale(local_player_index) * (real)config_real(\"display.reticle_scale\");"),
+              "match"),
     # a multiple outside the range accepted
-    "no-range": (("value >= 0.25 && value <= 4.0", "value >= 0.0 && value <= 4.0"), "range"),
+    "no-range": (("PIN((real)config_real(\"display.reticle_scale\"), 0.5f, 2.0f)",
+                  "(real)config_real(\"display.reticle_scale\")"), "range"),
     # the setting read once, a change needing a restart
-    "stale": (("if (!initialized || read_at != changes)", "if (!initialized || read_at == ~0ul)"), "live"),
+    "stale": (("if (read_at != config_changes())", "if (read_at == (unsigned long)-1)"), "live"),
+    # the field of view ignored with display.reticle_scales_with_fov on
+    "fov-ignored": (("return size / local_view_scales[local_player_index];", "return size;"), "follows-fov"),
+    # the field of view followed with it off
+    "fixed-ignored": (("if (!enabled)\n\t\treturn size;", "if (!enabled && FALSE)\n\t\treturn size;"), "fixed"),
+    # another view than first person's scaled
+    "any-perspective": (("director_get_perspective(local_player_index) != _director_perspective_first_person",
+                         "FALSE"), "first-person-only"),
 }
 
 
@@ -30,7 +42,8 @@ def state(source):
 def generated(control=None):
     source = read("port/linux/game/view_fov.c")
     code = "\n".join([state(source)] + [function(source, name) for name in
-                                        ("reticle_scale_setting", "render_fov_reticle_scale", "render_reticle_scale")])
+                                        ("render_fov_reticle_scale", "render_reticle_scale")]
+                     + [function(read("source/main/main.c"), "first_person_reticle_scale")])
     if control:
         code = mutated(code, *CONTROLS[control][0])
     return (("under_test.inc", code),)
@@ -56,38 +69,45 @@ def test_hud_scales_only_the_centre_crosshair():
 
 
 def test_fog_keeps_the_view_ratio():
-    """The fog asks whether the view is the stock one (view_fov.c's ratio), not the reticle's size."""
-    assert "render_fov_reticle_scale(render.local_player_index) != 1.0f" in \
-        read("source/rasterizer/xbox/rasterizer_xbox_environment_fog.c")
+    """The fog asks whether the view is the stock one (this fork: main.c's first_person_field_of_view_widened), not
+    the reticle's size."""
+    fog = read("source/rasterizer/xbox/rasterizer_xbox_environment_fog.c")
+    assert "first_person_field_of_view_widened(render.local_player_index)" in fog
+    assert "reticle_scale" not in fog
+
+
+def _rows(node, key):
+    """Every menu row (label, setting, choices, ...) of the setting, anywhere in port_settings.SCREENS."""
+    if isinstance(node, dict):
+        return [row for value in node.values() for row in _rows(value, key)]
+    if isinstance(node, (list, tuple)):
+        if len(node) >= 3 and node[1] == key and isinstance(node[0], str):
+            return [node]
+        return [row for value in node for row in _rows(value, key)]
+    return []
 
 
 def test_menu_row():
+    """This fork: ChupathingyCE's RETICLE SIZE row, 50% to 200% (main.c pins the setting to 0.5-2), and RETICLE
+    FOLLOWS FOV."""
     import port_settings
-    screen = port_settings.SCREENS["video_settings/fov_viewmodels"]
-    rows = screen["rows"]
-    assert rows[0][1] == "display.fov" and rows[1][1] == "display.reticle_scale"
-    assert [label for label, value in rows[1][2]] == ["MATCH FOV"] + [f"{n}%" for n in range(50, 201, 10)]
-    assert [value for label, value in rows[1][2]] == ["0"] + [f"{n / 100:g}" for n in range(50, 201, 10)]
-    # (its 28px row clears the help at 350, as the screen's others do)
-    assert 73 + screen["spacing"] * (len(rows) - 1) + 28 <= 350
-    assert '{ "display.reticle_scale", _config_real, "0.0", "HALO_RETICLE_SCALE"' in \
+    rows = _rows(port_settings.SCREENS, "display.reticle_scale")
+    assert len(rows) == 1 and rows[0][0] == "RETICLE SIZE:"
+    values = [float(value) for label, value in rows[0][2]]
+    assert values == sorted(values) and values[0] == 0.5 and values[-1] == 2.0 and 1.0 in values
+    assert [label for label, value in rows[0][2]] == [f"{round(value * 100)}%" for value in values]
+    assert _rows(port_settings.SCREENS, "display.reticle_scales_with_fov")
+    assert '{ "display.reticle_scale", _config_real, "1.0", "HALO_RETICLE_SCALE"' in \
         read("port/linux/src/port_config.c")
-    assert "| `display.reticle_scale` | `0.0` | `HALO_RETICLE_SCALE` |" in read("port/linux/README.md")
+    assert "| `display.reticle_scale` | `1.0` | `HALO_RETICLE_SCALE` |" in read("port/linux/README.md")
+    assert "PIN((real)config_real(\"display.reticle_scale\"), 0.5f, 2.0f)" in \
+        function(read("source/main/main.c"), "first_person_reticle_scale")
 
 
+@pytest.mark.skip(reason="this fork: OpenCE's Custom Edition video screen (custom_edition_menu_settings.inl) is left "
+                         "out; the Gearbox menus' settings come from tools/port_settings.py (test_menu_row)")
 def test_custom_edition_row():
-    """The Custom Edition menus' own video screen lists the same rows (custom_edition_menu_settings.inl)."""
-    source = read("port/linux/game/custom_edition_menu_settings.inl")
-    choices = int(re.search(r"#define VIDEO_CHOICES (\d+)", source).group(1))
-    members = ["V_MODE"] + [part.strip() for part in
-                            re.search(r"enum\s*\{\s*V_MODE,(.*?)\};", source, re.S).group(1)
-                            .replace("\n", " ").split(",") if part.strip()]
-    assert len(members) == choices
-    rows = re.search(r"video_rows\[VIDEO_CHOICES\] =\s*\{(.*?)\n\};", source, re.S).group(1)
-    entries = re.findall(r'\{ "(display\.[a-z_]+)", L"([^"]*)",', rows)
-    assert len(entries) == choices
-    assert entries[members.index("V_RETICLE")] == ("display.reticle_scale", "RETICLE:")
-    assert 'video_reticle_choices(&video_choices[V_RETICLE]);' in source
+    pass
 
 
 def test_passenger_reticle_stays_on_projected_shot():
@@ -97,18 +117,7 @@ def test_passenger_reticle_stays_on_projected_shot():
     assert status == 0, output
 
 
+@pytest.mark.skip(reason="this fork: OpenCE's Custom Edition video screen (custom_edition_menu_settings.inl) is left "
+                         "out, and with it its reticle spinner's load and save")
 def test_custom_edition_reticle_load_save_and_defaults():
-    import port_settings
-    menu = read("port/linux/game/custom_edition_menu_settings.inl")
-    settings = read("port/linux/game/menu_functions.c")
-    tags = read("port/linux/game/menu_tags.c")
-    choices = port_settings.SCREENS["video_settings/fov_viewmodels"]["rows"][1][2]
-    spinner = ', '.join('"' + '|'.join(column) + '"' for column in zip(*choices))
-    functions = ["video_choice_add", "video_reticle_choices", "video_values_read", "video_save"]
-    includes = (("choice.inc", structure(menu, "video_choice")),
-                ("menu.inc", function(settings, "text_is_number") + function(settings, "pc_menu_custom_reticle_size")
-                 + function(tags, "split") + function(tags, "spinner_split")
-                 + "\n".join(function(menu, name) for name in functions)),
-                ("spinner.inc", spinner))
-    status, output = run(build("ce_reticle_setting", includes), "")
-    assert status == 0, output
+    pass

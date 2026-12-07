@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# (the tests are a package: their own directory on the path for a sibling's helper)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness import CHECK_FAILED, build, enum_with, mutated, read, run
 from test_aim_assist import message_ids
 

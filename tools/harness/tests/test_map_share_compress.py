@@ -78,6 +78,7 @@ def build_compress(generated_files):
     exe = work / ("map_share_compress.exe" if os.name == "nt" else "map_share_compress")
     res = subprocess.run([cc, *abi, "-std=gnu99", "-O2", "-Wall", "-Werror", "-Wno-unused-function",
                           "-Wno-unused-variable", *ZLIB_DEFINES, "-I", str(HARNESS / "include"),
+                          "-I", str(ROOT / "source" / "cseries"),  # (harness.h's xbox_address.h, as build() has)
                           "-I", str(ZLIB_DIR), "-I", str(work),
                           str(HARNESS / "tests/map_share_compress.c"), *objs, "-o", str(exe)],
                          capture_output=True, text=True)

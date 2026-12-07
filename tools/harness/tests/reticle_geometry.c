@@ -13,6 +13,7 @@ struct rasterizer_dynamic_screen_geometry_parameters
 	real_vector2d map_texture_scale[1], map_scale[1];
 	void *meter_parameters;
 	int point_sampled, framebuffer_blend_function;
+	boolean map_wrapped[3];
 	struct bitmap_data *map[1];
 };
 struct { struct { struct { short x0, y0, x1, y1; } window_bounds, viewport_bounds; } camera; } render;
@@ -30,6 +31,10 @@ static struct dynamic_screen_vertex drawn[4];
 #define _shader_framebuffer_blend_function_alpha_multiply_add 0
 #define halo_custom_edition_hud_meter(enabled) ((void)0)
 #define match_assert_stack_frame(file,line) ((void)0)
+/* (a Custom Edition map's full-screen bitmaps widened, and the HUD's point
+sampling: neither here) */
+#define CACHE_FILE_TAGS_ARE_CE() FALSE
+#define hud_point_sampled(xy_scale) FALSE
 
 static void rasterizer_psuedo_dynamic_screen_quad_draw(
 	struct rasterizer_dynamic_screen_geometry_parameters *parameters, struct dynamic_screen_vertex *vertices)

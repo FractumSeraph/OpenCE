@@ -31,10 +31,10 @@ def test_case(case):
 @pytest.mark.parametrize('fault,case', [
     (('return effects == _shield_effects_players ? NONE : effects;', 'return effects;'), 'host'),
     (('return effects == _shield_effects_players ? NONE : effects;', 'return effects;'), 'client'),
-    (('message.value < NUMBER_OF_SHIELD_EFFECTS', 'message.value <= NUMBER_OF_SHIELD_EFFECTS'),
+    (('(message.value < NUMBER_OF_SHIELD_EFFECTS ||', '(message.value <= NUMBER_OF_SHIELD_EFFECTS ||'),
      'client_untrusted'),
-    (('message.effects > layout.shield_effects_maximum', 'message.effects > 99'), 'client_newer_host'),
-    (('(short)message.effects : _shield_effects_stock', '(short)message.effects : _shield_effects_glow'),
+    (('message.value <= layout.shield_effects_maximum &&', 'message.value <= 99 &&'), 'client_newer_host'),
+    (('(short)message.value : _shield_effects_stock', '(short)message.value : _shield_effects_glow'),
      'client_newer_host'),
     (('"light_show_overshield", "players"', '"light_show_overshield", "own"'), 'host'),
     (('if (network_coop_active())', 'if (0)'), 'coop'),

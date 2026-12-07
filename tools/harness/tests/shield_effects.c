@@ -25,6 +25,7 @@ static boolean main_menu_is_active(void){return FALSE;}
 static boolean network_connection_last_read_was_unreliable(void){return unreliable;}
 /* the host's network version and its layout's largest shield effects value
 (network_rules.c: 6 built in, a signed legacy table's past 38) */
+#define NETWORK_RULES_SHIELD_EFFECTS_MAXIMUM 6
 #define NETWORK_RULES_SHIELD_EFFECTS_LIMIT 15
 struct network_rules_layout { unsigned version; int settings_size, options_size, shield_effects_maximum; };
 static unsigned host_version = 38;
@@ -99,7 +100,7 @@ int main(int argc,char **argv)
   CHECK(network_shield_effects()==_shield_effects_glow,"another machine than the host refused");
  } else CASE("client_newer_host") {
   connection=_game_connection_network_client;
-  network_shield_effects_reset();
+  network_host_policy_reset();
   take(message_of(_shield_effects_glow));
   host_version=39;table_maximum=9;
   take(message_of(10));

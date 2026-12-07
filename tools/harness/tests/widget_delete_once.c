@@ -135,8 +135,15 @@ static boolean we_are_at_the_main_menu = TRUE;
 #define sound_pause(paused) ((void)0)
 #define custom_edition_menu_widget_deleted(widget) ((void)0)
 #define ui_widget_port_row_forget(widget) ((void)0)
+/* (the pointer's targets: test_mouse_targets_deleted.py) */
+#define ui_mouse_forget_widget(widget) ((void)0)
 static struct widget_instance *ui_mouse_hover_row, *ui_widget_port_error_text_box;
 wchar_t *ui_widget_port_error_text;
+/* (the menu text override's box, and SPV3's one script on a 'widget deleted'
+handler: SPV3 mode only, none here) */
+static struct widget_instance *ui_widget_port_override_box;
+static wchar_t const *ui_widget_port_override_text;
+static void ui_widget_port_deleted_handler_script(struct ui_widget_event_handler_reference const *handler) { (void)handler; }
 static struct widget_instance *column_remembered_list, *column_remembered_row;
 
 /* a new widget, a child last among its parent's */
