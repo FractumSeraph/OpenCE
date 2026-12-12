@@ -270,8 +270,6 @@ static struct
 	short mode;
 	char map_name[64];
 	char variant_name[64];
-	/* "local:": a local (split screen) game, not a system link one */
-	boolean local;
 	/* ... the variant of this game, of variant_name's list; and the seconds
 	the last game's scores have been shown */
 	short variant_index;

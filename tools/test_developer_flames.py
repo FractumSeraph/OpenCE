@@ -73,16 +73,16 @@ def test_looks_only():
 
 
 def test_only_checked_cards():
-    """Who has a flame comes from profile_names_developer alone, which reads
+    """Who has a flame comes from profile_names_flame_role alone, which reads
     the card this copy checked (delta_peer_game_player_identity) and the
-    rules' developer_flames_card_shows."""
+    rules' developer_flames_card_role."""
     names = (ROOT / "port" / "linux" / "game" / "profile_names.c").read_text()
-    body = names[names.index("boolean profile_names_developer("):]
+    body = names[names.index("int profile_names_flame_role("):]
     body = body[:body.index("\n}\n")]
     for needed in ("display.developer_flames", "delta_peer_game_player_identity", "verified_name",
-                   "other_network", "identity.bound", "developer_flames_card_shows"):
+                   "other_network", "identity.bound", "developer_flames_card_role"):
         assert needed in body, needed
-    assert "profile_names_developer(" in FLAMES.read_text()
+    assert "profile_names_flame_role(" in FLAMES.read_text()
 
 
 def test_setting():
@@ -92,7 +92,7 @@ def test_setting():
     assert re.search(r'\{ "display\.developer_flames", _config_boolean, "true", "HALO_DEVELOPER_FLAMES"', config)
     assert "`display.developer_flames`" in (ROOT / "docs" / "settings.md").read_text()
     rows = (ROOT / "port" / "linux" / "src" / "settings_rows.c").read_text()
-    assert re.search(r'_in_guide, "DEVELOPER FLAMES", "display\.developer_flames", _kind_toggle', rows)
+    assert re.search(r'_in_guide, "HELMET FLAMES", "display\.developer_flames", _kind_toggle', rows)
     assert '"display.developer_flames"' in rows[rows.index("display_lines[]"):]
 
 
@@ -127,10 +127,10 @@ def test_fork_developers(tmp_path):
 
 def test_fork_developers_keep_the_rules():
     """The fork's list only stands in for the developer mark: a home network
-    card, before developer_flames_card_shows decides with every other rule."""
+    card, before developer_flames_card_role decides with every other rule."""
     names = (ROOT / "port" / "linux" / "game" / "profile_names.c").read_text()
-    body = names[names.index("boolean profile_names_developer("):]
+    body = names[names.index("int profile_names_flame_role("):]
     body = body[:body.index("\n}\n")]
     assert re.search(r"if \(!identity\.other_network && fork_developer_handle\(identity\.handle\)\)\s*"
-                     r"card\.capabilities \|= DEVELOPER_FLAMES_MARK;\s*return developer_flames_card_shows\(&card\)",
+                     r"card\.capabilities \|= DEVELOPER_FLAMES_MARK;\s*return developer_flames_card_role\(&card\)",
                      body)

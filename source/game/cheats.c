@@ -310,6 +310,7 @@ joins */
 void cheats_network_client_enforce(
 	void)
 {
+	static struct cheat_globals const none = { 0 };
 	boolean changed;
 	boolean host = FALSE;
 

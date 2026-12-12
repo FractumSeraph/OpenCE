@@ -9,7 +9,7 @@ ChupathingyCE's developer mark gives it (developer_flames_rules.h).
 ChupathingyCE's mark is that network's to give, to its own developers; a
 fork can't sign one. So this copy treats a handle on this list as if its
 certificate carried the mark, and nothing more: every other rule of
-developer_flames_card_shows still holds (a card this copy checked, a bound
+developer_flames_card_role still holds (a card this copy checked, a bound
 proof, this network's certificate, shown by its verified name, not a
 look-alike, the viewer's display.developer_flames on). The handle is the one
 the network signed into the certificate, so it can't be claimed by typing a

@@ -13,6 +13,26 @@ tools/test_developer_flames.py; exits nonzero on a failure.
 #include <stdio.h>
 #include <string.h>
 
+/* (ChupathingyCE's 618d975cb gave each role its own flame: testers blue,
+developers red, the owner black. This test's checks of who has the
+developer's flame and of the blue copy of a sprite read the roles so: the
+blue ramp is the tester's, added) */
+static int developer_flames_card_shows(const struct developer_flames_card *card)
+{
+	return developer_flames_card_role(card) == DEVELOPER_FLAMES_DEVELOPER;
+}
+
+static void developer_flames_blue(unsigned int r, unsigned int g, unsigned int b, unsigned int *out_r,
+	unsigned int *out_g, unsigned int *out_b)
+{
+	developer_flames_color(DEVELOPER_FLAMES_TESTER, DEVELOPER_FLAMES_ADD, r, g, b, out_r, out_g, out_b);
+}
+
+static int blue_recolor(int format, unsigned char *pixels, long size)
+{
+	return developer_flames_recolor(DEVELOPER_FLAMES_TESTER, DEVELOPER_FLAMES_ADD, format, pixels, size);
+}
+
 static int failures;
 
 #define CHECK(condition) \
@@ -148,11 +168,11 @@ static void test_recolor_32(void)
 	/* B, G, R, A: an orange texel and a transparent black one */
 	unsigned char pixels[8] = { 0x20, 0x90, 0xF0, 0x80, 0, 0, 0, 0 };
 
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_A8R8G8B8, pixels, 8));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_A8R8G8B8, pixels, 8));
 	CHECK(bluish(pixels[2], pixels[1], pixels[0]) && pixels[0] > 200);
 	CHECK(pixels[3] == 0x80);
 	CHECK(!pixels[4] && !pixels[5] && !pixels[6] && !pixels[7]);
-	CHECK(!developer_flames_recolor(DEVELOPER_FLAMES_A8R8G8B8, pixels, 6));
+	CHECK(!blue_recolor(DEVELOPER_FLAMES_A8R8G8B8, pixels, 6));
 }
 
 static void test_recolor_16(void)
@@ -163,19 +183,19 @@ static void test_recolor_16(void)
 
 	pixels[0] = (unsigned char)((0x1F << 11 | 0x24 << 5 | 0x04) & 255);
 	pixels[1] = (unsigned char)((0x1F << 11 | 0x24 << 5 | 0x04) >> 8);
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_R5G6B5, pixels, 2));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_R5G6B5, pixels, 2));
 	texel = (unsigned int)pixels[0] | ((unsigned int)pixels[1] << 8);
 	CHECK((texel & 31) >= ((texel >> 11) & 31));
 	texel = 0x8000 | (31 << 10) | (18 << 5) | 2;
 	pixels[0] = (unsigned char)(texel & 255);
 	pixels[1] = (unsigned char)(texel >> 8);
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_A1R5G5B5, pixels, 2));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_A1R5G5B5, pixels, 2));
 	texel = (unsigned int)pixels[0] | ((unsigned int)pixels[1] << 8);
 	CHECK((texel & 0x8000) && (texel & 31) >= ((texel >> 10) & 31));
 	texel = 0xA000 | (15 << 8) | (9 << 4) | 1;
 	pixels[0] = (unsigned char)(texel & 255);
 	pixels[1] = (unsigned char)(texel >> 8);
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_A4R4G4B4, pixels, 2));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_A4R4G4B4, pixels, 2));
 	texel = (unsigned int)pixels[0] | ((unsigned int)pixels[1] << 8);
 	CHECK((texel & 0xF000) == 0xA000 && (texel & 15) >= ((texel >> 8) & 15));
 }
@@ -211,7 +231,7 @@ static void test_recolor_dxt(void)
 	block[7] = 0xFF;
 	for (texel = 0; texel < 16; texel++)
 		before[texel] = (block[4 + texel / 4] >> (2 * (texel % 4))) & 3;
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_DXT1, block, 8));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_DXT1, block, 8));
 	CHECK((block[0] | (block[1] << 8)) > (block[2] | (block[3] << 8)));
 	for (texel = 0; texel < 16; texel++)
 		after[texel] = dxt1_texel_blue(block, texel);
@@ -231,7 +251,7 @@ static void test_recolor_dxt(void)
 	three[5] = 0x00;
 	three[6] = 0x55;
 	three[7] = 0xAA;
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_DXT1, three, 8));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_DXT1, three, 8));
 	CHECK((three[0] | (three[1] << 8)) <= (three[2] | (three[3] << 8)));
 	CHECK(dxt1_texel_blue(three, 0) == -1 && dxt1_texel_blue(three, 3) == -1);
 	CHECK(dxt1_texel_blue(three, 4) >= 0);
@@ -240,11 +260,11 @@ static void test_recolor_dxt(void)
 	memcpy(dxt5 + 8, block, 8);
 	dxt5[8] = (unsigned char)(bright & 255);
 	dxt5[9] = (unsigned char)(bright >> 8);
-	CHECK(developer_flames_recolor(DEVELOPER_FLAMES_DXT5, dxt5, 16));
+	CHECK(blue_recolor(DEVELOPER_FLAMES_DXT5, dxt5, 16));
 	for (texel = 0; texel < 8; texel++)
 		CHECK(dxt5[texel] == 0x5A);
 	CHECK(((dxt5[8] | (dxt5[9] << 8)) & 31) >= (((dxt5[8] | (dxt5[9] << 8)) >> 11) & 31));
-	CHECK(!developer_flames_recolor(DEVELOPER_FLAMES_DXT5, dxt5, 12));
+	CHECK(!blue_recolor(DEVELOPER_FLAMES_DXT5, dxt5, 12));
 }
 
 static void test_tinted_formats(void)
@@ -252,13 +272,17 @@ static void test_tinted_formats(void)
 	unsigned char pixels[4] = { 1, 2, 3, 4 };
 
 	/* (A8, Y8, AY8, A8Y8, P8: no color of their own, tinted; nothing written) */
-	CHECK(!developer_flames_recolor(0, pixels, 4) && !developer_flames_recolor(1, pixels, 4));
-	CHECK(!developer_flames_recolor(2, pixels, 4) && !developer_flames_recolor(3, pixels, 4));
-	CHECK(!developer_flames_recolor(17, pixels, 4));
+	CHECK(!blue_recolor(0, pixels, 4) && !blue_recolor(1, pixels, 4));
+	CHECK(!blue_recolor(2, pixels, 4) && !blue_recolor(3, pixels, 4));
+	CHECK(!blue_recolor(17, pixels, 4));
 	CHECK(pixels[0] == 1 && pixels[3] == 4);
-	CHECK(!developer_flames_recolor(DEVELOPER_FLAMES_A8R8G8B8, NULL, 4));
-	CHECK(bluish((unsigned int)(DEVELOPER_FLAMES_TINT_R * 255), (unsigned int)(DEVELOPER_FLAMES_TINT_G * 255),
-		(unsigned int)(DEVELOPER_FLAMES_TINT_B * 255)));
+	CHECK(!blue_recolor(DEVELOPER_FLAMES_A8R8G8B8, NULL, 4));
+	{
+		float r, g, b;
+
+		developer_flames_tint(DEVELOPER_FLAMES_TESTER, &r, &g, &b);
+		CHECK(bluish((unsigned int)(r * 255), (unsigned int)(g * 255), (unsigned int)(b * 255)));
+	}
 }
 
 int main(void)
