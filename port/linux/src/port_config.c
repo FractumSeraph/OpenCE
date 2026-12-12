@@ -868,6 +868,15 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all | _platform_xbox,
 		"For \"long_waits\": a respawn wait longer than this many seconds is a\n"
 		"long one. It counts from when the death camera is done." },
+	/* port: Halo PC's countdown of a time limit's end, which the Xbox game
+	had not (it had no time limit): game_engine.c's
+	game_engine_update_time_remaining. On by default: the project's choice */
+	{ "display.time_remaining", _config_boolean, "true", "HALO_TIME_REMAINING", _environment_value, _platform_all,
+		"In a multiplayer game with a time limit, count down its end in the HUD's\n"
+		"messages, as Halo PC does: \"20:00 Remaining\", \"15:00\", \"10:00\", each\n"
+		"minute from \"5:00\" to \"1:00\", \" :30\", then \" :05 Remaining\" to \" :01\n"
+		"Remaining\", a line each second. Each player's own, in a network game\n"
+		"too." },
 	{ "display.scoreboard_team_layout", _config_string, "\"teams\"", "HALO_SCOREBOARD_TEAM_LAYOUT", _environment_value,
 		_platform_all | _platform_xbox,
 		"A team game's scoreboard. \"teams\" gives each team a column.\n"

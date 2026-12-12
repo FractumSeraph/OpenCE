@@ -242,6 +242,7 @@ boolean ui_widget_port_dispatch_event(struct widget_instance *widget, short even
 void ui_widget_port_go_back(struct widget_instance *widget);
 /* (ui_widget.c: a text box in the port's words, settings_help) */
 void ui_widget_port_text_override_set(struct widget_instance *box, wchar_t const *text);
+boolean ui_widget_port_going_back(void);
 short ui_widget_port_list_index(struct widget_instance *list_widget);
 boolean ui_widget_port_saved_game(char const **map_name, short *level, short *difficulty);
 char const *ui_widget_event_handler_function_name(long function_index);
@@ -352,6 +353,7 @@ struct pc_menu_setting
 	long value_count;
 	char const *values[MAXIMUM_STRINGS];
 	short loaded_index;
+	short kept_index;
 };
 
 struct pc_menu_setting *pc_menu_setting_get(long definition_index);
@@ -704,6 +706,7 @@ static boolean setting_load(struct widget_instance *widget)
 {
 	struct pc_menu_setting *setting = pc_menu_setting_get(widget->definition_tag_index);
 	char current[300];
+	short kept_loaded_index;
 
 	if (spinner_item(widget))
 		return TRUE;
@@ -722,6 +725,7 @@ static boolean setting_load(struct widget_instance *widget)
 		setting->loaded_index = NONE;
 		return FALSE;
 	}
+	kept_loaded_index = setting->loaded_index;
 	setting->loaded_index = setting_value_index(setting, current);
 	if (setting->loaded_index < (short)widget->parameters.list.number_of_items)
 		widget->parameters.list.selected_index = setting->loaded_index;
@@ -729,6 +733,14 @@ static boolean setting_load(struct widget_instance *widget)
 	the master chosen already, setting_text's) */
 	if (!strcmp(setting->setting, "link.action"))
 		setting->loaded_index = setting_value_index(setting, "none");
+	/* (the value "port settings keep" kept: shown once, when the screen is
+	gone back to, not opened afresh after the menus closed on its page, and
+	not if the page saved the setting, as HDR Calibration saves Extra
+	Effects') */
+	if (setting->kept_index != NONE && setting->kept_index < (short)widget->parameters.list.number_of_items &&
+		setting->loaded_index == kept_loaded_index && ui_widget_port_going_back())
+		widget->parameters.list.selected_index = setting->kept_index;
+	setting->kept_index = NONE;
 	return TRUE;
 }
 
@@ -2629,6 +2641,15 @@ static boolean setting_changed_save_others(struct widget_instance *spinner, stru
 {
 	return !strcmp(setting->setting, "display.preset") || !strcmp(setting->setting, "display.lighting") ||
 		setting_changed_save(spinner, setting);
+}
+
+/* "port settings keep" */
+static boolean setting_keep(struct widget_instance *spinner, struct pc_menu_setting *setting)
+{
+	short index = spinner->parameters.list.selected_index;
+
+	setting->kept_index = index >= 0 && index < setting->value_count && index != setting->loaded_index ? index : NONE;
+	return TRUE;
 }
 
 /* "port settings defaults" */
@@ -15835,6 +15856,10 @@ boolean pc_menu_event_function_invoke(
             mcc_share_game_prompt_action(action);
             return TRUE;
         }
+		else if (!strcmp(name, "port settings keep"))
+		{
+			settings_each(screen_of(widget), setting_keep);
+		}
 		else if (!strcmp(name, "port mods init") || !strcmp(name, "port mods close"))
 		{
 			return mods_screen_reset();

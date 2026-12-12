@@ -352,6 +352,10 @@ SCREENS = {
                 ("MATCH TIMER:", "display.match_timer",
                  [("OFF", "off"), ("REMAINING", "remaining"), ("ELAPSED", "elapsed")],
                  "Show the time left, or the time played, in multiplayer.", None),
+                # (OpenCE's Halo PC countdown of a time limit's end in the
+                # HUD's messages: game_engine.c's game_engine_update_time_remaining)
+                ("TIME REMAINING:", "display.time_remaining", ON_OFF,
+                 "Count down a time limit's end in the HUD's\nmessages, as Halo PC does.", None),
                 # (OpenCE's talking timer: the multiplayer clock called aloud,
                 # talking_timer.c; its HUD page's rows, here and in the game's
                 # MULTIPLAYER HUD, _hud_settings)
@@ -695,7 +699,8 @@ SCREENS["network_setup"]["views"] = [view if view[3] != "STREAMER_ROWS" else (*v
 # of Video Setup's INTERFACE
 _network_views = {view[0]: view for view in SCREENS["network_setup"]["views"]}
 _hud_settings = ("display.player_names", "display.player_name_scale", "display.scoreboard_team_layout",
-                 "display.scoreboard_background", "audio.talking_timer", "audio.timer_volume")
+                 "display.scoreboard_background", "display.time_remaining", "audio.talking_timer",
+                 "audio.timer_volume")
 SCREENS["network_setup/in_game"] = {
     "screen": "in_game_network_settings_screen", "header": SCREENS["network_setup"]["header"], "spacing": 30,
     "rows": [],

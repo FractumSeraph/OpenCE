@@ -2005,6 +2005,7 @@ static const struct
 	{ "display.overshield_effect", "this fork's: not on ALL yet" },
 	{ "display.structure_culling", "this fork's: not on ALL yet" },
 	{ "display.reversed_depth", "this fork's: not on ALL yet" },
+	{ "display.time_remaining", "this fork's: not on ALL yet" },
 	{ "audio.talking_timer", "this fork's: not on ALL yet" },
 	{ "audio.timer_volume", "this fork's: not on ALL yet" },
 	{ "audio.resampler", "this fork's: not on ALL yet" },

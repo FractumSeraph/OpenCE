@@ -451,7 +451,9 @@ void game_tick(
 	them would place the map's actors and objects a second time and make
 	decisions that belong to the host. */
 	if (!(network_game_distributed_client() && network_coop_active()))
+	{
 		profile_scope(game_tick_hs_section, hs_update();)
+	}
 #ifndef HALO_CONSOLE_NO_FORGE
 	/* port: a Forge game's or a layout's volumes act on what is in them
 	(port/linux/game/forge_volumes.inc); nothing in any other game */
