@@ -27,6 +27,7 @@ def local_tool(tmp_path_factory):
 #include "mcc_menu_metadata.h"
 #include "mcc_preview_image.h"
 #include "png_decode.h"
+#include "game_assets.h"
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +55,9 @@ int steam_workshop_windows_roots(char paths[][STEAM_WORKSHOP_PATH_SIZE],int n) {
     driver += "\n".join(function(native, name) for name in
                          ("trim_separators", "names_match", "d_file_name", "log_file_name", "save_root_file_name",
                           "mcc_folder_prefix",
+                          # (ChupathingyCE's assets_halo folders: d:\\maps\\ is assets_halo/maps)
+                          "append_components", "child_path", "assets_places", "assets_translate",
+                          "platform_assets_folder",
                           "translate_workshop", "translate_elsewhere", "platform_translate_path"))
     driver += r'''
 int main(int argc,char **argv) {
@@ -104,7 +108,8 @@ int main(int argc,char **argv) {
                # (mcc_manifest.c's metadata digest, ChupathingyCE's: the SHA-256 it hashes with)
                ROOT / "port/linux/game/content_sha256.c", *sorted(zlib.glob("*.c"))]
     exe = work / ("local.exe" if windows else "local")
-    result = subprocess.run([cc, *flags, "-std=gnu11", "-DZ_PREFIX", "-I", str(SRC), "-I", str(zlib),
+    result = subprocess.run([cc, *flags, "-std=gnu11", "-DZ_PREFIX", "-I", str(SRC), "-I", str(ROOT / "port/linux/game"),
+                             "-I", str(zlib),
                              *map(str, sources), "-o", str(exe)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     return exe
@@ -139,8 +144,11 @@ def test_local_layout_metadata_resources_and_legacy_paths(local_tool, tmp_path, 
     resource.mkdir(parents=True)
     (resource / "sounds.map").write_bytes(b"package sounds")
     assert run("mcc_maps/35530909/sounds.map")[0] == resource / "sounds.map"
-    for family in ("maps", "custom_maps"):
-        assert run(family + "/arena.map")[0] == tmp_path / family / "arena.map"
+    # (maps is ChupathingyCE's assets_halo/maps now; custom_maps, OpenCE's, stays)
+    assert run("maps/arena.map")[0] == tmp_path / "assets_halo/maps/arena.map"
+    assert run("custom_maps/arena.map")[0] == tmp_path / "custom_maps/arena.map"
+    (tmp_path / "maps").mkdir()
+    assert run("maps/arena.map")[0] == tmp_path / "maps/arena.map"
     assert (package / "ModInfo.json").exists() and (maps / "arena.map").exists()
 
 
