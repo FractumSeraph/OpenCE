@@ -223,7 +223,9 @@ jobs:
     # so that it starts on older distributions; Ubuntu's 32-bit glibc
     # (gcc-multilib) is for the tests.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    # (90: ChupathingyCE's test_port_config builds some 30 configurations, 16
+    # minutes here since the merge of 2026-12-12; with it the job took 55)
+    timeout-minutes: 90
     env:
       LLVM_MAJOR: 22
       APT_PACKAGES: >-
