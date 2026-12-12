@@ -81,7 +81,9 @@ def test_host_checks_shots_and_explosions_only():
     # (after the target's own checks; never for a melee blow or a collision. port (this fork):
     # OpenCE's own check runs just before it, enforced by the same setting, and a shot that one
     # saw only from a VR hand (network.fire_origins) skips this one, which looks from no hand)
+    # (and ChupathingyCE's 3f45700f6: the ticks the shooter was rewound to, window)
     check = re.search(r"if \(!melee && !collision && !\(damage_report_seen_by_hand && !area\)\)\s*\{\s*real sight_distance;\s*"
+                      r"struct line_of_sight_rewind window;\s*"
                       r"int clear = distributed_report_in_sight\(player_index, report, target, definition, "
                       r"&fired_reach, area,", source)
     assert check

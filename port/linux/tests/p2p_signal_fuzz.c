@@ -307,6 +307,10 @@ void p2p_lobby_slot_heard(const char *hash_text, const unsigned char *payload, i
 	(void)retained;
 }
 
+void p2p_lobby_query_sent(void)
+{
+}
+
 void p2p_lobby_query_heard(void)
 {
 }

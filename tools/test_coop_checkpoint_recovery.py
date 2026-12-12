@@ -127,7 +127,7 @@ def generated(fault=None):
         "unit_kill", "unit_kill_silent", "unit_kill_no_statistics",
         "unit_network_forget_weapon", "unit_network_add_weapon", "unit_network_drop_weapon"))
     code += "\n" + "\n".join(function(objects, name) for name in (
-        "distributed_client_release_item", "distributed_client_let_go", "distributed_client_delete",
+        "distributed_client_release_item", "distributed_client_rest_off_map", "distributed_client_delete",
         "distributed_client_request_objects", "distributed_client_create_failed",
         "network_objects_expect_live_unit", "distributed_client_own_object",
         "distributed_client_change_valid", "distributed_client_apply_change",

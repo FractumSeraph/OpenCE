@@ -308,12 +308,13 @@ static void test_elevator_correction(void)
 
 static void test_riding(void)
 {
-	/* contact: not airborne, a support surface, and the counter just set (60) */
-	CHECK(network_rules_floor_contact(0, 1, 60));
-	CHECK(!network_rules_floor_contact(1, 1, 60));
-	CHECK(!network_rules_floor_contact(0, 0, 60));
-	CHECK(!network_rules_floor_contact(0, 1, 59));
-	CHECK(!network_rules_floor_contact(0, 1, 0));
+	/* contact: not airborne, and the counter just set (60): the elevator
+	found under the biped this tick; no support surface needed, which a
+	machine's floor never gives (ChupathingyCE's ffca29180) */
+	CHECK(network_rules_floor_contact(0, 60));
+	CHECK(!network_rules_floor_contact(1, 60));
+	CHECK(!network_rules_floor_contact(0, 59));
+	CHECK(!network_rules_floor_contact(0, 0));
 	/* riding: a machine that moves, or that the unit stands on at rest; an
 	elevator remembered alone (a jump off a stopped one) is not */
 	CHECK(network_rules_riding_elevator(1, 1, 0));

@@ -59,6 +59,8 @@ struct object_datum {
         real_vector3d forward, up, translational_velocity, angular_velocity;
         real_rgb_color base_change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS], outgoing_change_colors[NUMBER_OF_OBJECT_CHANGE_COLORS];
         byte region_permutations[MAXIMUM_REGIONS_PER_OBJECT];
+        /* (ChupathingyCE's distributed_client_rest_off_map reads the object's own cluster) */
+        struct { short cluster_index; } location;
     } object;
     struct {
         long player_index, driver_object_index, weapon_object_indices[MAXIMUM_WEAPONS_PER_UNIT];
@@ -301,7 +303,7 @@ static long object_new(struct object_placement_data *p) {
     h=datum_get(object_header_data,index);o=&world[DATUM_INDEX_TO_ABSOLUTE_INDEX(index)];
     memset(o,0,sizeof(*o));h->datum=o;
     /* This fixture keeps objects inside cluster zero; out-of-BSP drops have their own fixture. */
-    h->cluster_index=0;h->flags=FLAG(_object_header_active_bit);
+    h->cluster_index=0;o->object.location.cluster_index=0;h->flags=FLAG(_object_header_active_bit);
     o->definition_index=p->definition_index;o->object.type=definitions[p->definition_index].object.type;
     o->object.flags=FLAG(_object_connected_to_map_bit);o->object.position=p->position;
     o->object.owner_player_index=p->owner_player_index;o->object.owner_team_index=p->owner_team_index;

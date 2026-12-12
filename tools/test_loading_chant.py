@@ -39,6 +39,9 @@ class LoadingChantTests(unittest.TestCase):
         source = (ROOT / "tools/harness/tests/loading_chant.c").read_text()
         source = source.replace("/* TYPES */", types).replace("/* MIXER */", implementation)
         source = source.replace("/* BUFFERS */", buffers).replace("/* CHANT */", chant)
+        # (the mixer's cost log, ChupathingyCE's, times each mix: clock_gettime,
+        # from the backend's includes, which the copy starts after)
+        source = "#include <time.h>\n" + source
         sys.path.insert(0, str(ROOT / "tools"))
         from harness import function
         source = source.replace("/* LIFECYCLE */", "\n".join(function(game, name) for name in

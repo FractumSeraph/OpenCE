@@ -27,13 +27,13 @@ REASONS = {
     "OTHER_VERSION": "The host is on another version.",
     "MAP_MISSING": "Map not installed: %s.",
     "MAP_DOWNLOAD": "Map not installed: %s. Join to download it.",
-    "MAP_FROM_HALO_PC": "Map not installed: %s. Copy it from Halo PC into maps_pc or maps_ce.",
+    "MAP_FROM_HALO_PC": "Map not installed: %s. Copy it from Halo PC into assets_halo/pc or assets_halo/ce.",
     "MAPS_UNSUPPORTED": "%s maps don't work on this build.",
     "OPENCE_GAME_TYPE": "Uses a game type Chupathingy doesn't have yet: %s.",
     "NEEDS_BOMB": "Needs a Chupathingy build with Bomb.",
     # (a Custom Edition or HaloMD map's, when Custom Edition's resource maps are missing:
     # ChupathingyCE 681c12bd8, map_families.c)
-    "CE_RESOURCES": "Needs Custom Edition's bitmaps.map, sounds.map and loc.map in maps_ce.",
+    "CE_RESOURCES": "Needs Custom Edition's bitmaps.map, sounds.map and loc.map in assets_halo/ce.",
     "NOT_OPEN": "Not taking players right now.",
     "FULL": "Game is full.",
     "PASSWORD": "Password needed.",
@@ -51,8 +51,12 @@ REASONS = {
     "ADDRESS_FULL": "Too many players from your address.",
     # (a Custom Edition or HaloMD map on a build without CE's resource maps;
     # said by the game's lists and a failed join, never the site's list)
-    "CE_RESOURCES": "Needs Custom Edition's bitmaps.map, sounds.map and loc.map in maps_ce.",
+    "CE_RESOURCES": "Needs Custom Edition's bitmaps.map, sounds.map and loc.map in assets_halo/ce.",
 }
+
+# (ChupathingyCE's folders as the player is told of them, game_assets.h: on
+# the desktop, the assets_halo names; the consoles keep the old ones)
+SHOWN = {"GAME_ASSETS_SHOWN_PC": "assets_halo/pc", "GAME_ASSETS_SHOWN_CE": "assets_halo/ce"}
 
 # the wording the lists had before, each its own way
 OLD_WORDING = [
@@ -70,6 +74,8 @@ OLD_WORDING = [
 
 def test_header_sentences():
     text = HEADER.read_text()
+    for name, folder in SHOWN.items():
+        text = text.replace(f'" {name} "', folder).replace(f'" {name}', folder + '"')
     found = dict(re.findall(r'#define JOIN_REASON_([A-Z_]+) "([^"]*)"', text))
     assert found == REASONS
 
@@ -123,9 +129,15 @@ def test_header_builds_alone(tmp_path):
         "\tprintf(\"wide=%d\\n\", (int)wcslen(wide));\n"
         "\treturn 0;\n}\n")
     binary = tmp_path / "join_reasons"
-    # (the header alone: port/linux/include has its own stdio.h and others)
-    shutil.copy(HEADER, tmp_path / HEADER.name)
-    subprocess.run([cc, "-std=c89", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(tmp_path),
+    # (the header alone: port/linux/include has its own stdio.h and others;
+    # ChupathingyCE's game_assets.h, which names the folders as ../game and is
+    # C99, as the folders' names only)
+    (tmp_path / "include").mkdir()
+    (tmp_path / "game").mkdir()
+    shutil.copy(HEADER, tmp_path / "include" / HEADER.name)
+    (tmp_path / "game" / "game_assets.h").write_text(
+        "".join(f'#define {name} "{folder}"\n' for name, folder in SHOWN.items()))
+    subprocess.run([cc, "-std=c89", "-pedantic", "-Wall", "-Wextra", "-Werror", "-I", str(tmp_path / "include"),
                     str(source), "-o", str(binary)], check=True)
     output = subprocess.run([str(binary)], check=True, capture_output=True, text=True).stdout
     lines = dict(line.split("=", 1) for line in output.splitlines())

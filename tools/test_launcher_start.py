@@ -51,7 +51,7 @@ def test_gamescope_gate_in_launcher_at_start():
 def test_every_way_it_opens_says_why():
     start = body("void launcher_at_start(void)")
     for reason in ("the maps folder isn't the Xbox maps", "of --setup", "Back or Shift was held",
-                   "of the mode question", "launcher.mode_choice asks each time", "launcher.show_at_start is always"):
+                   "of the mode question", "launcher.mode asks each time", "launcher.show_at_start is always"):
         assert f'because = "{reason}' in start, reason
 
 
@@ -164,7 +164,8 @@ def test_resource_maps_are_not_broken_maps():
     counted as broken maps"""
     scan = body("static void family_scan(struct family *family, int list)")
     skip = scan.index("if (family_needs_resources(family) && resource_map(name))")
-    assert skip < scan.index("version = map_version(path);")
+    # (map_version reads the family from the header too: ChupathingyCE's content_map_header.h)
+    assert skip < scan.index("version = map_version(path, &map_family);")
     assert "family->kind == _family_custom_edition && resource_map(name)" not in scan
     cc = shutil.which("clang") or shutil.which("cc")
     if not cc:

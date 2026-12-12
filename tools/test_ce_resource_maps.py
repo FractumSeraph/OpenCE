@@ -148,7 +148,9 @@ int main(int argc, char **argv)
 }
 """
 
-MESSAGE = ("This map needs Halo Custom Edition's bitmaps.map, sounds.map and loc.map in maps_ce. "
+# (the folder as a desktop player is told of it, assets_halo/ce, since
+# ChupathingyCE's 7dd84d2b9: game_assets.h's GAME_ASSETS_SHOWN_CE)
+MESSAGE = ("This map needs Halo Custom Edition's bitmaps.map, sounds.map and loc.map in assets_halo/ce. "
            "Use the setup screen to import the Custom Edition installer.")
 
 
@@ -171,17 +173,20 @@ def ready(tmp_path_factory):
     (stubs / "harness.c").write_text(HARNESS)
     for name in ("cseries.h", "cseries/cseries_windows.h", "harness.c"):
         rewrite(stubs / name, work / name)
-    for name in ("halo_map_families.h", "halo_join_reasons.h"):
-        rewrite(ROOT / "port/linux/include" / name, work / name)
+    rewrite(ROOT / "port/linux/include/halo_map_families.h", work / "halo_map_families.h")
+    # (in include/ as in the game: its folder names are ../game/game_assets.h's,
+    # ChupathingyCE's GAME_ASSETS_SHOWN_*)
+    rewrite(ROOT / "port/linux/include/halo_join_reasons.h", work / "include/halo_join_reasons.h")
     # (map_families.c's own includes are relative to it: ../src)
     rewrite(ROOT / "port/linux/game/map_families.c", work / "game/map_families.c")
-    for name in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h"):
+    for name in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h", "content_map_header.h",
+                 "game_assets.h"):
         rewrite(ROOT / "port/linux/game" / name, work / "game" / name)
     for name in ("map_archive.h", "map_file_hash.h"):
         rewrite(ROOT / "port/linux/src" / name, work / "src" / name)
     binary = work / "ready"
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-variable", "-Wno-format",
-                    "-DHALO_CUSTOM_EDITION", "-I", str(work), str(work / "harness.c"),
+                    "-DHALO_CUSTOM_EDITION", "-I", str(work), "-I", str(work / "include"), str(work / "harness.c"),
                     str(work / "game/map_families.c"), "-o", str(binary)], check=True)
 
     def run(root):

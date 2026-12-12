@@ -309,9 +309,10 @@ static void test_budget(void)
 	query.budget = 3;
 	CHECK(line_of_sight_shot(&query, eyes, 8, &target, NULL) == -1);
 	CHECK(world.tests > 0);
-	/* (no shooter's points: nothing to judge by, taken) */
+	/* (no shooter's points: nothing to judge by, undecided, so dealt:
+	ChupathingyCE's 3f45700f6) */
 	query = query_of(&world);
-	CHECK(line_of_sight_shot(&query, eyes, 0, &target, NULL) == 1);
+	CHECK(line_of_sight_shot(&query, eyes, 0, &target, NULL) == -1);
 }
 
 /* what the host does with the line it found (network.hit_line_of_sight):

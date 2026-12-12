@@ -74,6 +74,13 @@ HARNESS = r"""#include <arpa/inet.h>
 #include "main/main.h"
 #include "opensauce.h"
 #include "opensauce_maps.h"
+/* (a cache header's scenario type, 16 bits at 0x60: ChupathingyCE's
+CONTENT_MAP_TYPE_OFFSET, content_map.h) */
+#define OPENSAUCE_MAPS_SCENARIO_TYPE_OFFSET 0x60
+/* (ChupathingyCE's network.opensauce_coop, off as by default, and the log
+it is said in: opensauce_maps_cooperative_level) */
+int config_boolean(char const *name) { (void)name; return 0; }
+void platform_log(const char *format, ...) { (void)format; }
 #include "opensauce_survey.h"
 #include "spv3_mode.h"
 #include "src/p2p.h"
@@ -304,7 +311,7 @@ int main(int argc, char **argv)
 			header[OPENSAUCE_HEADER_OFFSET + 6] = (unsigned char)flags;
 			header[OPENSAUCE_HEADER_OFFSET + 7] = (unsigned char)(flags >> 8);
 			/* (the map's checks, and the map already open) */
-			printf("map %d %d\n", opensauce_maps_online_allows("test", flags, &session) ? 1 : 0,
+			printf("map %d %d\n", opensauce_maps_online_rule("test", flags, FALSE, &session) == _opensauce_online_allowed ? 1 : 0,
 				opensauce_maps_header_online_allows("test", header) ? 1 : 0);
 		}
 		else if (!strncmp(step, "opensauce-maps ", 15))
@@ -386,6 +393,9 @@ def session(tmp_path_factory):
     rewrite(ROOT / "source/memory/byte_swapping.h", work / "memory/byte_swapping.h")
     rewrite(ROOT / "port/linux/game/network_rules.h", work / "network_rules.h")
     rewrite(ROOT / "port/linux/include/halo_map_families.h", work / "halo_map_families.h")
+    # (ChupathingyCE's one reader of a map's header and its folders' names)
+    for header in ("content_map_header.h", "content_bytes.h", "game_assets.h"):
+        rewrite(ROOT / "port/linux/game" / header, work / header)
     # (opensauce_session.c's p2p.h is ../src/p2p.h, beside its folder)
     rewrite(ROOT / "port/linux/src/p2p.h", work / "src/p2p.h")
     rewrite(ROOT / "port/linux/game/opensauce_session.c", work / "game/opensauce_session.c")
@@ -499,7 +509,7 @@ def test_mismatched_or_missing_copy_is_refused(session):
     needs; no copy, or another map's, keeps the game's own words"""
     lines, out = answers(session, INTERNET_HOST, "host-map different", "file 1 multiplayer", "multiplayer 1",
                          "join-text")
-    assert lines == [f"rule {NEEDS_HOST_FILE} 0", "join-text You need test (this exact version)."], out
+    assert lines == [f"rule {NEEDS_HOST_FILE} 0", "join-text You need this exact version of test."], out
     assert "this file is not the host's" in out, out
     lines, out = answers(session, INTERNET_HOST, "host-map different", "file none", "join-text")
     assert lines == ["join-text -"], out
@@ -571,8 +581,13 @@ def test_client_and_load_wiring():
     from being refused for good; a copy that differs from the host's says
     which file is needed; a joined game that can't load says it too"""
     checks = (ROOT / "port/linux/game/ce_map_checks.c").read_text(encoding="utf-8")
-    assert "opensauce_maps_online_rule(map_name, opensauce_flags, ce_map_multiplayer(file), &session)" in checks
-    assert 'ce_refusal_explain("You need %.*s (this exact version).", ce_map_file_name_length(map_name), map_name);' \
+    # (through ChupathingyCE's map kind hooks, 34b13e776: opensauce_map.c's
+    # opensauce_map_kind_online_rule asks opensauce_maps_online_rule; the
+    # player's words, 1cf0aa125's)
+    assert "map_kind_online_rule(map_name, opensauce_flags, ce_map_multiplayer(file))" in checks
+    kind = (ROOT / "port/linux/game/opensauce_map.c").read_text(encoding="utf-8")
+    assert "switch (opensauce_maps_online_rule(map_name, flags, multiplayer, &session))" in kind
+    assert 'ce_refusal_explain("You need this exact version of %.*s.", ce_map_file_name_length(map_name), map_name);' \
         in checks
     open_map = _function((ROOT / "source/cache/cache_files_windows.c").read_text(encoding="utf-8"),
                          "static boolean ce_map_open(")
@@ -589,14 +604,14 @@ def test_client_and_load_wiring():
 def test_server_setting():
     """opensauce_maps: off by default, in the settings' table, the start-up
     and sv_set, and documented"""
-    config = (ROOT / "server/src/server_config.c").read_text(encoding="utf-8")
+    config = (ROOT / "port/linux/host/server_config.c").read_text(encoding="utf-8")
     assert '{ "opensauce_maps", SERVER_FIELD_BOOLEAN, 0, 1, "HALO_DEDICATED_OPENSAUCE_MAPS",' in config
-    dedicated = (ROOT / "server/src/dedicated.c").read_text(encoding="utf-8")
+    dedicated = (ROOT / "port/linux/host/dedicated.c").read_text(encoding="utf-8")
     start = dedicated.index('getenv("HALO_DEDICATED_OPENSAUCE_MAPS")')
     piece = dedicated[start:start + 600]
     assert "settings.set[SERVER_SETTING_OPENSAUCE_MAPS] && settings.values[SERVER_SETTING_OPENSAUCE_MAPS]" in piece
     assert "opensauce_maps_set_online_hosting(on);" in piece
-    admin = (ROOT / "server/src/server_admin.c").read_text(encoding="utf-8")
+    admin = (ROOT / "port/linux/host/server_admin.c").read_text(encoding="utf-8")
     assert "case SERVER_SETTING_OPENSAUCE_MAPS: opensauce_maps_set_online_hosting(" in admin
     assert re.search(r"\| `HALO_DEDICATED_OPENSAUCE_MAPS` \| `false` \|",
                      (ROOT / "server/docs/settings.md").read_text(encoding="utf-8"))

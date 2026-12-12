@@ -1,6 +1,6 @@
 """The dedicated server's own player is not refused (fs.00253).
 
-ChupathingyCE's dedicated server (server/src, chupathingyce-server) hosts a
+ChupathingyCE's dedicated server (port/linux/host, chupathingyce-server) hosts a
 game and then joins it itself through 127.0.0.1, a host whose version its
 client was not told (network_game_client_joined_version 0xFFFF). After the
 network 43 merge that request was cut to the Xbox's 0x70 bytes, which dropped

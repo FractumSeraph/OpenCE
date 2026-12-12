@@ -57,6 +57,8 @@ static void game_state_read_core(char const *name,void *out,long size)
 static void game_state_note_event(char const *name) {(void)name;}
 static void game_state_call_before_load_procs(void) {before++;}
 static void game_state_call_after_load_procs(void) {after++;}
+/* (ChupathingyCE's skippable cutscene, told of a loaded core) */
+static void cinematic_port_skip_note_loaded(void) {}
 static void console_printf(int flag,char const *format,...) {(void)flag;(void)format;}
 ''' + gate + "\n" + function(native, "game_state_load_core") + r'''
 int main(int argc,char **argv) {
@@ -245,7 +247,8 @@ void game_state_call_before_save_procs(void) {}
 void main_stop_time(void) {}
 void main_start_time(void) {}
 void network_coop_checkpoint_saved(void) {checkpoint_notifications++;}
-void cinematic_port_checkpoint(void) {}
+/* (ChupathingyCE's skippable cutscene, told of a loaded core) */
+void cinematic_port_skip_note_loaded(void) {}
 void game_state_note_event(char const *event) {(void)event;}
 /* (ChupathingyCE's checkpoint count, which Lua scripts read) */
 static unsigned long game_state_checkpoints_saved;

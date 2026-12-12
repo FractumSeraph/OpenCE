@@ -480,8 +480,10 @@ def test_stock_maps(harness, name):
     kind, message = run(harness, "stock", name).split("\n")
     assert kind == "1"
     base = name.lower()
+    # (the folders as a desktop player is told of them since ChupathingyCE's
+    # 7dd84d2b9: game_assets.h's GAME_ASSETS_SHOWN_PC and _CE)
     assert message == (f"{base}.map comes with Halo PC. Copy it "
-                       "from Halo PC (maps_pc) or Custom Edition (maps_ce), then join again.")
+                       "from Halo PC (assets_halo/pc) or Custom Edition (assets_halo/ce), then join again.")
 
 
 @pytest.mark.parametrize("name", STOCK_FILES + ["UI", "Bitmaps"])

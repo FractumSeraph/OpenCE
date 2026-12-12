@@ -147,8 +147,10 @@ void p2p_signal_lobby_publish(const unsigned char *listing, int size, int closin
 	(void)closing;
 }
 
-void p2p_signal_lobby_query(void)
+/* (whether a broker was asked: one is, as in a game with the internet) */
+int p2p_signal_lobby_query(void)
 {
+	return 1;
 }
 
 void p2p_signal_lobby_quit(void)

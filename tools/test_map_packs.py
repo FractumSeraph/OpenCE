@@ -13,6 +13,7 @@ only), their fingerprints are checked to be the library's."""
 import importlib.util
 import os
 import shutil
+import sys
 import subprocess
 from pathlib import Path
 
@@ -75,6 +76,35 @@ boolean spv3_mode_map_path(char const *file, char *path, long size) { (void)file
 void spv3_mode_log(char const *format, ...) { (void)format; }
 /* (SPV3's own ui.yelo open: HARNESS_SPV3_UI) */
 boolean spv3_mode_own_ui_open(char const *map_name) { return getenv("HARNESS_SPV3_UI") && !strcmp(map_name, "ui"); }
+/* (ChupathingyCE's map_kind.c: the map code asks the modes' hooks, which
+spv3_mode.c, then opensauce_map.c register at the start, shell_xbox.c; here
+filled as they fill them, from the stand-ins above and opensauce_maps.h's) */
+#include "map_kind.h"
+#include "opensauce_maps.h"
+struct map_kind_mode const *map_kind_mode_get(long index)
+{
+	static struct map_kind_mode modes[2];
+	static int filled;
+
+	if (!filled)
+	{
+		modes[0].kind = MAP_KIND_SPV3;
+		modes[0].active = spv3_mode_active;
+		modes[0].map_path_first = spv3_mode_map_path;
+		modes[0].pack_present = spv3_mode_pack_present;
+		modes[1].kind = MAP_KIND_OPENSAUCE;
+#if defined(HALO_CUSTOM_EDITION) && defined(OPENSAUCE_MAPS)
+		modes[1].map_path_first = opensauce_maps_pack_map_path;
+		modes[1].map_path_last = opensauce_maps_folder_map_path;
+		modes[1].campaign_folder = OPENSAUCE_MAPS_FOLDER;
+		modes[1].resource_path = opensauce_maps_pack_resource;
+		modes[1].header_local_only = opensauce_maps_header_local_only;
+		modes[1].pack_present = opensauce_maps_pack_present;
+#endif
+		filled = 1;
+	}
+	return index >= 0 && index < 2 ? &modes[index] : NULL;
+}
 #ifdef HALO_CUSTOM_EDITION
 /* (this fork's map_families.c with Halo PC's maps: its settings, OpenCE's
 custom maps folder and the Custom Edition tag cache, none here) */
@@ -251,6 +281,9 @@ HARNESS = r"""
 #include "cseries/cseries_windows.h"
 #include "halo_map_families.h"
 #include "halo_map_packs.h"
+/* (map_packs.c's, static since ChupathingyCE's 8809d0abd: this test's copy
+of the file has it public) */
+boolean map_pack_maplist_find(char const *text, char const *file, char *name, long size);
 #include "opensauce_maps.h"
 char const *config_string(char const *name) { (void)name; return getenv("HARNESS_PACK_MENUS") ? getenv("HARNESS_PACK_MENUS") : ""; }
 char const *cache_files_map_directory(void) { return "d:\\maps\\"; }
@@ -334,18 +367,34 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
     (work / "cseries").mkdir()
     (work / "cseries.h").write_text(STUB_CSERIES)
     (work / "cseries" / "cseries_windows.h").write_text(STUB_WINDOWS)
-    (work / "harness.c").write_text(HARNESS + STUBS)
-    for header in ("halo_map_families.h", "halo_map_packs.h", "halo_join_reasons.h", "spv3_mode.h",
+    # (the menus' level rule, opensauce_map.c's since ChupathingyCE's map_kind
+    # hooks, map_packs.c's before: that file isn't in the harness)
+    sys.path.insert(0, str(ROOT / "tools"))
+    from harness import function
+    rule = function((ROOT / "port/linux/game/opensauce_map.c").read_text(), "opensauce_maps_menus_level_rule")
+    (work / "harness.c").write_text(HARNESS + STUBS + "\n" + rule + "\n")
+    for header in ("halo_map_families.h", "halo_map_packs.h", "spv3_mode.h",
                    "opensauce_maps.h", "opensauce_mod_sets.h", "opensauce.h", "opensauce_survey.h",
-                   "stubbs_mode.h"):
+                   "stubbs_mode.h", "map_kind.h"):
         shutil.copy(ROOT / "port/linux/include" / header, work / header)
+    # (ChupathingyCE's map header reader and folder names, beside the copy of
+    # map_packs.c; halo_join_reasons.h's folder names read from where they are)
+    for header in ("content_map_header.h", "content_bytes.h"):
+        shutil.copy(ROOT / "port/linux/game" / header, work / header)
+    reasons = (ROOT / "port/linux/include/halo_join_reasons.h").read_text()
+    (work / "halo_join_reasons.h").write_text(reasons.replace(
+        '#include "../game/game_assets.h"', '#include "' + (ROOT / "port/linux/game/game_assets.h").as_posix() + '"'))
     if library_header is None:
         shutil.copy(ROOT / "port/linux/game/xbox_mod_maps.h", work / "xbox_mod_maps.h")
     else:
         (work / "xbox_mod_maps.h").write_text(library_header)
     # (copies of the sources: a quoted include looks beside its file first,
     # where the game's own library header is)
-    shutil.copy(ROOT / "port/linux/game/map_packs.c", work / "map_packs.c")
+    # (map_pack_maplist_find, static in the game, public in the copy: the harness's)
+    packs = (ROOT / "port/linux/game/map_packs.c").read_text()
+    assert packs.count("static boolean map_pack_maplist_find(") == 1
+    (work / "map_packs.c").write_text(packs.replace("static boolean map_pack_maplist_find(",
+                                                    "boolean map_pack_maplist_find(", 1))
     binary = work / "packs"
     extra = ["-DHALO_CUSTOM_EDITION", "-DHALO_64BIT", "-Wno-unused-variable", "-Wno-format",
              str(ROOT / "port/linux/game/opensauce_maps.c"),
@@ -433,13 +482,13 @@ def test_names(packs):
     assert packs("names", "cex", "bloodgulch") == ["1 Abyss|Halo CE+ Xbox"]
     assert packs("names", "cex", "wizard") == ["1 Gothra|Halo CE+ Xbox"]
     assert packs("names", "cex", "big_map_v2") == ["0 Big Map V2|Halo CE+ Xbox"]
-    assert packs("names", "foo", "bloodgulch") == ["0 Bloodgulch|the maps_foo pack"]
+    assert packs("names", "foo", "bloodgulch") == ["0 Bloodgulch|the foo pack"]
     # (a host's fingerprint the library knows names its map, for a player
     # without the pack)
     fingerprint, row = next((value, row) for value, row in xbox_mod_maps.load()[1] if row["file"] == "bloodgulch")
     assert packs("names", "cex", "bloodgulch", f"{fingerprint:08x}") == [f"2 {row['name']}|Halo CE+ Xbox"]
     # (... only for its own pack's file of that name)
-    assert packs("names", "foo", "bloodgulch", f"{fingerprint:08x}") == ["0 Bloodgulch|the maps_foo pack"]
+    assert packs("names", "foo", "bloodgulch", f"{fingerprint:08x}") == ["0 Bloodgulch|the foo pack"]
 
 
 def test_list(packs):
@@ -452,14 +501,16 @@ def test_listing(packs):
     # (a host's announcement of a pack's map: its name, pack and tag; none
     # for another family's)
     assert packs("listing", "bloodgulch@cex") == ["1 Abyss|Halo CE+ Xbox|CE+X"]
-    assert packs("listing", "bloodgulch@foo") == ["1 Bloodgulch|maps_foo|FOO"]
+    assert packs("listing", "bloodgulch@foo") == ["1 Bloodgulch|foo|FOO"]
     assert packs("listing", "bloodgulch") == ["0 ||"]
     assert packs("listing", "timberland@ce") == ["0 ||"]
 
 
+# (an unknown pack's name is its folder's, "foo", not "maps_foo", since
+# ChupathingyCE's 7dd84d2b9, a game's folders under assets_halo)
 def test_tags(packs):
     assert packs("tag", "cex") == ["CE+X|Halo CE+ Xbox"]
-    assert packs("tag", "foo") == ["FOO|the maps_foo pack"]
+    assert packs("tag", "foo") == ["FOO|the foo pack"]
 
 
 def test_pack_menus(packs):
@@ -557,7 +608,7 @@ def test_a_pack_map_is_announced_by_the_library_pack(renamed):
     assert renamed("listing", "b@tst") == ["1 Map B|Test Pack|TST"]
     assert renamed("names", "tst", "b") == ["2 Map B|Test Pack"]
     # (a folder the library doesn't know keeps its name)
-    assert renamed("listing", "d@other") == ["1 D|maps_other|OTHER"]
+    assert renamed("listing", "d@other") == ["1 D|other|OTHER"]
 
 
 def test_pack_menus_found_by_alias_and_fingerprint(renamed):

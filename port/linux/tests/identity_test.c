@@ -515,22 +515,6 @@ static void test_unverified_names(void)
 	CHECK(!identity_impersonates("Milenko", "", 11));
 }
 
-static void test_account_slots(void)
-{
-	static const char text[] = "player1 2\nOther Player 3\r\nbad -1\nfour 16\nplayer 1x\n";
-	char key[64], cert[64];
-
-	CHECK(identity_account_slot(text, "player1") == 2);
-	CHECK(identity_account_slot(text, "Other Player") == 3);
-	CHECK(identity_account_slot(text, "player") == 0);
-	CHECK(identity_account_slot(text, "bad") == 0 && identity_account_slot(text, "four") == 0);
-	CHECK(identity_account_slot(text, "nobody") == 0 && identity_account_slot("", "player1") == 0);
-	identity_slot_files(0, key, cert, sizeof(key));
-	CHECK(!strcmp(key, "delta_device.key") && !strcmp(cert, "delta_device.cert"));
-	identity_slot_files(2, key, cert, sizeof(key));
-	CHECK(!strcmp(key, "delta_device_2.key") && !strcmp(cert, "delta_device_2.cert"));
-}
-
 static void test_issuer(void)
 {
 	struct identity_issuer issuer;
@@ -955,7 +939,6 @@ int main(void)
 	test_unverified_names();
 	test_quick_connect();
 	test_key_allowed();
-	test_account_slots();
 	test_issuer();
 	test_device();
 	test_revoked();
