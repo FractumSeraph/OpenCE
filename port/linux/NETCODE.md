@@ -527,7 +527,14 @@ rider ejection are put back to the host's, and what it draws of the world
 to what everyone's draws (no wireframe, debug drawing mode, environment
 left out, fog, grass or water off), as set before joining too
 (`cheats_network_client_enforce`); its camera stays the player's own
-(no flying or following camera). The host keeps its own.
+(no flying or following camera). The host keeps its own. What the map's
+scripts set of the cheats, autoaim, magnetism and rider ejection (as
+Extinction's turn rider ejection off each tick) is the host's rules, as its
+scripts set the same: a client keeps it until the next map
+(`cheats_network_client_scripts_ran`). A map downloaded from its host may
+set rider ejection too, so that a client keeps its riders in a flipped
+vehicle as the host does (Extinction's and Hugeass's set it), and what it
+leaves is put back once the map is gone (`hs_dispose_from_old_map`).
 
 The host also finds a client whose game runs faster than time (a speed
 hack, which speeds up the machine's own clock, so that nothing on it can
@@ -927,9 +934,12 @@ header is 12 bytes, including its checkpoint epoch.
   download prompt, then the transfer) does not hold the game's start, as a
   Custom Edition map's downloader does not: the host leaves it and its players
   out of the start (`network_game_server_hold_map_fetcher_players`) and it
-  joins the game in progress once it has the package. A machine still checking
-  its own copy does hold the start, until its admission ends: told to load
-  before then, it could not.
+  joins the game in progress once it has the package. With the gametype's auto
+  team balance on, the players who start are evened as the lobby's are, so
+  that the held, most of one team, do not leave it almost empty; the held join
+  the smaller team when they come. A machine still checking its own copy does
+  hold the start, until its admission ends: told to load before then, it could
+  not.
 - **Messages and bounds.** `MANIFEST` responses carry up to 16 file entries per
   page. The full offer has at most 168 entries, each with kind, a 128-byte path
   buffer, size and SHA-256. Exactly one map is required. `CHUNK` requests up to
