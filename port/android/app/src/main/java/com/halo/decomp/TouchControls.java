@@ -1102,7 +1102,7 @@ public final class TouchControls extends View implements SensorEventListener, In
 
         boolean hasRumble = vibrator != null && vibrator.hasVibrator();
         Switch rumble = new Switch(getContext());
-        rumble.setText(hasRumble ? "Vibration" : "Vibration (not on this phone)");
+        rumble.setText(hasRumble ? "Rumble" : "No rumble on this phone");
         rumble.setChecked(layout.rumbleEnabled);
         rumble.setEnabled(hasRumble);
         rumble.setOnCheckedChangeListener((view, enabled) -> {

@@ -1,7 +1,8 @@
 // The Windows executable's resources: its icon (this fork's, fractum-halo.ico,
 // made by tools/fractum_icon.py; ChupathingyCE's is halo.ico, from
-// tools/windows_icon.py) and its version information,
-// which Explorer shows in the file's properties (this fork's name: Fractum Halo). halo_version.h is written by
+// tools/windows_icon.py), its manifest (chupathingy.manifest) and its version
+// information, which Explorer shows in the file's properties (this fork's
+// name: Fractum Halo). halo_version.h is written by
 // tools/windows_build.py with the build's version (tools/version.py).
 
 #include "halo_version.h"
@@ -14,6 +15,10 @@
 
 // (the first icon is the executable's in Explorer and the taskbar)
 1 ICON "fractum-halo.ico"
+
+// (the manifest Windows reads when it starts the program: resource 1 of
+// type 24, CREATEPROCESS_MANIFEST_RESOURCE_ID and RT_MANIFEST)
+1 24 "chupathingy.manifest"
 
 VS_VERSION_INFO VERSIONINFO
 FILEVERSION HALO_RC_VERSION_NUMBERS

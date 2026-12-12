@@ -105,7 +105,10 @@ The older folders still work: `maps/ce/` (Chupathingy 0.7.0b and before),
 `md_maps/`, and OpenCE's `custom_maps/` for Custom Edition maps. A file
 named `<name>@ce.map` (`@md`, `@pc`) in `maps/` plays too. The server reads
 the old folders where they are and never moves them (the game's
-`HALO_MOVE_OLD_MAP_FOLDERS` does nothing on the server).
+`HALO_MOVE_OLD_MAP_FOLDERS` does nothing on the server). It also reads the
+game's folders from 0.9.3 on, `assets_halo/maps`, `assets_halo/ce`,
+`assets_halo/<pack>` and the rest, where a data folder has them; it never
+moves a data folder into them.
 
 ## The playlist's map set
 
@@ -248,4 +251,4 @@ a file put there shows up in the game's gametype lists the next time the
 main menu loads. So a game type made in the game can be copied into a
 server's `admin/gametypes/` and played there, and one from a server can be
 hosted from the game; both read and play it with the same code
-(`server/src/server_config.c`, `server/src/server_gametype_variant.c`).
+(`port/linux/host/server_config.c`, `port/linux/host/server_gametype_variant.c`).

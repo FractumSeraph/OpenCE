@@ -4,6 +4,7 @@
 |---|---|---|
 | PR (`pr.yml`) | every push to a pull request | the 32-bit Linux build and the tests against it, and the 64-bit Linux server with its start checks. `ci-ok` sums them up |
 | Build (`build.yml`) | the nightly, test builds and releases (started by the release workflows); pushes to release branches; any branch by hand | every platform: Linux 32- and 64-bit, Windows 32- and 64-bit, macOS, Android, FreeBSD, the servers (Linux x86, x64 and arm64, their container, Windows x64) |
+| iOS (`ios.yml`) | a pull request that changes `port/ios/`; any branch by hand | the iPhone and iPad app and the Apple TV's, unsigned, each `.ipa` kept three days. The port isn't shipped yet, so it's not part of `ci-ok` or the nightly and a red run holds nothing up |
 | No runner (`rerun-unacquired.yml`) | when a Build run fails | runs its jobs again, once, when GitHub gave one no runner (macOS at busy hours), so nightlies, test builds and releases don't need a rerun by hand |
 | Fuzz (`fuzz.yml`) | every night, and by hand | fuzzes the host's parsers, the Steam readers and the map loader |
 | Server image (`server-image.yml`) | each release | pushes the server's container image |
@@ -16,6 +17,10 @@
 A pull request isn't built for the other platforms. To build every platform for one before merging (a change to the build itself, say), start Build by hand on its branch: `gh workflow run build.yml --ref <branch>`.
 
 GitHub doesn't run a pull request's checks while it has merge conflicts: merge `main` into it first.
+
+### Compile flags
+
+Every pull request's `flags` job checks the module manifest (`python3 tools/modules.py check`: every source listed in `tools/modules.txt`, every listed file there) and holds every Linux and Android unit's compile flags against `tools/compile_flags/` (`python3 tools/compile_flags.py check`: configure.py only, nothing compiled). compile-flags.yml does the same for macOS and Windows when a pull request changes the build tools, and for every system by hand (`gh workflow run compile-flags.yml --ref <branch>`). A failed check uploads that run's flags (`compile-flags-<system>`): a change meant to change flags commits them, or runs `python3 tools/compile_flags.py update` on each system it touches. [modules.md](modules.md) has the manifest and how to move a file.
 
 ## main
 
@@ -45,3 +50,20 @@ A new test goes in only when it guards against a break that has really happened 
 - The Linux jobs' Ubuntu packages (clang 22 from apt.llvm.org, the cross compilers, the test tools) are cached the same way, per runner image. With `main`'s cache a job installs them without downloading anything. Without it, apt downloads first, each try with a time limit, and a try that fails starts the next from another Ubuntu mirror. apt.llvm.org's key is checked against the one pinned in `.github/actions/apt/install.sh`.
 - Artifacts are kept for three days. A pull request's 32-bit Linux build and 64-bit Linux server can be downloaded from its run to test.
 - Tags don't build: releases and nightlies are built before they're tagged.
+
+## The safety net (cleanups)
+
+A cleanup (dead code taken out, loaders made one, settings merged, text changed, files moved) should change nothing it doesn't mean to. `tools/safety_net.py` checks that on your own machine (macOS or Linux), in one command:
+
+    HALO_DATA_ROOT_SCRIPT=~/halo-maps/new-data-root.sh python3 tools/safety_net.py --maps-mcc <MCC>/halo1/maps
+
+It builds the base (where `HEAD` left `origin/main`; `--base` and `--head` take any commits) and the head in a clone of its own under `build/safety-net` (`--work`), and holds the head against the base:
+
+- the `tools/test_*.py` suites CI doesn't run (a test that fails on the base too is listed apart);
+- determinism: a Blood Gulch game recorded with the base, replayed with the head, every tick the same (`tools/test_determinism.py`);
+- draw hashes of b30's start and a10's first fight, OpenGL and bgfx (`tools/draw_hash.py`);
+- a real a10 start and Blood Gulch loaded, with no halt, EXCEPTION or FAILED line the base didn't have;
+- content hashes of a few Xbox, Custom Edition and MCC maps, where they are (`tools/content_hashes.py`);
+- every compile's flags, paths aside (`ninja -t commands`): a file moved to another folder can change how it compiles.
+
+It prints PASS or FAIL for each, with what differed. The first run against a base takes about 10 minutes on an M-series Mac; a run after that builds, tests and plays only the head (about 4). `--skip draw` or `--renderer gl` cut the slowest part, `--only flags` checks a move in seconds. It can't see what these games and maps don't reach (other levels, network play, menus, consoles), so a cleanup there still needs its own test.

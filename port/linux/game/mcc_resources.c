@@ -35,7 +35,9 @@ struct mcc_resource_file {
     char *names;
     struct mcc_resource_item *items;
     uint32_t count,data_bytes;
-    int own; /* the map's own file, not a shared one (mcc_package_shared_resource) */
+    /* port: the package's own file, not one of MCC's shared sets
+     * (mcc_resource_read_from's read by position) */
+    int own;
     char path[128];
 };
 /* port: each type's file, and (a Workshop item's "InheritSharedFiles":
@@ -105,6 +107,7 @@ static int mcc_resource_open(struct mcc_resource_file *file,unsigned type,char c
     qsort(file->items,count,sizeof(*file->items),mcc_resource_compare);
     file->own=!mcc_package_shared_resource(path,type);
     strcpy(file->path,path);
+    file->own=!mcc_package_shared_resource(path,type);
     return 1;
 failed:
     error(_error_silent,"mcc resources: invalid resource file %s (required by %s)",path,level);
@@ -163,25 +166,25 @@ static int mcc_resource_read_from(struct mcc_resource_file *file,char const *nam
             if (found) return 0;
             found=&file->items[i];
         }
-        if (found) {
-            /* port: (shared) a group of the size read, taken whole wherever the
-               set has it */
-            if (shared && bytes==found->size) offset=found->offset;
-            else if (offset<found->offset || offset-found->offset>found->size ||
-                bytes>found->size-(offset-found->offset)) return 0;
-        } else {
-            /* (MCC reads a resource at its offset, whatever the member's name:
-               in the map's own file, a map built with a tag renamed since keeps
-               its sounds and bitmaps. Its check takes exactly one whole member,
-               and a decoder then reads from that member's start within it. A
-               shared file is never chosen this way: the same offset and size in
-               another file says nothing of which file the map was built with) */
+        if (!found) {
+            /* port: neither its name nor its group's in the file: a map
+             * built after a tag was renamed or moved has its data stored
+             * under another tag's name, at the very offset and size it asks
+             * for, and MCC reads by offset ("Bigass Autumn"'s sprint sounds).
+             * The one member that starts exactly there is taken, whole when
+             * checked (whole: a decoder may read less of it, the raw size), in the
+             * package's own file only: a shared set's bytes at that place
+             * are another map's */
             if (shared || !file->own) return 0;
-            for (i=0;i<file->count && !found;i++)
-                if (file->items[i].offset==offset &&
-                    (whole ? file->items[i].size==bytes : file->items[i].size>=bytes)) found=&file->items[i];
-            if (!found) return 0;
+            for (i=0;i<file->count;i++) if (file->items[i].offset==offset) {
+                if (found) return 0;
+                found=&file->items[i];
+            }
+            if (!found || (whole ? bytes!=found->size : bytes>found->size)) return 0;
         }
+        else if (shared && bytes==found->size) offset=found->offset;
+        else if (offset<found->offset || offset-found->offset>found->size ||
+            bytes>found->size-(offset-found->offset)) return 0;
     }
     return !out || (!fseek(file->stream,(long)offset,SEEK_SET) && fread(out,1,bytes,file->stream)==bytes);
 }

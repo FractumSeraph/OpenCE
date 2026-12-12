@@ -2206,21 +2206,39 @@ boolean network_game_server_handle_datagram(
 						if (network_game_server_get_state(server, NULL) == _network_game_server_state_ingame)
 						{
 							struct network_game_server_client_machine *client_machine =
-								network_game_server_get_client_machine_at_address(
+								network_game_server_get_client_machine_at_datagram_source(
 									server,
-									source_address->address.long_words[0]);
+									source_address->address.long_words[0],
+									source_address->port);
+							struct message_client_game_update game_update;
 
-							if (client_machine)
+							/* port: decoded from any port of a machine's address: a
+							port proves its own by its updates, and only an update
+							in sequence keeps the machine heard
+							(network_game_server_take_datagram_port, #2521) */
+							if (decode_network_game_message(
+								&game_update,
+								message + 1,
+								&datagram_size,
+								&packet_type,
+								&packet_version,
+								_network_game_packet_class_client_ingame))
 							{
-								struct message_client_game_update game_update;
-
-								if (decode_network_game_message(
-									&game_update,
-									message + 1,
-									&datagram_size,
-									&packet_type,
-									&packet_version,
-									_network_game_packet_class_client_ingame))
+								if (!client_machine)
+								{
+									client_machine = network_game_server_take_datagram_port(
+										server,
+										source_address->address.long_words[0],
+										source_address->port,
+										game_update.update_number);
+								}
+								else if (!network_game_server_datagram_update_in_band(
+									server, client_machine, game_update.update_number))
+								{
+									/* (stale, or a guess: dropped) */
+									client_machine = NULL;
+								}
+								if (client_machine)
 								{
 									network_game_server_client_machine_heard(server, client_machine);
 									network_game_server_note_datagram_port(server, client_machine, source_address->port);
@@ -2229,10 +2247,10 @@ boolean network_game_server_handle_datagram(
 										client_machine,
 										&game_update);
 								}
-								else
-								{
-									network_event("failed to decode a message_client_game_update packet");
-								}
+							}
+							else if (client_machine)
+							{
+								network_event("failed to decode a message_client_game_update packet");
 							}
 						}
 						break;
@@ -2270,15 +2288,16 @@ boolean network_game_server_handle_datagram(
 					/* port: not the host's own machine first (a second game on its
 					computer shares its address) */
 					struct network_game_server_client_machine *client_machine =
-						network_game_server_get_remote_client_machine_at_address(server, source_address->address.long_words[0]);
+						network_game_server_get_client_machine_at_datagram_source(server,
+							source_address->address.long_words[0], source_address->port);
 
-					/* (and has loaded it, as for its reliable messages) */
+					/* (and has loaded it, as for its reliable messages; from
+					a port its game updates proved, which alone keep it heard:
+					the game update's case above) */
 					if (client_machine && network_game_server_client_machine_is_loaded(server, client_machine))
 					{
 						long machine_index;
 
-						network_game_server_client_machine_heard(server, client_machine);
-						network_game_server_note_datagram_port(server, client_machine, source_address->port);
 						network_game_server_get_client_machine(server, client_machine, &machine_index);
 						/* port: where its datagrams come from, which the host answers
 						(network_distributed_return_addresses) */

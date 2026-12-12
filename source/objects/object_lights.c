@@ -1635,7 +1635,11 @@ void lights_preprocess_scene(
 
 					light->rasterizer_light_index = rasterizer_light_submit(
 						&light_parameters);
-					debug_rasterizer_light_count = light->rasterizer_light_index + 1;
+					/* port: not a light the window had no room for (NONE): the
+					count would go to 0, and every object's lights would fail
+					render_objects.c's check of their indices against it */
+					if (light->rasterizer_light_index != NONE)
+						debug_rasterizer_light_count = light->rasterizer_light_index + 1;
 					/* port: the clusters it reaches only through a closed
 					door, from its light partition's sphere, which its passes
 					over the level and the objects there then leave out
@@ -3197,17 +3201,18 @@ void lights_prepare_for_object_dynamic(
 		lighting->point_light_count = kept;
 	}
 #endif
-	for (light_index = 0; light_index < lighting->point_light_count; light_index++)
+	/* port: as the rasterizer's lights, leaving out any the window had no
+	room for (NONE): an object's list holds only lights that are drawn */
 	{
 		short kept = 0;
 
 		for (light_index = 0; light_index < lighting->point_light_count; light_index++)
 		{
-			long rasterizer_light_index =
+			long rasterizer_index =
 				light_get(lighting->point_light_indices[light_index])->rasterizer_light_index;
 
-			if (rasterizer_light_index != NONE)
-				lighting->point_light_indices[kept++] = rasterizer_light_index;
+			if (rasterizer_index != NONE)
+				lighting->point_light_indices[kept++] = rasterizer_index;
 		}
 		lighting->point_light_count = kept;
 	}

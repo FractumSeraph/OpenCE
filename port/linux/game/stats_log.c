@@ -59,8 +59,10 @@ static char const *stats_log_mode(void)
 	the menus; a game with no multiplayer engine, the campaign or co-op) */
 	if (!game_in_progress())
 		return "menus";
+	/* (a campaign, solo or co-op, runs no game type: the variant left is the
+	last multiplayer game's, which it reported) */
 	if (!game_engine_running())
-		return "campaign";
+		return "Campaign";
 	switch (variant->game_engine_index)
 	{
 	case game_engine_ctf: return "CTF";

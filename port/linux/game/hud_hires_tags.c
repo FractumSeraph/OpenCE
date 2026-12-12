@@ -37,6 +37,7 @@ When the texture cannot be drawn, the sprites are drawn from their bitmap.
 #include "../src/hud_hires.h"
 #include "../src/mcc_texture_bridge.h"
 #include "mcc_cache.h"
+#include "content_bitmap_format.h"
 
 #include <string.h>
 
@@ -268,8 +269,8 @@ static int mcc_texel(
 	long y,
 	unsigned char rgba[4])
 {
-	unsigned long index = 0, bit = 0, texel;
-	long width = bitmap->width, height = bitmap->height, shift_x = 0, shift_y = 0;
+	unsigned long masks[3], texel;
+	long width = bitmap->width, height = bitmap->height;
 	int size = bitmap->format == 10 || bitmap->format == 11 ? 4 : bitmap->format == 3 ? 2 :
 		bitmap->format >= 0 && bitmap->format <= 2 ? 1 : 0;
 
@@ -279,15 +280,10 @@ static int mcc_texel(
 		return 0;
 	}
 	/* (the Xbox's swizzled order: x and y bits interleaved, x first, the
-	longer side's leftover bits on top) */
-	while ((1L << shift_x) < width || (1L << shift_y) < height)
-	{
-		if ((1L << shift_x) < width)
-			index |= (unsigned long)((x >> shift_x++) & 1) << bit++;
-		if ((1L << shift_y) < height)
-			index |= (unsigned long)((y >> shift_y++) & 1) << bit++;
-	}
-	texel = index * size;
+	longer side's leftover bits on top: content_bitmap_format.h) */
+	content_swizzle_masks((unsigned long)width, (unsigned long)height, 1, masks);
+	texel = (content_swizzle_spread(masks[0], (unsigned long)x) | content_swizzle_spread(masks[1], (unsigned long)y)) *
+		size;
 	if (texel + size > bytes)
 		return 0;
 	switch (bitmap->format)

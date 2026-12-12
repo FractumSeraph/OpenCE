@@ -89,22 +89,6 @@ extern boolean render_contrails_enabled;
 /* port: said once */
 static boolean reported_bad_change_color = FALSE;
 
-/* ---------- private code */
-
-/* port: a point's state to draw it in. A point added since the points last
-aged (on a frame between ticks, contrail_update_points, or by a projectile's
-hit, contrail_owner_collision) has none yet: its first, which it is going
-into */
-static struct contrail_point_state *contrail_point_state_get(
-	struct contrail_definition *definition,
-	struct contrail_point_datum const *point)
-{
-	return TAG_BLOCK_GET_ELEMENT(
-		&definition->states,
-		point->state_index == NONE ? 0 : point->state_index,
-		struct contrail_point_state);
-}
-
 /* ---------- public code */
 
 real contrail_fade(
@@ -122,13 +106,16 @@ real contrail_fade(
 
 		vector_from_points3d(world_point, &render.camera.position, &to_camera);
 		distance = magnitude3d(&to_camera);
-		/* port: a point at the camera (a player's own projectile starts at
-		their eye) has no direction to fade by: unfaded, not 0/0, whose NaN
-		was the point's alpha */
-		result = distance > _real_epsilon ? fabs(dot_product3d(world_normal, &to_camera) / distance) : 1.f;
+		/* port: a point at the camera (a player's own projectile's first,
+		made at the eye) has no direction to it: not faded, where 0 over 0
+		made the alpha not a number */
+		if (distance > _real_epsilon)
+		{
+			result = fabs(dot_product3d(world_normal, &to_camera) / distance);
 
-		if (definition->flags & (1 << _contrail_fades_slowly_bit))
-			result = transition_function_evaluate(2, result);
+			if (definition->flags & (1 << _contrail_fades_slowly_bit))
+				result = transition_function_evaluate(2, result);
+		}
 		if (fade_mode == 2)
 			result = 1.f - result;
 	}
@@ -202,6 +189,8 @@ static void render_contrail(
 			{
 				struct contrail_point_datum *point;
 				struct contrail_point_state *state;
+				short point_state_index;
+				boolean point_transitioning;
 				real color_scale;
 				real width;
 				real_argb_color color;
@@ -210,8 +199,23 @@ static void render_contrail(
 				real_vector3d facing_normal;
 
 				point = datum_get(contrail_point_data, point_index);
-				/* port: contrail_point_state_get, not state -1 */
-				state = contrail_point_state_get(definition, point);
+				/* port: a point made since the last tick has no state until
+				its first aging (contrails.c), which this port gives only the
+				first frame after a tick: one added on another frame (the
+				contrail turned on, or its projectile hit something) was drawn
+				from the states before the first. It is drawn in the first
+				state, not on its way to it; its own state is left alone */
+				point_state_index = (signed char)point->state_index;
+				point_transitioning = TEST_FLAG(point->flags, _contrail_point_transitioning_bit);
+				if (point_state_index == NONE)
+				{
+					point_state_index = 0;
+					point_transitioning = FALSE;
+				}
+				state = TAG_BLOCK_GET_ELEMENT(
+					&definition->states,
+					point_state_index,
+					struct contrail_point_state);
 				color_scale = 1.f;
 				if (state->scale_flags & (1 << _contrail_state_color_bit))
 					color_scale = point->density;
@@ -224,7 +228,7 @@ static void render_contrail(
 				color.green = (state->color_upper_bound.green - state->color_lower_bound.green) * color_scale + state->color_lower_bound.green;
 				color.blue = (state->color_upper_bound.blue - state->color_lower_bound.blue) * color_scale + state->color_lower_bound.blue;
 
-				if (point->flags & (1 << _contrail_point_transitioning_bit))
+				if (point_transitioning)
 				{
 					struct contrail_point_state *next_state;
 					real transition;
@@ -234,7 +238,7 @@ static void render_contrail(
 
 					next_state = TAG_BLOCK_GET_ELEMENT(
 						&definition->states,
-						point->state_index + 1,
+						point_state_index + 1,
 						struct contrail_point_state);
 					transition = point->time;
 					next_color_scale = 1.f;

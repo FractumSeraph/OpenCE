@@ -109,6 +109,7 @@ static void bg_draw_indexed(D3DPRIMITIVETYPE type, unsigned long count, const WO
 static void bg_draw_immediate(D3DPRIMITIVETYPE type, unsigned long count);
 static void bg_clear(DWORD count, const D3DRECT *rectangles, DWORD flags, D3DCOLOR color, float z, DWORD stencil);
 static void bg_present(void);
+static void bg_draw_picture(const unsigned char *rgba, long width, long height);
 static void bg_frame_account(char *text, size_t size);
 static void bg_mcc_texture_forget(const DWORD *resource);
 static void bg_visibility_begin(void);
@@ -3575,7 +3576,7 @@ HRESULT WINAPI Direct3D_CreateDevice(UINT adapter, D3DDEVTYPE device_type, void 
 		backends, and the game stops, before any window: CI's check) */
 		bg_shader_check_if_asked();
 #endif
-		/* (the dedicated server and a probe draw nothing: server/src) */
+		/* (the dedicated server and a probe draw nothing: port/linux/host) */
 		if (!config_boolean("debug.null_renderer") &&
 #ifdef HALO_GAME_BROWSER
 			!browser_headless() &&
@@ -10851,6 +10852,15 @@ void halo_draw_picture(const unsigned char *rgba, long width, long height)
 	static long texture_width, texture_height;
 	struct render_target_entry *back_buffer;
 
+#ifdef HALO_BGFX
+	/* (bgfx's back buffer is its own: d3d8_bgfx.inl, game issue #2614) */
+	if (bg_active())
+	{
+		if (rgba && width > 0 && height > 0)
+			bg_draw_picture(rgba, width, height);
+		return;
+	}
+#endif
 	if (!device.gl_ready || !rgba || width <= 0 || height <= 0)
 		return;
 	back_buffer = render_target_get(&device.back_buffer);

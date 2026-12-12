@@ -55,6 +55,7 @@ symbols in this file:
 #include "cseries.h"
 #include "cseries/errors.h"
 #include "cinematics.h"
+#include "map_kind.h" /* port: port/linux/include/map_kind.h */
 #include "ai/ai.h"
 #include "bitmaps/bitmaps.h"
 #include "bitmaps/bitmap_group.h"
@@ -126,11 +127,6 @@ typedef char verify_hud_global_default_title_bounds_offset[
 
 struct cinematic_global_data *cinematic_globals = NULL;
 
-/* port: whether the checkpoint a skip of the cinematic goes back to has been
-taken (cinematic_port_checkpoint); main.c holds any other until the cinematic
-can no longer be skipped */
-static boolean cinematic_skip_checkpoint_taken = FALSE;
-
 /* ---------- public code */
 
 void cinematic_initialize(
@@ -162,36 +158,56 @@ void cinematic_initialize_for_new_map(
 		cinematic_globals->queued_titles,
 		NONE,
 		sizeof(cinematic_globals->queued_titles));
-	cinematic_skip_checkpoint_taken = FALSE; /* port */
 
 	return;
 }
+
+/* port: whether the checkpoint a skip goes back to exists. A skip reverts to
+the checkpoint cinematic_skip_start's script takes; any game_save during the
+cutscene replaced it (a level's "save whenever safe" loop, a50's and b40's
+general_save, c20's, d20's and d40's), and a skip then came back past the
+script's game_reverted test, partway into the cutscene, and the rest of it
+played again (OpenCE #684: Mercury Rising's intro). Once that checkpoint
+exists, other saves are held until the cutscene ends (main_save_map_private).
+Not kept in the game state: a revert or a load while the cutscene can be
+skipped is its checkpoint coming back */
+static boolean cinematic_skip_checkpoint_taken = FALSE;
 
 void cinematic_skip_start(
 	void)
 {
 	cinematic_globals->can_be_skipped = TRUE;
-	/* port: its checkpoint is the next one taken */
+	/* port: (the next cutscene's own checkpoint is never held) */
 	cinematic_skip_checkpoint_taken = FALSE;
 
 	return;
 }
 
-/* port: a checkpoint was taken or gone back to (game_state.c): the first one
-taken while a cinematic can be skipped is the one its skip goes back to */
-void cinematic_port_checkpoint(
+/* port: whether the save asked for is held: in a skippable cutscene whose
+checkpoint exists. Xbox content keeps the retail game's saves (keep-it-halo),
+but in network co-op, which the Xbox never had */
+boolean cinematic_port_skip_holds_saves(
 	void)
 {
-	cinematic_skip_checkpoint_taken = cinematic_globals->can_be_skipped;
+	return cinematic_globals && cinematic_globals->can_be_skipped && cinematic_skip_checkpoint_taken &&
+		(!map_kind_is(MAP_KIND_XBOX) || network_coop_active());
 }
 
-/* port: whether a checkpoint taken now would replace the one the cinematic's
-skip goes back to, and the skip would go back to partway into the cinematic
-and play the rest of it again (a map's script that saves every so often) */
-boolean cinematic_port_holds_checkpoints(
+void cinematic_port_skip_note_saved(
 	void)
 {
-	return cinematic_globals->can_be_skipped && cinematic_skip_checkpoint_taken;
+	if (cinematic_globals && cinematic_globals->can_be_skipped)
+		cinematic_skip_checkpoint_taken = TRUE;
+
+	return;
+}
+
+void cinematic_port_skip_note_loaded(
+	void)
+{
+	cinematic_skip_checkpoint_taken = cinematic_globals && cinematic_globals->can_be_skipped;
+
+	return;
 }
 
 void cinematic_skip_stop(
@@ -513,19 +529,18 @@ void cinematic_render(
 					wide_bounds.x1 += cinematic_title_edge_shift(title_bounds->x1, extra);
 					/* port: MCC title layout uses the final screen anchor. */
 					mcc_hud_title_bounds(&wide_bounds, title->justification, title->text_flags);
-					/* port: an MCC title past the bottom moves up to fit */
-					mcc_hud_title_fit(&wide_bounds, unicode_string_list_get_string(
-						help_text_tag_index, title->text_index));
 					title_bounds = &wide_bounds;
 				}
+				/* port: an MCC title's line breaks as MCC counts them
+				(mcc_hud_title_text) */
 				rasterizer_draw_unicode_string(
 					title_bounds,
 					NULL,
 					NULL,
 					0,
-					unicode_string_list_get_string(
+					mcc_hud_title_text(unicode_string_list_get_string(
 						help_text_tag_index,
-						title->text_index));
+						title->text_index)));
 
 				rasterizer_text_set_shadow_color(0);
 			}

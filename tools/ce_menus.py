@@ -136,7 +136,10 @@ MAXIMUM_SIZE = 2048
 # textures stay within MAXIMUM_SIZE, draw it reduced by a whole factor,
 # averaged over each area in linear light (which rings at no edge, as a
 # Lanczos filter would)
-PAINTED_PLATFORMS = ("desktop", "android web")
+PAINTED_PLATFORMS = ("desktop", "android web switch")
+# the consoles keep the Xbox map's own picture where a painted redraw
+# replaced it there (it was in XBOX_BITMAPS): their memory is small
+PAINTED_CONSOLE = "console"
 # the PC fonts this engine's map lacks, and the font drawn instead
 FONTS = {"ui\\gamespy": "ui\\small_ui", "ui\\ticker": "ui\\small_ui"}
 
@@ -451,6 +454,7 @@ class Art:
                 for png, platform, shown_width, shown_height in painted:
                     self.pngs.append(png)
                     lines.append(f"\t\t<frame{attributes([('png', png), ('width', shown_width), ('height', shown_height), ('platform', platform)])}/>")
+                lines.append(f"\t\t<frame{attributes([('map', tag), ('index', index), ('platform', PAINTED_CONSOLE)])}/>")
                 continue
             png = f"ce/{relative}__{index}.png"
             placeholder = self.draw(relative, index, len(data), width, height, MENUS / png, self.shown.get(tag, []))
@@ -495,9 +499,14 @@ class Art:
                          if scale % factor == 0 and max(shown_width, shown_height) * factor <= MAXIMUM_SIZE] or [1])
             frames = []
             for platform, factor in zip(PAINTED_PLATFORMS, (scale, small)):
+                reduced = bleed(area_reduce(image, scale // factor))
+                if factor == scale and np.array_equal(reduced, image):
+                    # (the redraw as it is: its copy in SVG_COPIES is the file, not a second one)
+                    frames.append((copy.relative_to(MENUS).as_posix(), platform, shown_width, shown_height))
+                    continue
                 png = f"ce/{relative}__{index}.png" if factor == scale else f"ce/{relative}__{index}_{factor}x.png"
                 (MENUS / png).parent.mkdir(parents=True, exist_ok=True)
-                Image.fromarray(bleed(area_reduce(image, scale // factor)), "RGBA").save(MENUS / png, optimize=True)
+                Image.fromarray(reduced, "RGBA").save(MENUS / png, optimize=True)
                 frames.append((png, platform, shown_width, shown_height))
             return frames if small < scale else [(frames[0][0], None, shown_width, shown_height)]
         return []
@@ -540,6 +549,23 @@ class Art:
         image.save(output, optimize=True)
         self.pictures.append((output.relative_to(MENUS).as_posix(), width, height, f"{name}.png"))
         return True
+
+
+def area_reduce(image: np.ndarray, factor: int) -> np.ndarray:
+    """an RGBA picture made factor times smaller: each texel the mean of the
+    factor x factor it covers, in linear light, weighted by their alpha"""
+    if factor == 1:
+        return image
+    values = image.astype(np.float64) / 255
+    alpha = values[:, :, 3:]
+    linear = np.where(values[:, :, :3] <= 0.04045, values[:, :, :3] / 12.92,
+                      ((values[:, :, :3] + 0.055) / 1.055) ** 2.4) * alpha
+    height, width = image.shape[0] // factor, image.shape[1] // factor
+    mean = np.concatenate([linear, alpha], 2).reshape(height, factor, width, factor, 4).mean((1, 3))
+    covered = mean[:, :, 3:]
+    linear = np.where(covered > 0, mean[:, :, :3] / np.maximum(covered, 1e-12), 0)
+    encoded = np.where(linear <= 0.0031308, linear * 12.92, 1.055 * np.power(linear, 1 / 2.4) - 0.055)
+    return np.clip(np.round(np.concatenate([encoded, covered], 2) * 255), 0, 255).astype(np.uint8)
 
 
 def area_reduce(image: np.ndarray, factor: int) -> np.ndarray:

@@ -142,6 +142,11 @@ symbols in this file:
 #include "sound/sound_manager.h"
 #include "tag_schema.h"
 #include "halo_map_families.h"
+/* port: what a map's header is (port/linux/game/content_map_header.h) */
+#include "../../port/linux/game/content_map_header.h"
+#include "../../port/linux/game/game_assets.h"
+#define CACHE_FILE_VERSION_IS_XBOX(version) \
+	(content_map_family_of_version((uint32_t)(version)) == CONTENT_MAP_FAMILY_XBOX)
 #ifdef HALO_MAP_LIST
 #include "halo_map_packs.h"
 #include "stubbs_mode.h"
@@ -222,14 +227,12 @@ struct cache_file_structure_bsp_header
 /* port: Custom Edition maps (Halo PC's): their version, their tag cache
 (platform.h), and their tag header, which has the models' vertices and
 indices in one block of the file rather than Direct3D buffers */
-#define CACHE_FILE_CE_VERSION 609
 /* (and Halo PC retail's, version 7: HaloMD's maps, played as <name>@md and
 read as Custom Edition's are, their stock bitmaps' and sounds' data from
-Custom Edition's resource maps, port/linux/game/ce_resources.c) */
-#define CACHE_FILE_RETAIL_VERSION 7
-#define CACHE_FILE_VERSION_IS_PC(version) \
-	((version) == CACHE_FILE_CE_VERSION || (version) == CACHE_FILE_RETAIL_VERSION)
-#define CE_TAG_CACHE_BASE 0x40440000U
+Custom Edition's resource maps, port/linux/game/ce_resources.c). Which
+version is which family: port/linux/game/content_map_header.h */
+#define CACHE_FILE_VERSION_IS_PC(version) content_map_version_is_halo_pc((uint32_t)(version))
+#define CE_TAG_CACHE_BASE CONTENT_MAP_TAG_BASE_HALO_PC
 /* port: Custom Edition's, or OpenSauce's larger one for a map read with its
 memory upgrades (port/linux/game/opensauce_maps.c) */
 #include "spv3_mode.h"
@@ -477,34 +480,26 @@ static struct cache_file_tag_instance *cache_empty_tag_instance(
 
 /* port: the tag cache a released build's Xbox maps are linked for, at the
 Xbox's address (physical_memory_map.h): its 22 MB, or more for a build
-listed here, whose executable made it larger (its tags are where an NTSC
-map's are; its structure bsps load to the top of the larger cache). A map's
-header names its build, so it can claim only one of these sizes */
-static struct
-{
-	char const *build;
-	unsigned long tag_cache_size;
-} const cache_file_build_tag_cache_sizes[] =
+whose executable made it larger (its tags are where an NTSC map's are; its
+structure bsps load to the top of the larger cache). A map's header names
+its build (port/linux/game/content_map_header.h knows them), so it can claim
+only one of these sizes */
+enum
 {
 	/* the Japanese release's (its executable makes and protects 0x1648000
 	bytes at 0x803A6000; the NTSC and PAL releases', 0x1600000) */
-	{ "01.03.14.0009", 0x1648000 },
+	CACHE_FILE_JAPANESE_TAG_CACHE_SIZE = 0x1648000,
 };
 
 /* the tag cache a build's Xbox maps are linked for (build is a cache file
-header's, which need not end it): TAG_CACHE_SIZE unless it is listed above.
-It may be more than this build's tag cache (TAG_CACHE_MAXIMUM_SIZE, a
-console's): cache_file_header_verify refuses such a map */
+header's, which need not end it): TAG_CACHE_SIZE unless its build's is
+larger. It may be more than this build's tag cache (TAG_CACHE_MAXIMUM_SIZE,
+a console's): cache_file_header_verify refuses such a map */
 unsigned long cache_files_build_tag_cache_size(
 	char const *build)
 {
-	short index;
-
-	for (index = 0; index < NUMBEROF(cache_file_build_tag_cache_sizes); index++)
-	{
-		if (!csstrncmp(build, cache_file_build_tag_cache_sizes[index].build, sizeof(cache_file_globals.header.build)))
-			return cache_file_build_tag_cache_sizes[index].tag_cache_size;
-	}
+	if (content_map_build_of(build, sizeof(cache_file_globals.header.build)) == CONTENT_MAP_BUILD_JAPANESE)
+		return CACHE_FILE_JAPANESE_TAG_CACHE_SIZE;
 
 	return TAG_CACHE_SIZE;
 }
@@ -1008,6 +1003,35 @@ long tag_loaded(
 	return result;
 }
 
+/* port: tag_loaded for a reference that already holds an index: the tag at
+that index is the answer when its group and name are the reference's, and the
+walk over every tag (a string compare each) is only for one that is not.
+The HUD asks for every bitmap it draws, every frame */
+long tag_loaded_near(
+	long group_tag,
+	char const *name,
+	long hint_index)
+{
+	short absolute_index = (short)hint_index;
+
+	if (hint_index != NONE && cache_file_globals.tags_loaded && global_tag_instances &&
+		absolute_index >= 0 && absolute_index < cache_file_globals.tag_header->tag_count)
+	{
+		struct cache_file_tag_instance *tag_instance = &global_tag_instances[absolute_index];
+
+		char const *instance_name = xbox_pointer(tag_instance->name);
+
+		/* (a reference or a tag with no name falls through to tag_loaded) */
+		if (name && instance_name && tag_instance->tag_index == hint_index &&
+			tag_instance->group_tag == group_tag && !_stricmp(name, instance_name))
+		{
+			return hint_index;
+		}
+	}
+
+	return tag_loaded(group_tag, name);
+}
+
 void cache_files_enable_writes(
 	void)
 {
@@ -1238,7 +1262,7 @@ boolean cache_file_header_verify(
 	}
 
 	/* port: a Custom Edition map (Halo PC's, version 609: cache_files_windows.c) */
-	if (header->version != 5
+	if (!CACHE_FILE_VERSION_IS_XBOX(header->version)
 #ifdef HALO_CUSTOM_EDITION
 		&& !CACHE_FILE_VERSION_IS_PC(header->version)
 #endif
@@ -1285,7 +1309,7 @@ boolean cache_file_header_verify(
 	An Xbox map's tag cache is its build's (cache_files_build_tag_cache_size):
 	one of a build whose tag cache is larger than this build's (the
 	Japanese release's, on a console) cannot load, and says so */
-	if (header->version == 5 &&
+	if (CACHE_FILE_VERSION_IS_XBOX(header->version) &&
 		cache_files_build_tag_cache_size(header->build) > TAG_CACHE_MAXIMUM_SIZE)
 	{
 		error(
@@ -1343,36 +1367,22 @@ boolean cache_file_header_verify(
 	return TRUE;
 }
 
-/* port: the builds of the released maps, by region. Any build here plays
-multiplayer with the others; a map of another build may differ in what
-machines send each other, so its players cannot open the multiplayer menu
-(ui_widget.c, ui_widget_launch_widget). A PAL build's maps are played as the
-NTSC maps are (port/linux/game/pal_tags.c) */
-static struct
-{
-	char const *build;
-	char const *region;
-} const cache_file_builds[] =
-{
-	{ "01.01.14.2342", "PAL" },
-	{ "01.10.12.2276", "NTSC" },
-	{ "01.08.15.1749", "NTSC" },
-};
+/* port: the builds of the released maps, by region (content_map_header.h's
+known builds). Any build of a region plays multiplayer with the others; a
+map of another build may differ in what machines send each other, so its
+players cannot open the multiplayer menu (ui_widget.c,
+ui_widget_launch_widget). A PAL build's maps are played as the NTSC maps are
+(port/linux/game/pal_tags.c) */
 
-/* the region of a build's maps ("PAL" or "NTSC") if it is listed above, else
-NULL; build is a cache file header's (which need not end it) */
+/* the region of a build's maps ("PAL" or "NTSC") if it is a released one's,
+else NULL; build is a cache file header's (which need not end it) */
 char const *cache_files_build_region(
 	char const *build)
 {
-	short index;
+	struct content_map_known_build const *known =
+		content_map_known_build_of(build, sizeof(cache_file_globals.header.build));
 
-	for (index = 0; index < NUMBEROF(cache_file_builds); index++)
-	{
-		if (!csstrncmp(build, cache_file_builds[index].build, sizeof(cache_file_globals.header.build)))
-			return cache_file_builds[index].region;
-	}
-
-	return NULL;
+	return known ? known->region : NULL;
 }
 
 /* the region of the loaded map's build if it plays multiplayer, else NULL;
@@ -1422,7 +1432,7 @@ static boolean cache_files_map_xbox_header(
 		{
 			csstrncpy(build, header->build, 0x20);
 			build[0x1F] = 0;
-			result = header->version == 5;
+			result = CACHE_FILE_VERSION_IS_XBOX(header->version);
 		}
 		CloseHandle(file);
 	}
@@ -1526,7 +1536,7 @@ map, a Custom Edition, HaloMD or Halo PC map whose file is on Chupathingy
 maps' blacklist (port/linux/src/map_repo_game.c, map_repo_host_refused):
 TRUE with what the host is told in message. The menus ask as a hosted game's
 map is chosen (not split screen's), the dedicated server for every map it
-would play (server/src/server_commands.c, server_map_playable). A map played
+would play (port/linux/host/server_commands.c, server_map_playable). A map played
 alone or in split screen isn't asked about: the player's copy is theirs */
 boolean cache_files_map_host_refused(
 	char const *map_name,
@@ -1654,7 +1664,7 @@ the host's version (version, the host's fingerprint of it; 0 for any): when
 not, what the player is told, naming the map and its pack by the library of
 known Xbox mod maps (by the host's fingerprint), else by the pack's
 maplist.txt, else by its file's name, and where it goes: the pack's folder,
-maps_<pack> (halo_map_packs.h) */
+assets_halo/<pack> (halo_map_packs.h, game_assets.h) */
 static boolean cache_files_map_pack_present(
 	char const *map_name,
 	unsigned long version,
@@ -1663,10 +1673,12 @@ static boolean cache_files_map_pack_present(
 {
 	void platform_log(char const *format, ...);
 	char file[64], pack[MAP_PACK_ID_LENGTH + 1], name[96], title[96], path[256];
+	char folder[GAME_ASSETS_NAME_LENGTH + 1];
 	unsigned long mine;
 
 	map_family_parse(map_name, file, sizeof(file));
 	map_family_pack_id(map_name, pack, sizeof(pack));
+	game_assets_pack_shown(pack, folder, sizeof(folder));
 	mine = map_pack_fingerprint(pack, file);
 	if (mine && (!version || mine == version))
 	{
@@ -1681,7 +1693,7 @@ static boolean cache_files_map_pack_present(
 			(handle = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL)) != INVALID_HANDLE_VALUE)
 		{
 			verified = ReadFile(handle, &header, sizeof(header), &bytes_read, NULL) && bytes_read == sizeof(header) &&
-				cache_file_header_verify(&header, path, FALSE) && header.version == 5;
+				cache_file_header_verify(&header, path, FALSE) && CACHE_FILE_VERSION_IS_XBOX(header.version);
 			CloseHandle(handle);
 		}
 		if (verified)
@@ -1691,22 +1703,22 @@ static boolean cache_files_map_pack_present(
 			return TRUE;
 		}
 		platform_log("map damaged: %s's header does not verify", path);
-		snprintf(message, (size_t)size, "Can't load %.63s from maps_%s: the map file is damaged or not this game's",
-			file, pack);
+		snprintf(message, (size_t)size, "Can't load %.63s from %s: the map file is damaged or not this game's",
+			file, folder);
 		return FALSE;
 	}
 	map_pack_names(pack, file, version, name, sizeof(name), title, sizeof(title));
 	if (!mine)
 	{
 		platform_log("map missing: %s (maps_%s), the host's %08lx", map_name, pack, version);
-		snprintf(message, (size_t)size, "This game uses %.63s's %.63s (%.63s.map in maps_%s). Install it in maps_%s "
-			"and join again.", title, name, file, pack, pack);
+		snprintf(message, (size_t)size, "This game uses %.63s's %.63s (%.63s.map in %s). Install it in %s "
+			"and join again.", title, name, file, folder, folder);
 	}
 	else
 	{
 		platform_log("map version: %s is %08lx here, %08lx on the host", map_name, mine, version);
-		snprintf(message, (size_t)size, "This game uses %.63s's %.63s, and your maps_%s\\%.63s.map is another "
-			"version. Install the host's in maps_%s and join again.", title, name, pack, file, pack);
+		snprintf(message, (size_t)size, "This game uses %.63s's %.63s, and your %s/%.63s.map is another "
+			"version. Install the host's in %s and join again.", title, name, folder, file, folder);
 	}
 	return FALSE;
 }
@@ -2196,6 +2208,10 @@ long scenario_tags_load(
 				error(_error_silent, "mcc: %s plays with this build's own pause menus", scenario_name);
 			/* port: clear prior mods; MCC resources remain authored. */
 			mods_tags_loaded(scenario_name);
+			/* port: the renderer's, as on the Xbox path below, so it makes
+			this map's shaders during its loading screen */
+			if (cache_file_map_loaded_hook)
+				cache_file_map_loaded_hook(cache_file_globals.header.name);
 			result = cache_file_globals.tag_header->scenario_tag_index;
 		}
 		else

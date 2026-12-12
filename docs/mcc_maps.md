@@ -217,7 +217,7 @@ diagnostic naming the package title, entry count and supported limit. The
 combined catalog still holds at most 1,024 maps across all packages. Campaign
 progression retains its independent 64-mission limit.
 
-`tools/test_steam_workshop.py` exercises 64/65/75/1,024-entry manifests,
+`tools/test_steam_workshop.py` (since removed) exercised 64/65/75/1,024-entry manifests,
 unrelated package identities, late malformed paths, catalog saturation and
 disable/re-enable/rescan behavior through the real reader and discovery code.
 Local menu metadata and previews use the same multiplayer bound, including
@@ -272,7 +272,7 @@ Workshop items with authored resources under `halo1/maps`. Their metadata can
 say `HasSharedFiles: false` while those files are present, so discovery uses the
 bounded, conventional resource paths and the reader validates the contents;
 that metadata flag does not override an installed package resource. The synthetic
-regressions in `tools/test_steam_workshop.py` exercise unrelated item identities,
+regressions in `tools/test_steam_workshop.py` (since removed) exercised unrelated item identities,
 case-insensitive paths, overrides, missing types, library roots and bounds.
 `tools/test_mcc_resources.py` checks complete-reference matching, ambiguity,
 malformed resources, independent bitmap/sound selection and content identity.
@@ -1371,7 +1371,7 @@ checks. The parser tests are portable; the geometry harness currently
 requires the x86 Windows game headers/toolchain and skips elsewhere.
 `port/tools/mcc_cache_report.c` builds with `mcc_cache_format.c` and only
 the C standard library, so files can also be audited outside the game.
-None of these commands downloads or bundles a game map.
+None of this downloads or bundles a game map.
 
 ## Additional script and HUD compatibility
 
@@ -2285,7 +2285,7 @@ are evaluated from current engine state. Projectile origins, damage, network
 messages and deterministic simulation are unchanged; the particle system
 uses the local visual random seed, so no network-version change is needed.
 
-`tools/test_mcc_particles.py` exercises the actual adapter functions, including
+`tools/test_mcc_particles.py` (since removed) exercised the actual adapter functions, including
 marker failures, invalid attachments, view flags, split-screen ownership,
 weapon deletion, view changes and MCC-to-legacy activation transitions.
 Private before/after Windows captures of the same Ruby C20 fixture showed the

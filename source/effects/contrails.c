@@ -397,23 +397,22 @@ void contrails_update(
 	after each tick, for all the time since the last emission. */
 	static long last_point_game_time = NONE;
 	real point_dt;
+	long now = game_time_get();
 
-	/* port: the ticks' own time, a 30th of a second each, as the Xbox's
-	frames were (a frame a tick, a 29.97th of a second at 30 frames a
-	second): the frames' time since the last tick was four or five frames'
-	at 144 frames a second, 28 or 35 ms, so the points were made and aged by
-	uneven steps and a short trail's fades (a plasma turret's) flickered from
-	tick to tick. A game time gone back or jumping (a new map, a checkpoint)
-	counts as a tick. A tick is half as long while the players are double
-	speed, as game_frame halves the frame's time. */
-	if (last_point_game_time != game_time_get())
+	/* (by whole ticks of game time, not the frames' summed time: at 144 fps
+	that was 28 or 35 ms, uneven, and points with very short states, a far
+	plasma turret's trail, faded unevenly from tick to tick and flickered. A
+	clock that went back or jumped past a second, a new map or a revert,
+	counts as one tick; at the players' double speed a tick is half as long,
+	as game_frame halves the frame's time) */
+	if (last_point_game_time != now)
 	{
-		long ticks = game_time_get() - last_point_game_time;
+		long ticks = last_point_game_time == NONE ? 1 : now - last_point_game_time;
 
-		if (last_point_game_time == NONE || ticks < 1 || ticks > TICKS_PER_SECOND)
+		if (ticks <= 0 || ticks > TICKS_PER_SECOND)
 			ticks = 1;
-		last_point_game_time = game_time_get();
-		point_dt = (real)ticks / TICKS_PER_SECOND;
+		last_point_game_time = now;
+		point_dt = (real)ticks / (real)TICKS_PER_SECOND;
 		if (game_players_are_double_speed())
 			point_dt *= 0.5f;
 	}

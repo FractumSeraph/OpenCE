@@ -2942,12 +2942,14 @@ boolean sound_refresh_looping(
 				0x30E,
 				loop->definition_index==definition_index);
 
+			/* port: all of the owner's source but its obstruction and
+			occlusion, which the owner never sets (they are worked out for a
+			sound heard, in range: source_audible). Copied too, a loop fading
+			out of range took whatever they held into its sounds' gains, not
+			a number at times (a crash). It keeps its own, 0 for a new one */
 			{
-				/* port: the owner's source leaves obstruction and occlusion unset
-				(source_audible works them out, and only in range), so a loop taking
-				the owner's would hand a voice fading out of range garbage gains */
-				real obstruction = new_looping_sound ? 0.f : loop->source.obstruction;
-				real occlusion = new_looping_sound ? 0.f : loop->source.occlusion;
+				real obstruction = new_looping_sound ? 0.0f : loop->source.obstruction;
+				real occlusion = new_looping_sound ? 0.0f : loop->source.occlusion;
 
 				loop->source = *source;
 				loop->source.obstruction = obstruction;
@@ -3733,14 +3735,28 @@ static short source_audible(
 			}
 		}
 
-		/* port: a sound past its own range is unheard, and the wall test is a
-		collision ray through the map. The Maw's escape ramp sees a long run
-		of the ship, and a mission played straight through still has the
-		earlier rooms' sounds. Each of those rays ran, then this range check
-		discarded the sound. A sound in range keeps that result for the rest
-		of the tick, so the tick's other frames do not fire the ray again. */
+		/* port: the obstruction (a ray through the map) worked out only for
+		a sound in range of its nearest listener: every sound of the map, an
+		earlier room's too, cast one every frame before its distance was
+		looked at (long missions, d40's escape run). One out of range is
+		inaudible whatever it would be; it keeps the obstruction it last had */
 		if (nearest_listener_index != NONE &&
-			nearest_distance_squared <= maximum_distance * maximum_distance)
+			nearest_distance_squared > maximum_distance * maximum_distance)
+		{
+			nearest_listener_index = NONE;
+		}
+		/* (a sound never in range has had none worked out: its source's
+		obstruction and occlusion are whatever its maker left there, which
+		the sound's fade out of range takes into its gain. Kept between 0 and
+		1, so not a number is none) */
+		if (nearest_listener_index == NONE)
+		{
+			if (!(source->obstruction >= 0.f && source->obstruction <= 1.f))
+				source->obstruction = 0.f;
+			if (!(source->occlusion >= 0.f && source->occlusion <= 1.f))
+				source->occlusion = 0.f;
+		}
+		if (nearest_listener_index != NONE)
 		{
 			if (!sound_obstruction_cache_recall(
 				cache_kind,
@@ -3758,12 +3774,8 @@ static short source_audible(
 					nearest_listener_index,
 					source);
 			}
-		}
-
-		if (nearest_distance_squared > maximum_distance * maximum_distance ||
-			source->occlusion == 1.f)
-		{
-			nearest_listener_index = NONE;
+			if (source->occlusion == 1.f)
+				nearest_listener_index = NONE;
 		}
 	}
 

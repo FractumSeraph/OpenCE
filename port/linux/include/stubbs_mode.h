@@ -23,6 +23,10 @@ has a header and a file of its own, so work on one never touches another's:
 /* whether Stubbs mode is on: with the stubbs pack's menus */
 boolean stubbs_mode_active(void);
 
+/* its hooks in the map code (map_kind.h: its layout, its own data and its
+campaign), registered at the start (shell_xbox.c) */
+void stubbs_mode_register(void);
+
 /* the tag cache's address: Stubbs's in Stubbs mode, else halo_base */
 unsigned long stubbs_mode_tag_cache_base(unsigned long halo_base);
 
@@ -42,10 +46,6 @@ boolean stubbs_mode_script_types_pending(void);
 /* how stubbs_mode_convert_tags reads the open map's file (cache_files.c):
 TRUE once size bytes at offset are in buffer */
 void stubbs_mode_set_file_reader(boolean (*read)(long offset, long size, void *buffer));
-
-/* whether size bytes at address are in the animation frame data Stubbs mode
-read from the map file (tag_validate.c) */
-boolean stubbs_mode_owns_data(void const *address, long size);
 
 /* a Stubbs structure BSP just read (its header at bsp_base, size bytes)
 rewritten where Halo's differs, before its schema check */

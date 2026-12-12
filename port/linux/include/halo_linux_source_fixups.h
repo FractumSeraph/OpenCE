@@ -28,6 +28,7 @@ void render_interpolation_reset(void);
 /* the scripts cut to a new shot (camera_scripting.c) */
 void render_interpolation_cut(void);
 void render_interpolation_camera_cut(short local_player_index);
+void render_interpolation_first_person_cut(short local_player_index);
 void render_interpolation_frame_begin(void);
 void render_interpolation_frame_end(void);
 float render_interpolation_fraction(void);

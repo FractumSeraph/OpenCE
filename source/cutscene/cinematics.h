@@ -52,16 +52,18 @@ void cinematic_skip_start(
 	void);
 void cinematic_skip_stop(
 	void);
-/* port: the checkpoint a skip goes back to, which no other replaces */
-void cinematic_port_checkpoint(
-	void);
-boolean cinematic_port_holds_checkpoints(
-	void);
 void cinematic_dispose_from_old_map(
 	void);
 void cinematic_start(
 	void);
 boolean cinematic_can_be_skipped(
+	void);
+/* port: a skippable cutscene's checkpoint held (cinematics.c) */
+boolean cinematic_port_skip_holds_saves(
+	void);
+void cinematic_port_skip_note_saved(
+	void);
+void cinematic_port_skip_note_loaded(
 	void);
 void cinematic_show_letterbox(
 	boolean show);

@@ -626,9 +626,8 @@ final class Updater {
             return;
         new AlertDialog.Builder(activity)
             .setTitle("Fractum Halo: new version")
-            .setMessage("A new version of Fractum Halo is out (" + latest + "; this is "
-                + BuildConfig.HALO_VERSION + ").\n\nDo you want to update? The game will close and start "
-                + "the new version.")
+            .setMessage("Fractum Halo " + latest + " is out. You have " + BuildConfig.HALO_VERSION
+                + ".\n\nUpdate now? The game closes and starts the new version.")
             .setCancelable(false)
             .setPositiveButton("Yes", (dialog, which) -> update(activity, latest, BuildConfig.HALO_UPDATE_ASSET, feed))
             .setNegativeButton("No", null)

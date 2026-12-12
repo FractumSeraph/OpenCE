@@ -1290,8 +1290,8 @@ static void first_person_weapon_set_state(
 						}
 						else
 						{
-							/* port: not blended into, the pose cuts: so is it drawn
-							between ticks (render_interpolation.c) */
+							/* port: a cut, not blended between ticks either
+							(port/linux/game/render_interpolation.c) */
 							render_interpolation_first_person_cut(local_player_index);
 						}
 						first_person_weapon->state= new_state;

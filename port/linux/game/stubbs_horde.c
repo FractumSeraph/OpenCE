@@ -341,7 +341,8 @@ static boolean horde_unit_is_player(
 	return unit && unit->unit.player_index != NONE;
 }
 
-boolean stubbs_horde_unit_is_zombie(
+/* whether a unit is one of Stubbs's zombies (risen here) */
+static boolean stubbs_horde_unit_is_zombie(
 	long unit_index)
 {
 	long index;

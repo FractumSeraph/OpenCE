@@ -598,7 +598,7 @@ def server_dist(platform: str, config: str, outputs: list) -> int:
     for playlist in sorted((ROOT / "server/playlists").glob("*.txt")):
         shutil.copy2(playlist, dist / "playlists")
     # (sv_name_filter's list, read from the data folder)
-    shutil.copy2(ROOT / "server/blocked_names.txt", dist / "blocked_names.txt")
+    shutil.copy2(ROOT / "port/linux/host/blocked_names.txt", dist / "blocked_names.txt")
     # port (this fork): the maps' torrent index beside the program, as the
     # game's (maps.torrent_index): the approved map list, without which the
     # server shares no map (map_torrents.h); and internet play's brokers on

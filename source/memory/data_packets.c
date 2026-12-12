@@ -217,12 +217,13 @@ static void _data_packet_verify(
 
 	field = fields;
 	total_size = 0;
-	/* port: the original's bug fixed: a first version-ineligible field read
-	an indeterminate field_size, and later ineligible fields reused the size
-	before them (no field of the game's has a version limit) */
-	field_size = 0;
+	/* port: each field's size starts at zero. The original left it as it was:
+	 * a first field the packet's version doesn't have read an uninitialized
+	 * size, and a later one took the field before it's (no packet of the
+	 * game's has version limits yet) */
 	while (field->type != _data_packet_field_end)
 	{
+		field_size = 0;
 		if (field->type < 0 || field->type >= _data_packet_field_type_count)
 		{
 			display_assert(

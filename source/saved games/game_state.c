@@ -104,6 +104,7 @@ symbols in this file:
 #include "coop_vehicles.h" /* port: preserve replacement-vehicle homes across reverts */
 #include "network_coop.h" /* port: checkpoint roster restoration and host team-wipe policy */
 #include "game.h"
+#include "cutscene/cinematics.h"
 #include "tag_files.h"
 #include "cache_files.h"
 #include "scenario.h"
@@ -127,7 +128,7 @@ symbols in this file:
 #include "lruv_cache.h"
 #include "memory_pool.h"
 #include "cluster_partitions.h"
-#include "cutscene/cinematics.h" /* port: cinematic_port_checkpoint */
+#include "cutscene/cinematics.h" /* port: cinematic_port_skip_note_loaded */
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "mcc_checkpoint.h" /* port: port/linux/game/mcc_checkpoint.h */
 #include "hs_console_state.h" /* port: port/linux/game/hs_console_state.inl */
@@ -264,10 +265,7 @@ static game_state_after_load_proc after_load_procs[] =
 	opensauce_bsp_sets_game_state_loaded,
 	/* port: an OpenSauce map's scripts' runtime values as they were saved
 	(port/linux/game/opensauce_scripts.c) */
-	opensauce_scripts_game_state_loaded,
-	/* port: a cinematic's skip goes back to the checkpoint gone back to
-	(last: once everything else is as it was) */
-	cinematic_port_checkpoint
+	opensauce_scripts_game_state_loaded
 };
 
 /* ---------- public code */
@@ -414,11 +412,7 @@ void game_state_save(
 	game_state_globals.saved_game_valid = (game_state_write_to_file()!=FALSE);
 	/* port: never associate new players with an older or failed save. */
 	if (game_state_globals.saved_game_valid)
-	{
 		network_coop_checkpoint_saved();
-		/* port: (the one a cinematic's skip goes back to) */
-		cinematic_port_checkpoint();
-	}
 	main_start_time();
 	game_state_note_event("checkpoint saved");
 	game_state_checkpoints_saved++;
@@ -481,6 +475,8 @@ void game_state_revert(
 		main_reset_map();
 	}
 	game_state_call_after_load_procs();
+	/* port: a skippable cutscene's checkpoint back (cinematics.c) */
+	cinematic_port_skip_note_loaded();
 
 	return;
 }
@@ -1323,6 +1319,7 @@ void game_state_load_core(
 			GAME_STATE_SIZE);
 		console_printf(FALSE, "loaded '%s'", name);
 		game_state_call_after_load_procs();
+		cinematic_port_skip_note_loaded();
 	}
 	else
 	{

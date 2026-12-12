@@ -962,27 +962,40 @@ static void observer_update_polynomial(
 	return;
 }
 
-/* port: a turn however small is made. normalize3d calls a vector of less
-than 0.0001 none, and the observer, which the port moves every frame drawn
-(main.c), not 30 times a second, made none of a slow turn's steps: at
-thousands of frames a second the main menu's camera moved but did not turn */
+/* port: whether this step of the observer is a frame shorter than a tick
+(a frame rate above 30): only then are the smallest turns kept
+(observer_apply_rotational_displacement, observer_rotational_displacement).
+At a tick a frame the observer steps as the Xbox's did, cutoff and all, and
+so do the scripts' camera snaps (camera_scripting.c's observer_update of
+0.0001 s, the Xbox's own) */
+static boolean observer_port_frame_within_tick(
+	void)
+{
+	return observer_globals.dtime > 0.001f && observer_globals.dtime < (real)(0.999/30.0);
+}
+
 static void observer_apply_rotational_displacement(
 	real_vector3d const *rotational_displacement,
 	real_vector3d *forward,
 	real_vector3d *up)
 {
 	real_vector3d axis = *rotational_displacement;
-	real angle = magnitude3d(&axis);
+	/* port: by the step's own length in a frame shorter than a tick.
+	normalize3d takes a vector shorter than 0.0001 for none, and the observer
+	steps every drawn frame: at very high frame rates a turn's steps fell
+	under it and were dropped (the main menu's camera moved but never turned,
+	d40's ending camera turned away) */
+	real angle = observer_port_frame_within_tick() ? magnitude3d(&axis) : normalize3d(&axis);
 
 	if (angle > 0.f)
 	{
-		real sine_value = (real)sin(angle);
-		real cosine_value = (real)cos(angle);
+		real sine_value;
+		real cosine_value;
 
-		axis.i /= angle;
-		axis.j /= angle;
-		axis.k /= angle;
-
+		if (observer_port_frame_within_tick())
+			scale_vector3d(&axis, 1.f / angle, &axis);
+		sine_value = (real)sin(angle);
+		cosine_value = (real)cos(angle);
 		rotate_vector_about_axis(forward, &axis, sine_value, cosine_value);
 		rotate_vector_about_axis(up, &axis, sine_value, cosine_value);
 	}
@@ -1107,46 +1120,6 @@ static void observer_update_positions(
 	return;
 }
 
-/* port: the turn from one orientation to another as a vector, its length
-the angle, as vector_from_matrices4x3 has it, however small: that calls a
-turn of less than 0.0002 none (quaternion_to_angle_and_vector's
-normalize3d), and the turn left to make was taken for none until it grew
-past that, at a high frame rate for frames on end */
-static void observer_rotation_vector_from_matrices(
-	real_matrix4x3 const *a,
-	real_matrix4x3 const *b,
-	real_vector3d *rotation)
-{
-	real_matrix4x3 inverse_b;
-	real_matrix4x3 relative;
-	real_quaternion quaternion;
-	real length;
-
-	matrix4x3_inverse(b, &inverse_b);
-	matrix4x3_multiply(a, &inverse_b, &relative);
-	matrix4x3_rotation_to_quaternion(&relative, &quaternion);
-	length = magnitude3d(&quaternion.v);
-	if (length > 0.f)
-	{
-		real angle = 2.f*arctangent(length, quaternion.w);
-		real scale;
-
-		/* (the shorter way round) */
-		if (angle > _pi)
-			angle -= 2.f*_pi;
-		scale = angle/length;
-		rotation->i = quaternion.v.i*scale;
-		rotation->j = quaternion.v.j*scale;
-		rotation->k = quaternion.v.k*scale;
-	}
-	else
-	{
-		*rotation = *global_zero_vector3d;
-	}
-
-	return;
-}
-
 static void observer_rotational_displacement(
 	real_vector3d const *forward0,
 	real_vector3d const *up0,
@@ -1170,8 +1143,38 @@ static void observer_rotational_displacement(
 
 	matrix4x3_rotation_from_vectors(&matrix0, forward0, up0);
 	matrix4x3_rotation_from_vectors(&matrix1, forward1, up1);
-	/* port: (observer_rotation_vector_from_matrices) */
-	observer_rotation_vector_from_matrices(&matrix0, &matrix1, rotation);
+	/* port: vector_from_matrices4x3's turn, measured without normalize3d's
+	cutoff in a frame shorter than a tick (a turn under about 0.0002 read as
+	none, and the observer's timers steered a turn that wasn't happening at
+	very high frame rates); still the shorter way round. At a tick a frame,
+	the Xbox's measure */
+	if (!observer_port_frame_within_tick())
+		vector_from_matrices4x3(&matrix0, &matrix1, rotation);
+	else
+	{
+		real_matrix4x3 inverse1;
+		real_matrix4x3 relative;
+		real_quaternion quaternion;
+		real length;
+		real angle;
+
+		matrix4x3_inverse(&matrix1, &inverse1);
+		matrix4x3_multiply(&matrix0, &inverse1, &relative);
+		matrix4x3_rotation_to_quaternion(&relative, &quaternion);
+		*rotation = quaternion.v;
+		length = magnitude3d(rotation);
+		if (length > 0.f)
+		{
+			scale_vector3d(rotation, 1.f / length, rotation);
+			angle = 2.f * arctangent(length, quaternion.w);
+			if (angle > _pi)
+			{
+				negate_vector3d(rotation, rotation);
+				angle = _pi * 2.f - angle;
+			}
+			scale_vector3d(rotation, angle, rotation);
+		}
+	}
 
 	return;
 }
