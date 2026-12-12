@@ -229,8 +229,7 @@ static const real_rgb_color emitter_black = {0};
 
 static int model_emission_enabled(void)
 {
-	return lighting_config_boolean("display.emissive_shader_shadows") &&
-		modern_shadows_enabled() && lighting_fixture_shadows_enabled() &&
+	return modern_shadows_enabled() && lighting_fixture_shadows_enabled() &&
 		game_engine_allow_dynamic_lighting();
 }
 
