@@ -3732,8 +3732,7 @@ enum cache_file_status custom_edition_cache_convert(
 	uint8_t *tag_cache,
 	uint32_t loaded_bytes,
 	char const *map_name,
-	struct custom_edition_conversion_report *report,
-	void (*progress)(int32_t done, int32_t total))
+	struct custom_edition_conversion_report *report)
 {
 	struct load_state state;
 	uint8_t const *instances;
@@ -3766,7 +3765,6 @@ enum cache_file_status custom_edition_cache_convert(
 		struct shader_group_type const *shader_type = shader_group_type_get(group_tag);
 		uint32_t offset;
 
-		if (progress && !(tag_index % 32)) progress(tag_index, tag_count);
 		if (group_tag == SHADER_MODEL_GROUP_TAG &&
 			flag_is_set(report->behaviours, _custom_edition_behaviour_invert_detail_after_reflection) &&
 			tag_cache_offset(&state, read_u32(instance + TAG_INSTANCE_ADDRESS_OFFSET), SHADER_MODEL_FLAGS_OFFSET + 2, &offset))

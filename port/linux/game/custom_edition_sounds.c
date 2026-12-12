@@ -430,10 +430,8 @@ static boolean permutation_convert(
 boolean custom_edition_sounds_decode(
 	byte *tag_cache,
 	unsigned long loaded_bytes,
-	long tag_count,
 	long decoded_offset,
-	unsigned long decoded_limit,
-	void (*progress)(long done, long total))
+	unsigned long decoded_limit)
 {
 	struct sound_definition *sound;
 	int32_t tag_index = NONE;
@@ -487,8 +485,6 @@ boolean custom_edition_sounds_decode(
 			sound->pitch_ranges.count = 0;
 			failed_count++;
 		}
-		if (progress && tag_count > 0)
-			progress(tag_index + 1, tag_count);
 	}
 	if (converted_count || failed_count)
 	{
