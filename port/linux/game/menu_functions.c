@@ -3714,8 +3714,6 @@ static struct
 	(the client's slot it is in may come to hold another game) */
 	byte preview_key_id[8];
 	byte preview_xnaddr[12];
-	/* (the preview owns the direct search while this address is set) */
-	unsigned long preview_address;
 	/* Server Setup's LISTING: PRIVATE (each new game starts with
 	network.host_public's choice: PUBLIC unless set otherwise) */
 	boolean game_private;
@@ -6485,20 +6483,6 @@ static boolean lobby_browser_join(struct p2p_listing const *game, short controll
 	return TRUE;
 }
 
-/* (player 1 joins locally before the others pick their profiles here) */
-static boolean preview_open(struct widget_instance *widget, struct advertised_game const *game,
-	short controller, unsigned long direct_address, boolean *widget_deleted)
-{
-	if (!multiplayer_player(controller))
-		return FALSE;
-	csmemcpy(multiplayer.preview_key_id, game->key_id, sizeof(multiplayer.preview_key_id));
-	csmemcpy(multiplayer.preview_xnaddr, game->xnaddr, sizeof(multiplayer.preview_xnaddr));
-	if (!ui_widget_port_open(widget, PREVIEW_NAME, widget_deleted))
-		return FALSE;
-	multiplayer.preview_address = direct_address;
-	return TRUE;
-}
-
 /* the server browser's rows and buttons: Refresh asks the hosts and the
 master servers again; Filters shows its screen; a row (or Join) joins its
 game's invite, a game with a password once its screen has it, one of
@@ -6521,7 +6505,14 @@ static boolean lobby_browser_select(struct widget_instance *widget, short contro
 			return campaign_fail();
 		lobby_dedicated_set(found, lobby_browser.joining_dedicated);
 		if (advertised_in_progress(found))
-			return preview_open(widget, found, controller, 0, widget_deleted);
+		{
+			/* (player 1 joining it: others join them there) */
+			if (!multiplayer_player(controller))
+				return FALSE;
+			csmemcpy(multiplayer.preview_key_id, found->key_id, sizeof(multiplayer.preview_key_id));
+			csmemcpy(multiplayer.preview_xnaddr, found->xnaddr, sizeof(multiplayer.preview_xnaddr));
+			return ui_widget_port_open(widget, PREVIEW_NAME, widget_deleted);
+		}
 		if (!found->open)
 			return campaign_fail();
 		if (!multiplayer_player(controller))
@@ -6790,11 +6781,8 @@ static void lan_direct_dispose(struct widget_instance *screen)
 
 	if (row && text_field_editing(row))
 		text_field_end(FALSE);
-	if (lan_direct.address)
-	{
-		network_game_client_direct_stop();
-		lan_direct.address = 0;
-	}
+	network_game_client_direct_stop();
+	lan_direct.address = 0;
 }
 
 static boolean lan_direct_submit(struct widget_instance *screen)
@@ -6820,7 +6808,7 @@ static boolean lan_direct_submit(struct widget_instance *screen)
 	return campaign_fail();
 }
 
-/* opening the preview or lobby replaces this screen before the UI walks it */
+/* a successful join replaces this screen before the UI walks its widgets */
 boolean pc_menu_lan_direct_update(struct widget_instance *screen)
 {
 	struct widget_instance *row;
@@ -6836,22 +6824,11 @@ boolean pc_menu_lan_direct_update(struct widget_instance *screen)
 			boolean deleted = FALSE;
 			unsigned long address = lan_direct.address;
 
+			lan_direct_dispose(screen);
 			lobby_dedicated_set(game, FALSE);
-			if (game->open && advertised_in_progress(game))
-			{
-				/* (the preview keeps probing after the prompt is deleted) */
-				lan_direct.address = 0;
-				if (preview_open(screen, game, lan_direct.controller, address, &deleted))
-					return TRUE;
-				network_game_client_direct_stop();
-			}
-			else
-			{
-				lan_direct_dispose(screen);
-				if (game->open && multiplayer_player(lan_direct.controller) &&
-					ui_widget_port_join(screen, game, LOBBY_NAME, address, &deleted))
-					return TRUE;
-			}
+			if (game->open && multiplayer_player(lan_direct.controller) &&
+				ui_widget_port_join(screen, game, LOBBY_NAME, address, &deleted))
+				return TRUE;
 			lan_direct.status = game->open ? L"Could not join this game." : L"This game is not open for joining.";
 			lan_direct_edit(screen);
 		}
@@ -6930,7 +6907,16 @@ static boolean browser_select(struct widget_instance *widget, struct event_recor
 		/* (a game under way: its lobby first, then JOIN GAME) */
 		if (multiplayer.game_chosen < multiplayer.game_count &&
 			advertised_in_progress(multiplayer.games[multiplayer.game_chosen]))
-			return preview_open(widget, multiplayer.games[multiplayer.game_chosen], controller, 0, widget_deleted);
+		{
+			/* (player 1 joining it: others join them there) */
+			if (!multiplayer_player(controller))
+				return FALSE;
+			csmemcpy(multiplayer.preview_key_id, multiplayer.games[multiplayer.game_chosen]->key_id,
+				sizeof(multiplayer.preview_key_id));
+			csmemcpy(multiplayer.preview_xnaddr, multiplayer.games[multiplayer.game_chosen]->xnaddr,
+				sizeof(multiplayer.preview_xnaddr));
+			return ui_widget_port_open(widget, PREVIEW_NAME, widget_deleted);
+		}
 		return browser_join(widget, controller, widget_deleted);
 	}
 	return TRUE;
@@ -8194,28 +8180,11 @@ static void map_vote_update(struct widget_instance *list)
 	profile_name_show(description);
 }
 
-/* ---- an in-progress game's lobby, before joining it: what its
-advertisement tells (no players' names: they come with joining), and
-JOIN GAME. Split screen players join here
+/* ---- an in-progress game's lobby, before joining it (Direct Link and
+LAN's rows of games under way): what its advertisement tells (no players'
+names: they come with joining), JOIN GAME. Split screen players join here
 as in the lobby (lobby_join), for the game starts at once for a machine
 that joins it: player 1 as it opens, the others with START */
-
-/* (without broadcast replies, the entry expires unless we keep probing
-while the preview and ADD PLAYER are open) */
-static void preview_direct_update(void)
-{
-	if (multiplayer.preview_address)
-		network_game_client_direct_poll(global_network_game_client_get());
-}
-
-static void preview_direct_stop(void)
-{
-	if (multiplayer.preview_address)
-	{
-		network_game_client_direct_stop();
-		multiplayer.preview_address = 0;
-	}
-}
 
 /* the previewed game, found again among the client's (NULL: gone) */
 static struct advertised_game *preview_game(void)
@@ -8268,13 +8237,12 @@ static void preview_players_text(wchar_t *text, short size)
 static void preview_update(struct widget_instance *list)
 {
 	struct widget_instance *description = list->parameters.list.extended_description;
-	struct advertised_game *game;
+	struct advertised_game *game = preview_game();
+	boolean valid = game != NULL;
 	wchar_t text[LOBBY_TEXT_LENGTH], name[NUMBEROF(game->game_name) + 1];
 
-	preview_direct_update();
-	game = preview_game();
-	visible_set(named(description, "lobby_right_item", 0), game != NULL);
-	if (game)
+	visible_set(named(description, "lobby_right_item", 0), valid);
+	if (valid)
 	{
 		/* (a Workshop map's author first, as in the lobby: the advertisement names no item, so this machine's
 		copy's) */
@@ -8345,13 +8313,10 @@ static boolean preview_leave(short controller)
 		}
 		for (index = 0; index < MAXIMUM_LOCAL_PLAYERS; index++)
 			player_ui_local_player_left_multiplayer_game(index);
+		return TRUE;
 	}
-	else
-		player_ui_local_player_left_multiplayer_game(controller);
-	if (lobby_local_player_count())
-		return FALSE;
-	preview_direct_stop();
-	return TRUE;
+	player_ui_local_player_left_multiplayer_game(controller);
+	return lobby_local_player_count() == 0;
 }
 
 /* "port lobby preview join": with the players joining from here (player 1,
@@ -8367,10 +8332,7 @@ static boolean preview_join(struct widget_instance *widget, short controller, bo
 	if (!lobby_local_player_count() && !multiplayer_player(controller))
 		return FALSE;
 	lobby_dedicated_set(game, lobby_joined_dedicated && p2p_joined_listed_host());
-	if (!ui_widget_port_join(widget, game, LOBBY_NAME, multiplayer.preview_address, widget_deleted))
-		return FALSE;
-	preview_direct_stop();
-	return TRUE;
+	return ui_widget_port_join(widget, game, LOBBY_NAME, 0, widget_deleted);
 }
 
 /* ---- ADD PLAYER's screen: the Xbox's split screen profile select
@@ -8621,7 +8583,6 @@ static void join4_update(struct widget_instance *widget)
 {
 	struct widget_instance *screen = screen_of(widget);
 
-	preview_direct_update();
 	join4_keyboard();
 	text_set(named(screen, "join4_hint", 0),
 		system_milliseconds() < join4.notice_until ? join4.notice :
