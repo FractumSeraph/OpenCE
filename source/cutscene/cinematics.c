@@ -150,18 +150,6 @@ void cinematic_dispose(
 	return;
 }
 
-void cinematic_initialize_for_new_map(
-	void)
-{
-	csmemset(cinematic_globals, 0, sizeof(*cinematic_globals));
-	csmemset(
-		cinematic_globals->queued_titles,
-		NONE,
-		sizeof(cinematic_globals->queued_titles));
-
-	return;
-}
-
 /* port: whether the checkpoint a skip goes back to exists. A skip reverts to
 the checkpoint cinematic_skip_start's script takes; any game_save during the
 cutscene replaced it (a level's "save whenever safe" loop, a50's and b40's
@@ -172,6 +160,20 @@ exists, other saves are held until the cutscene ends (main_save_map_private).
 Not kept in the game state: a revert or a load while the cutscene can be
 skipped is its checkpoint coming back */
 static boolean cinematic_skip_checkpoint_taken = FALSE;
+
+void cinematic_initialize_for_new_map(
+	void)
+{
+	csmemset(cinematic_globals, 0, sizeof(*cinematic_globals));
+	csmemset(
+		cinematic_globals->queued_titles,
+		NONE,
+		sizeof(cinematic_globals->queued_titles));
+	/* port: (the last map's skip checkpoint is not this one's) */
+	cinematic_skip_checkpoint_taken = FALSE;
+
+	return;
+}
 
 void cinematic_skip_start(
 	void)

@@ -18,6 +18,30 @@ static boolean profile_setting_boolean(short field){(void)field;return FALSE;}
 static boolean config_default(char const *name,char *text,unsigned int size){(void)name;snprintf(text,size,"x");return TRUE;}
 static boolean config_text(char const *name,char *text,unsigned int size){(void)name;snprintf(text,size,"x");return TRUE;}
 static boolean config_boolean(char const *name){(void)name;return FALSE;}
+/* (ChupathingyCE's: what Video and Audio Setup show beside the file's
+settings, port_config.c's; none here) */
+static char const *config_preset_shown(void){return NULL;}
+static char const *config_lighting_shown(void){return NULL;}
+static char const *config_audio_spatial_word(void){return NULL;}
+static char const *config_vsync_shown(void){return NULL;}
+static boolean config_interpolation(void){return TRUE;}
+static int config_choose(char const *value){(void)value;return 1;}
+#define config_frame_rate_choose config_choose
+#define config_vsync_choose config_choose
+#define config_map_downloads_choose config_choose
+#define config_audio_spatial_choose config_choose
+#define config_preset_choose config_choose
+#define config_lighting_choose config_choose
+/* (setting_load's V-SYNC row and the rows whose defaults the screen notes:
+none here) */
+typedef unsigned short word;
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+static int config_setting_kind(char const *name){(void)name;return 0;}
+static boolean settings_defaulted[1];
+static int defaulted_slot(char const *name){(void)name;return NONE;}
+static boolean setting_defaults_reset(char const *name){(void)name;return FALSE;}
 static int config_writes;
 static boolean config_write(char const *name,char const *value){(void)name;(void)value;config_writes++;return TRUE;}
 static void platform_log(char const *format,...){(void)format;}

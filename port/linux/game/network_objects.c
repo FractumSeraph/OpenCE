@@ -3402,8 +3402,6 @@ static void distributed_client_delete(
 
 			if (weapon_index != NONE && network_objects_client_has(weapon_index))
 			{
-				long weapon_index = unit->unit.weapon_object_indices[weapon_slot];
-
 				unit_network_drop_weapon(object_index, weapon_slot);
 				distributed_client_rest_off_map(weapon_index);
 			}

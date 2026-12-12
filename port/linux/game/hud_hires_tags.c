@@ -96,8 +96,9 @@ void hud_hires_map_unloaded(void);
 int hud_hires_asset_custom_edition(long asset);
 #ifdef HALO_CUSTOM_EDITION
 /* (ce_resources.c: the resource map a tag's pixels are read from, NULL for
-the map itself: a Custom Edition map's stock tags are its resource maps') */
-void *ce_resources_file_for_tag(long tag_index);
+the map itself: a Custom Edition map's stock tags are its resource maps';
+an offset no bitmap of the map's own has, -1: the tag's) */
+void *ce_resources_file_for_tag(long tag_index, long offset);
 #endif
 
 void hud_hires_tags_loaded(long scenario_index);
@@ -202,7 +203,7 @@ static boolean stock_custom_edition_tag(
 	long tag_index)
 {
 #ifdef HALO_CUSTOM_EDITION
-	return tag_index != NONE && ce_resources_file_for_tag(tag_index) != NULL;
+	return tag_index != NONE && ce_resources_file_for_tag(tag_index, -1) != NULL;
 #else
 	(void)tag_index;
 	return FALSE;

@@ -167,7 +167,11 @@ def generate_android32_build(n: Writer, sln: Any) -> None:
         # the app's entry point and services, the OpenGL ES helpers, the
         # touch controls and the master servers' requests, as the native
         # 64-bit build has them (tools/android64_build.py)
-        native_sources=[*sorted(NATIVE_DIR.glob("*.c")), PORT_DIR / "host" / "host_gl.c",
+        # (not android64_spv3.c: SPV3's installer is the 64-bit app's,
+        # spv3_installer.c compiles to nothing here, and Spv3Installer.java
+        # finds no native methods and offers no SPV3)
+        native_sources=[*(source for source in sorted(NATIVE_DIR.glob("*.c")) if source.name != "android64_spv3.c"),
+                        PORT_DIR / "host" / "host_gl.c",
                         PORT_DIR / "host" / "host_touch.c", PORT_DIR / "host" / "host_https.c"],
         # (no movies: the stubs, and the game skips them)
     )

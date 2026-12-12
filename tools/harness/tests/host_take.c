@@ -186,9 +186,9 @@ host_evidence.c, as nothing here) */
 #define network_fairplay_moved_by_host(...) ((void)0)
 #define host_evidence_note(...) ((void)0)
 /* (and ChupathingyCE's elevator rules, network_rules.c's, as they are there) */
-static int network_rules_floor_contact(int airborne, int has_support_surface, int elevator_ticks)
+static int network_rules_floor_contact(int airborne, int elevator_ticks)
 {
-	return !airborne && has_support_surface && elevator_ticks == 60;
+	return !airborne && elevator_ticks == 60;
 }
 static int network_rules_riding_elevator(int elevator_is_machine, int elevator_moving, int floor_contact)
 {

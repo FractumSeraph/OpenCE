@@ -1,5 +1,7 @@
 """A menu screen whose 'deleted' handler opens the next screen (the PC version's new profile screens): the real
-ui_widget_delete, ui_widget_load_by_name_or_tag and ui_widget_launch_widget (ui_widget.c) delete it once."""
+ui_widget_delete, ui_widget_load_by_name_or_tag and ui_widget_launch_widget (ui_widget.c) delete it once. (The pointer's
+targets of a deleted widget are ChupathingyCE's ui_mouse_forget_widget, test_mouse_targets_deleted.py; OpenCE's own,
+with its hover row and its cases here, was its duplicate.)"""
 
 import sys
 from pathlib import Path
@@ -9,11 +11,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run, structure  # noqa: E402
 
-CASES = ["new-profile-screens", "child-opens-a-screen", "child-replaces-parent", "plain-screen",
-         "hover-after-row-deletion", "deleted-button-label"]
-FUNCTIONS = ("ui_mouse_forget_widget", "ui_mouse_target_at", "widget_instance_get_topmost_parent",
-             "widget_instance_get_child_index_from_parent", "ui_widget_delete", "ui_widget_delete_children_recursive",
-             "ui_widget_launch_widget", "ui_widget_load_by_name_or_tag")
+CASES = ["new-profile-screens", "child-opens-a-screen", "child-replaces-parent", "plain-screen"]
+FUNCTIONS = ("widget_instance_get_topmost_parent", "widget_instance_get_child_index_from_parent", "ui_widget_delete",
+             "ui_widget_delete_children_recursive", "ui_widget_launch_widget", "ui_widget_load_by_name_or_tag")
 # ui_widget_delete without its check for a deletion under way
 FAULT = ("if (widget->delete_recursion_lock)\n\t\treturn;\n", "")
 
@@ -22,7 +22,7 @@ def generated(fault=False):
     source = read("source/interface/ui_widget.c")
     enums = "\n".join(enum_with(source, member) for member in (
         "_ui_widget_type_column_list,", "_widget_controller_any,", "_widget_dont_push_history_data_bit = 14",
-        "_event_handler_open_widget_bit,", "_ui_mouse_target_item,"))
+        "_event_handler_open_widget_bit,"))
     code = ""
     for name in FUNCTIONS:
         text = function(source, name)
@@ -30,7 +30,6 @@ def generated(fault=False):
             text = mutated(text, *FAULT)
         code += text + "\n"
     return (("enums.inc", enums), ("widget_instance.inc", structure(source, "widget_instance")),
-            ("mouse_target.inc", structure(source, "ui_mouse_target")),
             ("under_test.inc", code))
 
 

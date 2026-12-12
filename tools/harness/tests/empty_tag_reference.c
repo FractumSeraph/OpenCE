@@ -57,6 +57,16 @@ int main(int argc, char **argv)
 		CHECK(tag_loaded('unhi', "vehicles\\rwarthog\\rwarthog driver") == NONE, "a missing tag found");
 		CHECK(tag_loaded('vehi', "vehicles\\warthog\\warthog driver") == NONE, "found in another group");
 	}
+	/* an empty name with an index (tag_loaded_near, the fork's HUD's
+	lookup: the tag at the index is not the answer, nor _stricmp'd) */
+	CASE("empty-with-index")
+	{
+		CHECK(tag_loaded_near('unhi', NULL, 0xE1740000) == NONE, "an empty name found the tag at its index");
+		CHECK(tag_loaded_near('unhi', "vehicles\\warthog\\warthog driver", 0xE1740000) == 0xE1740000,
+			"the tag at the index not found");
+		CHECK(tag_loaded_near('unhi', "vehicles\\warthog\\warthog gunner", 0xE1740000) == 0xE1750001,
+			"another name at the index not looked for");
+	}
 	CASE("unloaded")
 	{
 		cache_file_globals.tags_loaded = FALSE;

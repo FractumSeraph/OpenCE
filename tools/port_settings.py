@@ -1087,7 +1087,10 @@ def _screen_link_row(base: str, row: tuple, key: str, label_index: int) -> list:
     lines = _widget(f"{base}/op_{key}", [("width", 512), ("height", 28), ("flags", "pass_unhandled_to_focused_child"),
                                          ("bitmap", "bitmaps/option_bkds"), ("color", "#FF2896FF"),
                                          ("platform", platform)],
-                    [f'<on event="a" open="{target}"/>', f'<on event="start" open="{target}"/>',
+                    # (OpenCE's "port settings keep": the screen's changes kept
+                    # while its page is open, for its OK or Cancel on the way back)
+                    [f'<on event="a" run="port settings keep" open="{target}"/>',
+                     f'<on event="start" run="port settings keep" open="{target}"/>',
                      '<on event="left_mouse" run="mouse emit accept event"/>',
                      f'<child{attributes([("widget", f"{base}/{key}_label")])}/>'])
     lines += _widget(f"{base}/{key}_label",

@@ -32,7 +32,9 @@ def generated(fault=None):
     # (the game's every taking of the lock but the trylock: it says it wants it, mixer_lock_wanted)
     code += macro(backend, "mixer_lock_take") + "\n"
     code += "\n".join(function(backend, name) for name in ["packet_release", "stream_complete_head",
-        "streams_complete_finished", "stream_from_interface", "stream_flush", "DirectSoundGetStreamVoiceStatus"])
+        # (ChupathingyCE's stream_cut: the flush, faded out)
+        "streams_complete_finished", "stream_from_interface", "stream_cut", "stream_flush",
+        "DirectSoundGetStreamVoiceStatus"])
     code += "\n" + "\n".join(function(game, name) for name in
         ["dsound_channel_stopped", "dsound_virtual_stop", "dsound_virtual_remap"])
     if fault:

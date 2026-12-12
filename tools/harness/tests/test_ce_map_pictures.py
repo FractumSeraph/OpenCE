@@ -11,19 +11,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, constant, function, mutated, read, run, structure  # noqa: E402
 
 SOURCE = "port/linux/game/ui_map_list.c"
-CONSTANTS = ["CE_BITMAPS_MAP_TYPE", "CE_BITMAPS_MAXIMUM_RESOURCES", "CE_BITMAPS_MAXIMUM_PATHS_SIZE"]
+# (ChupathingyCE's: a bitmaps.map's header and table are content_resource_map.h's, its type
+# CONTENT_RESOURCE_BITMAPS)
+RESOURCE_HEADERS = ["port/linux/game/content_bytes.h", "port/linux/game/content_resource_map.h"]
+CONSTANTS = ["CE_BITMAPS_MAXIMUM_RESOURCES", "CE_BITMAPS_MAXIMUM_PATHS_SIZE"]
 FUNCTIONS = ["ce_bitmaps_header_valid", "ce_bitmaps_resource", "ce_picture_pixels"]
 CASES = ["custom_edition", "halo_pc", "bounds", "headers", "crafted"]
 # a fault in the code, the function it is in, and the case that must catch it
 NEGATIVE_CONTROLS = {
-    "any-size-by-path": (("resource != NONE && table->resources[resource * 3 + 1] == size", "resource != NONE"),
+    "any-size-by-path": (("resource != NONE && table->resources[resource].size == size", "resource != NONE"),
                          "ce_picture_pixels", "halo_pc"),
-    "range-that-wraps": (("offset - pixels[2] <= pixels[1] - size", "offset + size <= pixels[2] + pixels[1]"),
+    "range-that-wraps": (("offset - pixels->offset <= pixels->size - size", "offset + size <= pixels->offset + pixels->size"),
                          "ce_picture_pixels", "bounds"),
-    "resource-past-file": (("resource[2] <= table->file_size && resource[1] <= table->file_size - resource[2]",
+    "resource-past-file": (("resource->offset <= table->file_size && resource->size <= table->file_size - resource->offset",
                             "TRUE"), "ce_bitmaps_resource", "bounds"),
-    "table-past-file": (("header[2] <= file_size &&", ""), "ce_bitmaps_header_valid", "headers"),
-    "no-pixels-resource": (("offset >= pixels[2] && size <= pixels[1]", "FALSE && size <= pixels[1]"),
+    "table-past-file": (("content_resource_header_within(header, file_size)", "TRUE"), "ce_bitmaps_header_valid",
+                        "headers"),
+    "no-pixels-resource": (("offset >= pixels->offset && size <= pixels->size", "FALSE && size <= pixels->size"),
                            "ce_picture_pixels", "custom_edition"),
 }
 
@@ -37,7 +41,7 @@ def generated(fault=None, faulty_function=None):
         if fault and name == faulty_function:
             code = mutated(code, *fault)
         text += code + "\n"
-    return (("under_test.inc", text),)
+    return tuple((Path(path).name, read(path)) for path in RESOURCE_HEADERS) + (("under_test.inc", text),)
 
 
 @pytest.mark.parametrize("case", CASES)

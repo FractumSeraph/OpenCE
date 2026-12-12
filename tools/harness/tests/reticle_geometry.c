@@ -32,9 +32,10 @@ static struct dynamic_screen_vertex drawn[4];
 #define halo_custom_edition_hud_meter(enabled) ((void)0)
 #define match_assert_stack_frame(file,line) ((void)0)
 /* (a Custom Edition map's full-screen bitmaps widened, and the HUD's point
-sampling: neither here) */
+sampling, an MCC meter sheet's too: none here) */
 #define CACHE_FILE_TAGS_ARE_CE() FALSE
 #define hud_point_sampled(xy_scale) FALSE
+#define mcc_hud_meter_point_sampled(bitmap) FALSE
 
 static void rasterizer_psuedo_dynamic_screen_quad_draw(
 	struct rasterizer_dynamic_screen_geometry_parameters *parameters, struct dynamic_screen_vertex *vertices)

@@ -27,22 +27,22 @@ def lf(text):
 
 def test_new_structure_bsp_sees_its_flares_anew():
     """The switch clears the bsp markers' visibilities and their slots, which the old bsp's markers at the same
-    indices left, once the new bsp is current. (This fork's rasterizer_lights.c has OpenCE's occlusion slots, not
-    ChupathingyCE's test slots, buckets and cursor: the reset clears those, as a new map does.)"""
+    indices left: ChupathingyCE's lens_flare_markers_follow_structure_bsp, at the first frame drawn in another bsp
+    than the last (rasterizer_lights_begin_for_new_frame), in place of a reset the switch called. (This fork's
+    rasterizer_lights.c has OpenCE's occlusion slots, not ChupathingyCE's test slots, buckets and cursor: the
+    follow clears those, as a new map does. test_lens_flare_occlusion.py's "new-bsp" case runs it.)"""
     lights = lf(read("source/rasterizer/rasterizer_lights.c"))
-    reset = function(lights, "rasterizer_lights_reset_for_new_structure_bsp")
+    follow = function(lights, "lens_flare_markers_follow_structure_bsp")
     results = "memset(local_lens_flare_occlusion_test_results2, 0, sizeof(local_lens_flare_occlusion_test_results2));"
     slots = "memset(lens_flare_occlusion_slots, 0, sizeof(lens_flare_occlusion_slots));"
     for line in (results, slots):
-        assert line in reset, line
-    # the same slots a new map clears
+        assert line in follow, line
+    assert "lens_flare_markers_structure_bsp_index == global_structure_bsp_index" in follow
+    # the same slots a new map clears, and the bsp it forgets
     new_map = function(lights, "rasterizer_lights_reset_for_new_map")
-    for line in (results, slots):
+    for line in (results, slots, "lens_flare_markers_structure_bsp_index = NONE;"):
         assert line in new_map, line
-    switch = function(lf(read("source/scenario/scenario.c")), "scenario_switch_structure_bsp")
-    assert switch.index("global_structure_bsp_index = structure_bsp_index;") < \
-        switch.index("rasterizer_lights_reset_for_new_structure_bsp();")
-    assert "void rasterizer_lights_reset_for_new_structure_bsp(" in read("source/rasterizer/rasterizer.h")
+    assert "lens_flare_markers_follow_structure_bsp();" in function(lights, "rasterizer_lights_begin_for_new_frame")
 
 
 def test_owned_lights_reach_their_clusters():

@@ -70,6 +70,16 @@ static int usnprintf(wchar_t *buffer, long count, wchar_t const *format, ...)
 }
 static long tag_loaded(long group, char const *name) { (void)group; (void)name; return NONE; }
 static wchar_t const *unicode_string_list_get_string(long tag, short index) { (void)tag; (void)index; return L"Closed"; }
+/* (ui_widget_instance.c's: the index'th child, NULL past the last; the lit
+row A takes, ChupathingyCE's 6f461094d) */
+static struct widget_instance *widget_instance_get_nth_child(struct widget_instance *widget, long index)
+{
+	struct widget_instance *child = widget->child;
+
+	while (child && index-- > 0)
+		child = child->next;
+	return child;
+}
 
 #include "under_test.inc"
 

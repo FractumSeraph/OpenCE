@@ -30,6 +30,9 @@ static void display_assert(char const *message, char const *file, long line, boo
 	CHECK(FALSE, "%s", message);
 }
 #define system_exit(code) ((void)0)
+/* (ChupathingyCE's: the blur left out is said once, silently) */
+enum { _error_silent };
+static void error(int priority, char const *format, ...) { (void)priority; (void)format; }
 
 #include "under_test.inc"
 

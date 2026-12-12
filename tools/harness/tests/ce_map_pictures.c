@@ -15,7 +15,17 @@ gives none. test_ce_map_pictures.py takes the code (under_test.inc).
 
 #define _stricmp strcasecmp
 
+/* (ChupathingyCE's resource map header and table) */
+#include "content_resource_map.h"
 #include "under_test.inc"
+
+/* a header as its four numbers (type, paths, table, count) */
+static boolean header_valid(unsigned long const *numbers, unsigned long file_size)
+{
+	struct content_resource_header header = { numbers[0], numbers[1], numbers[2], numbers[3] };
+
+	return ce_bitmaps_header_valid(&header, file_size);
+}
 
 #define PIXELS "ui\\shell\\bitmaps\\mp_map_grafix__pixels"
 /* (port, this fork: the tag ce_picture_pixels takes, as ce_bitmap_read reads any of ui.map's) */
@@ -26,7 +36,7 @@ gives none. test_ce_map_pictures.py takes the code (under_test.inc).
 struct table_maker
 {
 	struct ce_bitmaps_table table;
-	unsigned long resources[8 * 3];
+	struct content_resource_entry resources[8];
 	char paths[512];
 };
 
@@ -40,11 +50,11 @@ static void table_begin(struct table_maker *maker, unsigned long file_size)
 
 static void table_add(struct table_maker *maker, char const *path, unsigned long size, unsigned long offset)
 {
-	unsigned long *resource = maker->resources + maker->table.count++ * 3;
+	struct content_resource_entry *resource = &maker->resources[maker->table.count++];
 
-	resource[0] = maker->table.paths_size;
-	resource[1] = size;
-	resource[2] = offset;
+	resource->path_offset = maker->table.paths_size;
+	resource->size = size;
+	resource->offset = offset;
 	strcpy(maker->paths + maker->table.paths_size, path);
 	maker->table.paths_size += (unsigned long)strlen(path) + 1;
 }
@@ -117,7 +127,7 @@ int main(int argc, char **argv)
 		CHECK(ce_picture_pixels(&maker.table, PICTURES_TAG, 0, 0xf0000 + 0x10000 - PICTURE_SIZE, PICTURE_SIZE, &found),
 			"the resource's last picture was refused");
 		/* (a path's offset past the paths) */
-		maker.resources[0] = maker.table.paths_size;
+		maker.resources[0].path_offset = maker.table.paths_size;
 		CHECK(ce_bitmaps_resource(&maker.table, PIXELS) == NONE, "a path outside the paths was read");
 		return 0;
 	}
@@ -128,30 +138,30 @@ int main(int argc, char **argv)
 		unsigned long halo_pc[4] = { 1, 0xb0e95f3, 0xb0fec2a, 1818 };
 		unsigned long header[4];
 
-		CHECK(ce_bitmaps_header_valid(custom_edition, 123547749), "Custom Edition's bitmaps.map was refused");
-		CHECK(ce_bitmaps_header_valid(halo_pc, 185614690), "MCC's bitmaps.map was refused");
+		CHECK(header_valid(custom_edition, 123547749), "Custom Edition's bitmaps.map was refused");
+		CHECK(header_valid(halo_pc, 185614690), "MCC's bitmaps.map was refused");
 		memcpy(header, custom_edition, sizeof(header));
 		header[0] = 2;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "a sounds.map was taken");
+		CHECK(!header_valid(header, 123547749), "a sounds.map was taken");
 		memcpy(header, custom_edition, sizeof(header));
 		header[3] = 0;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "a map without resources was taken");
+		CHECK(!header_valid(header, 123547749), "a map without resources was taken");
 		header[3] = 0x10001;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "too many resources were taken");
+		CHECK(!header_valid(header, 123547749), "too many resources were taken");
 		memcpy(header, custom_edition, sizeof(header));
-		CHECK(!ce_bitmaps_header_valid(header, 0x75ce06d + 1706 * 12 - 1), "a table past the file's end was taken");
-		CHECK(ce_bitmaps_header_valid(header, 0x75ce06d + 1706 * 12), "a table ending the file was refused");
+		CHECK(!header_valid(header, 0x75ce06d + 1706 * 12 - 1), "a table past the file's end was taken");
+		CHECK(header_valid(header, 0x75ce06d + 1706 * 12), "a table ending the file was refused");
 		header[1] = header[2] + 1;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "paths after the table were taken");
+		CHECK(!header_valid(header, 123547749), "paths after the table were taken");
 		header[1] = 8;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "paths inside the header were taken");
+		CHECK(!header_valid(header, 123547749), "paths inside the header were taken");
 		memcpy(header, custom_edition, sizeof(header));
 		header[1] = header[2] - 0x400001;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "more than 4 MB of paths were taken");
+		CHECK(!header_valid(header, 123547749), "more than 4 MB of paths were taken");
 		memcpy(header, custom_edition, sizeof(header));
 		header[1] = 0xFFFFFF00UL;
 		header[2] = 0xFFFFFFF0UL;
-		CHECK(!ce_bitmaps_header_valid(header, 123547749), "a table past the file was taken");
+		CHECK(!header_valid(header, 123547749), "a table past the file was taken");
 		return 0;
 	}
 	/* crafted tables: whatever a found picture is, its bytes lie in the file */
@@ -167,7 +177,7 @@ int main(int argc, char **argv)
 			for (index = 0; index < 4; index++)
 				header[index] = next_random(&state) % 8 == 0 ? next_random(&state) : next_random(&state) % 0x2000;
 			header[0] = next_random(&state) % 4 ? 1 : header[0];
-			if (ce_bitmaps_header_valid(header, 0x4000))
+			if (header_valid(header, 0x4000))
 			{
 				CHECK(header[2] <= 0x4000 && header[3] * 12 <= 0x4000 - header[2] && header[1] <= header[2],
 					"a header whose table isn't in the file was taken: %lx %lx %lx", header[1], header[2], header[3]);
@@ -184,7 +194,7 @@ int main(int argc, char **argv)
 				table_add(&maker, path, next_random(&state) % 3 ? PICTURE_SIZE : next_random(&state),
 					next_random(&state) % 3 ? next_random(&state) % 0x40000000UL : next_random(&state));
 				if (next_random(&state) % 16 == 0)
-					maker.resources[index * 3] = next_random(&state);
+					maker.resources[index].path_offset = next_random(&state);
 			}
 			size = next_random(&state) % 2 ? PICTURE_SIZE : next_random(&state);
 			offset = next_random(&state);

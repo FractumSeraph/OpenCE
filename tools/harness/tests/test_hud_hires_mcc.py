@@ -13,6 +13,9 @@ def sources(match=None):
     tags = read(TAGS)
     return (("under_test.inc", "\n".join((
         structure(read("port/linux/src/hud_hires.h"), "hud_hires_embedded"),
+        # (the Xbox's swizzled texel order, ChupathingyCE's content_bitmap_format.h, which mcc_texel reads by)
+        function(read("port/linux/game/content_bitmap_format.h"), "content_swizzle_masks"),
+        function(read("port/linux/game/content_bitmap_format.h"), "content_swizzle_spread"),
         match if match is not None else function(tags, "hud_hires_mcc_match"),
         function(tags, "mcc_texel"),
     ))),)

@@ -28,6 +28,7 @@ def test_contrail_fade(case):
 
 
 def test_negative_control():
-    source = mutated(code(), "distance > _real_epsilon ?", "1 ?")
+    # (ChupathingyCE's guard, the fork's a duplicate of it: an if)
+    source = mutated(code(), "if (distance > _real_epsilon)", "if (1)")
     status, output = execute(source, "at-camera")
     assert status == 1 and "check failed" in output, output

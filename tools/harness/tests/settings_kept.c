@@ -15,6 +15,17 @@ static int _stricmp(char const *a,char const *b){return strcasecmp(a,b);}
 static boolean going_back;
 #define ui_widget_port_going_back() going_back
 #include "under_test_setting.inc"
+/* (ChupathingyCE's setting_load: V-SYNC's ADAPTIVE only where the build has
+tuning.present_mode, and the rows whose defaults the screen notes: none
+here) */
+typedef unsigned short word;
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+static int config_setting_kind(char const *name){(void)name;return 0;}
+static boolean settings_defaulted[1];
+static int defaulted_slot(char const *name){(void)name;return NONE;}
+static boolean setting_defaults_reset(char const *name){(void)name;return FALSE;}
 static char const *names[]={"audio.volume","audio.music_volume","audio.reverb","audio.volume"};
 static char config[3][16]={"1.0","0.5","true"};
 static int writes;

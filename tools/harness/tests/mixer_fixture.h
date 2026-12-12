@@ -85,6 +85,13 @@ static void platform_log(const char *format, ...)
 	(void)format;
 }
 
+/* (port, ChupathingyCE's mixer cost log, mix_cost_say: its minute never
+comes here) */
+static unsigned long SDL_GetTicks(void)
+{
+	return 0;
+}
+
 static void platform_translate_path(const char *xbox_path, char *host_path, unsigned long host_path_size)
 {
 	snprintf(host_path, host_path_size, "%s", xbox_path);

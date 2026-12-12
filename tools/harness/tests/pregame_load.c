@@ -11,6 +11,10 @@
    messages are fakes that record what was sent. */
 #include <stdarg.h>
 #include "harness.h"
+/* (network_game_protocol.h's enum of limits, ChupathingyCE's co-op count) */
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
 #include "config.inc"
 
 #define MILLISECONDS_PER_SECOND 1000
@@ -265,6 +269,9 @@ static boolean map_share_machine_needs_map(short machine_index)
 	(void)machine_index;
 	return FALSE;
 }
+/* (ChupathingyCE's: a port being proven proven again in a new round; no
+datagram ports here) */
+static void network_game_server_forget_datagram_port_candidate(long index) { (void)index; }
 
 #include "under_test.inc"
 

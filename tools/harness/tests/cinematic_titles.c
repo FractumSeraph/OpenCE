@@ -86,6 +86,7 @@ static void rasterizer_text_set_shadow_color(pixel32 color) { shadow = color; }
 static short screen_width = 640;
 static boolean mcc_loaded;
 #define SHORT_MAX 32767
+#define NUMBEROF(array) (sizeof(array) / sizeof((array)[0]))
 static short halo_screen_width(void) { return screen_width; }
 static boolean mcc_cache_tags_loaded(void) { return mcc_loaded; }
 static rectangle2d drawn_bounds;
@@ -98,7 +99,8 @@ static void draw_unicode_string_compute_bounds(rectangle2d const *bounds, wchar_
 	text_bounds->y1 = (short)(bounds->y0 + text_height);
 	*cursor_bounds = *text_bounds;
 }
-#define rasterizer_draw_unicode_string(bounds, style, color, flags, string) (draws++, drawn_shadow = shadow, drawn_bounds = *(bounds))
+static wchar_t const *drawn_string;
+#define rasterizer_draw_unicode_string(bounds, style, color, flags, string) (draws++, drawn_shadow = shadow, drawn_bounds = *(bounds), drawn_string = (string))
 
 #include "under_test.inc"
 
@@ -174,30 +176,28 @@ int main(int argc, char **argv)
 		CHECK(drawn_bounds.x0 == legacy_bounds.x0 && drawn_bounds.x1 == legacy_bounds.x1, "MCC bounds leaked after unload");
 		return 0;
 	}
-	/* an MCC title whose lines run past the bottom moves up to fit; one that
-	fits, and any title that is not MCC's, stays where it is */
-	CASE("mcc-title-fit")
+	/* an MCC title's line breaks as MCC counts them (mcc_hud_title_text,
+	ChupathingyCE's, in place of the move-up it took out): a run of breaks,
+	"\r\n\r\n" or "|n", one line; any other map's text as it is, and the
+	title drawn from it */
+	CASE("mcc-title-text")
 	{
-		rectangle2d bounds;
-		bounds.x0 = 50; bounds.y0 = 425; bounds.x1 = 600; bounds.y1 = 500;
-		title_text = L"x";
-		text_height = 60;
+		wchar_t const *text;
+
 		mcc_loaded = FALSE;
-		mcc_hud_title_fit(&bounds, title_text);
-		CHECK(bounds.y0 == 425 && bounds.y1 == 500, "a title that is not MCC's moved");
+		title_text = L"one\r\n\r\ntwo";
+		CHECK(mcc_hud_title_text(title_text) == title_text, "a title that is not MCC's changed");
 		mcc_loaded = TRUE;
-		mcc_hud_title_fit(&bounds, title_text);
-		CHECK(bounds.y0 == 420 && bounds.y1 == 495, "moved to %d", bounds.y0);
-		text_height = 40;
-		bounds.y0 = 425; bounds.y1 = 500;
-		mcc_hud_title_fit(&bounds, title_text);
-		CHECK(bounds.y0 == 425 && bounds.y1 == 500, "a title that fits moved");
-		text_height = 900;
-		bounds.y0 = 100; bounds.y1 = 500;
-		mcc_hud_title_fit(&bounds, title_text);
-		CHECK(bounds.y0 == 0 && bounds.y1 == 400, "moved above the top: %d", bounds.y0);
-		mcc_hud_title_fit(&bounds, NULL);
-		CHECK(bounds.y0 == 0, "no text moved it");
+		text = mcc_hud_title_text(title_text);
+		CHECK(!wcscmp(text, L"one\rtwo"), "\"one\\r\\n\\r\\ntwo\" read as %ls", text);
+		text = mcc_hud_title_text(L"a|n|nb\n c");
+		CHECK(!wcscmp(text, L"a\rb\r c"), "\"a|n|nb\\n c\" read as %ls", text);
+		text = mcc_hud_title_text(L"plain");
+		CHECK(!wcscmp(text, L"plain"), "a title with no breaks read as %ls", text);
+		CHECK(mcc_hud_title_text(NULL) == NULL, "no text");
+		queue_title(10.0f, 0.0f);
+		frame();
+		CHECK(drawn_string && !wcscmp(drawn_string, L"one\rtwo"), "the title drawn from its text as it is");
 		return 0;
 	}
 	CASE("mcc-title-anchors")

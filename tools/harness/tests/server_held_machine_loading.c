@@ -25,6 +25,10 @@ code (under_test.inc).
 #undef match_assert
 #define match_assert(file, line, condition) ((void)(condition))
 
+/* (network_game_protocol.h's enum of limits, ChupathingyCE's co-op count) */
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
 #include "config.inc"
 
 struct network_player

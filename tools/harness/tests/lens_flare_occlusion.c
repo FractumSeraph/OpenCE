@@ -46,6 +46,10 @@ static long local_lens_flare_count;
 static struct lens_flare_occlusion_slot lens_flare_occlusion_slots[LENS_FLARE_OCCLUSION_SLOT_COUNT];
 static short local_lens_flare_occlusion_tests[MAXIMUM_LENS_FLARES_PER_FRAME];
 static unsigned long lens_flare_occlusion_frame;
+/* (the structure BSP drawn, and the one the BSP markers' state was last
+drawn in: lens_flare_markers_follow_structure_bsp, ChupathingyCE's) */
+static short global_structure_bsp_index = 0;
+static short lens_flare_markers_structure_bsp_index = NONE;
 
 static struct { boolean draw_lens_flares, lens_flare_occlusion_enabled; } rasterizer_debug_options = { TRUE, TRUE };
 #define rasterizer_profile_begin(profile) ((void)0)
@@ -403,6 +407,30 @@ int main(int argc, char **argv)
 				visibility_of(0, 0), round);
 		}
 		CHECK(lens_flare_occlusion_visible_pixels(0) == 0, "the new map's flare's own count not read (%ld)",
+			lens_flare_occlusion_visible_pixels(0));
+		return 0;
+	}
+	/* a structure BSP switched to: its markers at the old one's indices
+	start unseen, and none reads the old one's counts */
+	CASE("new-bsp")
+	{
+		static short const one[1] = { 0 };
+
+		shown[0][0] = PIXELS;
+		for (round = 0; round < 20; round++)
+			run_frame(one, 1);
+		CHECK(visibility_of(0, 0) > 200, "the old BSP's flare at %d", visibility_of(0, 0));
+		latency = 6;
+		run_frame(one, 1);
+		global_structure_bsp_index = 1;
+		shown[0][0] = 0;
+		for (round = 0; round < 30; round++)
+		{
+			run_frame(one, 1);
+			CHECK(visibility_of(0, 0) == 0, "the new BSP's hidden flare shown at %d %ld frames after the switch",
+				visibility_of(0, 0), round);
+		}
+		CHECK(lens_flare_occlusion_visible_pixels(0) == 0, "the new BSP's flare's own count not read (%ld)",
 			lens_flare_occlusion_visible_pixels(0));
 		return 0;
 	}

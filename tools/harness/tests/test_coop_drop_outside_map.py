@@ -9,10 +9,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run  # noqa: E402
 
 CASES = ["outside", "inside"]
+# (port, this fork: ChupathingyCE's distributed_client_rest_off_map, which took
+# the place of the fork's distributed_client_let_go)
 CONTROLS = [
-    ("unit_network_drop_weapon(object_index, weapon_slot);\n\t\t\t\tdistributed_client_let_go(weapon_index);",
-     "unit_network_drop_weapon(object_index, weapon_slot);\n\t\t\t\t(void)weapon_index;"),
-    ("unit_exit_seat_end(child_index);\n\t\t\t\tdistributed_client_let_go(child_index);",
+    ("unit_network_drop_weapon(object_index, weapon_slot);\n\t\t\t\tdistributed_client_rest_off_map(weapon_index);",
+     "unit_network_drop_weapon(object_index, weapon_slot);"),
+    ("unit_exit_seat_end(child_index);\n\t\t\t\tdistributed_client_rest_off_map(child_index);",
      "unit_exit_seat_end(child_index);"),
 ]
 
@@ -20,7 +22,7 @@ CONTROLS = [
 def generated(fault=None):
     network = read("port/linux/game/network_objects.c")
     code = "\n".join([
-        function(network, "distributed_client_let_go"),
+        function(network, "distributed_client_rest_off_map"),
         function(network, "distributed_client_delete"),
     ])
     if fault:

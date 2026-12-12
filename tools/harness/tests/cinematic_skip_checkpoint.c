@@ -64,6 +64,15 @@ static boolean game_state_write_to_file(void)
 static long game_time_get(void){return tick;}
 static boolean game_time_get_paused(void){return FALSE;}
 static boolean coop_scripts_safe_to_save(void){return safe;}
+/* (ChupathingyCE's: the network co-op host's rule, and Xbox content's saves
+kept as the retail game's, but in network co-op) */
+static boolean game_safe_to_save(void){return safe;}
+static boolean players_coop_checkpoint_rule(void){return FALSE;}
+static boolean players_coop_safe_to_save(void){return safe;}
+#define MAP_KIND_XBOX 1
+static boolean xbox_map, coop;
+static boolean map_kind_is(int kind){return kind == MAP_KIND_XBOX && xbox_map;}
+static boolean network_coop_active(void){return coop;}
 static void players_note_checkpoint(void){}
 static void hud_autosave(boolean on){(void)on;}
 #define console_printf(...) ((void)0)
@@ -90,13 +99,13 @@ static void frames(int count)
 		frame(NULL);
 }
 
-/* game_state_revert: the checkpoint's game state, then its after-load procs
-(game_state.c's after_load_procs ends with cinematic_port_checkpoint) */
+/* game_state_revert: the checkpoint's game state, its after-load procs,
+then cinematic_port_skip_note_loaded */
 static void revert(void)
 {
 	tick = checkpoint_tick;
 	cinematic_globals->can_be_skipped = checkpoint_skippable;
-	cinematic_port_checkpoint();
+	cinematic_port_skip_note_loaded();
 }
 
 /* the scenario script's (if (cinematic_skip_start) ...): skippable, then
@@ -151,9 +160,12 @@ int main(int argc, char **argv)
 		frames(200);
 		CHECK(checkpoints == 1 && checkpoint_tick == 1, "the cinematic's skip would go back to tick %ld",
 			checkpoint_tick);
-		CHECK(main_saving_map(), "the script's save waits for the cinematic's end");
+		CHECK(main_globals.saving_map, "the script's save waits for the cinematic's end");
+		/* (ChupathingyCE's: a held save isn't one game_saving reports, or a
+		script waiting on it before cinematic_skip_stop would wait for ever) */
+		CHECK(!main_saving_map(), "a held save is one the scripts wait on");
 		main_skip_cinematic();
-		CHECK(!main_saving_map(), "a skip lets go of it");
+		CHECK(!main_globals.saving_map, "a skip lets go of it");
 		revert();
 		CHECK(tick == 1 && cinematic_can_be_skipped(), "the skip goes back to the cinematic's start");
 		/* (the script, seeing game_reverted, skips to cinematic_skip_stop) */
@@ -195,7 +207,7 @@ int main(int argc, char **argv)
 		frame(cutscene_starts);
 		frames(10);
 		frame(main_save_map_nonsafe);
-		CHECK(!main_saving_map(), "an unsafe save in the cinematic is still pending");
+		CHECK(!main_globals.saving_map, "an unsafe save in the cinematic is still pending");
 		frames(100);
 		frame(cinematic_skip_stop);
 		frames(2);
@@ -214,20 +226,20 @@ int main(int argc, char **argv)
 		safe = FALSE;
 		frame(script_saves);
 		requested = tick - 1;
-		while (main_saving_map() && tick < 600)
+		while (main_globals.saving_map && tick < 600)
 			frame(NULL);
 		never_safe = tick - requested;
-		CHECK(!main_saving_map() && checkpoints == 0, "a save never safe gave up after %ld ticks", never_safe);
+		CHECK(!main_globals.saving_map && checkpoints == 0, "a save never safe gave up after %ld ticks", never_safe);
 
 		new_map();
 		frame(cutscene_starts);
 		frames(50);
 		frame(script_saves);
 		requested = tick - 1;
-		while (main_saving_map() && tick < 1000)
+		while (main_globals.saving_map && tick < 1000)
 			frame(NULL);
 		held = tick - requested;
-		CHECK(!main_saving_map(), "a held (game_save) never gave up (%ld ticks)", held);
+		CHECK(!main_globals.saving_map, "a held (game_save) never gave up (%ld ticks)", held);
 		CHECK(held == never_safe, "a held (game_save) gave up after %ld ticks, one never safe after %ld", held,
 			never_safe);
 		frame(cinematic_skip_stop);
@@ -245,7 +257,7 @@ int main(int argc, char **argv)
 		frames(10);
 		frame(main_save_map_no_timeout);
 		frames(600);
-		CHECK(checkpoints == 1 && checkpoint_tick == 1 && main_saving_map(),
+		CHECK(checkpoints == 1 && checkpoint_tick == 1 && main_globals.saving_map,
 			"the untimed save in the cinematic (%d at %ld)", checkpoints, checkpoint_tick);
 		frame(cinematic_skip_stop);
 		frames(60);
@@ -262,7 +274,7 @@ int main(int argc, char **argv)
 		frames(100);
 		frame(script_saves);
 		frames(10);
-		CHECK(checkpoints == 1 && main_saving_map(), "a save held in the first cinematic");
+		CHECK(checkpoints == 1 && main_globals.saving_map, "a save held in the first cinematic");
 		frame(next_cutscene_starts);
 		frames(60);
 		CHECK(checkpoints == 2 && checkpoint_tick > 112 && checkpoint_skippable,
@@ -299,6 +311,33 @@ int main(int argc, char **argv)
 		frame(main_save_map_nonsafe);
 		frame(NULL);
 		CHECK(checkpoints == 2, "an unsafe save");
+		return 0;
+	}
+
+	/* Xbox content: a save in the cinematic is taken, as the retail game's */
+	CASE("xbox-map")
+	{
+		xbox_map = TRUE;
+		frame(cutscene_starts);
+		frames(30);
+		frame(script_saves);
+		frames(60);
+		CHECK(checkpoints == 2 && checkpoint_tick > 31, "Xbox content's save in the cinematic was held (%d at %ld)",
+			checkpoints, checkpoint_tick);
+		return 0;
+	}
+
+	/* but in network co-op, which the Xbox never had, it is held */
+	CASE("xbox-map-coop")
+	{
+		xbox_map = TRUE;
+		coop = TRUE;
+		frame(cutscene_starts);
+		frames(30);
+		frame(script_saves);
+		frames(60);
+		CHECK(checkpoints == 1 && checkpoint_tick == 1, "the co-op cinematic's skip would go back to tick %ld",
+			checkpoint_tick);
 		return 0;
 	}
 

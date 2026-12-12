@@ -18,13 +18,13 @@ FUNCTIONS = ("contrail_scale_value", "contrail_scale_random_value", "contrail_ne
 # a fault in the code and the case that must catch it
 NEGATIVE_CONTROLS = {
     # the points made and aged by the frames' time since the last tick, about a tick's (as before)
-    "frames-time": (("point_dt = (real)ticks / TICKS_PER_SECOND;", "point_dt = dt * 4.8f * (real)ticks;"),
+    "frames-time": (("point_dt = (real)ticks / (real)TICKS_PER_SECOND;", "point_dt = dt * 4.8f * (real)ticks;"),
                     "uneven-frames"),
     # the points aged every frame by its own time (before fix-contrail-point-ticks)
     "aged-each-frame": (("if (point_dt > 0.0f)\n\t\t\tcontrail_update_points(contrail_index, point_dt);",
                          "if (dt > 0.0f)\n\t\t\tcontrail_update_points(contrail_index, dt);"), "steady-at-144"),
     # a game time gone back ages the points backwards
-    "time-back": (("ticks < 1 || ", ""), "time-jumps"),
+    "time-back": (("ticks <= 0 || ", ""), "time-jumps"),
     # a game time jumping ahead ages them all at once
     "time-ahead": ((" || ticks > TICKS_PER_SECOND", ""), "time-jumps"),
 }

@@ -47,6 +47,19 @@ static void *vehicle_specific_definition_get(long definition_index)
 static boolean cache_file_tags_are_ce(void) { return custom_edition_tags; } /* (port, this fork: OpenCE's custom_edition_cache_tags_loaded) */
 /* (ChupathingyCE's OpenSauce seats, opensauce_units.c: none here) */
 static struct unit_datum *opensauce_units_seat_parent(long object_index) { (void)object_index; return NULL; }
+/* (ChupathingyCE's biped seats on a map the Custom Edition loader loaded,
+action_vehicle_port_seat_parent: the biped's seats, biped_seat_count) */
+enum { MAP_KIND_HALO_PC = 1 };
+#define map_kind_is(kind) ((kind) == MAP_KIND_HALO_PC && custom_edition_tags)
+static short biped_seat_count = 1;
+static struct { struct { struct { long count; } seats; } unit; } biped_definition, vehicle_definition = { { { 1 } } };
+static void *object_try_and_get_and_verify_type(long index, unsigned long mask)
+{
+	return TEST_FLAG(mask, objects[index & 0xFFFF].object.type) ? &objects[index & 0xFFFF] : NULL;
+}
+#define unit_definition_get(definition_index) \
+	((definition_index) == VEHICLE_DEFINITION ? &vehicle_definition : \
+	(biped_definition.unit.seats.count = biped_seat_count, &biped_definition))
 static struct actor_datum *actor_get(long index) { return &actor; }
 static struct actor_datum *actor_try_and_get(long index) { return &actor; }
 static struct actor_definition *actor_definition_get(long index) { return &definition; }
@@ -102,6 +115,14 @@ int main(int argc, char **argv)
 	CASE("ce-biped")
 	{
 		custom_edition_tags = TRUE;
+		evaluate(BIPED);
+	}
+	/* (a biped without seats of its own: on Custom Edition maps any unit's
+	seat, the fork's, as on Halo PC) */
+	else CASE("ce-biped-no-seats")
+	{
+		custom_edition_tags = TRUE;
+		biped_seat_count = 0;
 		evaluate(BIPED);
 	}
 	else CASE("ce-vehicle")

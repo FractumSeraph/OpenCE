@@ -42,5 +42,7 @@ def test_negative_control_shared_file_by_position():
 
 def test_negative_control_decoder_read_whole():
     """A decoder's read held to the member's whole size is caught."""
-    status, _ = run(code(mutated(SOURCE, "file->items[i].size>=bytes", "file->items[i].size==bytes")), "decoding")
+    # (ChupathingyCE's fe769b351: the one member starting there, then its size checked)
+    status, _ = run(code(mutated(SOURCE, "(whole ? bytes!=found->size : bytes>found->size)", "bytes!=found->size")),
+                    "decoding")
     assert status != 0

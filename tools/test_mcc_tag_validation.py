@@ -53,19 +53,21 @@ typedef float real;
     # larger tag cache, which tag_validate.c's claims cover: 636d8b067)
     (directory / "cache/physical_memory_map.h").write_text(
         "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n")
-    # (port, this fork: tag_validate.c leaves Stubbs mode's animation data to it, none here)
-    (directory / "stubbs_mode.h").write_text("""
-#ifndef TEST_STUBBS_MODE_H
-#define TEST_STUBBS_MODE_H
-static inline boolean stubbs_mode_owns_data(void const *address, long size)
+    # (ChupathingyCE's map_kind.h, which tag_validate.c asks the modes through:
+    # no mode's data here, and never Stubbs' tag layout, the Xbox's)
+    (directory / "map_kind.h").write_text("""
+#ifndef TEST_MAP_KIND_H
+#define TEST_MAP_KIND_H
+#define MAP_KIND_STUBBS 0
+static inline boolean map_kind_owns_data(void const *address, long size)
 {
     (void)address;
     (void)size;
     return FALSE;
 }
-/* (ChupathingyCE's Stubbs tag layout, never this test's: the Xbox's) */
-static inline boolean stubbs_mode_active(void)
+static inline boolean map_kind_mode_on(unsigned long kinds)
 {
+    (void)kinds;
     return FALSE;
 }
 #define tag_schema_stubbs_layout tag_schema_xbox_layout

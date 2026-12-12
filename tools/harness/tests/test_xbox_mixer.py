@@ -127,9 +127,9 @@ NEGATIVE_CONTROLS = {
                             '1.0f);',
                             'share = fabsf(azimuth) / 180.0f;'),
                            'surround'),
- 'surround-hrtf-front-only': (('output[frame * 6 + 4 + ear] += heard * now.pair[1];',
-                               'output[frame * 6 + 4 + ear] += 0.0f * now.pair[1];'),
-                              'surround'),
+ # (the HRTF voice's back pair, which ChupathingyCE's faster HRTF reads in
+ # its ramp and its held run alike)
+ 'surround-hrtf-front-only': (('hrtf_out->pair[1] = pair[1];', 'hrtf_out->pair[1] = 0.0f;'), 'surround'),
  'surround-pan-front-only': (('gains[0][4] = left * pair[1];', 'gains[0][4] = 0.0f * pair[1];'), 'surround'),
  'surround-not-mirrored': (('output_channels == 6 ? fabsf(ahead) : ahead, distance', 'ahead, distance'),
                            'surround'),

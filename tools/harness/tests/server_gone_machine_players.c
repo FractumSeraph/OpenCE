@@ -22,6 +22,10 @@ quit message (messages.inc) and the code (under_test.inc).
 #define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))
 #define csmemmove memmove
 #define _error_silent 0
+/* (network_game_protocol.h's enum of limits, ChupathingyCE's co-op count) */
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
 
 #include "config.inc"
 
@@ -80,6 +84,9 @@ static boolean network_game_server_map_pending[MAXIMUM_NETWORK_MACHINE_COUNT];
 and the distributed netcode told of a machine gone) */
 static unsigned short network_game_server_client_machine_datagram_ports[MAXIMUM_NETWORK_MACHINE_COUNT];
 static short network_game_server_kick_rejection_codes[MAXIMUM_NETWORK_MACHINE_COUNT];
+/* (ChupathingyCE's: a slot's datagram port and its port move forgotten for
+the next machine) */
+static void network_game_server_forget_datagram_port(long index) { network_game_server_client_machine_datagram_ports[index] = 0; }
 static int distributed_gone = NONE;
 static void network_distributed_machine_gone(long machine_index) { distributed_gone = (int)machine_index; }
 static struct network_player network_game_server_held_players[MAXIMUM_NETWORK_PLAYER_COUNT];

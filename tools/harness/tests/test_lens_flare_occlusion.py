@@ -12,9 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run, structure  # noqa: E402
 
 CASES = ["own-counts", "stable-slots", "reused-late", "reused-dropped", "no-slot", "split-screen", "new-map",
-         "occlusion-off"]
+         "new-bsp", "occlusion-off"]
 FUNCTIONS = ("lens_flare_parameters_get", "lens_flare_occlusion_test_results_get", "lens_flare_occlusion_test_index",
-             "lens_flare_occlusion_visible_pixels", "rasterizer_lights_begin_for_new_frame",
+             "lens_flare_occlusion_visible_pixels", "lens_flare_markers_follow_structure_bsp",
+             "rasterizer_lights_begin_for_new_frame",
              "rasterizer_lights_reset_for_new_map")
 
 # a fault (one or more changes, each to config.inc or a function) and the case that must catch it
@@ -62,9 +63,23 @@ NEGATIVE_CONTROLS = {
                                "(lens_flare_parameters->compressed_window_index & _lens_flare_window_index_mask);"),),
                              "split-screen"),
     # the slots kept from one map to the next: a new map's flare at an old one's marker reads the old one's count
+    # (and the BSP it was drawn in kept too, whose switch clears them as well)
     "slots-kept-over-map": ((("rasterizer_lights_reset_for_new_map",
-                              "memset(lens_flare_occlusion_slots, 0, sizeof(lens_flare_occlusion_slots));", ""),),
+                              "memset(lens_flare_occlusion_slots, 0, sizeof(lens_flare_occlusion_slots));", ""),
+                             ("rasterizer_lights_reset_for_new_map",
+                              "\tlens_flare_markers_structure_bsp_index = NONE;\n", "")),
                             "new-map"),
+    # a structure BSP switched to (ChupathingyCE's lens_flare_markers_follow_structure_bsp, a frame's start, in place
+    # of the fork's rasterizer_lights_reset_for_new_structure_bsp): the old BSP's markers' visibilities kept, or the
+    # slots, whose counts the new BSP's markers at the same indices read
+    "visibility-kept-over-bsp": ((("lens_flare_markers_follow_structure_bsp",
+                                   "memset(local_lens_flare_occlusion_test_results2, 0, "
+                                   "sizeof(local_lens_flare_occlusion_test_results2));", ""),), "new-bsp"),
+    "slots-kept-over-bsp": ((("lens_flare_markers_follow_structure_bsp",
+                              "memset(lens_flare_occlusion_slots, 0, sizeof(lens_flare_occlusion_slots));", ""),),
+                            "new-bsp"),
+    "bsp-not-followed": ((("rasterizer_lights_begin_for_new_frame", "\tlens_flare_markers_follow_structure_bsp();\n",
+                           ""),), "new-bsp"),
     # with the occlusion tests off, a count waited for that never comes
     "off-waits": ((("lens_flare_occlusion_visible_pixels", "rasterizer_debug_options.lens_flare_occlusion_enabled &&",
                     ""),), "occlusion-off"),
@@ -105,12 +120,8 @@ def test_negative_control(control):
 
 def test_new_structure_bsp_sees_its_flares_anew():
     """A structure bsp switched to clears the bsp lens flare markers' visibilities and the occlusion slots, which the
-    old bsp's markers at the same indices left; the switch calls it once the new bsp is current."""
+    old bsp's markers at the same indices left: at the start of the first frame drawn in it, once the last frame's tests
+    are read (ChupathingyCE's lens_flare_markers_follow_structure_bsp; the "new-bsp" case runs it)."""
     lights = read("source/rasterizer/rasterizer_lights.c").replace("\r\n", "\n")
-    reset = function(lights, "rasterizer_lights_reset_for_new_structure_bsp")
-    assert "memset(local_lens_flare_occlusion_test_results2, 0, sizeof(local_lens_flare_occlusion_test_results2));" \
-        in reset
-    assert "memset(lens_flare_occlusion_slots, 0, sizeof(lens_flare_occlusion_slots));" in reset
-    switch = function(read("source/scenario/scenario.c").replace("\r\n", "\n"), "scenario_switch_structure_bsp")
-    assert switch.index("global_structure_bsp_index = structure_bsp_index;") < \
-        switch.index("rasterizer_lights_reset_for_new_structure_bsp();")
+    begin = function(lights, "rasterizer_lights_begin_for_new_frame")
+    assert begin.index("local_lens_flare_count= 0;") < begin.index("lens_flare_markers_follow_structure_bsp();")

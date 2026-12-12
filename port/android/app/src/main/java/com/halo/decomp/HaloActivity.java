@@ -24,7 +24,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
-import android.view.WindowInsetsController;
 
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
@@ -205,7 +204,6 @@ public class HaloActivity extends SDLActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        hideSystemBars();
         preferHighestRefreshRate();
         hideSystemBars();
         trackGestureInsets();
@@ -516,8 +514,6 @@ public class HaloActivity extends SDLActivity {
             else
                 touchControls.stopDeviceInput();
         }
-        if (hasFocus)
-            hideSystemBars();
         super.onWindowFocusChanged(hasFocus);
         // (a dialog, the Options screen or the notification shade brings
         // the bars back with them)
@@ -631,38 +627,6 @@ public class HaloActivity extends SDLActivity {
             // (no Wi-Fi, or not allowed: the local network may miss games)
             multicastLock = null;
         }
-    }
-
-    /**
-     * SDL changes the cutout mode on the window's existing LayoutParams.
-     * Calling setAttributes() notifies the window manager of the change so
-     * the game can fill the status bar area on devices such as the AYN Thor.
-     */
-    @SuppressWarnings("deprecation") // the flags, for ROMs that ignore WindowInsetsController
-    private void hideSystemBars() {
-        WindowManager.LayoutParams attributes = getWindow().getAttributes();
-        int cutout = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-                : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-        if (attributes.layoutInDisplayCutoutMode != cutout) {
-            attributes.layoutInDisplayCutoutMode = cutout;
-            getWindow().setAttributes(attributes);
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                controller.hide(WindowInsets.Type.systemBars());
-            }
-        }
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
-                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
-                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
     /**

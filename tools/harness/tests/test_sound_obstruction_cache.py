@@ -17,7 +17,8 @@ NEGATIVE_CONTROLS = {
     'kept-across-ticks': ('entry->game_time != now ||', '(entry->game_time != now && FALSE) ||', 'next-tick'),
     'kept-across-listeners': ('entry->local_player_index != local_player_index)', 'FALSE)', 'listener'),
     'kept-for-another-sound': ('entry->datum_index != datum_index ||', '', 'slot'),
-    'tested-out-of-range': ('nearest_distance_squared <= maximum_distance * maximum_distance)', 'TRUE)',
+    # (ChupathingyCE's range check, out of range dropping the listener)
+    'tested-out-of-range': ('nearest_distance_squared > maximum_distance * maximum_distance)', 'FALSE)',
                             'out-of-range'),
 }
 

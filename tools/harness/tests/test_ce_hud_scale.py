@@ -63,6 +63,11 @@ def generated(fault=None, faulty_function=None):
     config += "#define CE_CONVERSION_ROOM 0UL\n"
     config += structure(checks_header, "ce_image") + "\n"
     config += enum_with(read("source/bitmaps/bitmap_group.h"), "_bitmap_group_half_hud_scale_bit") + "\n"
+    # (ui.map's header size and tag base, in the same enum: ChupathingyCE's
+    # content_map_header.h's)
+    map_header = read("port/linux/game/content_map_header.h")
+    for name in ("CONTENT_MAP_HEADER_SIZE", "CONTENT_MAP_TAG_BASE_XBOX"):
+        config += re.search(r"^#define %s .*$" % name, map_header, re.M).group(0) + "\n"
     config += enum_with(source, "PLACEMENT_SCALE_X_OFFSET") + "\n"
     config += enum_with(source, "_ce_behaviour_gearbox_meters") + "\n"
     config += re.search(r"^#define BEHAVIOUR_FLAG\(.*$", source, re.M).group(0) + "\n"

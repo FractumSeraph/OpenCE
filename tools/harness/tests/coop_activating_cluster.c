@@ -2,8 +2,10 @@
    objects_get_activating_cluster_index): one taken before this machine's
    structure BSP switch is not used after it, where it would name a cluster
    past the end of the new BSP's (a10's skipped opening cutscene: a halt in
-   structure_bsp_get_cluster_pvs in a debug build). A cluster of this
-   machine's own scripts is kept as it was. */
+   structure_bsp_get_cluster_pvs in a debug build): it is waited out until
+   the host's next. A cluster of this machine's own scripts is kept in its
+   BSP and let go after a switch, objects activated as usual
+   (ChupathingyCE's 02c422248: d20's captain cinematic). */
 #include "harness.h"
 #include "config.inc"
 #pragma clang diagnostic ignored "-Wint-in-bool-context"
@@ -61,17 +63,22 @@ int main(int argc, char **argv)
 		current_bsp = 1;
 		CHECK(objects_get_activating_cluster_index() == NONE, "cluster %d used in a BSP of %ld clusters",
 			objects_get_activating_cluster_index(), bsps[1].clusters.count);
+		CHECK(object_globals->pvs_activation_type == _pvs_activation_cluster,
+			"the host's cluster was let go, not waited out");
 		objects_port_set_activating_cluster(1);
 		CHECK(objects_get_activating_cluster_index() == 1, "the host's next cluster was not used");
 	}
 	CASE("own-script")
 	{
-		/* a scripted camera point's cluster, after a host's was taken: kept across a switch as before */
+		/* a scripted camera point's cluster, after a host's was taken: kept in its BSP, let go after a switch */
 		objects_port_set_activating_cluster(30);
 		camera_point_cluster = 1;
 		object_pvs_set_camera_point(0);
-		current_bsp = 1;
 		CHECK(objects_get_activating_cluster_index() == 1, "this machine's own cluster was dropped");
+		current_bsp = 1;
+		CHECK(objects_get_activating_cluster_index() == NONE, "this machine's own cluster outlived its BSP");
+		CHECK(object_globals->pvs_activation_type != _pvs_activation_cluster,
+			"this machine's own cluster was waited out as a host's");
 	}
 	return 0;
 }

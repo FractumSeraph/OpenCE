@@ -4,13 +4,15 @@
 /* On a co-op client, the host deletes a unit that carries a rifle and has a rider in a seat.
 Dropping the rifle or ejecting the rider detaches it,
 which connects it to the map where it is and activates it (objects.c's object_detach).
-Outside the structure bsp it gets no cluster. */
+Outside the structure bsp it gets no cluster (network_objects.c's
+distributed_client_rest_off_map, ChupathingyCE's: it waits, inactive). */
 #define OBJECT_COUNT 8
 #define OBJECT(n) (0x10000L | (n))
-struct object_header_datum { unsigned short flags; short cluster_index; };
+struct object_header_datum { unsigned short flags; };
 struct object_datum
 {
-	struct { short type; long next_object_index, first_child_object_index; } object;
+	struct { short type; long next_object_index, first_child_object_index, parent_object_index;
+		struct { short cluster_index; } location; } object;
 	struct { long player_index; short parent_seat_index; long weapon_object_indices[MAXIMUM_WEAPONS_PER_UNIT]; } unit;
 };
 #define unit_datum object_datum
@@ -32,7 +34,8 @@ static struct object_datum *object_try_and_get(long index) { return deleted[inde
 static void let_go(long index)
 {
 	object_header_get(index)->flags |= FLAG(_object_header_active_bit) | FLAG(_object_header_connected_to_map_bit);
-	object_header_get(index)->cluster_index = cluster_here;
+	object_get(index)->object.parent_object_index = NONE;
+	object_get(index)->object.location.cluster_index = cluster_here;
 }
 static void unit_network_drop_weapon(long unit_index, short slot)
 {
@@ -83,7 +86,8 @@ static void delete_unit(void)
 	CHECK(deleted[1] && !deleted[2] && !deleted[3], "the unit's weapon or rider went with it");
 	/* what objects_update asserts of every active object connected to the map (objects.c#369) */
 	for (index = 2; index <= 3; index++)
-		CHECK(!TEST_FLAG(headers[index].flags, _object_header_active_bit) || headers[index].cluster_index != NONE,
+		CHECK(!TEST_FLAG(headers[index].flags, _object_header_active_bit) ||
+			objects[index].object.location.cluster_index != NONE,
 			"object %ld active without a cluster", index);
 }
 

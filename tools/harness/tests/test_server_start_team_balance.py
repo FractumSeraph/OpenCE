@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from harness import CHECK_FAILED, build, constant, function, mutated, read, run  # noqa: E402
+from harness import CHECK_FAILED, build, constant, function, mutated, read, run, port_limits  # noqa: E402
 
 CASES = ['held-team-evened', 'held-odd-within-one', 'held-balance-off', 'nobody-held', 'no-teams']
 FUNCTIONS = ('network_game_server_hold_map_fetcher_players', 'network_game_server_balance_teams_step',
@@ -30,7 +30,8 @@ NEGATIVE_CONTROLS = {
 
 def generated(fault=None, faulty_function=None):
     server = read('source/networking/network_server_manager.c')
-    limits = read('port/linux/include/halo_port_limits.h')
+    # (the desktop builds' limits: ChupathingyCE's console players come first in the file)
+    limits = port_limits()
     config = ''
     for name in ('HALO_PORT_MAXIMUM_NETWORK_MACHINES', 'HALO_PORT_MAXIMUM_NETWORK_PLAYERS'):
         config += f'#define {name} {constant(limits, name)}\n'

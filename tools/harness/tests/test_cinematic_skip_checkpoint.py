@@ -16,43 +16,55 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, function, mutated, read, run, structure  # noqa: E402
 
+# (port, this fork: ChupathingyCE's cinematic_port_skip_holds_saves,
+# _note_saved and _note_loaded, which took the place of OpenCE's
+# cinematic_port_checkpoint and cinematic_port_holds_checkpoints: a save is
+# noted as main.c takes it, a load after every revert or core load; Xbox
+# content keeps the retail game's saves, but in network co-op)
 CASES = ["passive-save", "save-at-the-end", "unsafe-save", "timed-save-gives-up", "untimed-save-held",
-         "next-cinematic", "loaded-in-a-cinematic", "no-cinematic"]
+         "next-cinematic", "loaded-in-a-cinematic", "no-cinematic", "xbox-map", "xbox-map-coop"]
 MAIN = ("main_saving_map", "main_skip_cinematic", "main_save_map_nonsafe", "main_save_map_safe",
         "main_save_map_no_timeout", "main_saving_map_private", "main_save_map_private")
 CINEMATICS = ("cinematic_initialize_for_new_map", "cinematic_skip_start", "cinematic_skip_stop",
-              "cinematic_can_be_skipped", "cinematic_port_checkpoint", "cinematic_port_holds_checkpoints")
+              "cinematic_can_be_skipped", "cinematic_port_skip_holds_saves", "cinematic_port_skip_note_saved",
+              "cinematic_port_skip_note_loaded")
 STATE = ("game_state_save",)
 
 # a fault in the code, the function it is in, and the case that must catch it
 NEGATIVE_CONTROLS = {
     # as before: a save in the cinematic was taken, and the skip went back to it
-    "save-not-held": (("if (cinematic_port_holds_checkpoints())", "if (FALSE)"), "main_save_map_private",
+    "save-not-held": (("if (cinematic_port_skip_holds_saves())", "if (FALSE)"), "main_save_map_private",
                       "passive-save"),
-    "unsafe-save-not-held": (("if (cinematic_port_holds_checkpoints())", "if (main_globals.save_map_safely && "
-                              "cinematic_port_holds_checkpoints())"), "main_save_map_private", "unsafe-save"),
-    "unsafe-save-waits": (("if (!main_globals.save_map_safely ||", "if (FALSE ||"), "main_save_map_private",
-                          "unsafe-save"),
+    "unsafe-save-not-held": (("if (cinematic_port_skip_holds_saves())", "if (main_globals.save_map_safely && "
+                              "cinematic_port_skip_holds_saves())"), "main_save_map_private", "unsafe-save"),
+    "unsafe-save-waits": (("if (!save_map_safely ||", "if (FALSE ||"), "main_save_map_private", "unsafe-save"),
     # as the change was before review: a (game_save) a script waited for before cinematic_skip_stop never ended
-    "timed-save-never-gives-up": (("(main_globals.save_map_timeout && main_globals.ticks_unable_to_save > 240)",
-                                   "FALSE"), "main_save_map_private", "timed-save-gives-up"),
-    "held-ticks-counted-twice": (("\t\tmain_save_last_tick = current_tick;\n\t\tif (!main_globals.save_map_safely",
-                                  "\t\tif (!main_globals.save_map_safely"), "main_save_map_private",
-                                 "timed-save-gives-up"),
-    "untimed-save-dropped": (("if (!main_globals.save_map_safely ||", "if (!main_globals.save_map_timeout ||"),
+    "timed-save-never-gives-up": (("(main_globals.ticks_unable_to_save += ticks) > 240)",
+                                   "(main_globals.ticks_unable_to_save += ticks) < 0)"), "main_save_map_private",
+                                  "timed-save-gives-up"),
+    # a held save reported to the scripts as one under way (game_saving)
+    "held-save-reported": (("main_globals.saving_map && !cinematic_port_skip_holds_saves()", "main_globals.saving_map"),
+                           "main_saving_map", "passive-save"),
+    "held-ticks-counted-twice": (("\t\t\tmain_save_last_tick = current_tick;\n\t\t\tif (!save_map_safely",
+                                  "\t\t\tif (!save_map_safely"), "main_save_map_private", "timed-save-gives-up"),
+    "untimed-save-dropped": (("if (!save_map_safely ||", "if (!main_globals.save_map_timeout ||"),
                              "main_save_map_private", "untimed-save-held"),
-    "held-for-good": (("return cinematic_globals->can_be_skipped && cinematic_skip_checkpoint_taken;",
-                       "return cinematic_skip_checkpoint_taken;"), "cinematic_port_holds_checkpoints",
+    "held-for-good": (("cinematic_globals && cinematic_globals->can_be_skipped && cinematic_skip_checkpoint_taken &&",
+                       "cinematic_globals && cinematic_skip_checkpoint_taken &&"), "cinematic_port_skip_holds_saves",
                       "save-at-the-end"),
+    "xbox-held": (("(!map_kind_is(MAP_KIND_XBOX) || network_coop_active())", "TRUE"),
+                  "cinematic_port_skip_holds_saves", "xbox-map"),
+    "xbox-coop-not-held": (("(!map_kind_is(MAP_KIND_XBOX) || network_coop_active())", "!map_kind_is(MAP_KIND_XBOX)"),
+                           "cinematic_port_skip_holds_saves", "xbox-map-coop"),
     "next-cinematic-held": (("\tcinematic_skip_checkpoint_taken = FALSE;\n", ""), "cinematic_skip_start",
                             "next-cinematic"),
-    "skip-checkpoint-not-noted": (("cinematic_skip_checkpoint_taken = cinematic_globals->can_be_skipped;",
-                                   "cinematic_skip_checkpoint_taken = FALSE;"), "cinematic_port_checkpoint",
+    "skip-checkpoint-not-noted": (("cinematic_skip_checkpoint_taken = TRUE;", ";"), "cinematic_port_skip_note_saved",
                                   "passive-save"),
-    "loaded-checkpoint-not-noted": (("cinematic_skip_checkpoint_taken = cinematic_globals->can_be_skipped;",
+    "loaded-checkpoint-not-noted": (("cinematic_skip_checkpoint_taken = cinematic_globals && "
+                                     "cinematic_globals->can_be_skipped;",
                                      "if (!cinematic_globals->can_be_skipped) cinematic_skip_checkpoint_taken = FALSE;"),
-                                    "cinematic_port_checkpoint", "loaded-in-a-cinematic"),
-    "noted-before-saving": (("\t\tcinematic_port_checkpoint();\n", ""), "game_state_save", "passive-save"),
+                                    "cinematic_port_skip_note_loaded", "loaded-in-a-cinematic"),
+    "save-not-noted": (("\t\t\tcinematic_port_skip_note_saved();\n", ""), "main_save_map_private", "passive-save"),
 }
 
 
@@ -87,14 +99,15 @@ def test_negative_control(control):
 
 
 def test_a_checkpoint_gone_back_to_is_noted():
-    # every load of a checkpoint (a revert, a skip, a saved game) runs the after-load procs, the last of which notes
-    # whether it is a cinematic's skip checkpoint (the case loaded-in-a-cinematic plays that last step)
+    # every load of a checkpoint (a revert, a skip, a saved game, a core) notes, after its after-load procs, whether
+    # it is a cinematic's skip checkpoint (the case loaded-in-a-cinematic plays that last step)
     state = read("source/saved games/game_state.c")
-    procs = state[state.index("static game_state_after_load_proc after_load_procs[] ="):]
-    procs = procs[:procs.index("};")]
-    assert re.search(r"\bcinematic_port_checkpoint\s*$", procs.strip())
     revert = function(state, "game_state_revert")
     assert revert.index("game_state_read_from_file()") < revert.index("game_state_call_after_load_procs();")
+    assert revert.index("game_state_call_after_load_procs();") < revert.index("cinematic_port_skip_note_loaded();")
+    loads = re.findall(r"game_state_call_after_load_procs\(\);\n(?:\s*/\*[^*]*\*/)?\s*"
+                       r"cinematic_port_skip_note_loaded\(\);", state)
+    assert len(loads) >= 2, "a revert's and a core's load each note the skip's checkpoint"
 
 
 def test_main_loop_saves_after_the_ticks():

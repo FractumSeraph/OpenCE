@@ -70,7 +70,10 @@ def generated(fault=None):
              for path, names in DEFINES.items() for name in names]
     types += [enum_with(header, "MCC_SHARE_OP_MANIFEST"), enum_with(header, "MCC_SHARE_RESULT_OK"),
               enum_with(stage, "MCC_SHARE_FILE_MAP"),
-              structure(read("port/linux/src/sha256.h"), "sha256"),
+              # (this fork: the game's one SHA-256 is ChupathingyCE's content_sha256,
+              # MCC's name for it mcc_sha256.h's; OpenCE's shared sha256.h is left out)
+              structure(read("port/linux/game/content_sha256.h"), "content_sha256"),
+              "#define mcc_sha256 content_sha256",
               structure(stage, "mcc_share_file"), structure(stage, "mcc_share_io"),
               structure(header, "mcc_share_request"), structure(header, "mcc_share_response"),
               structure(header, "mcc_share_host_package"), structure(header, "mcc_share_env"),

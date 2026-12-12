@@ -3179,11 +3179,13 @@ static void test_limits(void)
 	CHECK(nodes[2].peer.client_state == _delta_peer_client_delta && nodes[2].peer.agreed == 0);
 	CHECK(!room_has(&nodes[0].peer, _delta_capability_platform));
 
-	/* (co-op: not offered while the Xbox is in the game, nor by an Xbox
-	host; the policy's defaults) */
-	CHECK(!delta_peer_room_coop(&nodes[0].peer));
+	/* (co-op: offered with the Xbox in the game, and by an Xbox host,
+	since ChupathingyCE's 7763f7b2f; not by a platform whose row says no
+	co-op, the PSP's; the policy's defaults) */
+	CHECK(delta_peer_room_coop(&nodes[0].peer));
 	CHECK(delta_peer_room_coop(&nodes[1].peer));
-	CHECK(delta_platform_policy_coop(_delta_platform_xbox) == 0 && delta_platform_policy_coop(_delta_platform_pc_linux));
+	CHECK(delta_platform_policy_coop(_delta_platform_xbox) == 1 && delta_platform_policy_coop(_delta_platform_pc_linux));
+	CHECK(delta_platform_policy_coop(_delta_platform_psp) == 0 && delta_platform_policy_coop(_delta_platform_vita) == 0);
 	CHECK(delta_platform_policy_coop(200) == 1);
 	{
 		struct delta_platform_key key;
@@ -3255,7 +3257,7 @@ static void test_limits(void)
 		frame(now, 3, joined, 1);
 	CHECK(nodes[1].peer.client_state == _delta_peer_client_delta);
 	CHECK(delta_peer_room_limit(&nodes[0].peer, _delta_peer_limit_players) == 32);
-	CHECK(!delta_peer_room_coop(&nodes[0].peer));
+	CHECK(delta_peer_room_coop(&nodes[0].peer));
 
 	/* an Xbox host keeps its own game to its row's 16, though its build
 	holds 32 */
@@ -3264,6 +3266,10 @@ static void test_limits(void)
 	nodes[0].peer.local.key.join_players = 32;
 	delta_peer_host_frame(&nodes[0].peer, now, game_machines, game_machine_count, player_machines);
 	CHECK(delta_peer_room_limit(&nodes[0].peer, _delta_peer_limit_players) == 16);
+	CHECK(delta_peer_room_coop(&nodes[0].peer));
+	/* (a host whose row says no co-op offers none) */
+	node_start(0, HOST_IPV4, DELTA_PEER_PORT, PLATFORM_BIT, _delta_platform_psp, 0, 0);
+	delta_peer_host_frame(&nodes[0].peer, now, game_machines, game_machine_count, player_machines);
 	CHECK(!delta_peer_room_coop(&nodes[0].peer));
 	queued = 0;
 }

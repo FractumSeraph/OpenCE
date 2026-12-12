@@ -13,14 +13,18 @@ CONTROLS = {
     # the host's cluster kept across the switch (main before the fix)
     'kept-across-switch': ('objects_port_activating_structure_bsp_index != global_structure_bsp_index_get()', 'FALSE',
                            'switched-after'),
-    # a scripted cluster taken for the host's
-    'script-not-told-apart': ('\t\t\tobjects_port_activating_structure_bsp_index = NONE;\n', '', 'own-script'),
+    # a scripted cluster taken for the host's (ChupathingyCE's 02c422248: a
+    # script's is let go after a switch, a host's waited out)
+    'script-not-told-apart': ('\t\t\tobjects_port_activating_cluster_from_host = FALSE;\n', '', 'own-script'),
+    # the host's let go after a switch instead of waited out
+    'host-let-go': ('if (!objects_port_activating_cluster_from_host)', 'if (TRUE)', 'switched-after'),
 }
 
 
 def generated(control=None):
     source = read('source/objects/objects.c')
-    marker = re.search(r"^static short objects_port_activating_structure_bsp_index = NONE;", source, re.M).group(0)
+    marker = re.search(r"^static short objects_port_activating_structure_bsp_index = NONE;\n"
+                       r"static boolean objects_port_activating_cluster_from_host = FALSE;", source, re.M).group(0)
     code = marker + '\n' + '\n'.join(function(source, name) for name in (
         'object_pvs_set_camera_point', 'objects_port_set_activating_cluster', 'objects_get_activating_cluster_index'))
     if control:
