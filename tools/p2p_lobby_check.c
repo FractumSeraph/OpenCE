@@ -502,23 +502,6 @@ static void lobby_checks(void)
 	p2p_set_hosting_public(0);
 	check(new_invite_count == count + 1 && !hosting_open(), "a private game makes a new invite and is not listed by it");
 	p2p_set_hosting_public(1);
-	/* a listing of a network version this build cannot join: kept, its
-	version shown for the browser to mark, but a tampered one still not */
-	{
-		unsigned char other[512], signed_again[512];
-		int newer = HALO_PORT_NETWORK_VERSION_MAXIMUM + 3;
-
-		memcpy(other, published, (size_t)published_size);
-		other[3] = (unsigned char)(newer >> 8);
-		other[4] = (unsigned char)newer;
-		other[9] = (unsigned char)(other[9] + 60);
-		restamp(other, published_size, 0, signed_again);
-		hear(signed_again, published_size, 0, NULL);
-		check(games(&listing) == 1 && listing.version == newer, "a listing of a newer version is kept, with its version");
-		signed_again[9] = (unsigned char)(signed_again[9] + 1);
-		hear(signed_again, published_size, 0, NULL);
-		check(games(&listing) == 1 && listing.version == newer, "a tampered one of another version is ignored");
-	}
 	/* (the host's jitter, 0x5a5a % 2000, is 1.13 s) */
 	clock_now += 10000;
 	p2p_lobby_refresh();
@@ -611,6 +594,25 @@ static void lobby_checks(void)
 	clock_now += 1;
 	lobby_update(token, 3, 16);
 	check(games(NULL) == 0, "a game no master lists goes 7 s after Refresh's query");
+	/* (last: its sequence, 60 past the host's, would hide the host's own
+	listings from the checks above)
+	a listing of a network version this build cannot join: kept, its
+	version shown for the browser to mark, but a tampered one still not */
+	{
+		unsigned char other[512], signed_again[512];
+		int newer = HALO_PORT_NETWORK_VERSION_MAXIMUM + 3;
+
+		memcpy(other, published, (size_t)published_size);
+		other[3] = (unsigned char)(newer >> 8);
+		other[4] = (unsigned char)newer;
+		other[9] = (unsigned char)(other[9] + 60);
+		restamp(other, published_size, 0, signed_again);
+		hear(signed_again, published_size, 0, NULL);
+		check(games(&listing) == 1 && listing.version == newer, "a listing of a newer version is kept, with its version");
+		signed_again[9] = (unsigned char)(signed_again[9] + 1);
+		hear(signed_again, published_size, 0, NULL);
+		check(games(&listing) == 1 && listing.version == newer, "a tampered one of another version is ignored");
+	}
 }
 
 /* the server browser: the games shown in the order's (reverse: the other
