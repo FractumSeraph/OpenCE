@@ -31,6 +31,10 @@ boolean spv3_mode_active(void) { return FALSE; }
 boolean spv3_mode_pack_present(char const *pack) { (void)pack; return FALSE; }
 boolean spv3_mode_map_path(char const *file, char *path, long size) { (void)file; (void)path; (void)size; return FALSE; }
 void spv3_mode_log(char const *format, ...) { (void)format; }
+/* (ChupathingyCE's map_kind.c: the modes' hooks, which SPV3 and OpenSauce
+register at the start; both off here, so none) */
+#include "map_kind.h"
+struct map_kind_mode const *map_kind_mode_get(long index) { (void)index; return NULL; }
 #include "opensauce_maps.h"
 /* (OpenSauce's maps, opensauce_maps.c, not in the harness: none) */
 boolean opensauce_maps_pack_map_path(char const *file, char *path, long size)
@@ -116,17 +120,22 @@ def binaries(tmp_path_factory):
         (stubs / "installed.inc").write_text(installed)
         for file in ("cseries.h", "cseries/cseries_windows.h", "harness.c", "installed.inc"):
             rewrite(stubs / file, work / file)
+        # (in include/ as in the game: halo_join_reasons.h's folder names are
+        # ../game/game_assets.h's, ChupathingyCE's GAME_ASSETS_SHOWN_*)
         for file in ("halo_map_families.h", "halo_join_reasons.h", "halo_map_packs.h", "spv3_mode.h",
-                     "opensauce_maps.h"):
-            rewrite(ROOT / "port/linux/include" / file, work / file)
+                     "opensauce_maps.h", "map_kind.h"):
+            rewrite(ROOT / "port/linux/include" / file, work / "include" / file)
         rewrite(ROOT / "port/linux/game/map_families.c", work / "game/map_families.c")
-        for file in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h"):
+        # (game_assets.h: ChupathingyCE's assets_halo folders)
+        for file in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h", "content_map_header.h",
+                     "game_assets.h"):
             rewrite(ROOT / "port/linux/game" / file, work / "game" / file)
         for file in ("map_archive.h", "map_file_hash.h"):
             rewrite(ROOT / "port/linux/src" / file, work / "src" / file)
         binary = work / "installed"
         subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-variable", "-Wno-unused-function",
                         "-Wno-format", "-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST", *defines, "-I", str(work),
+                        "-I", str(work / "include"),
                         str(work / "harness.c"), str(work / "game/map_families.c"), "-o", str(binary)], check=True)
         built[name] = binary
 

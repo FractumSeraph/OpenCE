@@ -27,8 +27,14 @@ static long tick;
 static int paused,safe,saves,checks;
 static long game_time_get(void) {return tick;}
 static int game_time_get_paused(void) {return paused;}
-static boolean coop_scripts_safe_to_save(void) {checks++;return safe;}
-static boolean cinematic_port_holds_checkpoints(void) {return FALSE;}
+/* (ChupathingyCE's main_save_map_private: the network co-op host's rule,
+players.c, off here, so the game's own check; a skippable cutscene's
+checkpoint, cinematics.c, never holding) */
+static boolean game_safe_to_save(void) {checks++;return safe;}
+static boolean players_coop_checkpoint_rule(void) {return FALSE;}
+static boolean players_coop_safe_to_save(void) {checks++;return safe;}
+static boolean cinematic_port_skip_holds_saves(void) {return FALSE;}
+static void cinematic_port_skip_note_saved(void) {}
 static void players_note_checkpoint(void) {}
 static void hud_autosave(boolean on) {saves+=on;}
 static void console_printf(boolean error,const char *text) {(void)error;(void)text;}
