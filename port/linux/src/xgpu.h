@@ -200,8 +200,7 @@ struct nv2a_pixel_shader_key
 	unsigned char plasma_model;
 	/* Desktop prototype: 1 specular / 2 diffuse world attenuation, 3 model. */
 	unsigned char modern_shadow;
-	/* a z-sprite draw whose only observable output is additive RGB */
-	unsigned char additive_zsprite;
+	/* The procedural surface is needed only while a shield draw enables it. */
 };
 
 char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key);
