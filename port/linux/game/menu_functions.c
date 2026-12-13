@@ -782,6 +782,10 @@ boolean pc_menu_profile_edit_begin(void)
 	return TRUE;
 }
 
+/* (ui_widget_event_handler_functions.c's: its functions' names, by index,
+NULL past the last) */
+char const *ui_widget_event_handler_function_name(long function_index);
+
 /* the game's own function of the name (as its tags name it), run for the
 widget: for ours of a name of the game's, which do more than it */
 static boolean game_function(char const *name, struct widget_instance *widget, struct event_record *event,
@@ -6080,6 +6084,15 @@ static void host_cooperative_rules(void)
 	network_game_server_port_set_cooperative_friendly_fire(friendly_fire);
 	network_game_server_port_set_cooperative_player_collisions(config_boolean("network.coop_player_collisions") != 0);
 	network_game_server_port_set_cooperative_ally_friendly_fire(config_boolean("network.coop_ally_friendly_fire") != 0);
+}
+
+/* (this fork) a dedicated server's co-op entry (server_director.c's
+server_apply_entry): co-op's rules as config.toml has them, given the
+game's server, as the menus' hosting does (host_cooperative_rules; Gearbox's
+Server Setup START did this until those menus were retired) */
+void ui_widget_port_cooperative_settings_apply(void)
+{
+	host_cooperative_rules();
 }
 
 #ifdef HALO_GAME_BROWSER

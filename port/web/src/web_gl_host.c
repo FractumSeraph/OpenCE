@@ -49,12 +49,15 @@ int host_gl_has_extension(const char *name)
 }
 
 /* (the visibility tests' atomic counters, which WebGL 2 does not have; for
-completeness) */
-void host_gl_read_buffer(unsigned int buffer, unsigned int offset, unsigned int size, void *data)
+completeness. Returns 1, the bytes read: ChupathingyCE's host_gl_read_buffer
+returns whether it could read them, xgpu.h, and d3d8_gl.c counts with its
+queries instead when it could not) */
+int host_gl_read_buffer(unsigned int buffer, unsigned int offset, unsigned int size, void *data)
 {
 	glBindBuffer(GL_COPY_READ_BUFFER, buffer);
 	glGetBufferSubData(GL_COPY_READ_BUFFER, (GLintptr)offset, (GLsizeiptr)size, data);
 	glBindBuffer(GL_COPY_READ_BUFFER, 0);
+	return 1;
 }
 
 /* A WebGL buffer write is a copy the browser orders with the draws around
