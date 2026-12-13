@@ -132,9 +132,13 @@ browser.
 ### Playing together
 
 **Over the internet**, as the Linux, Windows and Android builds play, and
-with them: Multiplayer, Create Game > Internet hosts a game (PUBLIC lists it
-in everyone's server browser), and Join Game > Server Browser lists the
-public games, the native builds' and the browsers' alike. A game hosted here
+with them: Multiplayer, System Link Play, then Y (Create Game) hosts a game
+(a public one is listed in everyone's games list), and the Play online
+panel's Games online lists the public games, the native builds', the
+browsers' and those ChupathingyCE's game list has, each with Join. (The
+browser build has no in-game Online Games screen; until the Gearbox menus
+were retired, ChupathingyCE #2705, their Create Game and Server Browser did
+this.) A game hosted here
 shows its invite link at the top of the page, with a button that copies it:
 the site's address with `?join=<code>`, which opens the site and joins the
 game, and which a native build takes too (pasted, or on its command line);

@@ -159,6 +159,8 @@
     elements.status = byId("online-status");
     elements.description = byId("online-description");
     elements.setup = byId("online-setup");
+    elements.gamesStatus = byId("online-games-status");
+    elements.gamesList = byId("online-games-list");
     elements.hostForm = byId("online-host-form");
     elements.host = byId("online-host");
     elements.map = byId("online-map");
@@ -941,6 +943,94 @@
 
   function showDialog() {
     if (!elements.dialog.open) elements.dialog.showModal();
+  }
+
+  /* port (this fork): the panel's games list, in place of the in-game
+   * Server Browser of the retired Gearbox menus (ChupathingyCE #2705). While
+   * the panel shows its setup, the game asks for listings (the fetches of
+   * the public games, the browsers' public rooms and Delta List run while
+   * it does: web_games_list_browse) and the list is read from it every two
+   * seconds (web_games_list_text: src/web_public_games.c); Join hands the
+   * game's invite back to this page (web_games_list_join, web_join_invite). */
+  var GAMES_LIST_MILLISECONDS = 2000;
+  var gamesList = { browsing: false, shown: "" };
+
+  function gamesListWanted() {
+    return !!(session.runtimeReady && elements.dialog && elements.dialog.open && elements.setup &&
+      !elements.setup.hidden && !session.active);
+  }
+
+  function gamesMapName(map) {
+    var name = String(map || "").split(/[\\/]/).pop();
+    return name.replace(/^[a-z]+:/i, "") || "?";
+  }
+
+  function renderGamesList(games) {
+    if (!elements.gamesList) return;
+    var key = JSON.stringify(games);
+    if (key === gamesList.shown) return;
+    gamesList.shown = key;
+    elements.gamesList.textContent = "";
+    games.forEach(function(game) {
+      var item = document.createElement("li");
+      item.className = "online-game";
+      var text = document.createElement("div");
+      text.className = "online-game-text";
+      var name = document.createElement("span");
+      name.className = "online-game-name";
+      name.textContent = (game.dedicated ? "[Server] " : "") + (game.name || "Game");
+      var detail = document.createElement("span");
+      detail.className = "online-game-detail";
+      detail.textContent = [gamesMapName(game.map), game.gametype || "", game.players + "/" + game.maximum + " players",
+        game.inProgress ? "in progress" : ""].filter(Boolean).join(" · ");
+      text.appendChild(name);
+      text.appendChild(detail);
+      var join = document.createElement("button");
+      join.type = "button";
+      join.className = "secondary";
+      join.textContent = game.locked ? "Password" : !game.joinable ? "Other version" : !game.open ? "Full" : "Join";
+      join.disabled = !game.joinable || !game.open;
+      join.title = game.locked ? "This game has a password, which the browser can't ask for yet." :
+        !game.joinable ? "This game runs another version of the game." : "";
+      join.addEventListener("click", function() {
+        var joined = 0;
+        try {
+          joined = wasmFunction("web_games_list_join")(game.i);
+        } catch (error) {
+          joined = 0;
+        }
+        if (!joined) setStatus("That game can't be joined from here any more.", "error");
+      });
+      item.appendChild(text);
+      item.appendChild(join);
+      elements.gamesList.appendChild(item);
+    });
+    if (elements.gamesStatus) {
+      elements.gamesStatus.textContent = games.length ? games.length + (games.length === 1 ? " game" : " games") :
+        "No games right now: host one below, or in Halo";
+    }
+  }
+
+  function updateGamesList() {
+    var wanted = gamesListWanted();
+    try {
+      if (wanted !== gamesList.browsing) {
+        wasmFunction("web_games_list_browse")(wanted ? 1 : 0);
+        gamesList.browsing = wanted;
+        gamesList.shown = "";
+        if (wanted && elements.gamesStatus) elements.gamesStatus.textContent = "Looking for games…";
+      }
+      if (!wanted) return;
+      var pointer = wasmFunction("web_games_list_text")() >>> 0;
+      var memory = typeof wasmMemory !== "undefined" ? wasmMemory : null;
+      var heap = new Uint8Array(memory ? memory.buffer : global.Module.HEAPU8.buffer);
+      var end = pointer;
+      while (end < heap.length && heap[end]) end++;
+      var games = JSON.parse(new TextDecoder().decode(heap.slice(pointer, end)));
+      if (Array.isArray(games)) renderGamesList(games);
+    } catch (error) {
+      /* (the game not started yet, or a build without the list) */
+    }
   }
 
   /* SDL listens for keyboard events on window so the game keeps receiving
@@ -2897,6 +2987,7 @@
         syncAdvancedSettingsState(false);
       });
     }
+    global.setInterval(updateGamesList, GAMES_LIST_MILLISECONDS);
     elements.button.addEventListener("click", function() {
       if (session.active && session.role === "host" && session.hostWasReady) {
         showInvite();

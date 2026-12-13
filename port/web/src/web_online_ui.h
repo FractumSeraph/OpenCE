@@ -120,6 +120,10 @@ void web_online_ui_update(int main_menu_loaded, float seconds);
 web_online_invite_link then gives; backing out of the game ends the room.
 `internet`: Create Game > INTERNET (else LAN). */
 void web_online_game_hosting(int internet);
+/* port (this fork): a game the Chupathingy (or Xbox) menus made
+(network_game_start_new_server): web_online_game_hosting's INTERNET room
+and its lobby open, unless the page's own game or a join has the session */
+void web_online_menus_hosting(void);
 /* The page's invite link to the game this browser hosts (p2p_invite_link
 in the browser), or FALSE while there is none. */
 int web_online_invite_link(char *link, int size);

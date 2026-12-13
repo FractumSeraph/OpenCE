@@ -763,6 +763,24 @@ void web_online_game_hosting(int internet)
 	}, internet);
 }
 
+/* port (this fork): a game the Chupathingy (or Xbox) menus made
+(ui_widget_event_handler_functions.c's network_game_start_new_server): an
+INTERNET game with a room of the page's, its lobby open at once (the
+Xbox's pregame lobby has no Server Setup to wait for), so a PUBLIC one is
+listed in the page's games list. Not when the page's own quick game, or a
+join, has the session: that server is already the session's */
+void web_online_game_started(void);
+
+void web_online_menus_hosting(void)
+{
+	int state = platform_web_online_get_state();
+
+	if (!web_online.from_menus && state != _web_online_state_idle && state != _web_online_state_error)
+		return;
+	web_online_game_hosting(1);
+	web_online_game_started();
+}
+
 void web_online_game_started(void)
 {
 	if (!web_online.from_menus)

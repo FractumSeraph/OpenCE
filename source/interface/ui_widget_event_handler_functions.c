@@ -4049,6 +4049,18 @@ static boolean network_game_start_new_server(
 		player_ui_clear_multiplayer_variant();
 		error(2, "failed to initiate a multiplayer game server");
 	}
+#ifdef HALO_BROWSER
+	/* port (this fork): in the browser the server is reached through a room
+	of the page's, which this opens (port/web/src/web_online_ui.c), and a
+	PUBLIC one is listed in the page's games list; Gearbox's Create Game did
+	this until those menus were retired (ChupathingyCE #2705) */
+	if (result && global_network_game_server_get())
+	{
+		extern void web_online_menus_hosting(void);
+
+		web_online_menus_hosting();
+	}
+#endif
 	return result;
 }
 

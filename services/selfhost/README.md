@@ -34,22 +34,22 @@ Players need a current desktop Chrome, Edge or Firefox.
 
 ## Play together
 
-Everything happens in Halo's own **Multiplayer** menu:
-
-1. One player picks **Create Game → Internet** (or **LAN**), then a map and the
-   Server Setup options, and **Start Game** (up to 128 players). The page
-   opens a room for that game: its invite link shows beside the game (with
-   **Copy link**) and on Server Setup's INVITE LINK row.
-2. Friends join with that link, or, for an **Internet** game whose
-   **LISTING** is **PUBLIC**, from **Join Game → Server Browser**, where it is
-   listed first, above the native games. A browser-hosted game cannot have a
-   password; leave it PRIVATE to keep it to invited friends.
-3. The host starts the match when everyone is ready. Backing out of the game,
-   or **Close room** beside it, ends the room and takes the game off the list.
+1. One player hosts in Halo's own menus: **Multiplayer → System Link Play**,
+   then **Y** (Create Game), and a map (up to 128 players). The page opens a
+   room for that game: its invite link shows beside the game (with
+   **Copy link**). A game hosted this way is public (`network.host_public`):
+   it is listed under **Games online**.
+2. Friends join with that link, or from the **Play online** button's
+   **Games online** list, where it is listed first, above the native games.
+   A browser-hosted game cannot have a password.
+3. The host starts the match (A) when everyone is ready. Backing out of the
+   game, or **Close room** beside it, ends the room and takes the game off
+   the list.
 
 The **Play online** button beside the game sets your name and armor colour,
-joins an invite link, and has a **Quick game** section that starts a lobby on
-a map and mode picked right there.
+lists the games online (**Join** joins one), joins an invite link, and has a
+**Quick game** section that starts a lobby on a map and mode picked right
+there.
 
 The invite box (**Have an invite link?**) accepts:
 
@@ -62,11 +62,11 @@ The invite box (**Have an invite link?**) accepts:
 Gameplay traffic goes directly between each player and the host's browser
 (WebRTC). Only the lobby handshake goes through this server.
 
-**Native public games:** the in-game **Server Browser** also lists the public
-games hosted with the Windows/Linux builds of OpenCE. Choosing one joins it
+**Native public games:** **Games online** also lists the public games hosted
+with the Windows/Linux builds of OpenCE. Choosing one joins it
 through the native gateway, like a `halo://join` link. This server fetches the
 list from internet play's brokers (`server/public-games.mjs`, only while
-someone has the browser open). The game checks each listing's signature
+someone has the list open). The game checks each listing's signature
 itself. The browser-hosted public games come from the lobby service
 (`/v1/public-rooms`, `services/signaling`): a host's page sends its game's
 listing over its room's connection, and a listing lapses within 90 seconds

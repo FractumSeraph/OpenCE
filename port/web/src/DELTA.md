@@ -15,7 +15,7 @@ ChupathingyCE's, do; what is the browser's own is in `port/web` or inside
 | --- | --- |
 | The legacy number | Joins hosts of network versions 11 to 24, as their builds do (OpenCE: its own version only). |
 | The signed legacy table | Fetched and checked (Ed25519); its kill switch obeyed. |
-| Delta List | The in-game Server Browser shows each game's host (DEDICATED, LINUX, DELTA / OPENCE), who is playing and the score to win, and lists the games only their site has. |
+| Delta List | The Play online panel's Games online lists the games only their site has, with each game's dedicated servers marked. (Until the Gearbox menus were retired, ChupathingyCE #2705, the in-game Server Browser also showed each game's host, who is playing and the score to win; `web_delta_list_detail_text` still gives them.) |
 | Delta Peer | A client of their hosts: the handshake, its platform key (platform "unknown": their registry has no browser), the Custom Edition map's identity (size and BLAKE2b-256 hash), a dedicated server's notices on the HUD, text chat (`chat`, `server_messages`). Not Bomb game types: the browser build has no Bomb engine (`game_engine_bomb.c` and its hooks are `HALO_GAME_BROWSER`'s), so a host playing Bomb, Grifball or Open Pitch drops a browser with a notice. |
 | Delta Stats | A game joined through an invite reported, and the player's lines confirmed with this browser's player key (the player can turn it off). |
 | Delta Link | Link profile: a code typed at halo.milenko.org/connect links this browser's key to a profile there. |
@@ -31,7 +31,7 @@ shared in games), signing in as a server's moderator, event logs.
 | `port/linux/include/delta.h`, `port/linux/src/delta*.c` | ChupathingyCE's own, as their builds compile them: the registries, the compatibility table of OpenCE's network versions (`DELTA_LEGACY_VERSIONS`), the signed legacy table, Delta Peer's wire format and sessions. |
 | `web_delta.c` | Hands the signed legacy table that the page fetched to `delta.c` (`web_delta_offer_table`), which checks it and keeps it as it keeps any other. |
 | `web_delta_peer.c` | Delta Peer's client side, over a socket of the game's Winsock layer; the map identity check; notices. The session is the game's own (`delta_peer_game.c`'s, `delta_peer_game_browser_session`), so what the game reads of it, chat's lines, is the browser's. |
-| `web_delta_list.c` | Delta List's games for the Server Browser (`menu_functions.c`). |
+| `web_delta_list.c` | Delta List's games for the Play online panel's Games online (`web_public_games.c`'s `web_games_list_text`). |
 | `web_delta_stats.c` | A joined game's report (`game_engine.c`, HALO_BROWSER) to the page. |
 
 The shared files come with each merge of ChupathingyCE (UPDATING.md in the
@@ -42,7 +42,7 @@ built the browser on ChupathingyCE's code (7adb9436) removed them.
 The hooks in shared files, all under `HALO_BROWSER`: `network_client_manager.c`
 (the join range; Delta Peer's frame, its stop, the joined game's
 advertisement flags, notices to the HUD), `p2p_lobby.c` (the listings'
-range), `menu_functions.c` (the Server Browser's Delta List), `game_engine.c`
+range), `web_public_games.c` (Games online's Delta List), `game_engine.c`
 (the joined game's report) and `main.c` (its frame). Text chat's, under
 `HALO_GAME_BROWSER || HALO_BROWSER`: `chat.c` itself (and its line from the
 touch controls), `main.c` (`chat_update`) and `hud.c` (`chat_draw`); and
@@ -72,7 +72,7 @@ compatibility table (version 11 today), because the changes since were
 additive: messages an older machine drops. The browser build does the same:
 `network_client_manager.c`'s join check and `p2p_lobby.c`'s listings (both
 under `HALO_BROWSER`) use `delta_legacy_minimum()` and `delta_legacy_maximum()`.
-So the in-game Server Browser lists, and joins, OpenCE and ChupathingyCE
+So Games online lists, and joins, OpenCE and ChupathingyCE
 games of versions 11 to 24 (24 being this build's own).
 
 **When OpenCE raises its network version**, the new version has no row in
@@ -103,14 +103,14 @@ takes it only when its serial is newer. The log says
 
 ## Delta List
 
-While the in-game Server Browser is open the page reads the site's live
+While the Play online panel's Games online is open the page reads the site's live
 games (`/v1/delta/games`, this server's copy of their `/v1/games`, kept 15
-seconds) and hands them to `web_delta_list.c`. By each game's invite token,
-the Server Browser shows the score to win; below the rows, the host
-(`DEDICATED, LINUX, DELTA`, `WINDOWS HOST, DELTA`, `OPENCE`) and who is
-playing; the dedicated icon; and a ChupathingyCE host's `<map>@ce` as
-`<map> CE`. Games only the site lists come after the listings, joined by
-their invite like any.
+seconds) and hands them to `web_delta_list.c`. Games only the site lists
+come after the listings, joined by their invite like any, and a dedicated
+server is marked `[Server]`. (By each game's invite token the in-game
+Server Browser of the retired Gearbox menus also showed the score to win,
+the host, `DEDICATED, LINUX, DELTA`, `WINDOWS HOST, DELTA` or `OPENCE`, and
+who is playing; `web_delta_list.c` still keeps them, for a later list.)
 
 ## Delta Peer
 

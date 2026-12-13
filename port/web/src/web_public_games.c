@@ -249,3 +249,113 @@ int web_join_invite(const char *text)
 	}, words[0], words[1], words[2], words[3], words[4], words[5], words[6], words[7]);
 	return 1;
 }
+
+/* ---------- the page's games list
+
+port (this fork): the Play online panel's list of games (online_client.js,
+port/web/shell.html), in place of the in-game Server Browser that showed
+them until the Gearbox menus were retired (ChupathingyCE #2705; the browser
+build has no Online Games screen of its own). While the panel's list is
+open the page asks for listings (web_games_list_browse: the fetches above
+run while p2p_lobby_browsing says so), reads the games as text
+(web_games_list_text) and joins one by its place in that text
+(web_games_list_join): the browsers' public rooms first, then internet
+play's games, then those only ChupathingyCE's game list has, as the Server
+Browser had them. */
+
+#include "halo_port_limits.h"
+#include "web_delta_list.h"
+
+enum { MAXIMUM_LIST_GAMES = 96, LIST_TEXT_BYTES = MAXIMUM_LIST_GAMES * 360 };
+
+static struct p2p_listing list_games[MAXIMUM_LIST_GAMES];
+static int list_game_count;
+static char list_text[LIST_TEXT_BYTES];
+
+EMSCRIPTEN_KEEPALIVE void web_games_list_browse(int on)
+{
+	platform_log("web online: the page's games list %s", on ? "open" : "closed");
+	p2p_lobby_browse(on != 0);
+}
+
+/* (a game of a network version this build joins; 0: not known, a room's) */
+static int list_game_joinable(const struct p2p_listing *game)
+{
+	return !game->version || (game->version >= delta_legacy_minimum() && game->version <= delta_legacy_maximum());
+}
+
+/* text as a JSON string's insides: printable, quotes and backslashes
+escaped (control bytes left out) */
+static size_t list_json_text(char *out, size_t size, const char *text)
+{
+	size_t length = 0;
+
+	for (; text && *text && length + 3 < size; text++)
+	{
+		unsigned char c = (unsigned char)*text;
+
+		if (c < 0x20 || c == 0x7f)
+			continue;
+		if (c == '"' || c == '\\')
+			out[length++] = '\\';
+		out[length++] = (char)c;
+	}
+	out[length] = 0;
+	return length;
+}
+
+/* the games, as a JSON array: each one's place (the number joining it
+takes), kind ("room", "native" or "list"), name, map, game type, players,
+most players and flags. Read again each call (the page asks every few
+seconds while the list is open) */
+EMSCRIPTEN_KEEPALIVE char *web_games_list_text(void)
+{
+	size_t used = 0;
+	int rooms, natives, index;
+
+	if (p2p_lobby_browsing())
+		web_public_games_update();
+	rooms = web_public_rooms_games(list_games, MAXIMUM_LIST_GAMES);
+	natives = p2p_lobby_games(list_games + rooms, MAXIMUM_LIST_GAMES - rooms);
+	list_game_count = web_delta_list_add_games(list_games, rooms + natives, MAXIMUM_LIST_GAMES);
+	used += (size_t)snprintf(list_text, sizeof(list_text), "[");
+	for (index = 0; index < list_game_count && used + 400 < sizeof(list_text); index++)
+	{
+		const struct p2p_listing *game = &list_games[index];
+		char name[2 * sizeof(game->name_utf8)], map[2 * sizeof(game->map)], gametype[2 * sizeof(game->gametype)];
+
+		list_json_text(name, sizeof(name), game->name_utf8[0] ? game->name_utf8 : game->name);
+		list_json_text(map, sizeof(map), game->map);
+		list_json_text(gametype, sizeof(gametype), game->gametype);
+		used += (size_t)snprintf(list_text + used, sizeof(list_text) - used,
+			"%s{\"i\":%d,\"kind\":\"%s\",\"name\":\"%s\",\"map\":\"%s\",\"gametype\":\"%s\",\"players\":%d,"
+			"\"maximum\":%d,\"open\":%s,\"inProgress\":%s,\"locked\":%s,\"dedicated\":%s,\"joinable\":%s,"
+			"\"failed\":%s}",
+			index ? "," : "", index, index < rooms ? "room" : index < rooms + natives ? "native" : "list",
+			name, map, gametype, game->player_count, game->maximum_player_count,
+			game->open ? "true" : "false", game->in_progress ? "true" : "false",
+			game->locked ? "true" : "false",
+			game->dedicated || game->listed_dedicated || web_delta_list_dedicated(game->invite) ? "true" : "false",
+			list_game_joinable(game) && game->invite[0] && !game->locked ? "true" : "false",
+			game->failed ? "true" : "false");
+	}
+	snprintf(list_text + used, sizeof(list_text) - used, "]");
+	return list_text;
+}
+
+/* joins the game at that place of the last web_games_list_text (the page
+then joins it as an invite: web_join_invite); 0 if it cannot be joined
+(gone, another network version, or a password game, which the page cannot
+ask for) */
+EMSCRIPTEN_KEEPALIVE int web_games_list_join(int index)
+{
+	const struct p2p_listing *game;
+
+	if (index < 0 || index >= list_game_count)
+		return 0;
+	game = &list_games[index];
+	if (!game->invite[0] || game->locked || !list_game_joinable(game))
+		return 0;
+	platform_log("web online: joining %s from the page's games list", game->name);
+	return p2p_join_listing(game);
+}
