@@ -23,6 +23,7 @@ const index = [
   { name: 'sounds.map', size: 1024, etag: '"s"' },
   { name: 'loc.map', size: 1024, etag: '"l"' },
   { name: '100%.map', size: 1024, etag: '"p"' },
+  { name: 'arena.map', size: SIZE, etag: '"a"' },
 ];
 
 const requests = [];
@@ -77,6 +78,9 @@ async function waitForPrefetch() {
   throw new Error('the prefetch never ended');
 }
 
+const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+const arenaRequests = () => requests.filter(request => request.path === '/assets/custom_maps/arena.map');
+
 (async () => {
   /* the Server Browser asks for the map in another case than the site's */
   scope.HaloMapPrefetch.start('[H2] Coldsnap.map');
@@ -100,6 +104,18 @@ async function waitForPrefetch() {
   const head = await scope.fetch(ORIGIN + '/assets/custom_maps/100%.map', { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(head.headers.get('Content-Length'), '1024');
+
+  /* a map's header read (its first piece alone: the menus' lists read one
+   * for each map) fetches that piece and no more of the map */
+  await scope.fetch(ORIGIN + '/assets/custom_maps/arena.map', { headers: { Range: 'bytes=0-262143' } });
+  await settle();
+  assert.deepEqual(arenaRequests().map(request => request.range), ['bytes=0-262143'],
+    'a header read does not fetch the map whole');
+
+  /* a read past it (the map being loaded) fetches the map */
+  await scope.fetch(ORIGIN + '/assets/custom_maps/arena.map', { headers: { Range: 'bytes=262144-524287' } });
+  await settle();
+  assert.ok(arenaRequests().length > 2, 'a read past the header starts the prefetch');
 
   console.log('fetch_path_normalization_test: ok');
 })().catch(error => {

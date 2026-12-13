@@ -640,6 +640,35 @@ static boolean place_folder(
 asked); on the desktop, a map of the version compressed with Chimera's
 chimera-compress too (port/linux/src/map_compressed.h), which keeps its
 header but for its version */
+#ifdef HALO_BROWSER
+/* (the browser: a custom_maps file's first size bytes as the site's index
+has them, port/web/src/web_platform.c, rather than a download of the file's
+first piece for each map listed, which made phones wait minutes; and the page
+took such a read for the map being played and fetched it whole,
+fetch_path_normalization.js: every map on the site, gigabytes, at the first
+visit's menus. FALSE: read the file.) */
+static boolean web_listed_header(
+	char const *path,
+	unsigned char *header,
+	unsigned long size)
+{
+	int web_custom_map_header(const char *file_name, const unsigned char **header, unsigned int *header_size,
+		unsigned long long *size);
+	char const *name = strrchr(path, '\\');
+	const unsigned char *known;
+	unsigned int known_size;
+	unsigned long long file_size;
+
+	if (!strstr(path, "custom_maps\\") ||
+		!web_custom_map_header(name ? name + 1 : path, &known, &known_size, &file_size) || known_size < size)
+	{
+		return FALSE;
+	}
+	memcpy(header, known, size);
+	return TRUE;
+}
+#endif
+
 static boolean cache_file_header_is(
 	char const *path,
 	long version,
@@ -653,27 +682,12 @@ static boolean cache_file_header_is(
 	boolean result = FALSE;
 
 #ifdef HALO_BROWSER
-	/* (the browser: a custom_maps file's header as the site's index has it,
-	port/web/src/web_platform.c, rather than a download of the file's first
-	piece for each map listed, which made phones wait minutes) */
+	if (web_listed_header(path, header, sizeof(header)))
 	{
-		int web_custom_map_header(const char *file_name, const unsigned char **header, unsigned int *header_size,
-			unsigned long long *size);
-		char const *name = strrchr(path, '\\');
-		const unsigned char *known;
-		unsigned int known_size;
-		unsigned long long file_size;
-
-		if (strstr(path, "custom_maps\\") &&
-			web_custom_map_header(name ? name + 1 : path, &known, &known_size, &file_size) &&
-			known_size >= sizeof(header))
-		{
-			memcpy(header, known, sizeof(header));
-			if (checksum)
-				*checksum = content_u32le(header + CACHE_HEADER_CHECKSUM_OFFSET);
-			return content_map_probe(header, sizeof(header), &map) && map.cache_version == (unsigned long)version &&
-				(type == CACHE_TYPE_ANY || map.type == type);
-		}
+		if (checksum)
+			*checksum = content_u32le(header + CACHE_HEADER_CHECKSUM_OFFSET);
+		return content_map_probe(header, sizeof(header), &map) && map.cache_version == (unsigned long)version &&
+			(type == CACHE_TYPE_ANY || map.type == type);
 	}
 #endif
 	file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -720,6 +734,15 @@ static boolean cache_file_local_only(
 		;
 	if (!mode)
 		return FALSE;
+#ifdef HALO_BROWSER
+	/* (the site's index's copy of it: web_listed_header) */
+	if (web_listed_header(path, header, sizeof(header)))
+	{
+		for (index = 0; !result && (mode = map_kind_mode_get(index)) != NULL; index++)
+			result = mode->header_local_only && mode->header_local_only(header);
+		return result;
+	}
+#endif
 	file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 	if (file == INVALID_HANDLE_VALUE)
 		return FALSE;

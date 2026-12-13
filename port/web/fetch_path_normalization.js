@@ -300,6 +300,15 @@
     return true;
   }
 
+  /* (a read of a map's first piece alone is the game looking at its header:
+   * the menus' lists read one for each map they list (map_families.c), so
+   * that read fetching the map whole downloaded every Custom Edition map on
+   * the site, gigabytes, on a first visit. A map being loaded is read past
+   * its first piece too (its tag index, its data): that read starts the
+   * prefetch.) */
+  const readsHeaderOnly = range => /^bytes=0-\d*$/.test(range) &&
+    Number(range.slice("bytes=0-".length) || Infinity) < PIECE_BYTES;
+
   function prefetchCustomMap(path) {
     if (prefetched.has(path) || isResourceMap(path)) return;
     try {
@@ -375,7 +384,7 @@
     if (mapPath && method === "GET") {
       const kept = await cachedPiece(mapPath, range) || await cachedPieces(mapPath, range);
       if (kept) return kept;
-      if (isCustomMapRequest) prefetchCustomMap(mapPath);
+      if (isCustomMapRequest && !readsHeaderOnly(range)) prefetchCustomMap(mapPath);
     }
     if (isCustomMapRequest && method === "HEAD") {
       const entry = await customMapEntry(mapPath);
