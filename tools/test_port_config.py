@@ -3626,8 +3626,7 @@ def menus_rows():
 			for row in view_rows:
 				yield view, row
 
-	for name, spec in [*port_settings.SCREENS.items(), *port_settings.CHUPATHINGY_ONLY.items(),
-			("host_options", port_settings.HOST_OPTIONS)]:
+	for name, spec in [*port_settings.SCREENS.items(), *port_settings.CHUPATHINGY_ONLY.items()]:
 		# (port, this fork: OpenCE's in-game Network Settings screen is made of
 		# the other pages' rows, the ones for the middle of a game, again)
 		if name == "network_setup/in_game":

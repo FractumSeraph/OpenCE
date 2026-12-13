@@ -8,23 +8,12 @@ calls them from PC_MENU_FUNCTION_BASE on):
 - "port quit game" (and the PC version's "main menu quit game") quits, as
   closing the window does;
 - the PC version's "profile set edit begin" begins editing the first player
-  profile, as its settings screens need. With none, the main menu's asks
-  for a new one's name, as the menu's other items do, and its handlers
-  open the screens that make the profile ("new campaign decision", after
-  which Settings' is the one being edited); a game's pause menu's (and
-  debug.menu_open) makes one (New001);
-- "gamespy screen init" hides the server browser's error and filter panels,
-  and the title of the mode "mp type set mode" did not choose (Internet or
-  LAN);
-- Join Game's SERVER BROWSER mode: internet play's public games, sorted by
-  the column titles ("gamespy select header"), the chosen game's players
-  and rules (or a message) in the lines below the rows;
-- the lobby's players, in their teams' colours (a text box's own colour:
-  pc_menu_text_color, which ui_widget.c asks);
-- its buttons' events: "mouse emit back event" and "mouse emit x event" push
-  B and X (as the mouse does), "emit custom activation event" (an OK
-  button) runs the screen's custom activation handler, "single prev cl item
-  activated" (an item chosen) its list's, and its back handlers go back;
+  profile, as its settings screens need, making one (New001) if there is
+  none;
+- its buttons' events: "mouse emit accept event" and "mouse emit back
+  event" push A and B (as the mouse does), "emit custom activation event"
+  (an OK button) runs the screen's custom activation handler, and "single
+  prev cl item activated" (an item chosen) its list's;
 - "port setting load", on a spinner's created event, shows the value its
   setting has (or the nearest of its values): config.toml's, or for
   "profile.<field>" the controller's in the profile being edited;
@@ -50,30 +39,9 @@ calls them from PC_MENU_FUNCTION_BASE on):
 A spinner's values are its strings' (setting= and values= in its <widget>,
 menu_tags.c's pc_menu_setting).
 
-The PC version's campaign menus, on player 1's profile (the active one, else
-the one last used, else the first) and the game's saved game in it:
-- "campaign menu continue" goes on with the saved game;
-- New Game's list of levels ("initialize sp level list solo", "solo map
-  list update", "solo level set map") has those the profile has reached, and
-  marks those it has finished on Normal, Heroic and Legendary, as the
-  Xbox's list does; a level with the saved game in it goes on with it, at
-  its difficulty. Its first row's chooser shows MULTIPLAYER's maps
-  instead, one chosen played alone at once, and CUSTOM SINGLEPLAYER's and
-  CUSTOM MULTIPLAYER's, the Halo PC maps' (ui_map_list.c), as OpenCE has
-  them: a campaign map played as a level is, at a difficulty, a multiplayer
-  one as MULTIPLAYER's;
-- the difficulty menu: "difficulty item select" (a difficulty chosen) and
-  "set difficulty" (its OK button: the difficulty shown) start the game;
-- Load Game's list ("load game menu init", "load game list update", "load
-  game menu activated") has each profile's saved game, and "load game menu
-  delete request" and "delete finish" delete one.
-The Xbox's functions of those names take the Xbox's widgets (a spinner of
-levels, the difficulty list itself), so ours run instead (menu_tags.c).
-
-Co-op (the Xbox's Cooperative Play, Multiplayer's CO-OP CAMPAIGN): "port coop
-begin" makes two players, player 1 on its profile; "port coop player 2"
-gives player 2 the profile chosen and the controller that chose it; then the
-campaign's New Game and difficulty start the game for both.
+The Chupathingy menus' screens drawn on the overlay (menu_screens.c and the
+menu_*.c beside it) read their rows here: Profiles, Delta Profile, GAME SETUP
+and the game type editor, DIRECT IP.
 
 The rest are the PC version's, which its menus (port/assets/menus/ce)
 name and the Xbox's has not: they do nothing yet, and succeed, so that what
@@ -101,20 +69,7 @@ their handlers open opens.
 #include "text/unicode.h"
 
 #include "halo_menus.h"
-#include "controller_remap.h"
-#include "mcc_ui.h"
-#include "mcc_pause.h"
-#include "mcc_maps.h"
-#include "mcc_progress.h"
-#include "mcc_menu_text.h"
-#include "mcc_share.h"
-#include "mcc_share_menu.h"
-#include "mcc_cache.h"
-#include "saved games/game_state.h"
-#include "mcc_workshop.h"
-#include "game_modes.h"
-#include "network_map_vote.h"
-/* (internet play's server browser: the platform layer's) */
+/* (internet play: the platform layer's) */
 #include "../src/p2p.h"
 #include "../src/controller_layout.h"
 /* (Network Setup's INSTALL UPDATE: the self-updater's) */
@@ -127,36 +82,13 @@ their handlers open opens.
 #include "../src/browser.h"
 #include "../src/launcher.h"
 #include "delta.h"
-#include "../src/server_badge.h"
 #ifdef HALO_GAME_BROWSER
 #include "halo_port_limits.h"
 #endif
-/* (its games on Halo PC maps: server_browser.c) */
-#include "halo_map_families.h"
-#ifdef HALO_CUSTOM_EDITION
-/* (the Halo PC maps of the map lists' CUSTOM SINGLEPLAYER and CUSTOM
-MULTIPLAYER) */
-#include "halo_ui_map_list.h"
-#endif
-#include "network_voice.h"
-#include "text/draw_string.h"
-/* (cache_files.c: a map file's header checksum, its version) */
-unsigned long cache_files_map_version(char const *map_name);
-#include "halo_server_browser.h"
-#include "halo_join_reasons.h"
 #ifdef HALO_GAME_BROWSER
 #include "direct_join.h"
 #include "../src/direct_address.h"
 #endif
-/* (the multiplayer maps past the Xbox's: ui_map_list.c) */
-#include "halo_ui_map_list.h"
-/* (the server browser's master servers, and Server Setup's publisher key) */
-#include "../src/master_list.h"
-#include "../src/player_link.h" /* port: port/linux/src/player_link.c */
-#include "../src/server_master.h"
-#include "../src/steam_screen.h" /* port: the Steam Workshop screen, port/linux/src/steam_screen.c */
-#include "../src/workshop_authors.h"
-#include "text_filter.h"
 #include "mcc_maps.h"
 #ifdef HALO_GAME_BROWSER
 /* (game type files: the dedicated server's, gametype_files.c) */
@@ -180,9 +112,6 @@ unsigned long cache_files_map_version(char const *map_name);
 #include "duct_tape_logo.h"
 #endif
 
-/* a player's name in the lobby: a Delta profile's (profile_names.c) is
-longer than a game name */
-#define PROFILE_NAME_LENGTH 33
 
 /* the platform layer's (port/linux/src) */
 void platform_log(char const *format, ...);
@@ -244,10 +173,7 @@ void ui_widget_port_go_back(struct widget_instance *widget);
 void ui_widget_port_text_override_set(struct widget_instance *box, wchar_t const *text);
 boolean ui_widget_port_going_back(void);
 short ui_widget_port_list_index(struct widget_instance *list_widget);
-boolean ui_widget_port_saved_game(char const **map_name, short *level, short *difficulty);
-char const *ui_widget_event_handler_function_name(long function_index);
 short main_get_solo_level_from_name(char const *name);
-boolean player_name_clean(wchar_t *name, long count);
 short players_port_local_player_count(void);
 
 boolean pc_menu_event_function_invoke(struct widget_instance *widget, struct event_record *event,
@@ -261,9 +187,6 @@ void pc_menu_game_data_function_invoke(struct widget_instance *widget, long func
 #define EVENT_CUSTOM_ACTIVATION 32
 #define BUTTON_A 0
 #define BUTTON_B 1
-#define BUTTON_X 2
-#define BUTTON_Y 3
-#define BUTTON_START 12
 
 enum
 {
@@ -802,46 +725,6 @@ static boolean item_activated(struct widget_instance *widget, short controller, 
 	return FALSE;
 }
 
-/* whether the multiplayer menu's choice was LAN, not Internet (mp type set
-mode) */
-static boolean lan_mode;
-
-/* hides the descendants of the widget with the name */
-static void hide_named(struct widget_instance *widget, char const *name)
-{
-	struct widget_instance *child;
-
-	for (child = widget->child; child; child = child->next)
-	{
-		if (!strcmp(child->name, name))
-			child->visible = FALSE;
-		hide_named(child, name);
-	}
-}
-
-/* the server browser's panels for errors and filters are hidden until they
-are wanted, and its title is Internet's or LAN's (gamespy screen init) */
-static void server_browser_initialize(struct widget_instance *screen)
-{
-	struct widget_instance *child;
-
-	hide_named(screen, lan_mode ? "header_internet" : "header_lan");
-	/* (a widget's name is its definition's: the last part of ours) */
-	for (child = screen->child; child; child = child->next)
-	{
-		if (!strcmp(child->name, "gamespy_error_fullscreen") || !strcmp(child->name, "filters_screen"))
-		{
-			child->visible = FALSE;
-			if (screen->focused_child == child)
-				screen->focused_child = NULL;
-		}
-	}
-	for (child = screen->child; child && !screen->focused_child; child = child->next)
-	{
-		if (child->visible && child->type == 3)
-			screen->focused_child = child;
-	}
-}
 
 /* begins editing player 1's profile (as the campaign has it). With none (a
 new install), it makes one with the first unused untitled name ("New001"),
@@ -949,14 +832,10 @@ static boolean profile_save_edited(void)
 	return TRUE;
 }
 
-/* ---------- the campaign */
+/* ---------- the widgets: finding them, their text, their rows */
 
-/* the rows of its lists (main_menu/new_select/list_item_0 to 10) */
+/* the rows of a list (main_menu/new_select/list_item_0 to 10) */
 #define MAXIMUM_ROWS 11
-/* its strings' and sp_levels' entries past the levels': a level not
-reached, and (map_data) a saved game on the level */
-#define LEVEL_UNAVAILABLE 10
-#define LEVEL_IN_PROGRESS 11
 #define ROW_TEXT_LENGTH 64
 #define MAXIMUM_PROFILES 32
 #define SOUND_ERROR 4
@@ -966,40 +845,6 @@ reached, and (map_data) a saved game on the level */
 
 /* (an index whose profile reads: saved_game_files.c's) */
 #define PROFILE_VALID_BIT 0x80000000UL
-
-struct campaign_level
-{
-	boolean available;
-	/* finished on Normal, Heroic, Legendary (difficulty_options_small's
-	frames 1 to 3) */
-	boolean finished[3];
-};
-
-struct campaign_saved_game
-{
-	long profile_index;
-	wchar_t profile_name[MAXIMUM_PLAYER_PROFILE_NAME_LENGTH + 1];
-	short level;
-	short difficulty;
-};
-
-static struct
-{
-	struct campaign_level levels[NUMBER_OF_SINGLE_PLAYER_LEVELS];
-	/* player 1's saved game's level, else NONE */
-	short saved_level;
-	/* the level and saved game the lists' descriptions last showed */
-	short shown_level;
-	short shown_saved_game;
-	/* Load Game's */
-	struct campaign_saved_game saved_games[MAXIMUM_ROWS];
-	short saved_game_count;
-	short saved_game_to_delete;
-} campaign;
-
-/* MCC checkpoint identities are independent of the stock campaign's level
- * numbers. Only MCC rows use this additional storage. */
-static char mcc_saved_game_names[MAXIMUM_ROWS][256];
 
 /* the descendant of the widget with the name (a widget's name is its
 definition's: the last part of ours), the nth of them */
@@ -1163,96 +1008,10 @@ static boolean campaign_profile(short controller, struct player_profile *profile
 	return TRUE;
 }
 
-/* the levels the profile has reached (as the Xbox's list has them: those
-it has played, the one after the last it finished, the first) and finished,
-and its saved game's; in co-op, those either player's has reached and
-finished, and no saved game (a game of one player's does not go on with
-two: game_state.c's game_state_header_valid) */
-static void campaign_levels_read(struct player_profile const *profile)
-{
-	char const *map_name;
-	struct player_profile player2;
-	short highest_level, highest_difficulty, difficulty, level, player;
-
-	for (level = 0; level < NUMBER_OF_SINGLE_PLAYER_LEVELS; level++)
-		memset(&campaign.levels[level], 0, sizeof(campaign.levels[level]));
-	if (player_spawn_count >= 2)
-		player_ui_get_active_player_profile(1, &player2);
-	for (player = 0; player < (player_spawn_count >= 2 ? 2 : 1); player++)
-	{
-		struct player_profile const *reader = player == 0 ? profile : &player2;
-
-		player_profile_get_highest_completed_solo_level((struct player_profile *)reader, &highest_level,
-			&highest_difficulty);
-		for (level = 0; level < NUMBER_OF_SINGLE_PLAYER_LEVELS; level++)
-		{
-			byte flags = reader->single_player_map_flags[level];
-			short marker;
-
-			campaign.levels[level].available |= flags || level == highest_level + 1 || level == 0;
-			for (marker = 0; marker < 3; marker++)
-				campaign.levels[level].finished[marker] |= (flags >> (marker + 1)) & 1;
-		}
-	}
-	if (player_spawn_count >= 2 || !ui_widget_port_saved_game(&map_name, &campaign.saved_level, &difficulty))
-		campaign.saved_level = NONE;
-}
-
-/* plays the map, at the difficulty (a saved game in it goes on: main.c's
-main_new_map, if its difficulty is this one) */
-static void campaign_start(char const *map_name, short difficulty, short controller)
-{
-	if (player_spawn_count < 2)
-		player_ui_set_single_player_local_player_controller(0, controller);
-	main_set_map_name(map_name);
-	main_set_difficulty(difficulty);
-	game_connection_set(0);
-	main_menu_switch_to_single_player();
-	player_ui_remember_player1_profile(TRUE);
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-}
-
 static boolean campaign_fail(void)
 {
 	ui_play_audio_feedback_sound(SOUND_ERROR);
 	return FALSE;
-}
-
-/* the description's level: its name, picture and words, and the
-difficulties it has been finished on (finished: New Game's, NULL for a level
-not reached), or (saved_difficulty, not NONE: Load Game's) the saved game's
-difficulty */
-static void level_description(struct widget_instance *description, char const *prefix, short level, boolean in_progress,
-	boolean const *finished, short saved_difficulty)
-{
-	char name[64];
-	struct widget_instance *widget;
-	short marker;
-
-	snprintf(name, sizeof(name), "%s_right_name", prefix);
-	if ((widget = named(description, name, 0)) != NULL)
-		widget->parameters.text_box.string_list_index = level;
-	snprintf(name, sizeof(name), "%s_right_pic", prefix);
-	if ((widget = named(description, name, 0)) != NULL)
-		widget->animation.current_frame_index = level;
-	snprintf(name, sizeof(name), "%s_right_data", prefix);
-	if ((widget = named(description, name, 0)) != NULL && saved_difficulty != NONE)
-	{
-		wchar_t text[ROW_TEXT_LENGTH];
-
-		string_get("pc\\main_menu\\player_profiles_select\\difficulty_names", saved_difficulty, text);
-		text_set(widget, text);
-	}
-	else if (widget)
-		widget->parameters.text_box.string_list_index = in_progress ? LEVEL_IN_PROGRESS : level;
-	for (marker = 0; marker < 3; marker++)
-	{
-		if ((widget = named(description, "difficulty_indicator", marker)) != NULL)
-		{
-			widget->visible = saved_difficulty != NONE ? marker == 0 : finished && finished[marker];
-			widget->animation.current_frame_index = saved_difficulty != NONE ? saved_difficulty : marker + 1;
-		}
-	}
 }
 
 /* player 1's profile (the active one, else the one used last: the main
@@ -1310,1095 +1069,13 @@ void pc_menu_current_profile_name(char *text, int size)
 		text[index] = '\0';
 }
 
-/* (Campaign's menu) "campaign menu init": player 1's profile and saved
-game, for its items */
-static boolean campaign_menu_initialize(short controller)
-{
-	struct player_profile profile;
-
-	if (campaign_profile(controller, &profile))
-		campaign_levels_read(&profile);
-	return TRUE;
-}
-
-/* "campaign menu continue": the saved game goes on */
-static boolean mcc_saved_game_read(char name[256], short *difficulty)
-{
-	boolean corrupted = FALSE;
-
-	name[0] = 0;
-	if (player_ui_get_active_player_profile_index(0) == NONE ||
-		!game_state_test_persistent_storage(name, difficulty, &corrupted) ||
-		!mcc_level_name(name))
-	{
-		name[0] = 0;
-		return FALSE;
-	}
-	*difficulty = (short)PIN(*difficulty, 0, NUMBER_OF_GAME_DIFFICULTY_LEVELS - 1);
-	return TRUE;
-}
-
-static boolean campaign_continue(short controller)
-{
-	struct player_profile profile;
-	char const *map_name;
-	short level, difficulty;
-
-	{
-		char mcc_name[256];
-		if (mcc_saved_game_read(mcc_name, &difficulty))
-		{
-			if (!campaign_profile(controller, &profile) || !mcc_cache_require(mcc_name, 0))
-				return campaign_fail();
-			campaign_start(mcc_name, difficulty, controller);
-			return TRUE;
-		}
-	}
-	if (!campaign_profile(controller, &profile) || !ui_widget_port_saved_game(&map_name, &level, &difficulty))
-		return campaign_fail();
-	campaign_start(map_name, difficulty, controller);
-	return TRUE;
-}
-
-/* ---- the map lists (New Game's and the Map screen's): their first row's
-chooser of SINGLEPLAYER (the campaign's levels), MULTIPLAYER maps (the
-Xbox's), CUSTOM SINGLEPLAYER or CUSTOM MULTIPLAYER maps (the Halo PC maps
-of the families past the Xbox's, by the scenario type their files give:
-ui_map_list.c, as OpenCE's ce41b41d lists Custom Edition maps)
-(port_settings.MAP_KIND_CHOOSER), then the kind's rows, scrolling as
-list_scroll scrolls. A singleplayer kind's map is played as the campaign is
-(alone, or hosted as network co-op), a multiplayer kind's as multiplayer
-maps are. */
-
-enum
-{
-	MAP_KIND_SINGLEPLAYER,
-	MAP_KIND_MULTIPLAYER,
-	MAP_KIND_CUSTOM_SINGLEPLAYER,
-	MAP_KIND_CUSTOM_MULTIPLAYER,
-	MAP_KIND_MCC_SINGLEPLAYER,
-	MAP_KIND_MCC_MULTIPLAYER,
-	NUMBER_OF_MAP_KINDS
-};
-
-/* the rows after the chooser */
-#define MAP_KIND_ROWS 10
-
 static void visible_set(struct widget_instance *widget, boolean visible);
-short ui_widget_port_multiplayer_maps(char const *const **names, short *last_used);
-
-static boolean map_kind_singleplayer(short kind)
-{
-	if (kind == MAP_KIND_MCC_SINGLEPLAYER)
-		return TRUE;
-	return kind == MAP_KIND_SINGLEPLAYER || kind == MAP_KIND_CUSTOM_SINGLEPLAYER;
-}
-
-static boolean map_kind_mcc(short kind)
-{
-	return kind == MAP_KIND_MCC_SINGLEPLAYER || kind == MAP_KIND_MCC_MULTIPLAYER;
-}
-
-/* The kind the chooser shows, kept to the multiplayer kinds unless
-`singleplayer`: a singleplayer kind it was turned to becomes the next
-multiplayer one the way it turned from `previous` (OpenCE's). */
-static short map_kind_shown(struct widget_instance *list, boolean singleplayer, short previous)
-{
-	struct widget_instance *spinner = named(list, "list_item_0_map_kind_spinner", 0);
-	short kind;
-
-	if (!spinner)
-		return singleplayer ? MAP_KIND_SINGLEPLAYER : MAP_KIND_MULTIPLAYER;
-	kind = (short)PIN(spinner->parameters.list.selected_index, 0, NUMBER_OF_MAP_KINDS - 1);
-	if (!singleplayer && map_kind_singleplayer(kind))
-	{
-		short step = kind == (previous + NUMBER_OF_MAP_KINDS - 1) % NUMBER_OF_MAP_KINDS ? -1 : 1;
-
-		do
-			kind = (short)((kind + step + NUMBER_OF_MAP_KINDS) % NUMBER_OF_MAP_KINDS);
-		while (map_kind_singleplayer(kind));
-		spinner->parameters.list.selected_index = kind;
-	}
-	return kind;
-}
-
-static void map_kind_set(struct widget_instance *list, short kind)
-{
-	struct widget_instance *spinner = named(list, "list_item_0_map_kind_spinner", 0);
-
-	if (spinner)
-		spinner->parameters.list.selected_index = kind;
-}
-
-/* the first of count entries shown, for the entry chosen to be in the middle */
-static short map_kind_first(short chosen, short count)
-{
-	return (short)PIN(chosen - MAP_KIND_ROWS / 2, 0, MAX(count - MAP_KIND_ROWS, 0));
-}
-
-static boolean list_scrolls_at_end(void);
-
-static void map_kind_focus(struct widget_instance *list, short first, short chosen)
-{
-	focus_row(list, (short)(1 + chosen - first));
-}
-
-/* the rows after the chooser: count entries from *first's, scrolled on at
-their ends; the entry focused, NONE when the chooser or the buttons have the
-focus */
-static short map_kind_rows_update(struct widget_instance *list, short *first, short count,
-	void (*entry_text)(short entry, wchar_t *text))
-{
-	short shown = (short)MIN(count, MAP_KIND_ROWS);
-	short row = focused_row(list), index = 0;
-	struct widget_instance *child;
-
-	if (row != NONE && row >= 1 && row == shown && *first + shown < count && list_scrolls_at_end())
-	{
-		(*first)++;
-		focus_row(list, --row);
-	}
-	else if (row == 1 && *first > 0 && list_scrolls_at_end())
-	{
-		(*first)--;
-		focus_row(list, ++row);
-	}
-	for (child = list->child; child; child = child->next, index++)
-	{
-		wchar_t text[ROW_TEXT_LENGTH];
-
-		if (index < 1)
-			continue;
-		if (strncmp(child->name, "list_item_", 10))
-			break;
-		child->visible = index - 1 < shown;
-		if (index - 1 < shown)
-		{
-			/* (a name wider than its row, an MCC level's or a Custom Edition
-			file's: cut with "..." where it stops fitting, as the map cards'
-			are, ui_widget_port_text_box_fit) */
-			extern boolean ui_widget_port_text_box_fit(struct widget_instance *widget, wchar_t *text, long size);
-			struct widget_instance *row_text = named(child, "list_item_text", 0);
-
-			entry_text((short)(*first + index - 1), text);
-			if (row_text)
-				ui_widget_port_text_box_fit(row_text, text, ROW_TEXT_LENGTH);
-			text_set(row_text, text);
-		}
-		visible_set(named(child, "list_item_arrows", 0), child == list->focused_child);
-		visible_set(named(child, "scroll_up_button", 0), FALSE);
-		visible_set(named(child, "scroll_down_button", 0), FALSE);
-	}
-	return row == NONE || row < 1 || row > shown ? NONE : (short)(*first + row - 1);
-}
-
-/* a row of the menus' map list's string list index of a kind
-(_ui_map_list_string_*) and picture's frame: an Xbox map's own, or the list's
-(ui_map_list.c) */
-static short multiplayer_map_string(short map, short kind)
-{
-#ifdef HALO_CUSTOM_EDITION
-	return ui_map_list_string_index(map, kind);
-#else
-	(void)kind;
-	return map;
-#endif
-}
-
-static short multiplayer_map_picture(short map)
-{
-#ifdef HALO_CUSTOM_EDITION
-	return ui_map_list_picture_index(map);
-#else
-	return map;
-#endif
-}
-
-static void multiplayer_map_text(short map, wchar_t *text)
-{
-#ifdef HALO_CUSTOM_EDITION
-	wchar_t const *own = ui_map_list_text(ui_map_list_string_index(map, _ui_map_list_string_lobby_name));
-
-	if (own)
-	{
-		long length;
-
-		for (length = 0; own[length] && length < ROW_TEXT_LENGTH - 1; length++)
-			text[length] = own[length];
-		text[length] = 0;
-		return;
-	}
-#endif
-	/* (an Xbox map's own string: its place among the Xbox's, which a map
-	chooser's view may have moved: ui_map_list.c) */
-	string_get("pc\\main_menu\\mp_map_list", multiplayer_map_string(map, _ui_map_list_string_lobby_name), text);
-}
-
-/* the Xbox's multiplayer maps (ui_widget_port_multiplayer_maps's), which
-the menus' map list's rows begin with */
-#define XBOX_MULTIPLAYER_MAP_COUNT 13
-
-/* the Halo PC maps (ui_map_list.c): the multiplayer ones, the rows of the
-menus' map list past the Xbox's (whose count the map lists keep), and the
-campaign ones; each one's name, picture and words (by string list index and
-bitmap frame, which the text boxes and bitmaps ask ui_map_list.c for) */
-static short custom_map_count(boolean campaign, short xbox_map_count)
-{
-#ifdef HALO_CUSTOM_EDITION
-	long count = campaign ? ui_map_list_campaign_count() : ui_map_list_count() - xbox_map_count;
-
-	return (short)PIN(count, 0, 0x7fff);
-#else
-	(void)campaign;
-	(void)xbox_map_count;
-	return 0;
-#endif
-}
-
-#ifdef HALO_CUSTOM_EDITION
-static short custom_map_string_index(boolean campaign, short xbox_map_count, short map, short kind)
-{
-	return campaign ? ui_map_list_campaign_string_index(map, kind) :
-		ui_map_list_string_index(xbox_map_count + map, kind);
-}
-
-static short custom_map_picture_index(boolean campaign, short xbox_map_count, short map)
-{
-	return campaign ? ui_map_list_campaign_picture_index(map) : ui_map_list_picture_index(xbox_map_count + map);
-}
-#endif
-
-/* a Halo PC map's map name (<file>@ce, ...), or NULL */
-static char const *custom_map_name(boolean campaign, short xbox_map_count, short map)
-{
-#ifdef HALO_CUSTOM_EDITION
-	if (campaign)
-		return ui_map_list_campaign_name(map);
-	return map >= 0 && map < custom_map_count(FALSE, xbox_map_count) ? ui_map_list_names()[xbox_map_count + map] : NULL;
-#else
-	(void)campaign;
-	(void)xbox_map_count;
-	(void)map;
-	return NULL;
-#endif
-}
-
-/* whether a map name is a Halo PC campaign map's (its file read) */
-static boolean custom_campaign_map(char const *map_name)
-{
-#ifdef HALO_CUSTOM_EDITION
-	return map_name && map_family_campaign(map_name);
-#else
-	(void)map_name;
-	return FALSE;
-#endif
-}
-
-static void custom_map_text(boolean campaign, short map, wchar_t *text)
-{
-#ifdef HALO_CUSTOM_EDITION
-	/* (its name on one line, as the lobby has it: "Name [CE]") */
-	wchar_t const *name = ui_map_list_text(custom_map_string_index(campaign, XBOX_MULTIPLAYER_MAP_COUNT, map,
-		_ui_map_list_string_lobby_name));
-	short length;
-
-	for (length = 0; name && name[length] && length < ROW_TEXT_LENGTH - 1; length++)
-		text[length] = name[length];
-	text[length] = 0;
-#else
-	(void)campaign;
-	(void)map;
-	text[0] = 0;
-#endif
-}
-
-static void custom_campaign_map_text(short map, wchar_t *text)
-{
-	custom_map_text(TRUE, map, text);
-}
-
-static void custom_multiplayer_map_text(short map, wchar_t *text)
-{
-	custom_map_text(FALSE, map, text);
-}
-
-/* (the map choosers' view's rows: MAP_VIEW_ROWS, below) */
-#define MAP_KIND_VIEW_ROWS 3
-
-/* a map list's entries of a kind (the Map screen's difficulties aside) */
-static short map_kind_count(short kind, short xbox_map_count)
-{
-	switch (kind)
-	{
-	case MAP_KIND_SINGLEPLAYER:
-		return NUMBER_OF_SINGLE_PLAYER_LEVELS;
-	case MAP_KIND_MULTIPLAYER:
-		/* (the map choosers' view's rows, Search, Show and Sort, then the
-		maps: MAP_VIEW_ROWS, below) */
-		return (short)(MAP_KIND_VIEW_ROWS + xbox_map_count);
-	case MAP_KIND_CUSTOM_SINGLEPLAYER:
-		return custom_map_count(TRUE, xbox_map_count);
-	default:
-		return custom_map_count(FALSE, xbox_map_count);
-	}
-}
-
-/* a map kind's rows' texts */
-static void (*map_kind_text(short kind))(short entry, wchar_t *text)
-{
-	return kind == MAP_KIND_MULTIPLAYER ? multiplayer_map_text :
-		kind == MAP_KIND_CUSTOM_SINGLEPLAYER ? custom_campaign_map_text : custom_multiplayer_map_text;
-}
-
-static void map_description_show_strings(struct widget_instance *description, short level, short name, short picture,
-	short words);
-
-/* the description's map (each list's has both kinds' widgets): a campaign
-level's picture, name and words (level_description sets them), or a
-multiplayer map's, or (both NONE) neither */
-static void map_description_show(struct widget_instance *description, short level, short map)
-{
-	/* (a row of the menus' map list by its own strings and picture, as a
-	map chooser's view may have moved it: ui_map_list.c; an MCC map's
-	display index, mcc_map_description_show's, as it is) */
-	if (map != NONE && map < MCC_MAPS_FIRST_DISPLAY_INDEX)
-	{
-		map_description_show_strings(description, level, multiplayer_map_string(map, _ui_map_list_string_pane_name),
-			multiplayer_map_picture(map), multiplayer_map_string(map, _ui_map_list_string_description));
-		return;
-	}
-	map_description_show_strings(description, level, map, map, map);
-}
-
-/* the same of a multiplayer or Halo PC kind's entry (NONE: none) */
-static void map_kind_description_show(struct widget_instance *description, short kind, short xbox_map_count,
-	short entry)
-{
-#ifdef HALO_CUSTOM_EDITION
-	if (entry != NONE && (kind == MAP_KIND_CUSTOM_SINGLEPLAYER || kind == MAP_KIND_CUSTOM_MULTIPLAYER))
-	{
-		boolean campaign = kind == MAP_KIND_CUSTOM_SINGLEPLAYER;
-
-		map_description_show_strings(description, NONE,
-			custom_map_string_index(campaign, xbox_map_count, entry, _ui_map_list_string_lobby_name),
-			custom_map_picture_index(campaign, xbox_map_count, entry),
-			custom_map_string_index(campaign, xbox_map_count, entry, _ui_map_list_string_description));
-		return;
-	}
-#else
-	(void)kind;
-	(void)xbox_map_count;
-#endif
-	map_description_show(description, NONE, entry);
-}
-
-/* map_description_show's: the map's name's string list index, its picture's
-frame and its words' string list index */
-static void map_description_show_strings(struct widget_instance *description, short level, short map, short picture,
-	short words)
-{
-	struct widget_instance *widget;
-	short marker;
-
-	/* MCC folder descriptions have no map display index. */
-	visible_set(named(description, "mcc_folder_name", 0), FALSE);
-	visible_set(named(description, "mcc_folder_help", 0), FALSE);
-	visible_set(named(description, "replay_level_right_name", 0), level != NONE);
-	visible_set(named(description, "replay_level_right_pic", 0), level != NONE);
-	visible_set(named(description, "replay_level_right_data", 0), level != NONE);
-	visible_set(named(description, "mp_map_right_name", 0), map != NONE);
-	visible_set(named(description, "mp_map_right_pic", 0), map != NONE);
-	visible_set(named(description, "mp_map_right_data", 0), map != NONE);
-	if (level == NONE)
-	{
-		for (marker = 0; marker < 3; marker++)
-			visible_set(named(description, "difficulty_indicator", marker), FALSE);
-	}
-	if (map == NONE)
-		return;
-	if ((widget = named(description, "mp_map_right_name", 0)) != NULL)
-		widget->parameters.text_box.string_list_index = map;
-	if ((widget = named(description, "mp_map_right_pic", 0)) != NULL)
-		widget->animation.current_frame_index = picture;
-	if ((widget = named(description, "mp_map_right_data", 0)) != NULL)
-		widget->parameters.text_box.string_list_index = words;
-}
-
-/* MCC has its own catalog, selection state and namespace. Its name and
-description use its reserved display indices; an absent screenshot uses
-the stock unknown-map image without entering the CE picture provider. */
-static struct
-{
-	short first, chosen;
-	boolean campaign;
-} mcc_solo_list;
-
-static struct mcc_map_browser mcc_solo_browsers[2];
-
-static void mcc_browser_focus(struct widget_instance *list, struct mcc_map_browser *browser,
-	short *first, short *chosen)
-{
-	*chosen = browser->chosen;
-	*first = map_kind_first(*chosen, browser->count);
-	if (browser->count)
-		map_kind_focus(list, *first, *chosen);
-	else
-		focus_row(list, 0);
-}
-
-static void mcc_map_description_show(struct widget_instance *description, short index)
-{
-	struct widget_instance *picture, *badge;
-	short marker;
-	long profile = player_ui_get_active_player_profile_index(0);
-	unsigned flags = 0;
-
-	map_description_show(description, NONE, index == NONE ? NONE : (short)(MCC_MAPS_FIRST_DISPLAY_INDEX + index));
-	picture = named(description, "mp_map_right_pic", 0);
-	if (picture)
-		picture->animation.current_frame_index = index == NONE ? 13 : MCC_MAPS_FIRST_DISPLAY_INDEX + index;
-	if (profile == NONE)
-		profile = player_ui_get_player1_last_used_profile_index();
-	if (index != NONE && mcc_maps_campaign(index))
-		flags = mcc_progress_menu_flags(profile, mcc_maps_level_name(index), system_milliseconds());
-	for (marker = 0; marker < 3; marker++)
-	{
-		badge = named(description, "difficulty_indicator", marker);
-		if (badge)
-		{
-			badge->visible = (flags & (1u << (marker + 1))) != 0;
-			badge->animation.current_frame_index = marker + 1;
-		}
-	}
-}
-
-static void mcc_solo_map_text(short row, wchar_t *text)
-{
-	mcc_map_browser_text(&mcc_solo_browsers[mcc_solo_list.campaign], row, text);
-	mcc_menu_text_row(text);
-}
-
-static void mods_wide_text(char const *text, wchar_t *wide, short length);
-static void text_append(wchar_t *text, short size, wchar_t const *word);
-
-/* the help under a folder in the MCC map lists' panel, in a text box of this length */
-#define MCC_FOLDER_HELP_LENGTH (ROW_TEXT_LENGTH * 3)
-
-/* the help under the chosen folder; a Workshop item's folder's ends with its author, once Steam has said
-(workshop_authors.c). A collection's has none: it holds the items of many */
-static void mcc_folder_help_text(struct mcc_map_browser const *browser, wchar_t *help, short size)
-{
-	short row = browser->chosen;
-	char author[WORKSHOP_AUTHORS_NAME_SIZE];
-	/* (one more than the name: mods_wide_text keeps 2 for a line break) */
-	wchar_t wide[WORKSHOP_AUTHORS_NAME_SIZE + 1];
-
-	help[0] = 0;
-	text_append(help, size, browser->count ? L"Open folder to\r\nchoose a map." : L"No MCC maps found\r\nin this category.");
-	if (row < 0 || row >= browser->count || !browser->folders[row] || browser->groups[row] != NONE ||
-		!workshop_authors_get(mcc_maps_item_id(browser->entries[row]), author, sizeof(author)))
-	{
-		return;
-	}
-	mods_wide_text(author, wide, NUMBEROF(wide));
-	text_append(help, size, L"\r\nPublisher\r\n");
-	text_append(help, size, wide);
-}
-
-static void mcc_browser_description(struct widget_instance *description, struct mcc_map_browser *browser)
-{
-	short index = mcc_map_browser_index(browser, browser->chosen);
-	wchar_t text[ROW_TEXT_LENGTH];
-
-	visible_set(named(description, "mp_map_right_item", 0), TRUE);
-	mcc_map_description_show(description, index);
-	if (index == NONE)
-	{
-		wchar_t help[MCC_FOLDER_HELP_LENGTH];
-
-		mcc_map_browser_text(browser, browser->chosen, text);
-		text_set(named(description, "mcc_folder_name", 0), text);
-		mcc_folder_help_text(browser, help, NUMBEROF(help));
-		text_set_length(named(description, "mcc_folder_help", 0), help, NUMBEROF(help));
-		visible_set(named(description, "mcc_folder_name", 0), TRUE);
-		visible_set(named(description, "mcc_folder_help", 0), TRUE);
-	}
-}
-
-static boolean mcc_solo_folder_choose(struct widget_instance *list)
-{
-	struct mcc_map_browser *browser = &mcc_solo_browsers[mcc_solo_list.campaign];
-
-	if (!mcc_map_browser_enter(browser, mcc_solo_list.chosen))
-		return FALSE;
-	mcc_browser_focus(list, browser, &mcc_solo_list.first, &mcc_solo_list.chosen);
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	return TRUE;
-}
-
-static void mcc_solo_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct mcc_map_browser *browser = &mcc_solo_browsers[mcc_solo_list.campaign];
-	short row = map_kind_rows_update(list, &mcc_solo_list.first, browser->count, mcc_solo_map_text);
-
-	if (row != NONE)
-	{
-		mcc_solo_list.chosen = row;
-		mcc_map_browser_select(browser, row);
-	}
-	mcc_browser_description(description, browser);
-	profile_name_show(description);
-}
-
-static boolean mcc_solo_choose(short controller)
-{
-	short index = mcc_map_browser_index(&mcc_solo_browsers[mcc_solo_list.campaign], mcc_solo_list.chosen);
-	char const *level_name = mcc_maps_level_name(index);
-	struct player_profile profile;
-
-	if (!level_name || !campaign_profile(controller, &profile))
-		return campaign_fail();
-	if (mcc_maps_campaign(index))
-	{
-		main_set_map_name(level_name);
-		main_defer_map_map_change();
-		return TRUE;
-	}
-	campaign_start(level_name, main_get_difficulty(), controller);
-	return FALSE;
-}
-
-/* ---- the map choosers' view (New Game's MULTIPLAYER maps, Create Game's
-Map screen): their first rows Search, Show and Sort, then the maps of the
-menus' map list's view (ui_map_list_view_set). Search: typed on its row (the
-keys type while it is chosen, Backspace deletes), or A on it opens the
-on-screen keyboard; Show: A goes to the next source the list has (All, Xbox,
-CE, MD, MCC); Sort: A goes to the next order (Default order, A-Z, Recently
-added). Show and Sort are kept per chooser in display.map_show_<chooser> and
-display.map_sort_<chooser>; the defaults leave the list as it always was */
-
-enum
-{
-	MAP_VIEW_SEARCH_ROW,
-	MAP_VIEW_SHOW_ROW,
-	MAP_VIEW_SORT_ROW,
-	MAP_VIEW_ROWS
-};
-typedef char map_view_rows_assert[MAP_VIEW_ROWS == MAP_KIND_VIEW_ROWS ? 1 : -1];
-
-#define MAP_VIEW_SEARCH_LENGTH 32
-
-struct map_view
-{
-	char const *chooser;
-	char search[MAP_VIEW_SEARCH_LENGTH];
-	short source, sort;
-	/* the on-screen keyboard is up for Search */
-	boolean keyboard;
-	wchar_t keyboard_text[MAP_VIEW_SEARCH_LENGTH];
-	/* the keys type into Search (its row chosen) */
-	boolean typing;
-};
-
-static struct map_view new_game_view = { "new_game" };
-static struct map_view create_game_view = { "create_game" };
-/* (while a view types: when it was last shown, to let go of the keys once
-its screen has gone) */
-static struct map_view *map_view_typing;
-static unsigned long map_view_typing_time;
 
 boolean input_get_key(struct key_stroke *key);
 void platform_text_field(int typing, int password);
 int ui_overlay_keyboard(void);
 static boolean text_field_editing(struct widget_instance *row);
 
-static void map_view_apply(struct map_view *view)
-{
-	ui_map_list_view_set(view->source, view->sort, view->search);
-}
-
-static void map_view_setting(struct map_view const *view, char const *what, char *name, size_t size)
-{
-	snprintf(name, size, "display.map_%s_%s", what, view->chooser);
-}
-
-/* the chooser opened: its Show and Sort as they were kept, no search */
-static void map_view_open(struct map_view *view)
-{
-	char name[64];
-
-	map_view_setting(view, "show", name, sizeof(name));
-	view->source = ui_map_list_source_from_key(config_string(name));
-	map_view_setting(view, "sort", name, sizeof(name));
-	view->sort = ui_map_list_sort_from_key(config_string(name));
-	view->search[0] = 0;
-	view->keyboard = FALSE;
-	/* (debug.menu_open's "#search=<words>": a search to start with, for
-	screenshots) */
-	{
-		char const *debug = strstr(config_string("debug.menu_open"), "#search=");
-
-		if (debug)
-		{
-			snprintf(view->search, sizeof(view->search), "%s", debug + 8);
-			view->search[strcspn(view->search, "#")] = 0;
-		}
-	}
-	map_view_apply(view);
-	/* (a source the list no longer has: all of them) */
-	if (!ui_map_list_source_present(view->source))
-	{
-		view->source = _ui_map_list_source_all;
-		map_view_apply(view);
-	}
-}
-
-static void map_view_row_text(struct map_view const *view, short row, wchar_t *text)
-{
-	char line[ROW_TEXT_LENGTH];
-	short index;
-
-	if (row == MAP_VIEW_SEARCH_ROW)
-		snprintf(line, sizeof(line), view->search[0] || view->typing ? "Search: %s%s" : "Search", view->search,
-			view->typing && (system_milliseconds() / 500) % 2 ? "_" : "");
-	else if (row == MAP_VIEW_SHOW_ROW)
-		snprintf(line, sizeof(line), "Show: %s", ui_map_list_source_name(view->source));
-	else
-		snprintf(line, sizeof(line), "Sort: %s", ui_map_list_sort_name(view->sort));
-	for (index = 0; line[index] && index < ROW_TEXT_LENGTH - 1; index++)
-		text[index] = (wchar_t)(unsigned char)line[index];
-	text[index] = 0;
-}
-
-/* A on one of the view's rows */
-static void map_view_activate(struct map_view *view, short row)
-{
-	char name[64];
-
-	if (row == MAP_VIEW_SEARCH_ROW)
-	{
-		/* (the keys type already; a controller gets the on-screen keyboard.
-		ui_overlay.c's: the builds with the game list, HALO_GAME_BROWSER) */
-#ifdef HALO_GAME_BROWSER
-		if (ui_overlay_keyboard())
-			return;
-#endif
-		for (row = 0; view->search[row] && row < MAP_VIEW_SEARCH_LENGTH - 1; row++)
-			view->keyboard_text[row] = (wchar_t)(unsigned char)view->search[row];
-		view->keyboard_text[row] = 0;
-		view->keyboard = virtual_keyboard_launch_plain(view->keyboard_text, sizeof(view->keyboard_text), L"Search");
-		return;
-	}
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	if (row == MAP_VIEW_SHOW_ROW)
-	{
-		do
-			view->source = (short)((view->source + 1) % NUMBER_OF_UI_MAP_LIST_SOURCES);
-		while (view->source != _ui_map_list_source_all && !ui_map_list_source_present(view->source));
-		map_view_setting(view, "show", name, sizeof(name));
-		config_write(name, ui_map_list_source_key(view->source));
-	}
-	else
-	{
-		view->sort = (short)((view->sort + 1) % NUMBER_OF_UI_MAP_LIST_SORTS);
-		map_view_setting(view, "sort", name, sizeof(name));
-		config_write(name, ui_map_list_sort_key(view->sort));
-	}
-	map_view_apply(view);
-}
-
-/* each frame the chooser shows, its row chosen (NONE: none): the on-screen
-keyboard's words taken, the keys typed into Search while its row is chosen.
-TRUE when the view changed (the maps are others) */
-static boolean map_view_update(struct map_view *view, short chosen)
-{
-	boolean changed = FALSE, typing;
-	struct key_stroke key;
-
-	if (view->keyboard && !virtual_keyboard_active())
-	{
-		view->keyboard = FALSE;
-		if (virtual_keyboard_last_exit_saved_text())
-		{
-			short index;
-
-			for (index = 0; view->keyboard_text[index] && index < MAP_VIEW_SEARCH_LENGTH - 1; index++)
-				view->search[index] = view->keyboard_text[index] < 0x80 ? (char)view->keyboard_text[index] : '?';
-			view->search[index] = 0;
-			changed = TRUE;
-		}
-	}
-	typing = chosen == MAP_VIEW_SEARCH_ROW && !virtual_keyboard_active() && !text_field_editing(NULL);
-	if (typing != view->typing)
-	{
-		view->typing = typing;
-		platform_text_field(typing, FALSE);
-		map_view_typing = typing ? view : NULL;
-		while (input_get_key(&key))
-			;
-	}
-	if (typing)
-	{
-		map_view_typing_time = system_milliseconds();
-		while (input_get_key(&key))
-		{
-			size_t length = strlen(view->search);
-
-			if (key.key_code == _key_backspace)
-			{
-				if (length)
-				{
-					view->search[length - 1] = 0;
-					changed = TRUE;
-				}
-			}
-			else if ((unsigned char)key.ascii_code >= ' ' && (unsigned char)key.ascii_code <= '~' &&
-				length < MAP_VIEW_SEARCH_LENGTH - 1)
-			{
-				view->search[length] = key.ascii_code;
-				view->search[length + 1] = 0;
-				changed = TRUE;
-			}
-		}
-	}
-	if (changed)
-		map_view_apply(view);
-	return changed;
-}
-
-/* the keys given back once a typing view's screen has gone (or a game starts) */
-static void map_view_let_go(void)
-{
-	if (map_view_typing)
-	{
-		map_view_typing->typing = FALSE;
-		map_view_typing = NULL;
-		platform_text_field(FALSE, FALSE);
-	}
-}
-
-/* New Game's list: SINGLEPLAYER's levels, the profile's reached, or
-MULTIPLAYER's maps, played alone to walk around (no game engine: a campaign
-game on the map); CUSTOM SINGLEPLAYER's maps played as the campaign's levels
-are, at the difficulty chosen next, and CUSTOM MULTIPLAYER's walked around
-as MULTIPLAYER's are */
-static struct
-{
-	short kind;
-	short first, chosen;
-	/* the multiplayer maps (ui_widget_port_multiplayer_maps) */
-	char const *const *map_names;
-	short map_count;
-} level_list;
-
-/* Handle Back explicitly: a failed handler would propagate B to the
-screen's default back action even after returning to the package list. */
-static boolean mcc_solo_back(struct widget_instance *list, boolean *widget_deleted)
-{
-	struct widget_instance *child = named(list, "solo_level_select_list", 0);
-
-	if (child)
-		list = child;
-	if (map_kind_mcc(level_list.kind) && mcc_map_browser_back(&mcc_solo_browsers[mcc_solo_list.campaign]))
-	{
-		mcc_browser_focus(list, &mcc_solo_browsers[mcc_solo_list.campaign],
-			&mcc_solo_list.first, &mcc_solo_list.chosen);
-		ui_play_audio_feedback_sound(SOUND_BACK);
-		return TRUE;
-	}
-	ui_play_audio_feedback_sound(SOUND_BACK);
-	ui_widget_port_go_back(list);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* SINGLEPLAYER's rows after the campaign's levels: the MCC catalog's
-campaign maps (mcc_maps.c), marked [MCC] as the map lists mark them */
-static short mcc_level_count(void)
-{
-	return mcc_maps_type_count(TRUE);
-}
-
-static short mcc_level_index(short level)
-{
-	return mcc_maps_type_index((short)(level - NUMBER_OF_SINGLE_PLAYER_LEVELS), TRUE);
-}
-
-/* "initialize sp level list solo" starts on the level last played */
-static boolean level_list_initialize(struct widget_instance *list, short controller)
-{
-	struct player_profile profile;
-	short level, last_used;
-	short mcc_kind = level_list.kind;
-
-	mcc_maps_rescan();
-	mcc_solo_list.first = mcc_solo_list.chosen = 0;
-
-	if (!campaign_profile(controller, &profile))
-		return FALSE;
-	campaign_levels_read(&profile);
-	level = PIN(profile.last_single_player_map_played, 0, NUMBER_OF_SINGLE_PLAYER_LEVELS - 1);
-	if (campaign.saved_level != NONE)
-		level = campaign.saved_level;
-	if (!campaign.levels[level].available)
-		level = 0;
-	/* (on the Workshop item the Delta Guide's PLAY handed over: its levels
-	lead the MCC rows, mcc_maps.c) */
-	if (mcc_maps_take_first_focus() && mcc_level_count())
-		level = NUMBER_OF_SINGLE_PLAYER_LEVELS;
-	campaign.shown_level = level;
-	/* (the list found first, so that the view knows the sources it has) */
-	ui_widget_port_multiplayer_maps(&level_list.map_names, NULL);
-	map_view_open(&new_game_view);
-	level_list.map_count = ui_widget_port_multiplayer_maps(&level_list.map_names, &last_used);
-	level_list.kind = MAP_KIND_SINGLEPLAYER;
-	level_list.chosen = level;
-	level_list.first = map_kind_first(level, level < NUMBER_OF_SINGLE_PLAYER_LEVELS ? NUMBER_OF_SINGLE_PLAYER_LEVELS :
-		(short)(NUMBER_OF_SINGLE_PLAYER_LEVELS + mcc_level_count()));
-	/* (debug.menu_open's "#multiplayer", "#multiplayer_last" or
-	"#singleplayer_last": the list opened on a kind's first or last row, for
-	screenshots) */
-	if (strstr(config_string("debug.menu_open"), "#multiplayer"))
-	{
-		level_list.kind = MAP_KIND_MULTIPLAYER;
-		level_list.chosen = (short)(MAP_VIEW_ROWS + (strstr(config_string("debug.menu_open"), "#multiplayer_last") ?
-			MAX(level_list.map_count - 1, 0) : 0));
-		level_list.first = map_kind_first(level_list.chosen, (short)(MAP_VIEW_ROWS + level_list.map_count));
-	}
-	else if (strstr(config_string("debug.menu_open"), "#singleplayer_last"))
-	{
-		short count = (short)(NUMBER_OF_SINGLE_PLAYER_LEVELS + mcc_level_count());
-
-		level_list.chosen = (short)(count - 1);
-		level_list.first = map_kind_first(level_list.chosen, count);
-	}
-	map_kind_set(list, level_list.kind);
-	map_kind_focus(list, level_list.first, level_list.chosen);
-	/* MCC keeps its folder when the difficulty screen recreates this list. */
-	if (map_kind_mcc(mcc_kind))
-	{
-		level_list.kind = mcc_kind;
-		mcc_solo_list.campaign = mcc_kind == MAP_KIND_MCC_SINGLEPLAYER;
-		mcc_map_browser_open(&mcc_solo_browsers[mcc_solo_list.campaign], mcc_solo_list.campaign);
-		map_kind_set(list, mcc_kind);
-		mcc_browser_focus(list, &mcc_solo_browsers[mcc_solo_list.campaign],
-			&mcc_solo_list.first, &mcc_solo_list.chosen);
-	}
-	return TRUE;
-}
-
-/* MULTIPLAYER's rows: the view's, then the maps */
-static void level_map_row_text(short entry, wchar_t *text)
-{
-	if (entry < MAP_VIEW_ROWS)
-		map_view_row_text(&new_game_view, entry, text);
-	else
-		multiplayer_map_text((short)(entry - MAP_VIEW_ROWS), text);
-}
-
-static void level_row_text(short level, wchar_t *text)
-{
-	if (level >= NUMBER_OF_SINGLE_PLAYER_LEVELS)
-	{
-		short index = mcc_level_index(level);
-		wchar_t const *name = index != NONE ? mcc_maps_name(index) : L"";
-		long length;
-
-		for (length = 0; name[length] && length < ROW_TEXT_LENGTH - 7; length++)
-			text[length] = name[length];
-		text[length] = 0;
-		ustrncat(text, L" [MCC]", ROW_TEXT_LENGTH - 1 - ustrlen(text));
-		return;
-	}
-	string_get("pc\\main_menu\\map_list", campaign.levels[level].available ? level : LEVEL_UNAVAILABLE, text);
-}
-
-/* "solo map list update" */
-static void level_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	short kind = map_kind_shown(list, TRUE, level_list.kind), count, entry, level;
-
-	if (kind != level_list.kind)
-	{
-		if (map_kind_mcc(kind))
-		{
-			boolean chooser = focused_row(list) == 0;
-
-			mcc_solo_list.campaign = kind == MAP_KIND_MCC_SINGLEPLAYER;
-			mcc_map_browser_open(&mcc_solo_browsers[mcc_solo_list.campaign], mcc_solo_list.campaign);
-			mcc_browser_focus(list, &mcc_solo_browsers[mcc_solo_list.campaign],
-				&mcc_solo_list.first, &mcc_solo_list.chosen);
-			if (chooser)
-				focus_row(list, 0);
-		}
-		level_list.kind = kind;
-		level_list.first = level_list.chosen = 0;
-		/* (MULTIPLAYER's on its first map, past the view's rows) */
-		if (kind == MAP_KIND_MULTIPLAYER)
-			level_list.chosen = MAP_VIEW_ROWS;
-	}
-	if (map_kind_mcc(kind))
-	{
-		map_view_update(&new_game_view, NONE);
-		mcc_solo_list_update(list);
-		return;
-	}
-	if (kind == MAP_KIND_MULTIPLAYER && map_view_update(&new_game_view, level_list.chosen))
-	{
-		level_list.map_count = (short)ui_map_list_count();
-		level_list.chosen = (short)MIN(level_list.chosen, MAP_VIEW_ROWS + MAX(level_list.map_count, 1) - 1);
-		level_list.first = (short)MIN(level_list.first, level_list.chosen);
-	}
-	else if (kind != MAP_KIND_MULTIPLAYER)
-		map_view_update(&new_game_view, NONE);
-	/* (SINGLEPLAYER's levels, then the MCC catalog's campaign maps) */
-	count = kind == MAP_KIND_SINGLEPLAYER ? (short)(NUMBER_OF_SINGLE_PLAYER_LEVELS + mcc_level_count()) :
-		map_kind_count(kind, level_list.map_count);
-	entry = map_kind_rows_update(list, &level_list.first, count,
-		kind == MAP_KIND_SINGLEPLAYER ? level_row_text :
-		kind == MAP_KIND_MULTIPLAYER ? level_map_row_text : map_kind_text(kind));
-	if (entry != NONE)
-		level_list.chosen = entry;
-	if (kind != MAP_KIND_SINGLEPLAYER)
-	{
-		/* (MULTIPLAYER's maps after the view's rows) */
-		if (kind == MAP_KIND_MULTIPLAYER)
-			map_description_show(description, NONE, level_list.chosen >= MAP_VIEW_ROWS && level_list.chosen < count ?
-				(short)(level_list.chosen - MAP_VIEW_ROWS) : NONE);
-		else
-			map_kind_description_show(description, kind, level_list.map_count,
-				level_list.chosen < count ? level_list.chosen : NONE);
-		profile_name_show(description);
-		return;
-	}
-	map_description_show(description, 0, NONE);
-	campaign.shown_level = level_list.chosen;
-	level = campaign.shown_level;
-	if (level >= NUMBER_OF_SINGLE_PLAYER_LEVELS)
-	{
-		/* (an MCC map: shown as the map lists show it, its row there named by
-		its level: ui_map_list.c) */
-		short index = mcc_level_index(level);
-		long row = index != NONE ? ui_map_list_lookup(mcc_maps_level_name(index)) : NONE;
-
-		map_description_show(description, NONE, row != NONE ? (short)row : NONE);
-		profile_name_show(description);
-		return;
-	}
-	if (!campaign.levels[level].available)
-		level = LEVEL_UNAVAILABLE;
-	level_description(description, "replay_level", level, level == campaign.saved_level,
-		level == LEVEL_UNAVAILABLE ? NULL : campaign.levels[level].finished, NONE);
-	profile_name_show(description);
-}
-
-/* "solo level set map": the level shown, if reached, or the Halo PC
-campaign map, for the difficulty menu; or the multiplayer map, played at
-once (FALSE: no difficulty menu). The list is read again first: a tap on
-the touchscreen focuses a row and activates it at once, before the list's
-update has read which row it is (it started the level shown before, Pillar
-of Autumn on a new profile). The map and gametype lists do the same. */
-static boolean level_choose(struct widget_instance *list, short controller)
-{
-	short level;
-
-	level_list_update(list);
-	level = campaign.shown_level;
-
-	if (level_list.kind != MAP_KIND_SINGLEPLAYER &&
-		(level_list.chosen < 0 || level_list.chosen >= map_kind_count(level_list.kind, level_list.map_count)))
-	{
-		return campaign_fail();
-	}
-	if (level_list.kind == MAP_KIND_MULTIPLAYER || level_list.kind == MAP_KIND_CUSTOM_MULTIPLAYER)
-	{
-		struct player_profile profile;
-		char const *map_name;
-		short map = (short)(level_list.chosen - MAP_VIEW_ROWS);
-
-		/* (MULTIPLAYER's Search, Show or Sort) */
-		if (level_list.kind == MAP_KIND_MULTIPLAYER && level_list.chosen >= 0 && level_list.chosen < MAP_VIEW_ROWS)
-		{
-			map_view_activate(&new_game_view, level_list.chosen);
-			return FALSE;
-		}
-		map_name = level_list.kind == MAP_KIND_MULTIPLAYER ?
-			(map >= 0 && map < level_list.map_count ? level_list.map_names[map] : NULL) :
-			custom_map_name(FALSE, level_list.map_count, level_list.chosen);
-		if (!map_name || !campaign_profile(controller, &profile))
-			return campaign_fail();
-		map_view_let_go();
-		campaign_start(map_name, main_get_difficulty(), controller);
-		return FALSE;
-	}
-	if (level_list.kind == MAP_KIND_CUSTOM_SINGLEPLAYER)
-	{
-		char const *map_name = custom_map_name(TRUE, level_list.map_count, level_list.chosen);
-
-		if (!map_name)
-			return campaign_fail();
-		main_set_map_name(map_name);
-		main_defer_map_map_change();
-		return TRUE;
-	}
-	/* (SINGLEPLAYER's rows past the campaign's levels: the MCC catalog's
-	campaign maps) */
-	if (level_list.kind == MAP_KIND_SINGLEPLAYER && level >= NUMBER_OF_SINGLE_PLAYER_LEVELS)
-	{
-		short index = mcc_level_index(level);
-
-		if (index == NONE || !mcc_maps_level_name(index))
-			return campaign_fail();
-		main_set_map_name(mcc_maps_level_name(index));
-		main_defer_map_map_change();
-		return TRUE;
-	}
-	if (level < 0 || level >= NUMBER_OF_SINGLE_PLAYER_LEVELS || !campaign.levels[level].available)
-		return campaign_fail();
-	/* (not yet: setting it at the main menu changes map, as the Xbox's has it
-	not) */
-	main_set_map_name(main_get_solo_level_name(level));
-	main_defer_map_map_change();
-	return TRUE;
-}
-
-/* the difficulty menu: "difficulty item select" starts the game at the
-item's; "set difficulty" (its OK button) at the one its description shows */
-static boolean difficulty_start(short difficulty, short controller)
-{
-	struct player_profile profile;
-	char const *map_name = main_get_map_name();
-
-	if (!campaign_profile(controller, &profile))
-		return campaign_fail();
-	if (mcc_maps_level_campaign(map_name))
-	{
-		campaign_start(map_name, PIN(difficulty, 0, 3), controller);
-		return TRUE;
-	}
-	/* (a campaign level, or a Halo PC campaign map: CUSTOM SINGLEPLAYER's) */
-	if (!map_name || (main_get_solo_level_from_name(map_name) == NONE && !custom_campaign_map(map_name)))
-		map_name = main_get_solo_level_name(0);
-	campaign_start(map_name, PIN(difficulty, 0, 3), controller);
-	return TRUE;
-}
-
-static short difficulty_shown(struct widget_instance *widget)
-{
-	for (; widget; widget = widget->parent)
-	{
-		if (!strcmp(widget->name, "difficulty_select_list") && widget->parameters.list.extended_description)
-		{
-			struct widget_instance *picture = named(widget->parameters.list.extended_description,
-				"difficulty_options", 0);
-
-			return picture ? picture->animation.current_frame_index : main_get_difficulty();
-		}
-	}
-	return main_get_difficulty();
-}
 
 static short sibling_index(struct widget_instance *widget)
 {
@@ -2408,164 +1085,6 @@ static short sibling_index(struct widget_instance *widget)
 	for (child = widget->parent ? widget->parent->child : widget; child && child != widget; child = child->next)
 		index++;
 	return index;
-}
-
-/* Load Game's list: each profile's saved game (read with the profile as
-player 1's, which then is again) */
-static void saved_games_read(short controller)
-{
-	struct player_profile profile, active;
-	long profiles[MAXIMUM_PROFILES];
-	long active_index;
-	word count = MAXIMUM_PROFILES;
-	short index;
-
-	campaign.saved_game_count = 0;
-	memset(mcc_saved_game_names, 0, sizeof(mcc_saved_game_names));
-	if (!campaign_profile(controller, &active))
-		return;
-	active_index = player_ui_get_active_player_profile_index(0);
-	player_profiles_enumerate_available_to_local_player_index(NONE, &count, profiles, FALSE);
-	for (index = 0; index < (short)count && campaign.saved_game_count < MAXIMUM_ROWS; index++)
-	{
-		struct campaign_saved_game *saved_game = &campaign.saved_games[campaign.saved_game_count];
-		char const *map_name;
-
-		if (!((unsigned long)profiles[index] & PROFILE_VALID_BIT) || !player_profile_get(profiles[index], &profile))
-			continue;
-		player_ui_set_active_player_profile(0, profiles[index], &profile);
-		if (mcc_saved_game_read(mcc_saved_game_names[campaign.saved_game_count], &saved_game->difficulty))
-		{
-			saved_game->profile_index = profiles[index];
-			saved_game->level = NONE;
-			ustrncpy(saved_game->profile_name, profile.player_name, MAXIMUM_PLAYER_PROFILE_NAME_LENGTH);
-			saved_game->profile_name[MAXIMUM_PLAYER_PROFILE_NAME_LENGTH] = 0;
-			campaign.saved_game_count++;
-			continue;
-		}
-		if (ui_widget_port_saved_game(&map_name, &saved_game->level, &saved_game->difficulty))
-		{
-			saved_game->profile_index = profiles[index];
-			ustrncpy(saved_game->profile_name, profile.player_name, MAXIMUM_PLAYER_PROFILE_NAME_LENGTH);
-			saved_game->profile_name[MAXIMUM_PLAYER_PROFILE_NAME_LENGTH] = 0;
-			campaign.saved_game_count++;
-		}
-	}
-	player_ui_set_active_player_profile(0, active_index, &active);
-	campaign_levels_read(&active);
-}
-
-/* "load game menu init" */
-static boolean saved_game_list_initialize(struct widget_instance *list, short controller)
-{
-	short index;
-
-	saved_games_read(controller);
-	campaign.shown_saved_game = 0;
-	for (index = 0; index < campaign.saved_game_count; index++)
-	{
-		if (campaign.saved_games[index].profile_index == player_ui_get_active_player_profile_index(0))
-			campaign.shown_saved_game = index;
-	}
-	focus_row(list, campaign.saved_game_count ? campaign.shown_saved_game : NONE);
-	return TRUE;
-}
-
-static void saved_game_row_text(short row, wchar_t *text)
-{
-	ustrncpy(text, campaign.saved_games[row].profile_name, ROW_TEXT_LENGTH - 1);
-	text[ROW_TEXT_LENGTH - 1] = 0;
-}
-
-/* "load game list update" */
-static void saved_game_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct widget_instance *item = named(description, "load_level_right_item", 0);
-	short row = focused_row(list);
-
-	rows_update(list, campaign.saved_game_count, saved_game_row_text);
-	if (row != NONE && row < campaign.saved_game_count)
-		campaign.shown_saved_game = row;
-	if (campaign.shown_saved_game >= campaign.saved_game_count)
-		campaign.shown_saved_game = campaign.saved_game_count - 1;
-	if (item)
-		item->visible = campaign.saved_game_count > 0;
-	if (campaign.saved_game_count > 0)
-	{
-		struct campaign_saved_game const *saved_game = &campaign.saved_games[campaign.shown_saved_game];
-
-		if (mcc_saved_game_names[campaign.shown_saved_game][0])
-		{
-			short index = mcc_maps_find(mcc_saved_game_names[campaign.shown_saved_game]);
-			struct widget_instance *picture = named(description, "load_level_right_pic", 0);
-			level_description(description, "load_level",
-				index == NONE ? LEVEL_UNAVAILABLE : MCC_MAPS_FIRST_DISPLAY_INDEX + index,
-				FALSE, NULL, saved_game->difficulty);
-			if (picture) picture->animation.current_frame_index = LEVEL_UNAVAILABLE;
-			profile_name_show(description);
-			return;
-		}
-		level_description(description, "load_level", saved_game->level, FALSE, NULL, saved_game->difficulty);
-	}
-	else if (row != NONE)
-	{
-		focus_row(list, NONE);
-	}
-	profile_name_show(description);
-}
-
-/* "load game menu activated": the saved game goes on, with its profile as
-player 1's */
-static boolean saved_game_continue(short controller)
-{
-	struct campaign_saved_game const *saved_game;
-	struct player_profile profile;
-
-	if (campaign.shown_saved_game < 0 || campaign.shown_saved_game >= campaign.saved_game_count)
-		return campaign_fail();
-	saved_game = &campaign.saved_games[campaign.shown_saved_game];
-	if (!player_profile_get(saved_game->profile_index, &profile))
-		return campaign_fail();
-	player_ui_set_active_player_profile(0, saved_game->profile_index, &profile);
-	if (mcc_saved_game_names[campaign.shown_saved_game][0])
-	{
-		char const *name = mcc_saved_game_names[campaign.shown_saved_game];
-		if (!mcc_cache_require(name, 0))
-			return campaign_fail();
-		campaign_start(name, saved_game->difficulty, controller);
-		return TRUE;
-	}
-	campaign_start(main_get_solo_level_name(saved_game->level), saved_game->difficulty, controller);
-	return TRUE;
-}
-
-/* "load game menu delete request" (before its question) and "delete
-finish" (its OK): the saved game shown goes */
-static boolean saved_game_delete_request(void)
-{
-	if (campaign.shown_saved_game < 0 || campaign.shown_saved_game >= campaign.saved_game_count)
-		return campaign_fail();
-	campaign.saved_game_to_delete = campaign.shown_saved_game;
-	return TRUE;
-}
-
-static boolean saved_game_delete(short controller)
-{
-	char path[256];
-
-	if (campaign.saved_game_to_delete < 0 || campaign.saved_game_to_delete >= campaign.saved_game_count ||
-		!player_profile_get_enclosing_directory_path(campaign.saved_games[campaign.saved_game_to_delete].profile_index,
-			path) || strlen(path) + strlen("savegame.bin") >= sizeof(path))
-	{
-		return campaign_fail();
-	}
-	strcat(path, "savegame.bin");
-	if (!DeleteFileA(path))
-		platform_log("menus: could not delete %s", path);
-	campaign.saved_game_to_delete = NONE;
-	saved_games_read(controller);
-	return TRUE;
 }
 
 /* the settings' screens (tools/port_settings.py): every spinner of a
@@ -4292,77 +2811,7 @@ static boolean profile_delete(void)
 	return TRUE;
 }
 
-/* ---------- Co-op: the campaign for two players on this machine, in split
-screen (the Xbox's Cooperative Play, which the PC version has not):
-Multiplayer's CO-OP CAMPAIGN ("port coop begin"), player 2's profile, chosen
-with player 2's controller ("port coop player 2"), then New Game's levels
-(those either has reached) and difficulty, with either player's controller
-(ui_widget.c, widget_takes_events_of_controller). The main menu and
-Multiplayer go back to one player (main_menu_initialize,
-multiplayer_type_menu_initialize).
-With one gamepad, it is player 2's (pc_menu_split_players) */
-
-/* "port coop begin": two players, player 1 on its profile (campaign_profile)
-and the controller that chose co-op */
-static boolean coop_begin(short controller)
-{
-	struct player_profile profile;
-
-	player_spawn_count = 1;
-	player_ui_reset_single_player_local_player_controllers();
-	if (!campaign_profile(controller, &profile))
-		return campaign_fail();
-	player_spawn_count = 2;
-	return TRUE;
-}
-
-/* "port coop player 2 list initialize": on player 2's profile, else the first
-that is not player 1's */
-static boolean coop_player2_list_initialize(struct widget_instance *list)
-{
-	long player1 = player_ui_get_active_player_profile_index(0);
-	long player2 = player_ui_get_active_player_profile_index(1);
-	short index;
-
-	profile_list_read(TRUE);
-	profile_list.chosen = 0;
-	for (index = profile_list.count - 1; index >= 0; index--)
-	{
-		if (profile_list.indices[index] != player1)
-			profile_list.chosen = index;
-	}
-	for (index = 0; index < profile_list.count && player2 != NONE; index++)
-	{
-		if (profile_list.indices[index] == player2)
-			profile_list.chosen = index;
-	}
-	profile_list.first = (short)PIN(profile_list.chosen - PROFILE_ROWS / 2, 0,
-		MAX(0, profile_list.count + 1 - PROFILE_ROWS));
-	focus_row(list, (short)(profile_list.chosen - profile_list.first));
-	return TRUE;
-}
-
-/* "port coop player 2": the profile chosen made player 2's, on the controller
-that chose it, which must not be player 1's */
-static boolean coop_player2_choose(short controller)
-{
-	struct player_profile profile;
-
-	if (player_spawn_count < 2 || profile_list.chosen >= profile_list.count ||
-		!player_profile_get(profile_list.indices[profile_list.chosen], &profile))
-	{
-		return campaign_fail();
-	}
-	if (controller == player_ui_get_single_player_local_player_controller(0))
-	{
-		display_error_text_deferred(L"Player 2: choose with\r\nyour own controller.",
-			NONE);
-		return campaign_fail();
-	}
-	player_ui_set_single_player_local_player_controller(1, controller);
-	player_ui_set_active_player_profile(1, profile_list.indices[profile_list.chosen], &profile);
-	return TRUE;
-}
+/* ---------- Co-op */
 
 /* the Multiplayer menu's ONLINE CO-OP (ui_widget.c): network co-op, through
 the host flow Online Games' CREATE GAME opens (Select Map, GAME SETUP, the
@@ -5142,6 +3591,536 @@ static boolean mods_save(void)
 	return TRUE;
 }
 
+/* ---------- the Steam Workshop (Settings > Network Setup > STEAM WORKSHOP:
+the host's port/android/host/steam_downloads.c through steam_screen.c,
+tools/port_settings.py's _steam_workshop; from Halo Content Evolved's):
+rows op_steam_<n> of a name and a state (steam_name, steam_state), the
+chosen row's details (steam_details_name, steam_details_text, measured as
+the Mods screen's are) and the chosen Workshop item's preview, over
+steam_picture (a text box: drawn by
+steam_picture_draw, from menu_functions_text_box_drawn) */
+
+#define STEAM_ROWS 11
+/* (as many as steam_details_text holds above the picture: more, and the last
+is cut short with "..." rather than lost under the box's edge) */
+#define STEAM_DETAILS_LINES 6
+#define STEAM_TEXTURE 256
+
+/* the text boxes measured, in the Mods screen's places (one screen is shown
+at a time) */
+static char const *const steam_text_box_names[NUMBER_OF_MOD_TEXT_BOXES] = { "steam_details_name",
+	"steam_details_text", "steam_name" };
+
+static struct
+{
+	short list_shown;
+	char shown[MOD_DETAILS_LENGTH];
+	char row_shown[STEAM_ROWS][2 * ROW_TEXT_LENGTH + 16];
+	/* the picture's texture (a Workshop item's preview), and which */
+	struct bitmap_data *picture;
+	unsigned long long preview_key;
+	/* the kind of text being typed (the host's; 0: none), in a text field
+	on the row it was asked for on, and the field's caption */
+	int typing;
+	struct widget_instance *typing_row;
+	char caption[64];
+	/* the password's field opened as the account was passed on, before the
+	host asked for it (steam_choose): its asking, when it comes, let go */
+	boolean password_early;
+	unsigned long password_early_at;
+	/* the row chosen as last passed to the host: one the host chose since
+	(a page's first item, as the page comes) is focused */
+	short chosen_set;
+} steam_screen;
+
+static struct widget_instance *steam_row(struct widget_instance *widget)
+{
+	for (; widget; widget = widget->parent)
+	{
+		if (widget->name && !strncmp(widget->name, "op_steam_", 9))
+			return widget;
+	}
+	return NULL;
+}
+
+static short steam_row_place(struct widget_instance *row)
+{
+	short place = row ? (short)(steam_screen_first() + atoi(row->name + 9) - 1) : NONE;
+
+	return place >= 0 && place < steam_screen_count() ? place : NONE;
+}
+
+static void steam_text_cancel(void);
+
+/* "port steam init" and "port steam close" */
+static boolean steam_screen_reset(boolean opening)
+{
+	short index;
+
+	steam_text_cancel();
+	if (opening)
+		steam_screen_open();
+	else
+		steam_screen_close();
+	steam_screen.list_shown = NONE;
+	steam_screen.shown[0] = 0;
+	csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
+	for (index = 0; index < NUMBER_OF_MOD_TEXT_BOXES; index++)
+	{
+		mods_screen.fonts[index] = NONE;
+		mods_screen.widths[index] = 0;
+	}
+	return TRUE;
+}
+
+/* a text the host asked for, typed in a text field on its row (the
+system's keyboard on Android, text_field_open): A or Enter passes it on
+(steam_text_done), B cancels (steam_text_cancel); a password's shown as
+stars, and wiped once passed on */
+static void steam_text_done(char const *text)
+{
+	int kind = steam_screen.typing;
+
+	steam_screen.typing = 0;
+	steam_screen.typing_row = NULL;
+	(void)text;
+	/* (text_field.text, which this wipes) */
+	steam_screen_text_typed(kind, text_field.text, TRUE);
+	csmemset(text_field.before, 0, sizeof(text_field.before));
+}
+
+static void steam_text_cancel(void)
+{
+	int kind = steam_screen.typing;
+
+	if (!kind)
+		return;
+	steam_screen.typing = 0;
+	steam_screen.typing_row = NULL;
+	if (text_field_editing(NULL))
+		text_field_end(FALSE);
+	csmemset(text_field.text, 0, sizeof(text_field.text));
+	csmemset(text_field.before, 0, sizeof(text_field.before));
+	steam_screen_text_typed(kind, text_field.text, FALSE);
+}
+
+/* (a field let go of elsewhere: cancelled; else one opened, on the row
+focused, if the host wants something typed) */
+static void steam_text_update(struct widget_instance *focused)
+{
+	char initial[64];
+	int secret = 0;
+	int kind;
+
+	if (steam_screen.typing && (!text_field_editing(steam_screen.typing_row) || !steam_screen.typing_row->visible))
+		steam_text_cancel();
+	kind = 0;
+	/* (the host's asking comes a frame or more after the account, and is
+	the first it asks for then; given up on after a few seconds) */
+	if (steam_screen.password_early)
+	{
+		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
+		csmemset(initial, 0, sizeof(initial));
+		if (kind || system_milliseconds() - steam_screen.password_early_at > 5000)
+			steam_screen.password_early = FALSE;
+		if (kind == STEAM_TEXT_PASSWORD)
+			kind = 0;
+	}
+	if (steam_screen.typing || text_field_editing(NULL) || !focused)
+		return;
+	if (!kind)
+		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
+	if (!kind)
+		return;
+	steam_screen_text_caption(kind, steam_screen.caption, (int)sizeof(steam_screen.caption));
+	steam_screen.typing = kind;
+	steam_screen.typing_row = focused;
+	text_field_open(focused, initial, (short)(sizeof(initial) - 1), steam_text_done, secret ? TRUE : FALSE);
+	csmemset(initial, 0, sizeof(initial));
+}
+
+/* "port steam update": the model's rows, as the Mods screen's; the MCC
+catalog read again when the model put files in mcc_maps */
+static void steam_update(struct widget_instance *list)
+{
+	struct widget_instance *row;
+	struct widget_instance *focused;
+	struct widget_instance *details = list->parameters.list.extended_description;
+	short first;
+	short chosen;
+	short count;
+	short focused_index;
+
+	if (steam_screen_poll())
+		mcc_maps_rescan();
+	first = (short)steam_screen_first();
+	chosen = (short)steam_screen_chosen();
+	count = (short)steam_screen_count();
+	/* (a list opened, or a row the host chose: that row focused) */
+	if (steam_screen.list_shown != steam_screen_view() || chosen != steam_screen.chosen_set)
+	{
+		steam_screen.list_shown = (short)steam_screen_view();
+		if (chosen < first || chosen >= first + STEAM_ROWS)
+			first = (short)PIN(chosen - STEAM_ROWS / 2, 0, MAX(count - STEAM_ROWS, 0));
+		focus_row(list, count ? (short)(chosen - first) : NONE);
+		csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
+	}
+	focused = steam_row(list->focused_child);
+	focused_index = focused ? (short)(atoi(focused->name + 9) - 1) : NONE;
+	if (focused_index == STEAM_ROWS - 1 && first + STEAM_ROWS < count && list_scrolls_at_end())
+	{
+		first++;
+		focus_row(list, --focused_index);
+	}
+	else if (focused_index == 0 && first > 0 && list_scrolls_at_end())
+	{
+		first--;
+		focus_row(list, ++focused_index);
+	}
+	if (first > 0 && first + STEAM_ROWS > count)
+		first = (short)MAX(0, count - STEAM_ROWS);
+	if (focused_index != NONE && first + focused_index < count)
+		chosen = (short)(first + focused_index);
+	steam_screen_set_first(first);
+	steam_screen_set_chosen(chosen);
+	steam_screen.chosen_set = chosen;
+	steam_text_update(focused);
+	for (row = list->child; row; row = row->next)
+	{
+		short place;
+		short row_index;
+		char name[ROW_TEXT_LENGTH];
+		char state[ROW_TEXT_LENGTH];
+		char shown[sizeof(steam_screen.row_shown[0])];
+
+		if (!row->name || strncmp(row->name, "op_steam_", 9))
+			continue;
+		row->animation.current_frame_index = row == focused ? 1 : 0;
+		place = steam_row_place(row);
+		row->visible = place != NONE;
+		if (place == NONE)
+		{
+			if (row == focused)
+				focus_row(list, count ? (short)(count - 1 - first) : NONE);
+			continue;
+		}
+		row_index = (short)PIN(atoi(row->name + 9) - 1, 0, STEAM_ROWS - 1);
+		/* (the row being typed on: the text field, until it is done) */
+		if (steam_screen.typing && row == steam_screen.typing_row)
+		{
+			wchar_t wide[ROW_TEXT_LENGTH];
+
+			text_field_show(named(row, "steam_name", 0), "", TRUE);
+			mods_wide_text("A: DONE", wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_state", 0), wide);
+			steam_screen.row_shown[row_index][0] = 0;
+			continue;
+		}
+		steam_screen_row(place, name, sizeof(name), state, sizeof(state));
+		snprintf(shown, sizeof(shown), "%s|%s|%ld", name, state, mods_screen.fonts[_mod_row_name]);
+		if (strcmp(shown, steam_screen.row_shown[row_index]))
+		{
+			char shortened[MOD_DETAILS_LENGTH];
+			wchar_t wide[ROW_TEXT_LENGTH];
+
+			if (mods_text_fits(_mod_row_name, name, strlen(name)))
+				snprintf(shortened, sizeof(shortened), "%s", name);
+			else
+				mods_text_shorten(_mod_row_name, name, strlen(name), shortened, sizeof(shortened));
+			mods_wide_text(shortened, wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_name", 0), wide);
+			mods_wide_text(state, wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_state", 0), wide);
+			snprintf(steam_screen.row_shown[row_index], sizeof(steam_screen.row_shown[0]), "%s", shown);
+		}
+	}
+	if (details)
+	{
+		char title[MOD_DETAILS_LENGTH];
+		char text[MOD_DETAILS_LENGTH];
+		char author[WORKSHOP_AUTHORS_NAME_SIZE];
+		char wrapped[MOD_DETAILS_LENGTH];
+		char shown[sizeof(steam_screen.shown)];
+		wchar_t wide[MOD_DETAILS_LENGTH];
+
+		steam_screen_details(count ? chosen : NONE, title, sizeof(title), text, sizeof(text), author, sizeof(author));
+		if (steam_screen.typing)
+		{
+			snprintf(title, sizeof(title), "%s", steam_screen.caption);
+			snprintf(text, sizeof(text), "Type it, then press A or Enter. B cancels.");
+			author[0] = 0;
+		}
+		/* (made again only when what they show, or its fonts, change: the author before the texts, whose ends this
+		may cut) */
+		snprintf(shown, sizeof(shown), "%ld %d %ld %d|%s|%s|%s", mods_screen.fonts[_mod_details_name],
+			mods_screen.widths[_mod_details_name], mods_screen.fonts[_mod_details_text],
+			mods_screen.widths[_mod_details_text], author, title, text);
+		if (strcmp(shown, steam_screen.shown))
+		{
+			snprintf(steam_screen.shown, sizeof(steam_screen.shown), "%s", shown);
+			wrapped[0] = 0;
+			mods_wrap(title, wrapped, sizeof(wrapped), _mod_details_name, 2, 0);
+			mods_wide_text(wrapped, wide, NUMBEROF(wide));
+			text_set_length(named(details, "steam_details_name", 0), wide, NUMBEROF(wide));
+			wrapped[0] = 0;
+			/* (an item's author, its publisher, under its description, which is cut short to leave its two lines) */
+			if (author[0])
+			{
+				short lines = mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES - 2, 0);
+				char heading[sizeof(author) + 16];
+
+				snprintf(heading, sizeof(heading), "Publisher\n%s", author);
+				mods_wrap(heading, wrapped, sizeof(wrapped), _mod_details_text, lines + 2, lines);
+			}
+			else
+				mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES, 0);
+			mods_wide_text(wrapped, wide, NUMBEROF(wide));
+			text_set_length(named(details, "steam_details_text", 0), wide, NUMBEROF(wide));
+		}
+	}
+}
+
+/* "port steam choose" (A on a row) */
+static boolean steam_choose(struct widget_instance *widget)
+{
+	short place = steam_row_place(steam_row(widget));
+
+	if (steam_screen.typing)
+	{
+		struct widget_instance *row = steam_screen.typing_row;
+
+		ui_play_audio_feedback_sound(SOUND_FORWARD);
+		if (!text_field_editing(NULL))
+			return TRUE;
+		/* (an empty account, password or code: Android's keyboard brought
+		back, which a tap on the row asks for once it has been closed;
+		passed on, it would be ignored and the sign-in left) */
+		if (!text_field.text[0] && steam_screen.typing != STEAM_TEXT_SEARCH)
+		{
+			platform_text_field(TRUE, text_field.masked);
+			return TRUE;
+		}
+		/* (A on the field: what was typed passed on; after the account, the
+		password's field opened in the same frame, which the host asks for
+		next: a keyboard hidden and asked for again a frame or two later is
+		not shown by Android) */
+		if (steam_screen.typing == STEAM_TEXT_ACCOUNT)
+		{
+			text_field_end(TRUE);
+			steam_screen_text_caption(STEAM_TEXT_PASSWORD, steam_screen.caption, (int)sizeof(steam_screen.caption));
+			steam_screen.typing = STEAM_TEXT_PASSWORD;
+			steam_screen.typing_row = row;
+			steam_screen.password_early = TRUE;
+			steam_screen.password_early_at = system_milliseconds();
+			text_field_open(row, "", 63, steam_text_done, TRUE);
+			return TRUE;
+		}
+		text_field_end(TRUE);
+		return TRUE;
+	}
+	if (place == NONE)
+		place = (short)steam_screen_chosen();
+	steam_screen_set_chosen(place);
+	steam_screen.chosen_set = place;
+	ui_play_audio_feedback_sound(SOUND_FORWARD);
+	steam_screen_choose(place);
+	return TRUE;
+}
+
+/* "port steam back" (B, and BACK): a sign-in under way cancelled, a list
+left for the hub, else away */
+static boolean steam_back(struct widget_instance *widget, boolean *widget_deleted)
+{
+	ui_play_audio_feedback_sound(SOUND_BACK);
+	if (steam_screen.typing)
+	{
+		steam_text_cancel();
+		return TRUE;
+	}
+	if (steam_screen_back())
+		return TRUE;
+	ui_widget_port_go_back(widget);
+	*widget_deleted = TRUE;
+	return TRUE;
+}
+
+/* the texture of what steam_picture shows: the chosen Workshop item's
+preview, copied in once for each item chosen; NULL for none */
+static struct bitmap_data *steam_picture_texture(void)
+{
+	unsigned long long key = 0;
+
+	if (!steam_screen_picture(&key, NULL))
+		return NULL;
+	if (!steam_screen.picture)
+	{
+		steam_screen.picture = bitmap_2d_new(STEAM_TEXTURE, STEAM_TEXTURE, 0, 11 /* a8r8g8b8 */);
+		if (steam_screen.picture && !rasterizer_bitmap_new(steam_screen.picture))
+		{
+			bitmap_delete(steam_screen.picture);
+			steam_screen.picture = NULL;
+		}
+		if (!steam_screen.picture)
+			return NULL;
+		steam_screen.preview_key = 0;
+	}
+	if (steam_screen.preview_key != key)
+	{
+		if (steam_screen_picture(&key, (unsigned int *)xbox_pointer(steam_screen.picture->base_address)) != STEAM_PICTURE_SIDE)
+			return NULL;
+		rasterizer_bitmap_changed(steam_screen.picture);
+		steam_screen.preview_key = key;
+	}
+	return steam_screen.picture;
+}
+
+/* (steam_picture's text box drawn: the picture over its bounds) */
+static void steam_picture_draw(rectangle2d const *bounds)
+{
+	struct bitmap_data *picture = steam_picture_texture();
+	rectangle2d source;
+
+	if (!picture)
+		return;
+	source.x0 = source.y0 = 0;
+	source.x1 = source.y1 = STEAM_TEXTURE;
+	draw_bitmap_in_rect(picture, bounds, &source, NULL, 0xFFFFFFFFUL, NULL, TRUE);
+}
+
+/* Only the PC join screen reuses this Xbox-authored label in a wider panel.
+ * Supply its parent's horizontal bounds; the feature owns mixed-run layout. */
+void pc_menu_widget_text_bounds(long tag, rectangle2d *bounds, short *text_offset);
+
+/* The compact pause footer has room after SELECT, but little before CANCEL.
+ * Recover its spare gap and balance the added width around its center. Full-size
+ * legends instead have spare space on their left. Shift the whole widget so
+ * its text and mouse target follow the keycap. */
+short menu_functions_glyph_offset(struct widget_instance *widget)
+{
+    struct widget_instance *sibling;
+    char const *name, *leaf;
+    rectangle2d bounds;
+    short text_offset, extra = 0, balance = 0, width, button, accept_x = 0, label_end = 0, gap = 0;
+    boolean compact;
+    if (!widget->parent || !menu_button_glyph_keyboard_active(controller_of(widget))) return 0;
+    if (menu_button_glyph_key_width(0) <= 0) return 0;
+    if (mcc_pause_owns(widget->parent->definition_tag_index))
+        return mcc_pause_key_offset(widget->parent->definition_tag_index,
+            widget->definition_tag_index, menu_button_glyph_compact_key_width(0), menu_button_glyph_compact_key_width(1));
+    name = tag_get_name(widget->parent->definition_tag_index);
+    leaf = name ? strrchr(name, '\\') : NULL;
+    if (!leaf || (strcmp(leaf, "\\button_key") && strcmp(leaf, "\\button_key_options") &&
+        strcmp(leaf, "\\mp_button_key") && strcmp(leaf, "\\button_key_sm") &&
+        strcmp(leaf, "\\confirm_buttons"))) return 0;
+    compact = !strcmp(leaf, "\\button_key_sm");
+    /* Confirmation legends use confirm_buttons while containing the same
+     * small face-button slots as the pause footer. Match their authored slots. */
+    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+    {
+        name = tag_get_name(sibling->definition_tag_index);
+        leaf = name ? strrchr(name, '\\') : NULL;
+        if (leaf && !strcmp(leaf, "\\a_butn_sm")) compact = TRUE;
+    }
+    if (compact)
+    {
+        /* These groups have varying authored gaps. Recover spare
+         * space or add missing space, keeping eight units after CANCEL. */
+        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+        {
+            name = tag_get_name(sibling->definition_tag_index);
+            leaf = name ? strrchr(name, '\\') : NULL;
+            if (leaf && !strcmp(leaf, "\\a_butn_sm")) accept_x = sibling->horizontal_offset;
+        }
+        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+        {
+            name = tag_get_name(sibling->definition_tag_index);
+            leaf = name ? strrchr(name, '\\') : NULL;
+            if (!leaf || leaf[1] != '=' || sibling->horizontal_offset >= accept_x) continue;
+            pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
+            label_end = MAX(label_end, sibling->horizontal_offset + bounds.x1);
+        }
+        if (label_end) gap = accept_x - label_end - 8;
+    }
+    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+    {
+        name = tag_get_name(sibling->definition_tag_index);
+        leaf = name ? strrchr(name, '\\') : NULL;
+        if (!leaf) continue;
+        button = (!strcmp(leaf, "\\a_butn") || !strcmp(leaf, "\\a_butn_sm")) ? 0 :
+            (!strcmp(leaf, "\\b_butn") || !strcmp(leaf, "\\b_butn_sm")) ? 1 :
+            (!strcmp(leaf, "\\x_butn") || !strcmp(leaf, "\\x_butn_sm")) ? 2 :
+            (!strcmp(leaf, "\\y_butn") || !strcmp(leaf, "\\y_butn_sm")) ? 3 : NONE;
+        if (button == NONE) continue;
+        width = compact ? menu_button_glyph_compact_key_width(button) : menu_button_glyph_key_width(button);
+        pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
+        width = MAX(0, width - (bounds.x1 - bounds.x0));
+        /* Compact footers are B/CANCEL followed by A/SELECT (or A/OK).
+         * Balance the extra width on both ends around the authored center. */
+        if (compact && button == 0) width -= gap;
+        if (compact) balance += button == 0 ? width : button == 1 ? -width : 0;
+        if (compact ? button != 0 || sibling->horizontal_offset > widget->horizontal_offset :
+            sibling->horizontal_offset <= widget->horizontal_offset) continue;
+        extra += width;
+    }
+    return compact ? extra - balance / 2 : -extra;
+}
+
+/* MCC's generated footer icons carry their button identity in the parent. */
+short menu_functions_glyph_button(struct widget_instance *widget, short native)
+{
+    if (native == NONE && widget->parent)
+        return mcc_pause_key_button(widget->parent->definition_tag_index, widget->definition_tag_index);
+    return native;
+}
+
+boolean menu_functions_glyph_text(struct widget_instance *widget, rectangle2d const *bounds)
+{
+    rectangle2d definition, parent;
+    short text_offset, ignored;
+    rectangle2d panel = *bounds;
+    char const *name, *parent_name;
+    if (!widget->parent) return FALSE;
+    name = tag_get_name(widget->definition_tag_index);
+    parent_name = tag_get_name(widget->parent->definition_tag_index);
+    if (!name || !parent_name ||
+        !strstr(name, "\\press_start_to_join") ||
+        !strstr(parent_name, "\\lobby\\join4_qtr_join")) return FALSE;
+    pc_menu_widget_text_bounds(widget->definition_tag_index, &definition, &text_offset);
+    pc_menu_widget_text_bounds(widget->parent->definition_tag_index, &parent, &ignored);
+    panel.x0 = bounds->x0 - definition.x0 - text_offset -
+        widget->horizontal_offset + parent.x0;
+    panel.x1 = panel.x0 + parent.x1 - parent.x0;
+    return menu_button_glyph_join_draw(widget->parameters.text_box.text, controller_of(widget), &panel);
+}
+
+/* ui_widget.c's: a text box drawn, at the bounds its text was drawn in (its
+font and justification still set): the Steam Workshop's picture, and the
+fonts and widths the Mods and Steam Workshop screens measure their texts in */
+void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d const *bounds)
+{
+	short row;
+
+	/* (the Steam Workshop's picture) */
+	if (widget->name && !strcmp(widget->name, "steam_picture"))
+	{
+		steam_picture_draw(bounds);
+		return;
+	}
+	/* (the Mods screen's texts, and the Steam Workshop's in their places:
+	the fonts and widths their lines are measured in, mods_text_fits) */
+	for (row = 0; widget->name && row < NUMBER_OF_MOD_TEXT_BOXES; row++)
+	{
+		if (!strcmp(widget->name, mod_text_box_names[row]) || !strcmp(widget->name, steam_text_box_names[row]))
+		{
+			mods_screen.fonts[row] = draw_string_get_font();
+			mods_screen.widths[row] = (short)(bounds->x1 - bounds->x0);
+			return;
+		}
+	}
+
+}
+
+
 /* ---------- Controller Buttons (Controls Setup's BUTTONS, its controller's
 page: tools/port_settings.py's CONTROLS_SCREEN): the controller's button
 layout, and each action's button. A on an action
@@ -5815,100 +4794,28 @@ void pc_menu_controls_overlay_end(boolean accepted)
 	controls_page.own_edit = FALSE;
 }
 
-/* ---------- Multiplayer (port/assets/menus' PLAN: Create Game > Internet
-or LAN; Join Game > Server Browser (blank, for now), LAN, Direct Link): the
-Xbox's networking, run by the engine's port entry points
-(ui_widget_event_handler_functions.c) on our lists */
+/* ---------- Multiplayer: the host's settings, which GAME SETUP shows (its
+game's name, the most players, its listing and password), and co-op's */
 
-#define MAXIMUM_ADVERTISED_GAMES 9
-#define GAMETYPE_ROWS 10
 #define MAXIMUM_GAMETYPES 100
-#define BROWSER_ROWS 15
-/* the server browser's source tab's words and arrows while another item
-has the focus (lobby_browser_source) */
-#define TAB_UNFOCUSED_ALPHA 0.45f
-#define LOBBY_ROWS 11
 #define TEXT_FIELD_LENGTH 128
 #define PLAYLIST_READ_ONLY_BIT 0x40000000UL
 /* (a key stroke's modifier, as input_xbox.c has them: shift, control) */
 #define KEY_MODIFIER_CONTROL_BIT 1
-#define LOBBY_NAME "pc\\main_menu\\multiplayer_type_select\\lobby\\lobby_screen"
-#define PREVIEW_NAME "pc\\main_menu\\multiplayer_type_select\\lobby\\preview_screen"
-/* the server browser's password screen (tools/port_settings.py), and the
-longest password */
-#define PASSWORD_NAME "pc\\main_menu\\multiplayer_type_select\\join_game\\password\\password_screen"
+/* the longest password */
 #define PASSWORD_LENGTH 32
-/* the lobby's panel's lines (the gametype, the players, the countdown, the
-invite) */
-#define LOBBY_TEXT_LENGTH (ROW_TEXT_LENGTH * 4)
-
-enum
-{
-	_multiplayer_mode_server_browser,
-	_multiplayer_mode_lan,
-	_multiplayer_mode_direct_link,
-	_multiplayer_mode_host_internet,
-	_multiplayer_mode_host_lan,
-};
 
 enum
 {
 	_client_state_searching,
-	_client_state_joining,
-	_client_state_pregame,
-	_client_state_ingame,
-	_client_state_postgame,
 };
-
-/* a game the client found, as network_client_manager.c has it */
-struct advertised_game
-{
-	byte key_id[8];
-	byte key[16];
-	/* XNADDR: size, flags, abEnet (the port's machine identifier), ina */
-	byte xnaddr[12];
-	byte nonce[8];
-	unsigned long update_time;
-	wchar_t game_name[16];
-	long map_version;
-	char map_name[0x80];
-	short engine_type;
-	word machine_count;
-	word player_count;
-	short maximum_player_count;
-	short unknown100;
-	short platform;
-	boolean open;
-	boolean valid;
-	boolean has_teams;
-	boolean oddball_variant;
-};
-
-typedef char verify_advertised_game_platform_offset[offsetof(struct advertised_game, platform) == 0xDE ? 1 : -1];
-typedef char verify_advertised_game_open_offset[offsetof(struct advertised_game, open) == 0xE0 ? 1 : -1];
 
 /* the engine's (port) */
 short ui_widget_port_multiplayer_maps(char const *const **names, short *last_used);
-boolean ui_widget_port_multiplayer_map_choose(short level_index);
 boolean ui_widget_port_cooperative_level_choose(char const *map_name, short difficulty);
 short ui_widget_port_gametypes(long *indices, short maximum, short *last_used);
 boolean ui_widget_port_gametype_choose(long profile_index);
-boolean ui_widget_port_host(struct widget_instance *widget, struct event_record *event, boolean *widget_deleted);
-boolean ui_widget_port_browse(struct widget_instance *widget, struct event_record *event, boolean *widget_deleted);
 boolean ui_widget_port_open(struct widget_instance *widget, char const *name, boolean *widget_deleted);
-boolean network_game_client_advertised_game_in_progress(void *client, struct advertised_game *game);
-byte network_game_client_advertised_game_kind(void *client, struct advertised_game *game);
-boolean network_game_client_advertised_game_dedicated(void *client, struct advertised_game *game);
-void network_game_client_tell_version(unsigned int theirs, boolean distributed);
-#ifdef HALO_GAME_BROWSER
-boolean network_game_client_advertised_game_opence_server(void *client, struct advertised_game *game);
-char const *network_game_client_advertised_game_project(void *client, struct advertised_game *game);
-#endif
-boolean ui_widget_port_join(struct widget_instance *widget, void *advertised_game, char const *lobby_name,
-	boolean *widget_deleted);
-boolean ui_widget_port_multiplayer_player(short controller_index, long profile_index);
-boolean ui_widget_port_unjoin_player(struct widget_instance *widget, struct event_record *event,
-	boolean *widget_deleted);
 void network_game_server_port_set_settings(wchar_t const *name, long maximum_players);
 boolean pc_menus_chupathingy(void);
 struct network_game_server;
@@ -5919,16 +4826,11 @@ void network_game_server_port_set_cooperative_ally_friendly_fire(boolean ally_fr
 void *global_network_game_client_get(void);
 void *global_network_game_server_get(void);
 boolean network_game_is_splitscreen_local(void);
-boolean network_game_solo_game(void);
-struct advertised_game *network_game_client_get_available_games(void *client);
-boolean network_game_client_advertised_game_is_valid(struct advertised_game *game);
 short network_game_client_get_state(void *client, short *state_data);
 struct network_game *network_game_client_get_game(void *client);
 struct network_game *network_game_server_get_game(void *server);
 short network_game_client_get_local_machine_index(void);
-short network_game_client_get_seconds_to_game_start(void *client);
 boolean network_player_is_valid(struct network_player *player);
-boolean playlist_profile_get(long index, struct game_variant *variant);
 boolean playlist_profile_get_display_name(long index, wchar_t *name);
 boolean playlist_profile_get_options(long index, struct game_variant_options *options);
 boolean input_get_key(struct key_stroke *key);
@@ -5936,37 +4838,12 @@ boolean game_engine_running(void);
 void game_engine_end_game(void);
 /* the platform layer's */
 int p2p_join_invite(char const *text);
-int p2p_join_listing(struct p2p_listing const *listing);
-int p2p_invite_link(char *link, int size);
 int p2p_hosting_status(char *text, int size);
 void p2p_check_network(void);
-void p2p_set_hosting_allowed(int allowed);
-int p2p_peer_address(unsigned char const *identifier, unsigned long *address);
 int platform_clipboard_get(char *text, int size);
-void platform_clipboard_set(char const *text);
-void platform_text_field(int typing, int password);
+void platform_text_field(int typing);
 int config_boolean(char const *name);
-void ui_widget_port_post_button(short controller_index, short button_index);
-/* the map torrents (port/linux/src/map_torrents.c) */
-int map_torrents_fetch(char const *level_name, unsigned long version, char const *files);
-int map_torrents_fetching(char *status, int size);
-int map_torrents_take_ready(char *level_name, int size);
-void map_torrents_cancel(void);
 
-/* a Custom Edition map being downloaded before its game is joined
-(ui_widget_port_join_map_fetch, map_fetch_update) */
-static struct
-{
-	boolean pending;
-	/* the game's host (its XNADDR's abEnet) */
-	unsigned char identifier[6];
-	/* whose press is posted again once the map is there */
-	short controller;
-} map_fetch;
-
-/* (and Bomb, game_engine_bomb.c: a game of ChupathingyCE machines alone) */
-static wchar_t const *const engine_names[] = { L"", L"CTF", L"SLAYER", L"ODDBALL", L"KING OF THE HILL", L"RACE", L"BOMB" };
-#define ENGINE_NAME(engine) engine_names[PIN(engine, 0, (long)NUMBEROF(engine_names) - 1)]
 static short const maximum_players[] = { 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 };
 #ifdef HALO_SWITCH_CONSOLE
 /* port: the most players a game hosted here may have: 48, which the console
@@ -5991,13 +4868,6 @@ static short maximum_players_choices(void)
 
 static struct
 {
-	short mode;
-	/* Create Game's gametype list */
-	long gametypes[MAXIMUM_GAMETYPES];
-	short gametype_count;
-	/* (those of the bank the list's spinner shows: STANDARD, OPENCE, CUSTOM) */
-	short bank[MAXIMUM_GAMETYPES], bank_count, bank_shown;
-	short gametype_first, gametype_chosen;
 	/* the server settings */
 	wchar_t game_name[16];
 	short maximum_players_index;
@@ -6005,24 +4875,10 @@ static struct
 	starts with COOPERATIVE_DEFAULT_PLAYERS players at most) */
 	short cooperative_maximum_players_index;
 	boolean cooperative_maximum_players_set;
-	/* the co-op game's FRIENDLY FIRE, and its PLAYER COLLISIONS OFF, as it
-	starts (CO-OP OPTIONS': network.coop_friendly_fire's and
-	network.coop_player_collisions': server_start) */
-	short cooperative_friendly_fire;
-	boolean cooperative_no_player_collisions;
-	/* the browser's games */
-	struct advertised_game *games[MAXIMUM_ADVERTISED_GAMES];
-	short game_count, game_chosen;
-	/* the lobby's */
-	short lobby_first;
-	/* the game under way whose lobby is shown before joining it: its key
-	(the client's slot it is in may come to hold another game) */
-	byte preview_key_id[8];
-	byte preview_xnaddr[12];
-	/* Server Setup's LISTING: PRIVATE (each new game starts with
+	/* GAME SETUP's LISTING: PRIVATE (each new game starts with
 	network.host_public's choice: PUBLIC unless set otherwise) */
 	boolean game_private;
-	/* Server Setup's PASSWORD (a public internet game's; empty: none), kept
+	/* GAME SETUP's PASSWORD (a public internet game's; empty: none), kept
 	while the game runs, never written down */
 	char game_password[PASSWORD_LENGTH + 1];
 } multiplayer = { .maximum_players_index = HOST_DEFAULT_MAXIMUM_PLAYERS_INDEX };
@@ -6170,621 +5026,7 @@ static void text_field_show(struct widget_instance *value, char const *text, boo
 		text_filter_exempt(NULL);
 }
 
-/* ---- the menu */
-
-/* "mp type set mode": the item's (by its name) */
-static void multiplayer_mode_set(struct widget_instance *widget)
-{
-	char const *name = widget->name;
-
-	/* (an instance's name is cut to 31 characters:
-	"multiplayer_type_create_interne") */
-	multiplayer.mode =
-		strstr(name, "create_inter") ? _multiplayer_mode_host_internet :
-		strstr(name, "create_lan") ? _multiplayer_mode_host_lan :
-		strstr(name, "join_lan") ? _multiplayer_mode_lan :
-		strstr(name, "join_direct") ? _multiplayer_mode_direct_link : _multiplayer_mode_server_browser;
-}
-
-/* player 1's profile for the controller's player in a network game */
-static boolean multiplayer_player(short controller)
-{
-	struct player_profile profile;
-
-	if (!campaign_profile(controller, &profile))
-		return campaign_fail();
-	return ui_widget_port_multiplayer_player(controller, player_ui_get_active_player_profile_index(0));
-}
-
-/* Create Game's ("join controller to mp game", first): player 1 in, and
-the server made: an internet one (an invite, Discord) or a LAN one */
-static boolean multiplayer_host(struct widget_instance *widget, struct event_record *event, short controller,
-	boolean *widget_deleted)
-{
-	multiplayer_mode_set(widget);
-	if (!multiplayer_player(controller))
-		return FALSE;
-	p2p_set_hosting_allowed(multiplayer.mode == _multiplayer_mode_host_internet);
-	/* (in the server browser, if PUBLIC: Server Setup's LISTING, which a
-	new game starts with as network.host_public says) */
-	multiplayer.game_private = !config_boolean("network.host_public");
-	p2p_set_hosting_public(multiplayer.mode == _multiplayer_mode_host_internet && !multiplayer.game_private);
-	multiplayer.cooperative_maximum_players_set = FALSE;
-#ifdef HALO_BROWSER
-	/* (in the browser the server is reached through a room of the page's,
-	which this opens: port/web/src/web_online_ui.c) */
-	{
-		extern void web_online_game_hosting(int internet);
-		boolean hosted = ui_widget_port_host(widget, event, widget_deleted);
-
-		if (hosted && global_network_game_server_get())
-			web_online_game_hosting(multiplayer.mode == _multiplayer_mode_host_internet);
-		return hosted;
-	}
-#else
-	return ui_widget_port_host(widget, event, widget_deleted);
-#endif
-}
-
-/* ---- the map list (the Map screen's): its chooser's SINGLEPLAYER levels,
-MULTIPLAYER maps, CUSTOM SINGLEPLAYER or CUSTOM MULTIPLAYER maps (the map
-lists', above). A level or Halo PC campaign map chosen lists the
-difficulties (B goes back to the map) and is hosted as a network co-op game,
-which goes to Server Setup; a multiplayer map goes on to the gametypes.
-Split screen hosts only multiplayer maps, its chooser kept to the
-multiplayer kinds. */
-
-enum
-{
-	MAP_STEP_MAPS,
-	MAP_STEP_DIFFICULTIES,
-};
-
-static struct
-{
-	short kind, step;
-	/* hosting over the network, which co-op needs */
-	boolean hosting;
-	/* the multiplayer maps (ui_widget_port_multiplayer_maps: the Xbox's;
-	the Halo PC ones past them in the menus' map list) */
-	short map_count;
-	short first, chosen;
-	/* the level or Halo PC campaign map (the kind's entry) whose
-	difficulties are listed */
-	short level;
-} map_list;
-
-#define SERVER_SETUP_NAME "pc\\main_menu\\multiplayer_type_select\\server_settings\\server_settings_screen"
-
-static short map_step_count(void)
-{
-	if (map_list.step == MAP_STEP_DIFFICULTIES)
-		return NUMBER_OF_GAME_DIFFICULTY_LEVELS;
-	return map_kind_count(map_list.kind, map_list.map_count);
-}
-
-/* opens a step at the entry given */
-static void map_step_open(struct widget_instance *list, short step, short entry)
-{
-	short count;
-
-	map_list.step = step;
-	count = map_step_count();
-	map_list.chosen = (short)PIN(entry, 0, MAX(count - 1, 0));
-	map_list.first = map_kind_first(map_list.chosen, count);
-	map_kind_focus(list, map_list.first, map_list.chosen);
-}
-
-static void map_level_text(short level, wchar_t *text)
-{
-	string_get("pc\\main_menu\\map_list", level, text);
-}
-
-static void map_map_row_text(short entry, wchar_t *text)
-{
-	if (entry < MAP_VIEW_ROWS)
-		map_view_row_text(&create_game_view, entry, text);
-	else
-		multiplayer_map_text((short)(entry - MAP_VIEW_ROWS), text);
-}
-
-static void map_difficulty_text(short difficulty, wchar_t *text)
-{
-	string_get("pc\\main_menu\\player_profiles_select\\difficulty_names", difficulty, text);
-}
-
-static struct
-{
-	short first, chosen, step, level;
-	boolean multiplayer_only;
-	boolean campaign;
-} mcc_host_list;
-
-static struct mcc_map_browser mcc_host_browsers[2];
-
-static void mcc_host_map_text(short row, wchar_t *text)
-{
-	mcc_map_browser_text(&mcc_host_browsers[mcc_host_list.campaign], row, text);
-	mcc_menu_text_row(text);
-}
-
-static void mcc_host_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct mcc_map_browser *browser = &mcc_host_browsers[mcc_host_list.campaign];
-	short count = mcc_host_list.step == MAP_STEP_DIFFICULTIES ? NUMBER_OF_GAME_DIFFICULTY_LEVELS :
-		browser->count;
-	short row = map_kind_rows_update(list, &mcc_host_list.first, count,
-		mcc_host_list.step == MAP_STEP_DIFFICULTIES ? map_difficulty_text : mcc_host_map_text);
-
-	if (row != NONE)
-	{
-		mcc_host_list.chosen = row;
-		if (mcc_host_list.step != MAP_STEP_DIFFICULTIES)
-			mcc_map_browser_select(browser, row);
-	}
-	if (mcc_host_list.step == MAP_STEP_DIFFICULTIES)
-		mcc_map_description_show(description, mcc_host_list.level);
-	else
-		mcc_browser_description(description, browser);
-	profile_name_show(description);
-}
-
-static boolean mcc_host_list_choose(struct widget_instance *list, boolean *widget_deleted)
-{
-	struct mcc_map_browser *browser = &mcc_host_browsers[mcc_host_list.campaign];
-	short index = mcc_host_list.step == MAP_STEP_DIFFICULTIES ? mcc_host_list.level :
-		mcc_map_browser_index(browser, mcc_host_list.chosen);
-	char const *level_name = mcc_maps_level_name(index);
-
-	if (mcc_host_list.step != MAP_STEP_DIFFICULTIES && mcc_map_browser_enter(browser, mcc_host_list.chosen))
-	{
-		mcc_browser_focus(list, browser, &mcc_host_list.first, &mcc_host_list.chosen);
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		return FALSE;
-	}
-	if (!level_name)
-		return campaign_fail();
-	if (mcc_host_list.step == MAP_STEP_DIFFICULTIES)
-	{
-		if (!ui_widget_port_mcc_cooperative_level_choose(level_name, mcc_host_list.chosen))
-			return campaign_fail();
-		return ui_widget_port_open(list, SERVER_SETUP_NAME, widget_deleted);
-	}
-	if (!mcc_maps_campaign(index))
-		return ui_widget_port_mcc_multiplayer_map_choose(level_name);
-	if (mcc_host_list.multiplayer_only)
-		return campaign_fail();
-	mcc_map_browser_select(browser, mcc_host_list.chosen);
-	mcc_host_list.level = index;
-	mcc_host_list.step = MAP_STEP_DIFFICULTIES;
-	mcc_host_list.chosen = (short)PIN(main_get_difficulty(), 0, NUMBER_OF_GAME_DIFFICULTY_LEVELS - 1);
-	mcc_host_list.first = 0;
-	map_kind_focus(list, 0, mcc_host_list.chosen);
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	return FALSE;
-}
-
-/* "mp level list initialize": on the multiplayer map used last */
-static boolean map_list_initialize(struct widget_instance *list)
-{
-	char const *const *names;
-	short last_used = 0;
-	short mcc_kind = map_list.kind;
-
-	map_list.hosting = global_network_game_server_get() != NULL && !network_game_is_splitscreen_local();
-	/* (the list found first, so that the view knows the sources it has) */
-	ui_widget_port_multiplayer_maps(&names, NULL);
-	map_view_open(&create_game_view);
-	map_list.map_count = ui_widget_port_multiplayer_maps(&names, &last_used);
-	map_list.kind = MAP_KIND_MULTIPLAYER;
-	/* (a Halo PC map's kind, when it was one: a row past the Xbox's) */
-	if (last_used >= map_list.map_count)
-	{
-		map_list.kind = MAP_KIND_CUSTOM_MULTIPLAYER;
-		last_used -= map_list.map_count;
-	}
-	map_kind_set(list, map_list.kind);
-	/* (MULTIPLAYER's maps after the view's rows) */
-	map_step_open(list, MAP_STEP_MAPS, map_list.kind == MAP_KIND_MULTIPLAYER ? (short)(MAP_VIEW_ROWS + last_used) :
-		last_used);
-	if (map_kind_mcc(mcc_kind) && (map_list.hosting || mcc_kind == MAP_KIND_MCC_MULTIPLAYER))
-	{
-		map_list.kind = mcc_kind;
-		mcc_host_list.campaign = mcc_kind == MAP_KIND_MCC_SINGLEPLAYER;
-		mcc_map_browser_open(&mcc_host_browsers[mcc_host_list.campaign], mcc_host_list.campaign);
-		map_kind_set(list, mcc_kind);
-		mcc_browser_focus(list, &mcc_host_browsers[mcc_host_list.campaign],
-			&mcc_host_list.first, &mcc_host_list.chosen);
-	}
-	return TRUE;
-}
-
-/* "mp map list update": the chooser's kind, the step's rows, and beside
-them the level or map chosen: its picture, name and words */
-static void map_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	short kind = map_kind_shown(list, map_list.hosting, map_list.kind), count, entry, shown;
-
-	if (kind != map_list.kind)
-	{
-		if (map_kind_mcc(kind))
-		{
-			boolean chooser = focused_row(list) == 0;
-
-			csmemset(&mcc_host_list, 0, sizeof(mcc_host_list));
-			mcc_host_list.multiplayer_only = !map_list.hosting;
-			mcc_host_list.campaign = kind == MAP_KIND_MCC_SINGLEPLAYER;
-			mcc_map_browser_open(&mcc_host_browsers[mcc_host_list.campaign], mcc_host_list.campaign);
-			mcc_browser_focus(list, &mcc_host_browsers[mcc_host_list.campaign],
-				&mcc_host_list.first, &mcc_host_list.chosen);
-			if (chooser)
-				focus_row(list, 0);
-		}
-		map_list.kind = kind;
-		map_list.step = MAP_STEP_MAPS;
-		map_list.first = map_list.chosen = 0;
-		if (kind == MAP_KIND_MULTIPLAYER)
-			map_list.chosen = MAP_VIEW_ROWS;
-	}
-	if (map_kind_mcc(kind))
-	{
-		map_view_update(&create_game_view, NONE);
-		mcc_host_list_update(list);
-		return;
-	}
-	if (map_list.step == MAP_STEP_MAPS && kind == MAP_KIND_MULTIPLAYER)
-	{
-		if (map_view_update(&create_game_view, map_list.chosen))
-		{
-			map_list.map_count = (short)ui_map_list_count();
-			map_list.chosen = (short)MIN(map_list.chosen, MAP_VIEW_ROWS + MAX(map_list.map_count, 1) - 1);
-			map_list.first = (short)MIN(map_list.first, map_list.chosen);
-		}
-	}
-	else
-		map_view_update(&create_game_view, NONE);
-	count = map_step_count();
-	entry = map_kind_rows_update(list, &map_list.first, count, map_list.step == MAP_STEP_DIFFICULTIES ?
-		map_difficulty_text : kind == MAP_KIND_SINGLEPLAYER ? map_level_text :
-		kind == MAP_KIND_MULTIPLAYER ? map_map_row_text : map_kind_text(kind));
-	if (entry != NONE)
-		map_list.chosen = entry;
-	visible_set(named(description, "mp_map_right_item", 0), map_list.chosen < count);
-	/* (the map whose difficulties are listed, else the one chosen) */
-	shown = map_list.step == MAP_STEP_DIFFICULTIES ? map_list.level : map_list.chosen;
-	if (kind == MAP_KIND_SINGLEPLAYER)
-	{
-		map_description_show(description, shown, NONE);
-		level_description(description, "replay_level", shown, FALSE, NULL, NONE);
-	}
-	else
-	{
-		/* (MULTIPLAYER's maps after the view's rows) */
-		if (kind == MAP_KIND_MULTIPLAYER)
-			map_description_show(description, NONE, map_list.chosen >= MAP_VIEW_ROWS && map_list.chosen < count ?
-				(short)(map_list.chosen - MAP_VIEW_ROWS) : NONE);
-		else
-			map_kind_description_show(description, kind, map_list.map_count,
-				map_list.step == MAP_STEP_DIFFICULTIES || map_list.chosen < count ? shown : NONE);
-	}
-	profile_name_show(description);
-}
-
-/* "mp level select" (the list's OK): the map chosen, or a level's
-difficulties, or the level at the difficulty chosen. FALSE stays on the Map
-screen (the gametypes open on TRUE). */
-static boolean map_list_choose(struct widget_instance *list, boolean *widget_deleted)
-{
-	short chosen;
-
-	map_list_update(list);
-	chosen = map_list.chosen;
-
-	if (map_kind_mcc(map_list.kind))
-		return mcc_host_list_choose(list, widget_deleted);
-
-	if (chosen >= map_step_count())
-		return campaign_fail();
-	if (map_list.step == MAP_STEP_DIFFICULTIES)
-	{
-#ifdef HALO_GAME_BROWSER
-		/* (no co-op while a machine that does not play it, the original
-		Xbox, is in the game: Delta's platform policy) */
-		if (!delta_peer_host_coop())
-		{
-			platform_log("Delta Peer: co-op is not offered while a machine that does not play it is in the game");
-			return campaign_fail();
-		}
-#endif
-		/* the co-op game set up, then Server Setup in the gametypes' place */
-		if (!ui_widget_port_cooperative_level_choose(map_list.kind == MAP_KIND_SINGLEPLAYER ?
-			main_get_solo_level_name(map_list.level) : custom_map_name(TRUE, map_list.map_count, map_list.level),
-			chosen))
-		{
-			return campaign_fail();
-		}
-		return ui_widget_port_open(list, SERVER_SETUP_NAME, widget_deleted);
-	}
-	if (map_list.kind == MAP_KIND_MULTIPLAYER)
-	{
-		/* (Search, Show or Sort) */
-		if (chosen < MAP_VIEW_ROWS)
-		{
-			map_view_activate(&create_game_view, chosen);
-			return FALSE;
-		}
-		map_view_let_go();
-		return ui_widget_port_multiplayer_map_choose((short)(chosen - MAP_VIEW_ROWS));
-	}
-	/* (a Halo PC multiplayer map: a row of the menus' map list past the
-	Xbox's) */
-	if (map_list.kind == MAP_KIND_CUSTOM_MULTIPLAYER)
-	{
-		map_view_let_go();
-		return ui_widget_port_multiplayer_map_choose((short)(map_list.map_count + chosen));
-	}
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	map_list.level = chosen;
-	map_step_open(list, MAP_STEP_DIFFICULTIES, (short)PIN(main_get_difficulty(), 0, NUMBER_OF_GAME_DIFFICULTY_LEVELS - 1));
-	return FALSE;
-}
-
-/* "port map list back" (B on the list): from the difficulties back to the
-level, else out of the Map screen */
-static boolean map_list_back(struct widget_instance *list, boolean *widget_deleted)
-{
-	if (map_kind_mcc(map_list.kind) && mcc_host_list.step == MAP_STEP_DIFFICULTIES)
-	{
-		mcc_host_list.step = MAP_STEP_MAPS;
-		mcc_browser_focus(list, &mcc_host_browsers[mcc_host_list.campaign],
-			&mcc_host_list.first, &mcc_host_list.chosen);
-		ui_play_audio_feedback_sound(SOUND_BACK);
-		return TRUE;
-	}
-	if (map_kind_mcc(map_list.kind) && mcc_map_browser_back(&mcc_host_browsers[mcc_host_list.campaign]))
-	{
-		mcc_browser_focus(list, &mcc_host_browsers[mcc_host_list.campaign],
-			&mcc_host_list.first, &mcc_host_list.chosen);
-		ui_play_audio_feedback_sound(SOUND_BACK);
-		return TRUE;
-	}
-	ui_play_audio_feedback_sound(SOUND_BACK);
-	if (map_list.step == MAP_STEP_DIFFICULTIES)
-	{
-		map_step_open(list, MAP_STEP_MAPS, map_list.level);
-		return TRUE;
-	}
-	ui_widget_port_go_back(list);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* Screens consume B before forwarding events to their list children. */
-static boolean mcc_host_back(struct widget_instance *widget, boolean *widget_deleted)
-{
-	struct widget_instance *list = named(widget, "mp_map_select_list_2", 0);
-
-	if (list && map_kind_mcc(map_list.kind))
-		return map_list_back(list, widget_deleted);
-	ui_play_audio_feedback_sound(SOUND_BACK);
-	ui_widget_port_go_back(widget);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* (the gametype editor's: Server Setup's copy of the game's gametype) */
-static void gametype_setup_begin(void);
-static void gametype_setup_end(void);
-static boolean gametype_setup_apply(void);
-static void gametype_setup_type(wchar_t *text);
-
-/* ---- the gametype list: its spinner's bank (STANDARD: the Xbox's built-in
-ones, OPENCE: OpenCE's built-in ones, game_modes.c, CUSTOM: those saved) in
-its first row, then the bank's gametypes */
-
-enum
-{
-	GAMETYPE_BANK_STANDARD = 0,
-	GAMETYPE_BANK_OPENCE,
-	GAMETYPE_BANK_CUSTOM,
-	NUMBER_OF_GAMETYPE_BANKS
-};
-
-/* a gametype's bank */
-static short gametype_bank(long profile_index)
-{
-	struct game_variant variant;
-	struct game_variant_options options;
-
-	if (!((unsigned long)profile_index & PLAYLIST_READ_ONLY_BIT))
-		return GAMETYPE_BANK_CUSTOM;
-	if (playlist_profile_get(profile_index, &variant) && playlist_profile_get_options(profile_index, &options) &&
-		game_modes_variant_is_opence(&variant, &options))
-	{
-		return GAMETYPE_BANK_OPENCE;
-	}
-	return GAMETYPE_BANK_STANDARD;
-}
-
-static void gametype_bank_read(short bank)
-{
-	short index;
-
-	multiplayer.bank_shown = bank;
-	multiplayer.bank_count = 0;
-	for (index = 0; index < multiplayer.gametype_count; index++)
-	{
-		if (gametype_bank(multiplayer.gametypes[index]) == bank)
-			multiplayer.bank[multiplayer.bank_count++] = index;
-	}
-	multiplayer.gametype_first = 0;
-	multiplayer.gametype_chosen = 0;
-}
-
-/* a gametype's kind and rules, for the description beside a list: its game
-engine's name (or its OpenCE gametype's), teams, and what wins */
-static void gametype_rules_text(long profile_index, wchar_t *text, short size)
-{
-	struct game_variant variant;
-	struct game_variant_options options;
-	wchar_t const *kind;
-
-	text[0] = 0;
-	if (!playlist_profile_get(profile_index, &variant))
-		return;
-	if (!playlist_profile_get_options(profile_index, &options))
-		game_variant_options_default(&variant, &options);
-	kind = game_modes_variant_kind_name(&variant, &options);
-	switch (game_modes_variant_mode(&variant, &options))
-	{
-	case _game_mode_infection:
-		if (options.time_limit > 0)
-			usnprintf(text, size - 1, L"%s\r\nTeams\r\nRound time: %d min", kind, options.time_limit);
-		else
-			usnprintf(text, size - 1, L"%s\r\nTeams\r\nUntil no human is left", kind);
-		break;
-	case _game_mode_gun_game:
-		usnprintf(text, size - 1, L"%s\r\nFree for all\r\nA kill with each weapon", kind);
-		break;
-	default:
-		usnprintf(text, size - 1, L"%s\r\n%s\r\nScore to win: %ld",
-			kind ? kind : ENGINE_NAME(variant.game_engine_index),
-			variant.universal_variant.teams ? L"Teams" : L"Free for all", variant.universal_variant.score_to_win);
-		break;
-	}
-	text[size - 1] = 0;
-}
-
-/* "mp profiles list initialize": on the gametype used last */
-static boolean gametype_list_initialize(struct widget_instance *list)
-{
-	struct widget_instance *spinner = named(list, "list_item_0_chooser_spinner", 0);
-	short last, index;
-
-	multiplayer.gametype_count = ui_widget_port_gametypes(multiplayer.gametypes, MAXIMUM_GAMETYPES, &last);
-	gametype_bank_read(multiplayer.gametype_count ? gametype_bank(multiplayer.gametypes[last]) : GAMETYPE_BANK_STANDARD);
-	for (index = 0; index < multiplayer.bank_count; index++)
-	{
-		if (multiplayer.bank[index] == last)
-			multiplayer.gametype_chosen = index;
-	}
-	multiplayer.gametype_first = (short)PIN(multiplayer.gametype_chosen - GAMETYPE_ROWS / 2, 0,
-		MAX(0, multiplayer.bank_count - GAMETYPE_ROWS));
-	if (spinner)
-		spinner->parameters.list.selected_index = multiplayer.bank_shown;
-	focus_row(list, (short)(1 + multiplayer.gametype_chosen - multiplayer.gametype_first));
-	return TRUE;
-}
-
-/* a gametype's name, in a row's text (the name's own buffer is longer:
-playlist_profile_get_display_name fills MAX_GAMENAME characters) */
-static void gametype_display_name(long profile_index, wchar_t *text)
-{
-	wchar_t name[MAX_GAMENAME];
-
-	text[0] = 0;
-	if (playlist_profile_get_display_name(profile_index, name))
-	{
-		ustrncpy(text, name, ROW_TEXT_LENGTH - 1);
-		text[ROW_TEXT_LENGTH - 1] = 0;
-	}
-}
-
-static void gametype_name(short item, wchar_t *text)
-{
-	text[0] = 0;
-	if (item >= 0 && item < multiplayer.bank_count)
-		gametype_display_name(multiplayer.gametypes[multiplayer.bank[item]], text);
-}
-
-/* "gt select list update": the bank shown, its rows (from the second), and
-the gametype chosen: its name, picture and rules */
-static void gametype_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct widget_instance *spinner = named(list, "list_item_0_chooser_spinner", 0);
-	struct widget_instance *row;
-	struct widget_instance *widget;
-	short row_index = 0, focused = NONE, count;
-
-	if (spinner && spinner->parameters.list.selected_index != multiplayer.bank_shown)
-		gametype_bank_read((short)PIN(spinner->parameters.list.selected_index, 0, NUMBER_OF_GAMETYPE_BANKS - 1));
-	count = (short)MIN(multiplayer.bank_count, GAMETYPE_ROWS);
-	/* (the rows after the spinner's: scrolled as list_scroll does) */
-	for (row = list->child; row; row = row->next, row_index++)
-	{
-		if (row == list->focused_child && row_index >= 1 && row_index <= GAMETYPE_ROWS)
-			focused = (short)(row_index - 1);
-	}
-	if (focused == count - 1 && multiplayer.gametype_first + count < multiplayer.bank_count && list_scrolls_at_end())
-	{
-		multiplayer.gametype_first++;
-		focus_row(list, (short)focused);
-		focused--;
-	}
-	else if (focused == 0 && multiplayer.gametype_first > 0 && list_scrolls_at_end())
-	{
-		multiplayer.gametype_first--;
-		focus_row(list, 2);
-		focused++;
-	}
-	if (focused != NONE)
-		multiplayer.gametype_chosen = (short)(multiplayer.gametype_first + focused);
-	for (row = list->child, row_index = 0; row; row = row->next, row_index++)
-	{
-		wchar_t text[ROW_TEXT_LENGTH];
-
-		if (row_index < 1 || row_index > GAMETYPE_ROWS)
-			continue;
-		row->visible = row_index - 1 < count;
-		gametype_name((short)(multiplayer.gametype_first + row_index - 1), text);
-		text_set(named(row, "list_item_text", 0), text);
-		if (named(row, "list_item_arrows", 0))
-			named(row, "list_item_arrows", 0)->visible = row == list->focused_child;
-		if (named(row, "scroll_up_button", 0))
-			named(row, "scroll_up_button", 0)->visible = FALSE;
-		if (named(row, "scroll_down_button", 0))
-			named(row, "scroll_down_button", 0)->visible = FALSE;
-	}
-	visible_set(named(description, "locked_gametype_icon", 0), FALSE);
-	visible_set(named(description, "gametype_right_item", 0), multiplayer.bank_count > 0);
-	if (multiplayer.gametype_chosen < multiplayer.bank_count)
-	{
-		struct game_variant variant;
-		wchar_t text[ROW_TEXT_LENGTH * 2];
-
-		gametype_name(multiplayer.gametype_chosen, text);
-		text_set(named(description, "gametype_right_name", 0), text);
-		if (playlist_profile_get(multiplayer.gametypes[multiplayer.bank[multiplayer.gametype_chosen]], &variant))
-		{
-			long engine = PIN(variant.game_engine_index, 0, (long)NUMBEROF(engine_names) - 1);
-
-			/* (the pictures are the Xbox's game types': Bomb's is Oddball's
-			skull, the bomb being the map's oddball) */
-			if ((widget = named(description, "gametype_right_pic", 0)) != NULL)
-				widget->animation.current_frame_index = (short)(engine == game_engine_bomb ? game_engine_oddball :
-					engine <= 5 ? engine : 0);
-			gametype_rules_text(multiplayer.gametypes[multiplayer.bank[multiplayer.gametype_chosen]], text,
-				NUMBEROF(text));
-			text_set(named(description, "gametype_right_data", 0), text);
-		}
-	}
-	profile_name_show(description);
-}
-
-/* "mp profile set for game" */
-static boolean gametype_choose(struct widget_instance *list)
-{
-	gametype_list_update(list);
-	gametype_setup_end();
-	if (multiplayer.gametype_chosen >= multiplayer.bank_count)
-		return campaign_fail();
-	return ui_widget_port_gametype_choose(multiplayer.gametypes[multiplayer.bank[multiplayer.gametype_chosen]]);
-}
-
-/* ---- the server settings */
+/* ---- the host's settings */
 
 static void game_name_done(char const *text)
 {
@@ -6820,54 +5062,20 @@ static boolean hosting_cooperative(void)
 	return server && game_cooperative(network_game_server_get_game(server));
 }
 
-/* Server Setup's gametype rows, which co-op hides */
-static char const *const server_settings_gametype_rows[] =
-{
-	"op_game_type", "op_player_options", "op_item_options", "op_vehicle_options", "op_indicator_options",
-	"op_team_options",
-};
 
 /* the most players a co-op game hosted starts with (maximum_players') */
 #define COOPERATIVE_DEFAULT_PLAYERS 16
-/* Server Setup's help for co-op's options' rows (CO-OP OPTIONS, VOICE AND
-VOTING), PASSWORD's, MAP SHARING's and HOST OPTIONS' (its help_strings,
-tools/port_settings.py) */
-#define COOPERATIVE_OPTIONS_HELP 12
-#define COOPERATIVE_VOICE_OPTIONS_HELP 13
-#define SERVER_PASSWORD_HELP 14
-#define MAP_SHARE_OPTIONS_HELP 15
-#define SERVER_HOST_OPTIONS_HELP 16
-/* (LISTING's PUBLIC on a machine with a publisher key: server_master.c; the
-last, after HOST OPTIONS') */
-#define SERVER_LISTING_PUBLISHER_HELP 17
 
-/* whether this machine has a publisher key (read as Server Setup opens) */
-static boolean server_settings_publisher;
-enum { SERVER_SETTINGS_VISIBLE_ROWS = 9 };
-static short server_settings_first_row;
-
-/* co-op's EXTRA ENEMIES' choices (network.coop_enemies_mode's values, as
-gametype_options' coop_extra_enemies_spinner has them, in this order): its
-amount's row is the choice's */
-enum
-{
-	_cooperative_enemies_per_player,
-	_cooperative_enemies_multiplier,
-	_cooperative_enemies_none,
-	NUMBER_OF_COOPERATIVE_ENEMIES_MODES
-};
-
-/* co-op's FRIENDLY FIRE's choices (network.coop_friendly_fire's values, as
-gametype_options' coop_friendly_fire_spinner and server_start have them, in
+/* co-op's FRIENDLY FIRE's choices (network.coop_friendly_fire's values, in
 this order) */
 static short const cooperative_friendly_fire_modes[] =
 {
 	_friendly_fire_off, _friendly_fire_on, _friendly_fire_shields_only, _friendly_fire_explosives_only
 };
 
-/* the most players Server Setup shows and sets: the multiplayer game's, or
+/* the most players GAME SETUP shows and sets: the multiplayer game's, or
 the co-op game's (COOPERATIVE_DEFAULT_PLAYERS the first time in each game
-hosted: multiplayer_host) */
+hosted) */
 static short *server_settings_maximum_players_index(void)
 {
 	short index;
@@ -6887,72 +5095,6 @@ static short *server_settings_maximum_players_index(void)
 	return &multiplayer.cooperative_maximum_players_index;
 }
 
-/* Server Setup's LISTING, PRIVATE: the multiplayer game's (as
-network.host_public started it), or co-op's, saved in network.coop_public */
-static boolean server_settings_private(void)
-{
-	return hosting_cooperative() ? !config_boolean("network.coop_public") : multiplayer.game_private;
-}
-
-static void server_settings_private_set(boolean private_game)
-{
-	if (!hosting_cooperative())
-		multiplayer.game_private = private_game;
-	else if (private_game != server_settings_private() &&
-		!config_write("network.coop_public", private_game ? "false" : "true"))
-	{
-		platform_log("menus: could not write network.coop_public to config.toml");
-	}
-}
-
-static void setting_options_each(struct widget_instance *list, boolean save);
-
-/* "server settings init": the game's name (player 1's, else the one given
-last), the most players, the gametype's copy (once: the screen is made
-again on coming back from an option's screen) */
-static boolean server_settings_initialize(struct widget_instance *list)
-{
-	struct widget_instance *spinner = named(list, "max_players_spinner", 0);
-
-	server_settings_first_row = 0;
-	/* (co-op has no gametype to edit) */
-	if (!hosting_cooperative())
-		gametype_setup_begin();
-	if (!multiplayer.game_name[0] && player_ui_get_active_player_profile_index(0) != NONE)
-	{
-		struct player_profile profile;
-
-		player_ui_get_active_player_profile(0, &profile);
-		ustrncpy(multiplayer.game_name, profile.player_name, NUMBEROF(multiplayer.game_name) - 1);
-	}
-	if (spinner)
-	{
-#ifdef HALO_SWITCH_CONSOLE
-		/* port: the choices up to HOSTED_PLAYERS_LIMIT (the spinner's left and
-		right wrap at its count of items) */
-		spinner->parameters.list.number_of_items = (word)MIN(spinner->parameters.list.number_of_items,
-			maximum_players_choices());
-		*server_settings_maximum_players_index() = (short)PIN(*server_settings_maximum_players_index(), 0,
-			maximum_players_choices() - 1);
-#endif
-#line 3721
-		spinner->parameters.list.selected_index = *server_settings_maximum_players_index();
-	}
-#line 3722
-	/* (PUBLIC or PRIVATE: this game's; the screen is made again on coming
-	back from an option's screen) */
-	if ((spinner = named(list, "listing_spinner", 0)) != NULL)
-		spinner->parameters.list.selected_index = server_settings_private() ? 1 : 0;
-	p2p_set_hosting_public(multiplayer.mode == _multiplayer_mode_host_internet && !server_settings_private());
-	{
-		unsigned char public_key[SERVER_MASTER_PUBLIC_KEY_SIZE];
-		char key_id[2 * SERVER_MASTER_KEY_ID_SIZE + 1];
-
-		server_settings_publisher = server_master_publisher(public_key, key_id) != 0;
-	}
-	return TRUE;
-}
-
 static void wide_to_text(wchar_t const *wide, char *text, short size)
 {
 	short index;
@@ -6962,2655 +5104,9 @@ static void wide_to_text(wchar_t const *wide, char *text, short size)
 	text[index] = 0;
 }
 
-/* Keep the native row art, text and hit area together as the focus moves.
-Offscreen options stay in the list so the d-pad, wheel and touch can reach them. */
-static void server_settings_place_rows(struct widget_instance *list)
-{
-	enum { row_pitch = 30, first_top = 73 };
-	struct widget_instance *row;
-	short count = 0, focused = NONE, index = 0;
-
-	for (row = list->child; row && row->next; row = row->next)
-	{
-		if (!row->visible)
-			continue;
-		if (row == list->focused_child)
-			focused = count;
-		count++;
-	}
-	if (focused != NONE)
-		server_settings_first_row = PIN(server_settings_first_row,
-			focused - SERVER_SETTINGS_VISIBLE_ROWS + 1, focused);
-	server_settings_first_row = (short)PIN(server_settings_first_row, 0, MAX(0, count - SERVER_SETTINGS_VISIBLE_ROWS));
-	for (row = list->child; row && row->next; row = row->next)
-	{
-		short place;
-
-		if (!row->visible)
-			continue;
-		place = index++ - server_settings_first_row;
-		row->vertical_offset = place >= 0 && place < SERVER_SETTINGS_VISIBLE_ROWS ? (short)(first_top + place * row_pitch) : -480;
-	}
-	visible_set(named(list->parent, "scroll_up_arrow", 0), server_settings_first_row > 0);
-	visible_set(named(list->parent, "scroll_down_arrow", 0), server_settings_first_row + SERVER_SETTINGS_VISIBLE_ROWS < count);
-}
-
-/* (menu_tags.c: whether a widget's tag is one of the port's menus) */
-boolean pc_menu_tag(long tag_index);
-
-/* A click on a scroll arrow focuses the next option beyond the visible rows. */
-struct widget_instance *pc_menu_setup_scroll_target(struct widget_instance *arrow)
-{
-	struct widget_instance *list, *row;
-	short index = 0, wanted;
-
-	if (!arrow->parent || strcmp(arrow->parent->name, "server_settings_screen"))
-		return NULL;
-	if (!strcmp(arrow->name, "scroll_up_arrow"))
-		wanted = server_settings_first_row - 1;
-	else if (!strcmp(arrow->name, "scroll_down_arrow"))
-		wanted = server_settings_first_row + SERVER_SETTINGS_VISIBLE_ROWS;
-	else
-		return NULL;
-	if (!pc_menu_tag(arrow->definition_tag_index))
-		return NULL;
-	list = named(arrow->parent, "options_menu", 0);
-	for (row = list ? list->child : NULL; row && row->next; row = row->next)
-	{
-		if (row->visible && index++ == wanted)
-			return row;
-	}
-	return NULL;
-}
-
-/* "server settings update" */
-static void server_settings_update(struct widget_instance *list)
-{
-	struct widget_instance *spinner = named(list, "max_players_spinner", 0);
-	struct widget_instance *row = named(list, "op_server_name", 0);
-	char text[TEXT_FIELD_LENGTH];
-
-	if (spinner)
-		*server_settings_maximum_players_index() = (short)PIN(spinner->parameters.list.selected_index, 0,
-			maximum_players_choices() - 1);
-	wide_to_text(multiplayer.game_name, text, sizeof(text));
-	text_field_show(named(list, "server_name_value", 0), text, text_field_editing(row));
-#ifdef HALO_BROWSER
-	/* (a LAN game and an INTERNET one alike: the page's room, its invite) */
-	if (!p2p_invite_link(text, sizeof(text)))
-		snprintf(text, sizeof(text), "OPENING A ROOM...");
-#else
-	if (multiplayer.mode != _multiplayer_mode_host_internet)
-		snprintf(text, sizeof(text), "NONE: A LAN GAME");
-	else if (!config_boolean("network.online"))
-		snprintf(text, sizeof(text), "INTERNET PLAY IS OFF (SETTINGS)");
-	else if (!p2p_invite_link(text, sizeof(text)))
-		snprintf(text, sizeof(text), "MADE WHEN THE GAME STARTS");
-#endif
-	text_field_show(named(list, "invite_value", 0), text, FALSE);
-	{
-		wchar_t type[ROW_TEXT_LENGTH];
-
-		gametype_setup_type(type);
-		text_set(named(list, "game_type_value", 0), type);
-	}
-	settings_help(list);
-	{
-		boolean cooperative = hosting_cooperative();
-		short row;
-
-		for (row = 0; row < NUMBEROF(server_settings_gametype_rows); row++)
-			visible_set(named(list, server_settings_gametype_rows[row], 0), !cooperative);
-		/* co-op's options in their place, rows opening their screens
-		(tools/port_settings.py's COOP_SETUP_SCREENS), each its help */
-		{
-			struct widget_instance *help = list->parameters.list.extended_description;
-
-			visible_set(named(list, "op_coop_options", 0), cooperative);
-			visible_set(named(list, "op_voice_options", 0), cooperative);
-			if (help && list->focused_child == named(list, "op_coop_options", 0))
-				help->parameters.text_box.string_list_index = COOPERATIVE_OPTIONS_HELP;
-			else if (help && list->focused_child == named(list, "op_voice_options", 0))
-				help->parameters.text_box.string_list_index = COOPERATIVE_VOICE_OPTIONS_HELP;
-			/* (MAP SHARING's, any game's: map_share.c) */
-			else if (help && list->focused_child == named(list, "op_map_share_options", 0))
-				help->parameters.text_box.string_list_index = MAP_SHARE_OPTIONS_HELP;
-		}
-	}
-	/* LISTING (an internet game's): PUBLIC, listed in everyone's server
-	browser, or PRIVATE, for this game. Its help is its choice's */
-#ifdef HALO_BROWSER
-	/* (the browser's public games are the lobby service's list, not internet
-	play's: web_online_ui.c) */
-	visible_set(named(list, "op_listing", 0), multiplayer.mode == _multiplayer_mode_host_internet &&
-		config_boolean("network.public_lobby"));
-#else
-	visible_set(named(list, "op_listing", 0), multiplayer.mode == _multiplayer_mode_host_internet &&
-		config_boolean("network.online") && config_boolean("network.public_lobby"));
-#endif
-	if ((spinner = named(list, "listing_spinner", 0)) != NULL && named(list, "op_listing", 0) &&
-		named(list, "op_listing", 0)->visible)
-	{
-		boolean public = spinner->parameters.list.selected_index == 0;
-		struct widget_instance *help = list->parameters.list.extended_description;
-
-		server_settings_private_set(!public);
-		p2p_set_hosting_public(public);
-		/* (PUBLIC: through the brokers, and the master servers too with a
-		publisher key) */
-		if (help && list->focused_child == named(list, "op_listing", 0))
-		{
-			help->parameters.text_box.string_list_index = public && server_settings_publisher ?
-				SERVER_LISTING_PUBLISHER_HELP : (short)(10 + spinner->parameters.list.selected_index);
-		}
-	}
-	/* HOST OPTIONS (its own screen: the host's rules of config.toml) */
-	{
-		struct widget_instance *help = list->parameters.list.extended_description;
-
-		if (help && list->focused_child && list->focused_child == named(list, "op_host_options", 0))
-			help->parameters.text_box.string_list_index = SERVER_HOST_OPTIONS_HELP;
-	}
-	/* PASSWORD (a PUBLIC internet game's): its stars, NONE if it has none */
-	row = named(list, "op_password", 0);
-#ifdef HALO_BROWSER
-	/* (a browser's room has no password to ask for: its invite is the key) */
-	visible_set(row, FALSE);
-#else
-	visible_set(row, named(list, "op_listing", 0) && named(list, "op_listing", 0)->visible &&
-		!server_settings_private());
-#endif
-	if (row && !row->visible && text_field_editing(row))
-		text_field_end(FALSE);
-	if (row && row->visible)
-	{
-		struct widget_instance *help = list->parameters.list.extended_description;
-		short index;
-
-		for (index = 0; multiplayer.game_password[index] && index < (short)sizeof(text) - 1; index++)
-			text[index] = '*';
-		text[index] = 0;
-		text_field_show(named(list, "password_value", 0), index ? text : "NONE", text_field_editing(row));
-		if (help && list->focused_child == row)
-			help->parameters.text_box.string_list_index = SERVER_PASSWORD_HELP;
-	}
-	server_settings_place_rows(list);
-}
-
 static void server_password_done(char const *text)
 {
 	snprintf(multiplayer.game_password, sizeof(multiplayer.game_password), "%s", text);
-}
-
-/* "ss edit server password" (its row's A: begins, or ends) */
-static boolean server_password_edit(struct widget_instance *row)
-{
-	if (text_field_editing(row))
-	{
-		text_field_end(TRUE);
-		return TRUE;
-	}
-	text_field_begin_masked(row, multiplayer.game_password, PASSWORD_LENGTH, server_password_done);
-	return TRUE;
-}
-
-/* "ss edit server name" (its row's A: begins, or ends) */
-static boolean server_name_edit(struct widget_instance *row)
-{
-	char text[TEXT_FIELD_LENGTH];
-
-	if (text_field_editing(row))
-	{
-		text_field_end(TRUE);
-		return TRUE;
-	}
-	wide_to_text(multiplayer.game_name, text, sizeof(text));
-	text_field_begin(row, text, NUMBEROF(multiplayer.game_name) - 1, game_name_done);
-	return TRUE;
-}
-
-/* "ss copy invite": the site's join page (p2p_invite_share_link), which chat
-programs make a link of */
-static boolean invite_copy(void)
-{
-	char link[TEXT_FIELD_LENGTH], shared[TEXT_FIELD_LENGTH];
-
-	if (!p2p_invite_link(link, sizeof(link)))
-		return campaign_fail();
-	platform_clipboard_set(p2p_invite_share_link(link, shared, sizeof(shared)) ? shared : link);
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	return TRUE;
-}
-
-/* "ss start game": the settings given the server, then the lobby */
-/* the co-op game's settings, as CO-OP OPTIONS left them in config.toml
-(network.coop_friendly_fire, in cooperative_friendly_fire_modes' order,
-network.coop_player_collisions and network.coop_ally_friendly_fire), given
-the game's server: Server Setup's START, and a dedicated server's co-op
-entry (server_director.c's server_apply_entry) */
-void ui_widget_port_cooperative_settings_apply(void)
-{
-	static char const *const friendly_fire_names[] = { "off", "on", "shields_only", "explosives_only" };
-	char const *friendly_fire = config_string("network.coop_friendly_fire");
-	short index;
-
-	multiplayer.cooperative_friendly_fire = _friendly_fire_on;
-	for (index = 0; friendly_fire && index < (short)NUMBEROF(friendly_fire_names); index++)
-	{
-		if (!strcmp(friendly_fire, friendly_fire_names[index]))
-			multiplayer.cooperative_friendly_fire = cooperative_friendly_fire_modes[index];
-	}
-	multiplayer.cooperative_no_player_collisions = !config_boolean("network.coop_player_collisions");
-	network_game_server_port_set_cooperative_friendly_fire(multiplayer.cooperative_friendly_fire);
-	network_game_server_port_set_cooperative_player_collisions(!multiplayer.cooperative_no_player_collisions);
-	network_game_server_port_set_cooperative_ally_friendly_fire(config_boolean("network.coop_ally_friendly_fire"));
-}
-
-static boolean server_start(void)
-{
-	if (text_field_editing(NULL))
-		text_field_end(TRUE);
-	network_game_server_port_set_settings(multiplayer.game_name,
-		maximum_players[PIN(*server_settings_maximum_players_index(), 0, NUMBEROF(maximum_players) - 1)]);
-	/* (its listing's password: a PUBLIC internet game's, else none) */
-	p2p_set_hosting_password(multiplayer.mode == _multiplayer_mode_host_internet && !server_settings_private() ?
-		multiplayer.game_password : NULL);
-	/* the gametype as Server Setup's options left it (co-op keeps its own,
-	and its FRIENDLY FIRE) */
-	if (hosting_cooperative())
-	{
-		gametype_setup_end();
-		ui_widget_port_cooperative_settings_apply();
-	}
-	else if (!gametype_setup_apply())
-		return campaign_fail();
-#ifdef HALO_BROWSER
-	/* (its settings final: a PUBLIC game is listed from now on, as internet
-	play lists its games once the lobby opens: web_online_ui.c) */
-	{
-		extern void web_online_game_started(void);
-
-		web_online_game_started();
-	}
-#endif
-	return global_network_game_server_get() != NULL;
-}
-
-/* ---- the browser (Join Game > Server Browser, LAN, Direct Link): the
-games found on the LAN, or (Direct Link) from internet play's peers
-(reached by an invite link, the clipboard, or Discord) */
-
-#define JOIN_GAME_LABELS "pc\\main_menu\\multiplayer_type_select\\join_game\\join_game_ticker_labels"
-enum { _join_game_label_servers = 6, _join_game_label_players, _join_game_label_page };
-
-static boolean game_from_peer(struct advertised_game const *game)
-{
-	unsigned long address;
-
-	return p2p_peer_address(game->xnaddr + 2, &address) != 0;
-}
-
-/* (network_test.c's probe) whether the client's advertised game at the
-index is a peer's (game_from_peer) */
-boolean menu_advertised_game_from_peer(long index)
-{
-	void *client = global_network_game_client_get();
-	struct advertised_game *games = client ? network_game_client_get_available_games(client) : NULL;
-
-	return games && index >= 0 && index < MAXIMUM_ADVERTISED_GAMES && game_from_peer(&games[index]);
-}
-
-static boolean advertised_in_progress(struct advertised_game *game)
-{
-	return network_game_client_advertised_game_in_progress(global_network_game_client_get(), game);
-}
-
-static void browser_games_read(void)
-{
-	void *client = global_network_game_client_get();
-	struct advertised_game *games = client ? network_game_client_get_available_games(client) : NULL;
-	short pass, index;
-
-	multiplayer.game_count = 0;
-	if (!games || multiplayer.mode == _multiplayer_mode_server_browser)
-		return;
-	/* (the open games, then those under way) */
-	for (pass = 0; pass < 2; pass++)
-	{
-		for (index = 0; index < MAXIMUM_ADVERTISED_GAMES; index++)
-		{
-			struct advertised_game *game = &games[index];
-
-			if (network_game_client_advertised_game_is_valid(game) && !advertised_in_progress(game) == (pass == 0) &&
-				game_from_peer(game) == (multiplayer.mode == _multiplayer_mode_direct_link) &&
-				(game_from_peer(game) || browser_list_filter_allows(game->map_name)))
-			{
-				multiplayer.games[multiplayer.game_count++] = game;
-			}
-		}
-	}
-	if (multiplayer.game_chosen >= multiplayer.game_count)
-		multiplayer.game_chosen = (short)MAX(0, multiplayer.game_count - 1);
-}
-
-static short browser_row_index(struct widget_instance *row)
-{
-	return row && !strncmp(row->name, "server_item_", 12) ? (short)(atoi(row->name + 12) - 1) : NONE;
-}
-
-/* unavailable campaign levels are dark blue; the ping each server row shows
-(-1: none) is green under PING_GOOD milliseconds, yellow under PING_FAIR,
-red above; a row's status word (JOINING, NEWER, OLDER) is yellow (marked),
-and a game of another network version's row grey */
-static short browser_row_pings[BROWSER_ROWS];
-static boolean browser_row_marked[BROWSER_ROWS];
-static boolean browser_row_greyed[BROWSER_ROWS];
-enum
-{
-	PING_GOOD = 80,
-	PING_FAIR = 160,
-};
-#define PING_COLOR_GOOD 0x5ED38CFFUL
-#define PING_COLOR_FAIR 0xE8C547FFUL
-#define PING_COLOR_POOR 0xE86A5AFFUL
-#define ROW_COLOR_GREYED 0x8A8F99FFUL
-
-/* a server browser row's ping's colour, by how good it is (FALSE: not a
-row's ping, or none): pc_menu_text_color */
-static boolean browser_ping_color(struct widget_instance const *widget, real_rgb_color *color)
-{
-	short row = widget->parent ? browser_row_index(widget->parent) : NONE;
-	short ping;
-	unsigned long rgba;
-
-	if (row < 0 || row >= BROWSER_ROWS || strncmp(widget->name, "server_item_", 12))
-		return FALSE;
-	ping = browser_row_pings[row];
-	if (strcmp(widget->name, "server_item_ping"))
-		rgba = ROW_COLOR_GREYED;
-	else if (browser_row_marked[row])
-		rgba = PING_COLOR_FAIR;
-	else if (ping >= 0)
-		rgba = ping < PING_GOOD ? PING_COLOR_GOOD : ping < PING_FAIR ? PING_COLOR_FAIR : PING_COLOR_POOR;
-	else
-		rgba = ROW_COLOR_GREYED;
-	if (rgba == ROW_COLOR_GREYED && !browser_row_greyed[row])
-		return FALSE;
-	color->red = (real)((rgba >> 24) & 0xFF) / 255.0f;
-	color->green = (real)((rgba >> 16) & 0xFF) / 255.0f;
-	color->blue = (real)((rgba >> 8) & 0xFF) / 255.0f;
-	return TRUE;
-}
-
-/* a bar of buttons' focus, off one hidden: on its first one shown */
-static void focus_off_hidden(struct widget_instance *bar)
-{
-	struct widget_instance *button;
-	short button_index = 0;
-
-	for (button = bar && bar->focused_child && !bar->focused_child->visible ? bar->child : NULL; button;
-		button = button->next, button_index++)
-	{
-		if (button->visible)
-		{
-			bar->focused_child = button;
-			bar->parameters.list.selected_index = button_index;
-			break;
-		}
-	}
-}
-
-/* whether the browser's list's child can take focus (once visible): the
-server browser's tab (its source) and column titles (its order) too */
-static boolean browser_item_usable(struct widget_instance *child)
-{
-	return browser_row_index(child) != NONE || !strcmp(child->name, "join_game_button_bar") ||
-		(multiplayer.mode == _multiplayer_mode_server_browser &&
-			(!strcmp(child->name, "op_browser_mode") || !strcmp(child->name, "join_game_header")));
-}
-
-/* the browser's focus, off what cannot have it (at the start, or a row whose
-game went): the first game, else the buttons (off those hidden); the row of
-the game chosen is `chosen_row` (NONE: none shown) */
-static void browser_focus(struct widget_instance *list, short chosen_row)
-{
-	char const *const choices[] = { "server_item_1", "join_game_button_bar" };
-	struct widget_instance *focused = list->focused_child;
-	struct widget_instance *row;
-	short index;
-
-	/* (the rows' backgrounds, as Custom Edition's: the chosen game's
-	outlined in yellow, the focused one's in blue. The engine shows a list
-	item's focus only on a bitmap of two frames, and theirs has three:
-	normal, focused, selected) */
-	for (row = list->child; row; row = row->next)
-	{
-		short row_index = browser_row_index(row);
-
-		if (row_index != NONE)
-			row->animation.current_frame_index = row_index == chosen_row ? 2 : row == focused ? 1 : 0;
-	}
-	focus_off_hidden(named(list, "join_game_button_bar", 0));
-	if (focused && focused->visible && !focused->disabled)
-		return;
-	for (index = 0; index < NUMBEROF(choices); index++)
-	{
-		struct widget_instance *child;
-		short child_index = 0;
-
-		for (child = list->child; child; child = child->next, child_index++)
-		{
-			if (!strcmp(child->name, choices[index]) && child->visible)
-			{
-				list->focused_child = child;
-				list->parameters.list.selected_index = child_index;
-				return;
-			}
-		}
-	}
-}
-
-/* (the server browser's: below) */
-static void lobby_browser_begin(struct widget_instance *screen);
-static void lobby_browser_update(struct widget_instance *list);
-#ifdef HALO_BROWSER
-static void lobby_browser_web_join_update(void);
-static void lobby_browser_web_join_cancel(void);
-#endif
-static void map_fetch_update(struct widget_instance *list);
-static boolean lobby_browser_select(struct widget_instance *widget, short controller, short row,
-	boolean *widget_deleted);
-
-/* "gamespy screen init": the mode's title and parts; the games' client */
-static boolean browser_initialize(struct widget_instance *screen, struct event_record *event,
-	boolean *widget_deleted)
-{
-	char const *title = multiplayer.mode == _multiplayer_mode_lan ? "header_lan" :
-		multiplayer.mode == _multiplayer_mode_direct_link ? "header_direct_link" : "header_server_browser";
-	char const *const titles[] = { "header_internet", "header_lan", "header_direct_link", "header_server_browser" };
-	char const *const unused[] = { "op_browser_mode", "join_game_button_update", "join_game_button_filters" };
-	boolean server_browser = multiplayer.mode == _multiplayer_mode_server_browser;
-	short index;
-
-	server_browser_initialize(screen);
-	for (index = 0; index < NUMBEROF(titles); index++)
-		visible_set(named(screen, titles[index], 0), !strcmp(titles[index], title));
-	/* (the server browser's tab, its source of games, and FILTERS are its
-	own; Update stays hidden: REFRESH does what it did) */
-	for (index = 0; index < NUMBEROF(unused); index++)
-		visible_set(named(screen, unused[index], 0), server_browser && index != 1);
-	if (server_browser && named(screen, "browser_mode_spinner", 0))
-		setting_load(named(screen, "browser_mode_spinner", 0));
-	visible_set(named(screen, "button_clipboard", 0), multiplayer.mode == _multiplayer_mode_direct_link);
-	visible_set(named(screen, "join_game_button_refresh", 0), multiplayer.mode == _multiplayer_mode_server_browser);
-	/* (the filter's button, the PC version's FILTERS: all games, multiplayer or co-op, in the Server Browser and LAN) */
-	visible_set(named(screen, "join_game_button_filters", 0),
-		multiplayer.mode == _multiplayer_mode_server_browser || multiplayer.mode == _multiplayer_mode_lan);
-	{
-		struct widget_instance *list = named(screen, "join_game_items_list", 0);
-		struct widget_instance *child;
-
-		/* (only the games' rows, the buttons and the server browser's tab
-		and column titles take focus: not the ticker) */
-		for (child = list ? list->child : NULL; child; child = child->next)
-			child->disabled = !browser_item_usable(child);
-		if (list)
-			browser_focus(list, NONE);
-	}
-	visible_set(named(screen, "scroll_up_button", 0), FALSE);
-	visible_set(named(screen, "scroll_down_button", 0), FALSE);
-	/* (the columns' sort arrows, both of each over its title: LAN's and
-	Direct Link's lists are not sorted; the server browser shows its order's,
-	lobby_browser_sort_arrows) */
-	for (index = 0; named(screen, "header_sort_arrows", index); index++)
-		visible_set(named(screen, "header_sort_arrows", index), FALSE);
-	multiplayer.game_chosen = 0;
-	/* (the server browser's games are internet play's listings; joining
-	one reaches its host, whose game the client then finds as Direct Link's) */
-	if (multiplayer.mode == _multiplayer_mode_server_browser)
-		lobby_browser_begin(screen);
-	return ui_widget_port_browse(screen, event, widget_deleted);
-}
-
-/* a scenario's name without its path */
-static char const *scenario_name(char const *path)
-{
-	char const *name = strrchr(path, '\\');
-
-	return name ? name + 1 : path;
-}
-
-/* the campaign level whose scenario a path or name is (a network co-op
-game's map), else NONE */
-static short campaign_level_of(char const *map_name)
-{
-	short level;
-
-	if (mcc_level_name(map_name))
-		return NONE;
-
-	for (level = 0; level < NUMBER_OF_SINGLE_PLAYER_LEVELS; level++)
-	{
-		if (!_stricmp(scenario_name(main_get_solo_level_name(level)), scenario_name(map_name)))
-			return level;
-	}
-	return NONE;
-}
-
-/* a game's type as the browsers and lobby show it: its engine's name, or
-CO-OP for one with none (network co-op: ui_widget_port_cooperative_level_choose) */
-static wchar_t const *game_type_name(long engine_type)
-{
-	return engine_type == 0 ? L"CO-OP" : ENGINE_NAME(engine_type);
-}
-
-/* ... or its OpenCE gametype's kind (its advertisement's or listing's:
-game_modes.h), "HC" for Hardcore in the browsers' narrow column */
-static wchar_t const *game_kind_name(long engine_type, byte kind, boolean abbreviated)
-{
-	wchar_t const *name = game_modes_kind_name(engine_type, kind, abbreviated);
-
-	return name ? name : game_type_name(engine_type);
-}
-
-/* an advertised (LAN, Direct Link) game's kind */
-static byte advertised_game_kind(struct advertised_game *game)
-{
-	return network_game_client_advertised_game_kind(global_network_game_client_get(), game);
-}
-
-/* a map's name as the menus show it (a campaign level's too, hosted as
-network co-op; its scenario's name, if not one of theirs), from its
-scenario's path or name */
-static void map_display_name(char const *map_name, wchar_t *text)
-{
-	char const *const *names;
-	short index;
-	short count;
-
-	if (mcc_level_name(map_name))
-	{
-		short mcc_index = mcc_maps_find(map_name);
-
-		if (mcc_index != NONE)
-			ustrncpy(text, mcc_maps_name(mcc_index), ROW_TEXT_LENGTH - 1);
-		else
-		{
-			for (index = 0; map_name[index] && index < ROW_TEXT_LENGTH - 1; index++)
-				text[index] = (wchar_t)(unsigned char)map_name[index];
-			text[index] = 0;
-		}
-		text[ROW_TEXT_LENGTH - 1] = 0;
-		return;
-	}
-
-	/* (every row, a map a map chooser's view leaves out too) */
-	ui_widget_port_multiplayer_maps(&names, NULL);
-	count = (short)ui_map_list_count_all();
-	for (index = 0; index < count; index++)
-	{
-		if (!_stricmp(scenario_name(names[index]), scenario_name(map_name)))
-		{
-			multiplayer_map_text(index, text);
-			return;
-		}
-	}
-	if ((index = campaign_level_of(map_name)) != NONE)
-	{
-		string_get("pc\\main_menu\\map_list", index, text);
-		return;
-	}
-#ifdef HALO_CUSTOM_EDITION
-	/* (a Halo PC map's, as the map lists name it: ui_map_list.c) */
-	{
-		char file[64];
-		short family = map_family_parse(map_name, file, sizeof(file));
-		long campaign_index = ui_map_list_campaign_find(map_name);
-
-		if (campaign_index != NONE)
-		{
-			custom_campaign_map_text((short)campaign_index, text);
-			return;
-		}
-		if (family != _map_family_xbox)
-		{
-			ui_map_list_family_name(family, file, text, ROW_TEXT_LENGTH);
-			return;
-		}
-	}
-#endif
-	for (index = 0; map_name[index] && index < ROW_TEXT_LENGTH - 1; index++)
-		text[index] = (wchar_t)(unsigned char)map_name[index];
-	text[index] = 0;
-}
-
-static void game_map_name(struct advertised_game const *game, wchar_t *text)
-{
-	map_display_name(game->map_name, text);
-}
-
-/* ---- Join Game > Server Browser: internet play's public games (their
-hosts' listings, p2p_lobby.c: the brokers' player-hosted games and the
-master servers' dedicated servers, master_list.c; and with the game list,
-its games: below). Joining one joins its invite (as Direct Link's PASTE
-LINK); once its host is reached its game is among the client's, and an A
-press (posted) joins it, or shows its lobby if under way.
-
-What it shows of them is the network.browser_* settings': the top-left tab
-(ALL GAMES, DEDICATED, P2P GAMES), the Filters screen (CE's, which
-Network Setup's SERVER BROWSER sets too) and the column titles, which sort
-the rows (again: the other way; PING's order is the menus' own, not kept in
-network.browser_sort); the game chosen stays chosen while the list changes
-under it. A game of another network version than this build joins is shown
-greyed, NEWER or OLDER, and is not joined. The Players and Rules lines below
-the rows say the chosen game's players, rules and where it was listed, or a
-message in the Rules line's place: how a join goes (p2p_join_progress), why
-it failed or a game cannot be joined; the error panel covers the list when
-nothing can be listed */
-
-#define LOBBY_BROWSER_GAMES 256
-/* milliseconds: a host not reached in this long is given up (p2p's own
-wait is longer) */
-#define LOBBY_BROWSER_JOIN_TIMEOUT 30000
-/* how long the browser looks before it says it found none, and shows a
-join that failed; and before it says nothing answers */
-#define LOBBY_BROWSER_LOOK_TIME 6000
-#define LOBBY_BROWSER_FAILED_TIME 8000
-#define LOBBY_BROWSER_UNREACHABLE_TIME 15000
-/* how long a message about the game chosen shows (why it cannot be
-joined) */
-#define LOBBY_BROWSER_MESSAGE_TIME 6000
-/* the ticker's labels (join_game_ticker_labels) */
-enum { _join_game_label_rules = 1, _join_game_label_message };
-/* the longest the line below the rows says it is refreshing */
-#define LOBBY_BROWSER_REFRESH_TIME 10000
-/* the line below the rows: two rows' worth */
-#define TICKER_TEXT_LENGTH (ROW_TEXT_LENGTH * 2)
-/* between the parts of the line below the rows */
-#define TICKER_SEPARATOR L" \x00B7 "
-
-/* the browser's words (tools/port_settings.py's BROWSER_WORDS, in order) */
-#define BROWSER_WORDS "pc\\main_menu\\multiplayer_type_select\\join_game\\browser_words"
-enum
-{
-	_browser_word_of,
-	_browser_word_players,
-	_browser_word_player,
-	_browser_word_under_way,
-	_browser_word_full,
-	_browser_word_dedicated_by,
-	_browser_word_listed_on,
-	_browser_word_master,
-	_browser_word_masters,
-	_browser_word_dedicated_server,
-	_browser_word_player_hosted,
-	_browser_word_password,
-	_browser_word_newer_build,
-	_browser_word_older_build,
-	_browser_word_asking,
-	_browser_word_answered,
-	_browser_word_connected,
-	_browser_word_no_answer,
-	_browser_word_no_route,
-	_browser_word_refused_full,
-	_browser_word_refused_closed,
-	_browser_word_refused_banned,
-	_browser_word_refused_password,
-	_browser_word_refused_version,
-	_browser_word_refused_token,
-	_browser_word_strict_nat,
-	_browser_word_online_off,
-	_browser_word_lobby_off,
-	_browser_word_looking,
-	_browser_word_newer_games,
-	_browser_word_none_found,
-	_browser_word_none_match,
-	_browser_word_masters_down,
-	_browser_word_dedicated,
-	_browser_word_joining,
-	_browser_word_newer,
-	_browser_word_older,
-	_browser_word_failed,
-	_browser_word_live,
-	_browser_word_closed,
-	_browser_word_error_online_off,
-	_browser_word_error_unreachable,
-	_browser_word_refused_name,
-	_browser_word_refused_vpn,
-	_browser_word_refused_vpn_blocked,
-	_browser_word_refused_link,
-	_browser_word_refused_link_age,
-	_browser_word_refused_link_in_use,
-	_browser_word_refused_vpn_master,
-	_browser_word_refused_address_full,
-	_browser_word_refreshing,
-};
-
-/* the words p2p_join_progress gives a join that failed, and the browser's
-for each */
-static struct
-{
-	char const *reason;
-	short word;
-} const join_failures[] =
-{
-	{ "no_answer", _browser_word_no_answer },
-	{ "no_route", _browser_word_no_route },
-	{ "full", _browser_word_refused_full },
-	{ "closed", _browser_word_refused_closed },
-	{ "banned", _browser_word_refused_banned },
-	{ "name", _browser_word_refused_name },
-	{ "vpn", _browser_word_refused_vpn },
-	{ "vpn_blocked", _browser_word_refused_vpn_blocked },
-	{ "link", _browser_word_refused_link },
-	{ "link_age", _browser_word_refused_link_age },
-	{ "link_in_use", _browser_word_refused_link_in_use },
-	{ "vpn_master", _browser_word_refused_vpn_master },
-	{ "address_full", _browser_word_refused_address_full },
-	{ "password", _browser_word_refused_password },
-	{ "version", _browser_word_refused_version },
-	{ "token", _browser_word_refused_token },
-};
-
-/* port (this fork): the PING column's order, the menus' own past
-network.browser_sort's (p2p_lobby_sort's): the shortest ping first, those
-not known last */
-#define LOBBY_BROWSER_SORT_PING NUMBER_OF_P2P_LOBBY_SORTS
-
-/* the column titles (their widgets' names) and the order each sorts by
-(NONE: none; the dedicated servers' icon's is the default order) */
-static struct
-{
-	char const *name;
-	short order;
-} const sort_headers[] =
-{
-	{ "op_sort_header_server_name", P2P_LOBBY_SORT_NAME },
-	{ "op_sort_header_map", P2P_LOBBY_SORT_MAP },
-	{ "op_sort_header_type", P2P_LOBBY_SORT_TYPE },
-	{ "op_sort_header_players", P2P_LOBBY_SORT_PLAYERS },
-	{ "op_sort_header_locked", P2P_LOBBY_SORT_LOCKED },
-	{ "op_sort_header_dedicated", P2P_LOBBY_SORT_DEDICATED },
-	{ "op_sort_header_classic", NONE },
-	{ "op_sort_header_ping", LOBBY_BROWSER_SORT_PING },
-};
-
-static struct
-{
-	struct p2p_listing games[LOBBY_BROWSER_GAMES];
-	/* the games shown (of those found), the first on the rows, the one last
-	focused (Join's) */
-	short count, found, first, chosen;
-	/* whether it has shown a game (the first has the focus) */
-	boolean shown;
-	unsigned long begin_time;
-	/* the order (network.browser_sort's, or LOBBY_BROWSER_SORT_PING); the
-	source the tab showed */
-	short order;
-	boolean reverse;
-	short source;
-	/* the error panel was shown since the browser opened */
-	boolean error_shown;
-	/* a game being joined: its host, its name, since when, the controller
-	that asked; ready: its game reached (the A press posted) */
-	boolean joining, ready;
-	unsigned char identifier[6];
-	char name[P2P_LISTING_NAME_SIZE + 1];
-	unsigned long join_time;
-	short controller;
-	/* whether the game joined is a dedicated server's (the lobby's line) */
-	boolean joining_dedicated;
-	/* when the press was posted (again if it was lost) */
-	unsigned long ready_time;
-	/* the press was posted: the host's game may yet refuse the join, which
-	the browser says when it opens again */
-	boolean refusal_watched;
-	/* the last that failed, when, and why (a _browser_word_*) */
-	char failed_name[P2P_LISTING_NAME_SIZE + 1];
-	unsigned long failed_time;
-	short failed_word;
-	/* the game chosen, by its host (the order may change under it), and
-	the row focused the frame before (NONE: none) */
-	unsigned char chosen_identifier[6];
-	short last_row;
-	/* a message about the game chosen (why it cannot be joined), and when */
-	wchar_t message[ROW_TEXT_LENGTH * 2];
-	unsigned long message_time;
-	/* a game with a password chosen: the password screen's (its own copy:
-	the rows' are read again each frame), and a join it began, which the
-	browser takes up again as it comes back */
-	struct p2p_listing password_game;
-	boolean password_joined;
-	/* since when the game list is down (0: it is not), for its note */
-	unsigned long offline_time;
-} lobby_browser;
-
-/* whether the game this machine joined last is a dedicated server's: its
-advertisement's flag, or its listing's (the lobby's line, lobby_update) */
-static boolean lobby_joined_dedicated;
-
-static void lobby_dedicated_set(struct advertised_game *game, boolean listed)
-{
-	void *client = global_network_game_client_get();
-
-	lobby_joined_dedicated = listed ||
-		(game && client && network_game_client_advertised_game_dedicated(client, game));
-}
-
-/* one of the browser's words, of up to length characters */
-static void browser_word(short word, wchar_t *text, short length)
-{
-	words_get(BROWSER_WORDS, word, text, length);
-}
-
-/* the word appended to the text (of size characters) */
-static void text_append(wchar_t *text, short size, wchar_t const *word)
-{
-	size_t length = ustrlen(text);
-
-	if ((short)length < size - 1)
-		usnprintf(text + length, size - 1 - length, L"%s", word);
-	text[size - 1] = 0;
-}
-
-static void text_append_word(wchar_t *text, short size, short word)
-{
-	wchar_t piece[TICKER_TEXT_LENGTH];
-
-	browser_word(word, piece, NUMBEROF(piece));
-	text_append(text, size, piece);
-}
-
-/* whether the server browser can join its games: internet play's (p2p.c), or
-in the browser build the page's (port/web/src/web_public_games.c: through the
-native gateway, without p2p.c's thread) */
-static boolean lobby_browser_online(void)
-{
-#ifdef HALO_BROWSER
-	return TRUE;
-#else
-	return config_boolean("network.online");
-#endif
-}
-
-/* the column titles that sort take the focus (the icons' that sort nothing
-do not) */
-static void lobby_browser_headers_initialize(struct widget_instance *screen)
-{
-	struct widget_instance *header = named(screen, "join_game_header", 0);
-	struct widget_instance *child;
-
-	for (child = header ? header->child : NULL; child; child = child->next)
-	{
-		short index;
-
-		child->disabled = TRUE;
-		for (index = 0; index < NUMBEROF(sort_headers); index++)
-		{
-			if (!strcmp(child->name, sort_headers[index].name) && sort_headers[index].order != NONE)
-				child->disabled = FALSE;
-		}
-		if (header->focused_child == child && child->disabled)
-			header->focused_child = NULL;
-	}
-}
-
-/* the row of the browser's chosen game, NONE if it is not on the rows */
-static short browser_chosen_row(void)
-{
-	boolean server_browser = multiplayer.mode == _multiplayer_mode_server_browser;
-	short chosen = server_browser ? lobby_browser.chosen : multiplayer.game_chosen;
-	short row = server_browser ? (short)(chosen - lobby_browser.first) : chosen;
-
-	return chosen < (server_browser ? lobby_browser.count : multiplayer.game_count) && row >= 0 &&
-		row < BROWSER_ROWS ? row : NONE;
-}
-
-/* the word of a join's failure (p2p_join_progress's reason), NONE if none */
-static short join_failure_word(char const *reason)
-{
-	short index;
-
-	for (index = 0; index < NUMBEROF(join_failures); index++)
-	{
-		if (!strcmp(reason, join_failures[index].reason))
-			return join_failures[index].word;
-	}
-	return NONE;
-}
-
-static void lobby_browser_begin(struct widget_instance *screen)
-{
-	int reverse;
-
-	lobby_browser.count = 0;
-	lobby_browser.found = 0;
-	lobby_browser.first = 0;
-	lobby_browser.chosen = 0;
-	lobby_browser.shown = FALSE;
-	lobby_browser.error_shown = FALSE;
-	lobby_browser.source = NONE;
-	lobby_browser.order = (short)p2p_lobby_sort_parse(config_string("network.browser_sort"), &reverse);
-	lobby_browser.reverse = reverse != 0;
-	/* (going on with the join the password screen began) */
-	lobby_browser.joining = lobby_browser.password_joined;
-	lobby_browser.ready = FALSE;
-	lobby_browser.password_joined = FALSE;
-	lobby_browser.begin_time = system_milliseconds();
-	lobby_browser.last_row = NONE;
-	lobby_browser.message[0] = 0;
-	lobby_browser_headers_initialize(screen);
-	/* (the host's game refused the join posted last time: why, now) */
-	if (lobby_browser.refusal_watched)
-	{
-		char reason[16];
-		int stage;
-		short word;
-
-		lobby_browser.refusal_watched = FALSE;
-		p2p_join_progress(&stage, reason, sizeof(reason));
-		word = stage == P2P_JOIN_FAILED ? join_failure_word(reason) : NONE;
-		if (word != NONE)
-		{
-			csmemcpy(lobby_browser.failed_name, lobby_browser.name, sizeof(lobby_browser.failed_name));
-			lobby_browser.failed_word = word;
-			lobby_browser.failed_time = lobby_browser.begin_time ? lobby_browser.begin_time : 1;
-		}
-	}
-	p2p_lobby_browse(TRUE);
-}
-
-/* "gamespy screen dispose" */
-static void lobby_browser_end(void)
-{
-	lobby_browser.joining = lobby_browser.ready = FALSE;
-#ifdef HALO_BROWSER
-	/* (a game left with its map still being fetched is not joined later) */
-	lobby_browser_web_join_cancel();
-#endif
-	p2p_lobby_browse(FALSE);
-}
-
-static void text_to_wide(char const *text, wchar_t *wide, short size)
-{
-	short index;
-
-	for (index = 0; text[index] && index < size - 1; index++)
-		wide[index] = (wchar_t)(unsigned char)text[index];
-	wide[index] = 0;
-}
-
-/* a master server's region label as shown, in capitals (EU, NA-E) */
-static void region_to_wide(char const *region, wchar_t *wide, short size)
-{
-	short index;
-
-	text_to_wide(region, wide, size);
-	for (index = 0; wide[index]; index++)
-	{
-		if (wide[index] >= 'a' && wide[index] <= 'z')
-			wide[index] = (wchar_t)(wide[index] - 'a' + 'A');
-	}
-}
-
-static void lobby_browser_message(wchar_t const *text)
-{
-	ustrncpy(lobby_browser.message, text, NUMBEROF(lobby_browser.message) - 1);
-	lobby_browser.message[NUMBEROF(lobby_browser.message) - 1] = 0;
-	lobby_browser.message_time = system_milliseconds();
-}
-
-static int lobby_browser_version_state(struct p2p_listing const *game, short *version);
-
-/* two games' order past p2p_lobby_sort's (0: as it has them): in the
-browser build the page's rooms first; a game of another network version than
-this build joins last, whichever way sorted (a game list's game by the list's
-number: lobby_browser_version_state); by ping, when PING is the order */
-static long lobby_browser_compare(struct p2p_listing const *a, struct p2p_listing const *b)
-{
-	long order;
-	short version;
-	int a_state = lobby_browser_version_state(a, &version), b_state = lobby_browser_version_state(b, &version);
-
-#ifdef HALO_BROWSER
-	/* (the browser build: games hosted in browsers, the page's rooms
-	(web_public_games.c, "web:<room>"), first, whatever the column) */
-	{
-		boolean a_web = !strncmp(a->invite, "web:", 4);
-		boolean b_web = !strncmp(b->invite, "web:", 4);
-
-		if (a_web != b_web)
-			return a_web ? -1 : 1;
-	}
-#endif
-	if (!a_state != !b_state)
-		return a_state ? 1 : -1;
-	if (lobby_browser.order != LOBBY_BROWSER_SORT_PING)
-		return 0;
-	order = a->ping == b->ping ? 0 : a->ping < 0 ? 1 : b->ping < 0 ? -1 : (long)a->ping - (long)b->ping;
-	return lobby_browser.reverse ? -order : order;
-}
-
-/* the games in the order chosen: network.browser_sort's (p2p_lobby_sort),
-then lobby_browser_compare's (kept, as they are, where it ties) */
-static void lobby_browser_sort(void)
-{
-	static struct p2p_listing game;
-	short index, other;
-
-	if (lobby_browser.order != LOBBY_BROWSER_SORT_PING)
-		p2p_lobby_sort(lobby_browser.games, lobby_browser.count, lobby_browser.order, lobby_browser.reverse);
-	for (index = 1; index < lobby_browser.count; index++)
-	{
-		game = lobby_browser.games[index];
-		for (other = index; other > 0 && lobby_browser_compare(&lobby_browser.games[other - 1], &game) > 0; other--)
-			lobby_browser.games[other] = lobby_browser.games[other - 1];
-		lobby_browser.games[other] = game;
-	}
-}
-
-/* the games whose names are valid, as a host keeps the names of the
-machines and players that join it (network_game_server_clean_name): each
-name cleaned (player_name_clean), and a game whose name has nothing left
-that names it left out; returns how many are left */
-static short lobby_browser_valid_games(struct p2p_listing *games, short count)
-{
-	short read;
-	short written = 0;
-
-	for (read = 0; read < count; read++)
-	{
-		wchar_t name[P2P_LISTING_NAME_SIZE + 1];
-		short index;
-
-		/* (the filter: all games, multiplayer or co-op) */
-		if (!browser_list_filter_allows(games[read].map))
-			continue;
-		text_to_wide(games[read].name, name, NUMBEROF(name));
-		if (!player_name_clean(name, NUMBEROF(name)))
-			continue;
-		/* (ASCII still: the listing's names are) */
-		for (index = 0; name[index]; index++)
-			games[read].name[index] = (char)name[index];
-		games[read].name[index] = 0;
-		if (written != read)
-			games[written] = games[read];
-		written++;
-	}
-	return written;
-}
-
-#ifdef HALO_BROWSER
-/* the browser's: Delta List, ChupathingyCE's game list
-(port/web/src/web_delta_list.c) */
-#include "../../web/src/web_delta_list.h"
-#endif
-
-/* the public games found: internet play's (p2p_lobby.c) and, in the browser,
-first, those other browsers host (port/web/src/web_public_games.c), and
-last, those only ChupathingyCE's game list has (web_delta_list.c) */
-static short lobby_browser_games_found(void)
-{
-#ifdef HALO_BROWSER
-	extern int web_public_rooms_games(struct p2p_listing *games, int maximum_count);
-	short count = (short)web_public_rooms_games(lobby_browser.games, LOBBY_BROWSER_GAMES);
-
-	count = (short)(count + p2p_lobby_games(lobby_browser.games + count, LOBBY_BROWSER_GAMES - count));
-	return (short)web_delta_list_add_games(lobby_browser.games, count, LOBBY_BROWSER_GAMES);
-#else
-	return (short)p2p_lobby_games(lobby_browser.games, LOBBY_BROWSER_GAMES);
-#endif
-}
-
-/* what a game's map is to this machine (p2p_lobby_filter): a Halo PC map
-(server_browser.c) it has not can be downloaded as it joins when
-server_browser_map_downloadable says so (its host shares it, as hosts do
-unless they turned it off); an Xbox map, if it is among the multiplayer
-maps or the campaign's levels */
-static int lobby_browser_map_state(char const *map)
-{
-	char const *const *names;
-	char file[64];
-	short index;
-	short count;
-	wchar_t blocked[ROW_TEXT_LENGTH * 2];
-
-	if (map_family_parse_listed(map, file, sizeof(file)) != _map_family_xbox)
-	{
-		if (!server_browser_map_blocked(map, blocked, NUMBEROF(blocked)))
-			return P2P_LOBBY_MAP_INSTALLED;
-		return server_browser_map_downloadable(map) ? P2P_LOBBY_MAP_DOWNLOADABLE : P2P_LOBBY_MAP_MISSING;
-	}
-	count = ui_widget_port_multiplayer_maps(&names, NULL);
-	for (index = 0; index < count; index++)
-	{
-		if (!_stricmp(scenario_name(names[index]), scenario_name(map)))
-			return P2P_LOBBY_MAP_INSTALLED;
-	}
-	return campaign_level_of(map) != NONE ? P2P_LOBBY_MAP_INSTALLED : P2P_LOBBY_MAP_MISSING;
-}
-
-/* the settings' choices of games shown (the tab's source: source) */
-static void lobby_browser_choices(struct p2p_lobby_choices *choices, short source)
-{
-	static char const *const engines[] = { "any", "ctf", "slayer", "oddball", "king", "race" };
-	char const *maps = config_string("network.browser_maps");
-	char const *engine = config_string("network.browser_gametype");
-	short index;
-
-	choices->source = source;
-	choices->show_empty = config_boolean("network.browser_show_empty");
-	choices->show_full = config_boolean("network.browser_show_full");
-	choices->engine_type = 0;
-	for (index = 0; index < NUMBEROF(engines); index++)
-	{
-		if (!strcmp(engine, engines[index]))
-			choices->engine_type = index;
-	}
-	choices->maps = !strcmp(maps, "no") ? P2P_LOBBY_MAPS_NO :
-		!strcmp(maps, "downloadable") ? P2P_LOBBY_MAPS_DOWNLOADABLE : P2P_LOBBY_MAPS_YES;
-}
-
-/* the top-left tab: the source of the games shown (network.browser_source,
-written as it changes); under network.listings = "masters" the dedicated
-servers alone, under "brokers" the games players host alone (the tab and
-its setting kept as they were) */
-static short lobby_browser_source(struct widget_instance *list)
-{
-	struct widget_instance *spinner = named(list, "browser_mode_spinner", 0);
-	struct pc_menu_setting *setting = spinner ? pc_menu_setting_get(spinner->definition_tag_index) : NULL;
-	short source;
-
-	if (!spinner || !setting)
-		return P2P_LOBBY_SOURCE_ALL;
-	/* (CE's box behind the tab, whose highlight showed it had the focus, is
-	gone: its outline clashed with the screen's own. The tab is dimmed
-	instead, its words and arrows, but while it has the focus) */
-	spinner->alpha_modifier = list->focused_child == spinner->parent ? 1.0f : TAB_UNFOCUSED_ALPHA;
-	if (master_list_policy() == _master_listings_masters)
-		spinner->parameters.list.selected_index = P2P_LOBBY_SOURCE_DEDICATED;
-	else if (master_list_policy() == _master_listings_brokers)
-		spinner->parameters.list.selected_index = P2P_LOBBY_SOURCE_PLAYERS;
-	source = (short)PIN(spinner->parameters.list.selected_index, 0, setting->value_count - 1);
-	if (lobby_browser.source != NONE && source != lobby_browser.source &&
-		master_list_policy() == _master_listings_both)
-	{
-		config_write("network.browser_source", setting->values[source]);
-		/* (a list of other games: from its top) */
-		lobby_browser.first = 0;
-		lobby_browser.chosen = 0;
-	}
-	lobby_browser.source = source;
-	return source;
-}
-
-/* the game being joined, once its host is reached (the client's game from
-it), else NULL */
-static struct advertised_game *lobby_browser_joined_game(void)
-{
-	void *client = global_network_game_client_get();
-	struct advertised_game *games = client ? network_game_client_get_available_games(client) : NULL;
-	short index;
-
-	for (index = 0; games && index < MAXIMUM_ADVERTISED_GAMES; index++)
-	{
-		if (network_game_client_advertised_game_is_valid(&games[index]) &&
-			!memcmp(games[index].xnaddr + 2, lobby_browser.identifier, sizeof(lobby_browser.identifier)))
-		{
-			return &games[index];
-		}
-	}
-	return NULL;
-}
-
-/* the focus on a game's row (0 to BROWSER_ROWS - 1) */
-static void lobby_browser_focus_row(struct widget_instance *list, short row)
-{
-	struct widget_instance *child;
-	short child_index = 0;
-	char name[16];
-
-	sprintf(name, "server_item_%d", row + 1);
-	for (child = list->child; child; child = child->next, child_index++)
-	{
-		if (!strcmp(child->name, name))
-		{
-			list->focused_child = child;
-			list->parameters.list.selected_index = child_index;
-			return;
-		}
-	}
-}
-
-
-/* the rows' games: scrolled on at their ends while there are more games
-past them, and the game chosen kept on its row while the order changes
-under it. Returns the row focused (NONE: none) */
-static short lobby_browser_rows_place(struct widget_instance *list)
-{
-	short focused = browser_row_index(list->focused_child);
-	short index, found = NONE;
-
-	for (index = 0; index < lobby_browser.count; index++)
-	{
-		if (!memcmp(lobby_browser.games[index].identifier, lobby_browser.chosen_identifier, 6))
-			found = index;
-	}
-	if (focused != NONE && focused == lobby_browser.last_row && found != NONE &&
-		found != lobby_browser.first + focused)
-	{
-		/* (the chosen game moved: the rows follow it) */
-		lobby_browser.first = (short)PIN(found - focused, 0, MAX(0, lobby_browser.count - BROWSER_ROWS));
-		focused = (short)(found - lobby_browser.first);
-		lobby_browser_focus_row(list, focused);
-	}
-	else if (focused == BROWSER_ROWS - 1 && lobby_browser.first + BROWSER_ROWS < lobby_browser.count && list_scrolls_at_end())
-	{
-		lobby_browser.first++;
-		lobby_browser_focus_row(list, --focused);
-	}
-	else if (focused == 0 && lobby_browser.first > 0 && list_scrolls_at_end())
-	{
-		lobby_browser.first--;
-		lobby_browser_focus_row(list, ++focused);
-	}
-	lobby_browser.first = (short)PIN(lobby_browser.first, 0, MAX(0, lobby_browser.count - BROWSER_ROWS));
-	lobby_browser.last_row = focused;
-	return focused;
-}
-
-/* the column titles' arrows: the one the list is sorted by shows the way
-(up: A to Z, or the fewest first), in white (its bitmaps' second frame: the
-first, blue, is lost on the title's blue) */
-static void lobby_browser_sort_arrows(struct widget_instance *list)
-{
-	short index;
-
-	for (index = 0; index < NUMBEROF(sort_headers); index++)
-	{
-		struct widget_instance *header = named(list, sort_headers[index].name, 0);
-		struct widget_instance *arrows = named(header, "header_sort_arrows", 0);
-		short order = sort_headers[index].order;
-		boolean sorted = order != NONE && order == lobby_browser.order;
-		/* (names, maps and types first go A to Z, and the pings the
-		shortest first; players and the others the most first) */
-		boolean up = (order == P2P_LOBBY_SORT_NAME || order == P2P_LOBBY_SORT_MAP || order == P2P_LOBBY_SORT_TYPE ||
-			order == LOBBY_BROWSER_SORT_PING) !=
-			lobby_browser.reverse;
-		struct widget_instance *up_arrow = named(arrows, "header_sort_up_arrow", 0);
-		struct widget_instance *down_arrow = named(arrows, "header_sort_down_arrow", 0);
-
-		visible_set(arrows, sorted);
-		visible_set(up_arrow, up);
-		visible_set(down_arrow, !up);
-		if (up_arrow)
-			up_arrow->animation.current_frame_index = 1;
-		if (down_arrow)
-			down_arrow->animation.current_frame_index = 1;
-	}
-}
-
-/* the list and the title, hidden under a panel (their backgrounds let
-them through) */
-static void browser_list_show(struct widget_instance *screen, boolean shown)
-{
-	visible_set(named(screen, "join_game_items_list", 0), shown);
-	visible_set(named(screen, "header_join_game", 0), shown);
-}
-
-/* the error panel over the list, with its words (NONE: hidden, the focus
-back on the list) */
-static void lobby_browser_error(struct widget_instance *screen, short word)
-{
-	struct widget_instance *panel = named(screen, "gamespy_error_fullscreen", 0);
-	struct widget_instance *list = named(screen, "join_game_items_list", 0);
-
-	if (!panel)
-		return;
-	if (word != NONE)
-	{
-		wchar_t text[TICKER_TEXT_LENGTH];
-		long tag_index = tag_loaded('ustr', BROWSER_WORDS);
-		wchar_t const *string = tag_index != NONE ? unicode_string_list_get_string(tag_index, word) : NULL;
-
-		/* (its line breaks kept: the panel's text is a box) */
-		ustrncpy(text, string ? string : L"", NUMBEROF(text) - 1);
-		text[NUMBEROF(text) - 1] = 0;
-		text_set_length(named(panel, "error_words", 0), text, TICKER_TEXT_LENGTH);
-		visible_set(named(panel, "error_text_box", 0), FALSE);
-		lobby_browser.error_shown = TRUE;
-		ui_play_audio_feedback_sound(SOUND_ERROR);
-	}
-	panel->visible = word != NONE;
-	browser_list_show(screen, word == NONE);
-	if (word != NONE)
-		screen->focused_child = panel;
-	else if (list && screen->focused_child == panel)
-		screen->focused_child = list;
-}
-
-/* the Filters screen over the list (filters_show) or not: shown, it shows
-the settings; its OK writes those changed ("gamespy update filter
-settings"), and CANCEL or B leaves them */
-static boolean setting_shown_load(struct widget_instance *spinner, struct pc_menu_setting *setting)
-{
-	(void)setting;
-	return setting_load(spinner);
-}
-
-static void filters_show(struct widget_instance *screen, boolean show, boolean save)
-{
-	struct widget_instance *filters = named(screen, "filters_screen", 0);
-	struct widget_instance *list = named(screen, "join_game_items_list", 0);
-
-	if (!filters)
-		return;
-	if (show)
-		settings_each(filters, setting_shown_load);
-	else if (save && filters->visible)
-		settings_each(filters, setting_changed_save);
-	filters->visible = show;
-	browser_list_show(screen, !show);
-	if (show)
-		screen->focused_child = filters;
-	else if (list && screen->focused_child == filters)
-		screen->focused_child = list;
-}
-
-/* "gamespy back handler" (B) and "gamespy dismiss error/filters": a panel
-over the server browser closed, if one is shown; FALSE if none is */
-static boolean browser_panel_close(struct widget_instance *widget)
-{
-	struct widget_instance *screen = screen_of(widget);
-	struct widget_instance *filters = named(screen, "filters_screen", 0);
-	struct widget_instance *panel = named(screen, "gamespy_error_fullscreen", 0);
-
-	if (filters && filters->visible)
-	{
-		filters_show(screen, FALSE, FALSE);
-		return TRUE;
-	}
-	if (panel && panel->visible)
-	{
-		lobby_browser_error(screen, NONE);
-		return TRUE;
-	}
-	return FALSE;
-}
-
-/* Filters' help: its row's, for the value shown (the PC version's
-cap_filter_options: empty and full servers' NO and YES, the game type's,
-and missing maps' NO, YES and the port's IF DOWNLOADABLE) */
-static void filters_help(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	static struct
-	{
-		char const *row;
-		short first;
-		boolean by_value;
-	} const helps[] =
-	{
-		{ "op_empty_servers", 0, TRUE },
-		{ "op_full_servers", 2, TRUE },
-		{ "op_game_type", 5, FALSE },
-		{ "op_installed_maps", 9, TRUE },
-	};
-	struct widget_instance *row = list->focused_child;
-	short index;
-
-	if (strcmp(list->name, "filters_options_menu"))
-		return;
-	for (index = 0; row && description && index < NUMBEROF(helps); index++)
-	{
-		struct widget_instance *spinner;
-
-		if (strcmp(row->name, helps[index].row))
-			continue;
-		for (spinner = row->child; spinner && spinner->type != 2 /* spinner */; spinner = spinner->next)
-			;
-		description->parameters.text_box.string_list_index = (short)(helps[index].first +
-			(helps[index].by_value && spinner ? spinner->parameters.list.selected_index : 0));
-	}
-}
-
-/* "gamespy select header": the list sorted by the column chosen; the one
-it is sorted by, the other way (network.browser_sort) */
-static boolean lobby_browser_sort_choose(struct widget_instance *header)
-{
-	char text[32];
-	short index;
-
-	for (index = 0; index < NUMBEROF(sort_headers); index++)
-	{
-		if (strcmp(header->name, sort_headers[index].name))
-			continue;
-		if (sort_headers[index].order == NONE)
-			return TRUE;
-		lobby_browser.reverse = sort_headers[index].order == lobby_browser.order ? !lobby_browser.reverse : FALSE;
-		lobby_browser.order = sort_headers[index].order;
-		/* (PING's order is the menus' own: not kept) */
-		if (lobby_browser.order != LOBBY_BROWSER_SORT_PING)
-		{
-			p2p_lobby_sort_text(lobby_browser.order, lobby_browser.reverse, text, sizeof(text));
-			config_write("network.browser_sort", text);
-		}
-		ui_play_audio_feedback_sound(SOUND_CURSOR);
-		return TRUE;
-	}
-	return TRUE;
-}
-
-/* where the chosen game was listed, for the Rules line: a master server's
-dedicated server's publisher (which only this line shows: an operator cannot
-pass for a server by its name), how many master servers list it and its
-region; else that a player hosts it (its listing's own dedicated flag, which
-any host may set, is not a master server's word: the fork's "(DEDICATED)"
-says it apart, lobby_browser_rules_text). Empty for a game of another
-network version: the Rules line's message says that */
-static void lobby_browser_listing_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	wchar_t word[TICKER_TEXT_LENGTH];
-
-	text[0] = 0;
-	if (game->dedicated && game->master)
-	{
-		text_append_word(text, size, game->publisher[0] ? _browser_word_dedicated_by : _browser_word_dedicated_server);
-		if (game->publisher[0])
-		{
-			text_to_wide(game->publisher, word, NUMBEROF(word));
-			text_append(text, size, L" ");
-			text_append(text, size, word);
-		}
-		text_append(text, size, L", ");
-		text_append_word(text, size, _browser_word_listed_on);
-		usnprintf(word, NUMBEROF(word) - 1, L" %d ", MAX(1, game->master_count));
-		text_append(text, size, word);
-		text_append_word(text, size, game->master_count > 1 ? _browser_word_masters : _browser_word_master);
-	}
-	else if (game->dedicated)
-		text_append_word(text, size, _browser_word_dedicated_server);
-	else if (!game->listed_dedicated)
-		text_append_word(text, size, _browser_word_player_hosted);
-	if (game->region[0])
-	{
-		region_to_wide(game->region, word, NUMBEROF(word));
-		if (text[0])
-			text_append(text, size, TICKER_SEPARATOR);
-		text_append(text, size, word);
-	}
-}
-
-/* ---- the server browser's main source (configure.py --game-browser):
-the games of a game list, network.browser_url (port/linux/src/browser.c;
-stats.chupathingy.org by default), merged with the listings heard on the
-brokers. A game both have is shown once, as its listing (the same invite
-token: its password's lock and sealed invite are the listing's), with what
-the list says of it (its host, Delta's joining rules, its roster); one only
-the brokers have is OpenCE's (legacy) while the list answers. While the list
-is down the listings alone are shown, and the Rules line says so
-(BROWSER_LIST_OFFLINE_NOTE). One on a Halo PC map, which its host lists as
-<map>@ce (Custom Edition) or <map>@md (HaloMD), is marked PC or MD, and joined only where it
-can be played (with the map in its family's folders: server_browser.c), as
-a listing's on one is */
-
-#ifdef HALO_GAME_BROWSER
-static struct
-{
-	struct browser_game games[BROWSER_MAXIMUM_GAMES];
-	/* whether each is in the browser's list (not one a listing has) */
-	boolean shown[BROWSER_MAXIMUM_GAMES];
-	short count;
-} lobby_browser_listed;
-
-/* whether two invites (an invite link's, the list's code) are the same
-game's: their token, the last 32 hexadecimal digits */
-static boolean lobby_browser_same_token(char const *link, char const *code)
-{
-	size_t link_length = strlen(link), code_length = strlen(code);
-
-	return link_length >= 32 && code_length >= 32 && !_stricmp(link + link_length - 32, code + code_length - 32);
-}
-
-/* the game list's game a game of the browser's is, or NULL (a listing) */
-static struct browser_game const *lobby_browser_listed_game(struct p2p_listing const *game)
-{
-	short index;
-
-	for (index = 0; index < lobby_browser_listed.count; index++)
-	{
-		if (!lobby_browser_listed.games[index].direct && lobby_browser_same_token(game->invite,
-			lobby_browser_listed.games[index].invite))
-		{
-			return &lobby_browser_listed.games[index];
-		}
-	}
-	return NULL;
-}
-
-/* a game list's game's map: its scenario's name, a Halo PC map's @ce or
-@md kept (its file's name cut short, if it must be, to keep it) */
-static void lobby_browser_listed_map(struct browser_game const *game, char *map, short size)
-{
-	char const *name = scenario_name(game->map);
-	size_t length = strlen(name);
-	char const *suffix = map_family_suffix(map_family_parse(name, NULL, 0));
-	size_t suffix_length = strlen(suffix);
-
-	if (suffix_length && length > (size_t)size - 1)
-		snprintf(map, (size_t)size, "%.*s%s", (int)(size - 1 - suffix_length), name, suffix);
-	else
-		snprintf(map, (size_t)size, "%s", name);
-}
-
-/* the game list's games, after the listings: those the listings have not */
-static void lobby_browser_add_listed(void)
-{
-	/* (its gametypes as a listing names them) */
-	static char const *const gametypes[] = { "Game", "CTF", "Slayer", "Oddball", "King", "Race", "Bomb" };
-	short index, kept;
-
-	lobby_browser_listed.count = 0;
-	if (!p2p_native_online() || !config_boolean("network.public_lobby"))
-		return;
-	lobby_browser_listed.count = (short)browser_get_games(lobby_browser_listed.games, BROWSER_MAXIMUM_GAMES);
-	/* (the filter: all games, multiplayer or co-op) */
-	for (index = kept = 0; index < lobby_browser_listed.count; index++)
-	{
-		if (browser_list_filter_allows(lobby_browser_listed.games[index].map))
-			lobby_browser_listed.games[kept++] = lobby_browser_listed.games[index];
-	}
-	lobby_browser_listed.count = kept;
-	for (index = 0; index < lobby_browser_listed.count; index++)
-	{
-		struct browser_game const *listed = &lobby_browser_listed.games[index];
-		struct p2p_listing *game;
-		short other, engine;
-
-		lobby_browser_listed.shown[index] = FALSE;
-		/* (one heard directly is a listing the browser has already) */
-		if (listed->direct)
-			continue;
-		for (other = 0; other < lobby_browser.count; other++)
-		{
-			if (lobby_browser_same_token(lobby_browser.games[other].invite, listed->invite))
-				break;
-		}
-		if (other < lobby_browser.count || lobby_browser.count >= LOBBY_BROWSER_GAMES)
-			continue;
-		lobby_browser_listed.shown[index] = TRUE;
-		game = &lobby_browser.games[lobby_browser.count++];
-		csmemset(game, 0, sizeof(*game));
-		snprintf(game->invite, sizeof(game->invite), "halo://join/%s", listed->invite);
-		/* (the host's identifier: its invite's first 6 bytes, made a
-		locally administered address, as p2p.c makes it) */
-		for (other = 0; other < (short)sizeof(game->identifier); other++)
-		{
-			unsigned int value = 0;
-
-			sscanf(listed->invite + 2 * other, "%2x", &value);
-			game->identifier[other] = (unsigned char)value;
-		}
-		game->identifier[0] = (unsigned char)((game->identifier[0] & 0xFC) | 0x02);
-		for (other = 0; other < BROWSER_NAME_LENGTH && listed->name[other] && other < P2P_LISTING_NAME_SIZE; other++)
-		{
-			unsigned short character = listed->name[other];
-
-			game->name[other] = character >= 0x20 && character < 0x7F ? (char)character : '?';
-		}
-		lobby_browser_listed_map(listed, game->map, sizeof(game->map));
-		engine = (short)PIN(listed->engine, 0, NUMBEROF(gametypes) - 1);
-		snprintf(game->gametype, sizeof(game->gametype), "%s%s", listed->teams && engine != 1 ? "Team " : "",
-			gametypes[engine]);
-		/* (a campaign level is a co-op game, whatever variant its host had chosen last) */
-		if (campaign_level_of(game->map) != NONE)
-		{
-			static char const *const difficulties[] = { "Easy", "Normal", "Heroic", "Legendary" };
-
-			engine = 0;
-			if (listed->difficulty >= 1 && listed->difficulty <= NUMBEROF(difficulties))
-				snprintf(game->gametype, sizeof(game->gametype), "Co-op (%s)", difficulties[listed->difficulty - 1]);
-			else
-				snprintf(game->gametype, sizeof(game->gametype), "Co-op");
-		}
-		game->player_count = (unsigned char)PIN(listed->players, 0, 255);
-		game->maximum_player_count = (unsigned char)PIN(listed->maximum_players, 0, 255);
-		game->engine_type = (unsigned char)engine;
-		game->open = listed->open;
-		game->has_teams = listed->teams;
-		game->version = listed->version;
-		game->ping = -1;
-	}
-}
-
-/* the Players line's names (the host's roster, when the list has it) */
-static void lobby_browser_roster_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	struct browser_game const *listed = lobby_browser_listed_game(game);
-	short index, used;
-
-	if (!listed || !listed->roster_count)
-		return;
-	for (index = 0; index < MIN(listed->roster_count, BROWSER_LISTED_ROSTER); index++)
-	{
-		wchar_t name[NUMBEROF(listed->roster[index].name) + 1];
-		short character;
-
-		for (character = 0; character < NUMBEROF(listed->roster[index].name) && listed->roster[index].name[character];
-			character++)
-		{
-			name[character] = (wchar_t)listed->roster[index].name[character];
-		}
-		name[character] = 0;
-		used = (short)ustrlen(text);
-		/* (room kept for what is left unsaid) */
-		if (used + (short)ustrlen(name) + 16 >= size)
-			break;
-		usnprintf(text + used, size - 1 - used, L"%s%s", index ? L", " : L": ", name);
-		text[size - 1] = 0;
-	}
-	if (index < listed->roster_count)
-	{
-		used = (short)ustrlen(text);
-		usnprintf(text + used, size - 1 - used, L" +%d more", listed->roster_count - index);
-		text[size - 1] = 0;
-	}
-}
-
-/* the score to win, when the list has it (0: not known) */
-static short lobby_browser_score_limit(struct p2p_listing const *game)
-{
-	struct browser_game const *listed = lobby_browser_listed_game(game);
-
-	return listed ? listed->score_limit : 0;
-}
-
-/* a game list's game of another network version than this build joins: -1
-older, 1 newer, else 0 (a listing's, and any game of this version) */
-static int lobby_browser_version_state(struct p2p_listing const *game, short *version)
-{
-	struct browser_game const *listed = lobby_browser_listed_game(game);
-
-	if (!listed)
-	{
-		/* (a listing the game list lacks, over the brokers: by its own number) */
-		*version = (short)game->version;
-		return browser_version_state(game->version);
-	}
-	*version = (short)listed->version;
-	return browser_game_version_state(listed);
-}
-
-/* the Rules line's host, when the list has it (docs/delta/list.md, Delta
-List): " (MAC HOST, DELTA)", " (DEDICATED, LINUX, DELTA)", " (LEGACY, NETWORK
-32)"; a listing the list lacks while it answers is OpenCE's; "" if not known */
-static void lobby_browser_host_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-#define PLATFORM_CAPS_NAME(platform, key, tag, name, caps_name) JOIN_WIDE(caps_name),
-	static wchar_t const *const platforms[] = { DELTA_PLATFORM_NAMES(PLATFORM_CAPS_NAME) };
-#undef PLATFORM_CAPS_NAME
-	struct browser_game const *listed = lobby_browser_listed_game(game);
-	boolean dedicated;
-	wchar_t const *platform;
-
-	text[0] = 0;
-	if (!listed)
-	{
-		/* (a listing the list lacks while it answers: OpenCE's, as the site says) */
-		if (config_boolean("network.online") && config_boolean("network.public_lobby") &&
-			browser_list_status() == BROWSER_LIST_ANSWERED)
-		{
-			usnprintf(text, size - 1, L" (%s, NETWORK %d)",
-				game->opence_server ? JOIN_WIDE(HOST_LABEL_OPENCE_SERVER) : game->dedicated ? L"DEDICATED, LEGACY" : L"LEGACY",
-				game->version);
-			text[size - 1] = 0;
-		}
-		/* (and with the list down, by its listing alone) */
-		else if (game->opence_server)
-		{
-			usnprintf(text, size - 1, L" (%s)", JOIN_WIDE(HOST_LABEL_OPENCE_SERVER));
-			text[size - 1] = 0;
-		}
-		return;
-	}
-	dedicated = listed->hosting == BROWSER_HOSTING_DEDICATED || listed->hosting == BROWSER_HOSTING_OFFICIAL;
-	platform = listed->has_platform && listed->host_platform < NUMBEROF(platforms) ? platforms[listed->host_platform] : L"";
-	usnprintf(text, size - 1, L"%s%s%s%s%s%s%s",
-		listed->badge == _server_badge_tier_official ? L"OFFICIAL SERVER" :
-		listed->badge == _server_badge_tier_developer ? L"DEVELOPER SERVER" :
-		listed->badge == _server_badge_tier_community ? L"COMMUNITY SERVER" :
-		dedicated ? (listed->hosting == BROWSER_HOSTING_OFFICIAL ? L"OFFICIAL SERVER" : L"DEDICATED") : L"",
-		dedicated && platform[0] ? L", " : L"", platform, !dedicated && platform[0] ? L" HOST" : L"",
-		(dedicated || platform[0]) && listed->protocol &&
-			!(listed->protocol == BROWSER_PROTOCOL_OPENCE && listed->opence_server) ? L", " : L"",
-		listed->protocol == BROWSER_PROTOCOL_DELTA ? L"DELTA" : L"",
-		listed->protocol == BROWSER_PROTOCOL_OPENCE && !listed->opence_server ? L"LEGACY" : L"");
-	/* (its network version: an OpenCE host's always, a Delta host's when not this build's) */
-	if (listed->version && (listed->protocol == BROWSER_PROTOCOL_OPENCE ||
-		(listed->protocol == BROWSER_PROTOCOL_DELTA && listed->version != delta_legacy_announce())))
-	{
-		short length = (short)ustrlen(text);
-
-		usnprintf(text + length, size - 1 - length, L", NETWORK %d", listed->version);
-	}
-	/* (an OpenCE dedicated server's neutral label, after its marking) */
-	if (listed->opence_server)
-	{
-		short length = (short)ustrlen(text);
-
-		usnprintf(text + length, size - 1 - length, L"%s%s", length ? L", " : L"",
-			JOIN_WIDE(HOST_LABEL_OPENCE_SERVER));
-	}
-	text[size - 1] = 0;
-	if (text[0])
-	{
-		wchar_t inner[96];
-
-		ustrncpy(inner, text, NUMBEROF(inner) - 1);
-		inner[NUMBEROF(inner) - 1] = 0;
-		usnprintf(text, size - 1, L" (%s)", inner);
-		text[size - 1] = 0;
-	}
-}
-
-/* whether the game list is down (its games then those heard directly):
-its note shows a while after it goes down or the browser opens, and while
-no game is found */
-static boolean lobby_browser_list_offline(unsigned long now)
-{
-	if (!config_boolean("network.online") || !config_boolean("network.public_lobby") ||
-		browser_list_status() != BROWSER_LIST_FAILED)
-	{
-		lobby_browser.offline_time = 0;
-		return FALSE;
-	}
-	if (!lobby_browser.offline_time || lobby_browser.offline_time < lobby_browser.begin_time)
-		lobby_browser.offline_time = now ? now : 1;
-	return !lobby_browser.count || now - lobby_browser.offline_time < LOBBY_BROWSER_MESSAGE_TIME;
-}
-#else
-static void lobby_browser_add_listed(void)
-{
-}
-
-static boolean lobby_browser_list_offline(unsigned long now)
-{
-	(void)now;
-	return FALSE;
-}
-
-/* (never shown: no game list here) */
-#define BROWSER_LIST_OFFLINE_NOTE ""
-
-static void lobby_browser_roster_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	(void)game;
-	(void)text;
-	(void)size;
-}
-
-static short lobby_browser_score_limit(struct p2p_listing const *game)
-{
-	(void)game;
-	return 0;
-}
-
-static void lobby_browser_host_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	(void)game;
-	(void)size;
-	text[0] = 0;
-}
-
-static int lobby_browser_version_state(struct p2p_listing const *game, short *version)
-{
-	*version = (short)game->version;
-	return browser_version_state(game->version);
-}
-#endif
-
-/* only the games this build can join (game_list_rules.h): a game the list
-has by the list's word (browser_game_shown), a listing it lacks by its own
-number (browser_version_shown), old builds' too; every game with
-debug.show_all_games. Never a game of a blocked name (browser_name_blocked_text) */
-static void lobby_browser_joinable_games(void)
-{
-	short index, kept;
-
-	for (index = kept = 0; index < lobby_browser.count; index++)
-	{
-#ifdef HALO_GAME_BROWSER
-		struct browser_game const *listed = lobby_browser_listed_game(&lobby_browser.games[index]);
-		int shown = listed ? browser_game_shown(listed) : browser_version_shown(lobby_browser.games[index].version);
-#else
-		int shown = browser_version_shown(lobby_browser.games[index].version);
-#endif
-
-		if (shown && (browser_name_blocked_text(lobby_browser.games[index].name) ||
-			browser_name_blocked_text(lobby_browser.games[index].name_utf8)))
-			shown = 0;
-		if (shown)
-			lobby_browser.games[kept++] = lobby_browser.games[index];
-	}
-	lobby_browser.count = kept;
-}
-
-/* why a game of another network version is not joined (state from
-lobby_browser_version_state), as every list says it (halo_join_reasons.h) */
-static void lobby_browser_version_text(int state, short version, wchar_t *text, short size)
-{
-	(void)version;
-	usnprintf(text, size - 1, L"%s", state < 0 ? JOIN_WIDE(JOIN_REASON_HOST_OLDER) : JOIN_WIDE(JOIN_REASON_NEEDS_UPDATE));
-	text[size - 1] = 0;
-}
-
-/* a game's map as the menus show it, and its family (a Halo PC map's named
-as the menus' map list names it: server_browser.c) */
-static short lobby_browser_map_name(struct p2p_listing const *game, wchar_t *text)
-{
-	short family = server_browser_map_family(game->map, text, ROW_TEXT_LENGTH);
-
-	if (family == _map_family_xbox)
-		map_display_name(game->map, text);
-	return family;
-}
-
-/* a game's map's mark after its name: before, after (" (", ")"), and its
-family's (HALOMD, HALO PC) or its pack's tag (CE+) between, in capitals
-(long: the Rules line's), else its short tag (MD, PC, CE+) after a space */
-static void lobby_browser_map_mark(struct p2p_listing const *game, short family, boolean long_mark, wchar_t *mark,
-	short size)
-{
-	char tag[16], title[64], text[24];
-	short index;
-
-	mark[0] = 0;
-	/* (an MCC map: MCC, as Online Games and the site mark it) */
-	if (!strncmp(game->map, "mcc_maps\\", 9))
-		snprintf(tag, sizeof(tag), "%s", MAP_FAMILY_TAG_MCC);
-	else if (family == _map_family_xbox)
-		return;
-	else if (family == _map_family_pack)
-		ui_map_list_map_tag(game->map, tag, sizeof(tag), title, sizeof(title));
-	else
-		snprintf(tag, sizeof(tag), "%s", family == _map_family_halomd ? (long_mark ? "HALOMD" : "MD") :
-			long_mark ? "HALO PC" : "PC");
-	snprintf(text, sizeof(text), long_mark ? " (%s)" : " %s", tag);
-	for (index = 0; text[index] && index < size - 1; index++)
-		mark[index] = (wchar_t)(unsigned char)text[index];
-	mark[index] = 0;
-}
-
-/* the Players line: how many of how many (and who, when it is known) */
-static void lobby_browser_players_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	usnprintf(text, size - 1, L"%d of %d", game->player_count, game->maximum_player_count);
-	text[size - 1] = 0;
-	lobby_browser_roster_text(game, text, size);
-}
-
-/* the Rules line: the gametype, its score (when known), the map, and
-whether it is under way */
-static void lobby_browser_rules_text(struct p2p_listing const *game, wchar_t *text, short size)
-{
-	wchar_t gametype[P2P_LISTING_GAMETYPE_SIZE + 1];
-	wchar_t map[ROW_TEXT_LENGTH];
-	wchar_t score[16];
-	wchar_t host[96];
-	wchar_t mark[24];
-	wchar_t listing[TICKER_TEXT_LENGTH];
-	short score_limit = lobby_browser_score_limit(game);
-	short family;
-
-	text_to_wide(game->gametype, gametype, NUMBEROF(gametype));
-	family = lobby_browser_map_name(game, map);
-	score[0] = 0;
-	if (score_limit > 0)
-		usnprintf(score, NUMBEROF(score) - 1, L" to %d", score_limit);
-	/* (a dedicated server's game says so: its listing's own flag, p2p_lobby.c,
-	when a master server's word does not (lobby_browser_listing_text);
-	a game list's game, its host as the list says) */
-	lobby_browser_host_text(game, host, NUMBEROF(host));
-	lobby_browser_map_mark(game, family, TRUE, mark, NUMBEROF(mark));
-	usnprintf(text, size - 1, L"%s%s on %s%s%s%s%s%s", gametype[0] ? gametype : ENGINE_NAME(game->engine_type),
-		score, map, mark,
-		game->listed_dedicated && !game->dedicated && !host[0] ? L" (DEDICATED)" : L"", host,
-		!game->open ? L": full or starting" : game->in_progress ? L": under way" : L"",
-		game->locked ? L", password" : L"");
-	text[size - 1] = 0;
-	/* (where it was listed: a master server's dedicated server, else a
-	player's game, which a game list's host says already) */
-	lobby_browser_listing_text(game, listing, NUMBEROF(listing));
-	if (listing[0] && (!host[0] || game->dedicated))
-	{
-		text_append(text, size, TICKER_SEPARATOR);
-		text_append(text, size, listing);
-	}
-}
-
-
-/* whether a game's ping cell shows dots: its host timed with no ping yet,
-or timed again after Refresh (a known ping stays while the two-minute probe
-runs) */
-static boolean browser_ping_dots(struct p2p_listing const *game)
-{
-	return game->probing && (game->ping < 0 || game->refreshing);
-}
-
-/* a game's ping cell (the dots without a colour: pc_menu_text_color
-colours a number only) */
-static void browser_ping_text(struct p2p_listing const *game, unsigned long now, wchar_t *text, short length)
-{
-	static wchar_t const dots[3][4] = { L".", L"..", L"..." };
-
-	if (game->failed)
-		browser_word(_browser_word_failed, text, length);
-	else if (browser_ping_dots(game))
-		ustrncpy(text, dots[(now / 300) % 3], length - 1);
-	else if (game->ping >= 0)
-		usnprintf(text, length - 1, L"%d", game->ping);
-	else if (game->master && game->region[0])
-		region_to_wide(game->region, text, length);
-	else if (!game->open)
-		browser_word(_browser_word_closed, text, length);
-	else if (game->in_progress)
-		browser_word(_browser_word_live, text, length);
-	else
-		usnprintf(text, length - 1, L"-");
-}
-
-/* whether a game Refresh asked to be timed again still waits for its ping */
-static boolean browser_refreshing(void)
-{
-	short index;
-
-	for (index = 0; index < lobby_browser.count; index++)
-	{
-		if (lobby_browser.games[index].refreshing)
-			return TRUE;
-	}
-	return FALSE;
-}
-
-/* "gamespy screen update" for the server browser: the games shown (the
-tab's source, the filters) in the order chosen, the rows, the Players and
-Rules lines (or a message in the Rules line's place), the counts over the
-titles, the titles' arrows; a join going on; the error panel */
-static void lobby_browser_update(struct widget_instance *list)
-{
-	struct widget_instance *stats = list->parameters.list.extended_description;
-	struct widget_instance *screen = screen_of(list);
-	struct widget_instance *row;
-	short focused;
-	wchar_t text[TICKER_TEXT_LENGTH];
-	wchar_t players[TICKER_TEXT_LENGTH];
-	unsigned long now = system_milliseconds();
-	short chosen, version_of = 0;
-	boolean message;
-	struct p2p_lobby_choices choices;
-	int join_stage = P2P_JOIN_NONE;
-	int masters, masters_answered, masters_asked;
-	boolean masters_down;
-
-#ifdef HALO_BROWSER
-	/* (a game waiting for its map: joined once it is fetched) */
-	lobby_browser_web_join_update();
-#endif
-
-	lobby_browser.count = lobby_browser_valid_games(lobby_browser.games, lobby_browser_games_found());
-	lobby_browser_add_listed();
-	lobby_browser.found = lobby_browser.count;
-	lobby_browser_choices(&choices, lobby_browser_source(list));
-	lobby_browser.count = (short)p2p_lobby_filter(lobby_browser.games, lobby_browser.found, &choices,
-		lobby_browser_map_state);
-	lobby_browser_joinable_games();
-	/* (a map's download for a join under way: map_torrents.c) */
-	map_fetch_update(list);
-	lobby_browser_sort();
-	/* (the hosts probed in the order shown: p2p_lobby_shown) */
-	p2p_lobby_shown(lobby_browser.games, lobby_browser.count);
-	focused = lobby_browser_rows_place(list);
-	/* (the first game found takes the focus from the buttons, which had it
-	while there were none) */
-	if (lobby_browser.count && !lobby_browser.shown)
-	{
-		struct widget_instance *first_row = named(list, "server_item_1", 0);
-
-		lobby_browser.shown = TRUE;
-		if (first_row)
-		{
-			first_row->visible = TRUE;
-			lobby_browser_focus_row(list, 0);
-			focused = 0;
-			lobby_browser.last_row = 0;
-			lobby_browser.chosen = lobby_browser.first;
-		}
-	}
-	if (focused != NONE && !ui_widget_port_hover_focused())
-		lobby_browser.chosen = (short)(lobby_browser.first + focused);
-	lobby_browser.chosen = (short)PIN(lobby_browser.chosen, 0, MAX(0, lobby_browser.count - 1));
-	chosen = lobby_browser.chosen;
-	if (chosen < lobby_browser.count)
-	{
-		/* (a message is about the game chosen when it came) */
-		if (memcmp(lobby_browser.games[chosen].identifier, lobby_browser.chosen_identifier, 6))
-			lobby_browser.message[0] = 0;
-		csmemcpy(lobby_browser.chosen_identifier, lobby_browser.games[chosen].identifier, 6);
-	}
-	for (row = list->child; row; row = row->next)
-	{
-		short index = browser_row_index(row);
-		short place;
-		struct p2p_listing const *game;
-		short family, version;
-		int state;
-
-		if (index == NONE)
-			continue;
-		place = index;
-		index = (short)(index + lobby_browser.first);
-		row->visible = index < lobby_browser.count;
-		if (index >= lobby_browser.count)
-			continue;
-		game = &lobby_browser.games[index];
-		/* (a game of a network version this build does not join: -1 older, 1
-		newer) */
-		state = lobby_browser_version_state(game, &version);
-		text_to_wide(game->name, text, ROW_TEXT_LENGTH);
-		text_set(named(row, "server_item_server_name", 0), text);
-		/* (a Halo PC map's game: marked) */
-		family = lobby_browser_map_name(game, text);
-		if (family != _map_family_xbox)
-		{
-			wchar_t mark[24];
-			short length = (short)ustrlen(text);
-
-			lobby_browser_map_mark(game, family, FALSE, mark, NUMBEROF(mark));
-			usnprintf(text + length, ROW_TEXT_LENGTH - 1 - length, L"%s", mark);
-			text[ROW_TEXT_LENGTH - 1] = 0;
-		}
-		text_set(named(row, "server_item_map", 0), text);
-		text_set(named(row, "server_item_type", 0), campaign_level_of(game->map) != NONE ? game_type_name(0) :
-			game_kind_name(game->engine_type, game->kind, TRUE));
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%d/%d", game->player_count, game->maximum_player_count);
-		text_set(named(row, "server_item_players", 0), text);
-		/* (its status: JOINING, NEWER or OLDER, in yellow; its host's ping,
-		once probed (p2p_lobby.c), else FAILED, CLOSED, LIVE; a master
-		server's, which is not probed, its region) */
-		browser_row_pings[place] = game->failed || state || browser_ping_dots(game) ? -1 : game->ping;
-		browser_row_greyed[place] = state != 0;
-		browser_row_marked[place] = TRUE;
-		if (lobby_browser.joining && !memcmp(game->identifier, lobby_browser.identifier, 6))
-			browser_word(_browser_word_joining, text, ROW_TEXT_LENGTH);
-		else if (state)
-			browser_word(state > 0 ? _browser_word_newer : _browser_word_older, text, ROW_TEXT_LENGTH);
-		else
-		{
-			browser_row_marked[place] = FALSE;
-			browser_ping_text(game, now, text, ROW_TEXT_LENGTH);
-		}
-		text_set(named(row, "server_item_ping", 0), text);
-		/* (the lock: a game with a password; the server: a dedicated
-		server's on a master server's word (CE's own icon), and in the
-		browser build as Delta List says. Their bitmaps' first frame is
-		empty, the PC version's for none; the next is the icon, in the
-		menus' blue) */
-		{
-			struct widget_instance *lock = named(row, "server_item_locked", 0);
-			struct widget_instance *dedicated = named(row, "server_item_dedicated", 0);
-			boolean server = game->dedicated != 0;
-
-#ifdef HALO_BROWSER
-			server = server || web_delta_list_dedicated(game->invite) != 0;
-#endif
-			visible_set(lock, game->locked);
-			if (lock)
-				lock->animation.current_frame_index = 1;
-			visible_set(dedicated, server);
-			if (dedicated)
-				dedicated->animation.current_frame_index = 1;
-		}
-		visible_set(named(row, "server_item_classic", 0), FALSE);
-	}
-	/* joining: once the host is reached, its game joined (by an A press, on
-	its row); given up after a while, or once p2p says it failed */
-	if (lobby_browser.ready && now - lobby_browser.ready_time > 3000 &&
-		now - lobby_browser.join_time <= LOBBY_BROWSER_JOIN_TIMEOUT)
-	{
-		lobby_browser.ready_time = now;
-		ui_widget_port_post_button(lobby_browser.controller, BUTTON_A);
-	}
-	if (lobby_browser.joining)
-	{
-		char reason[16];
-
-		p2p_join_progress(&join_stage, reason, sizeof(reason));
-		if (lobby_browser.ready)
-		{
-			/* (its press posted: waiting for it, or for the timeout) */
-			if (now - lobby_browser.join_time > LOBBY_BROWSER_JOIN_TIMEOUT)
-				lobby_browser.joining = lobby_browser.ready = FALSE;
-		}
-		else if (lobby_browser_joined_game())
-		{
-			short index;
-
-			lobby_browser.ready = TRUE;
-			lobby_browser.refusal_watched = TRUE;
-			for (index = 0; index < lobby_browser.count; index++)
-			{
-				if (!memcmp(lobby_browser.games[index].identifier, lobby_browser.identifier, 6) &&
-					index >= lobby_browser.first && index < lobby_browser.first + BROWSER_ROWS)
-				{
-					lobby_browser_focus_row(list, (short)(index - lobby_browser.first));
-					lobby_browser.last_row = (short)(index - lobby_browser.first);
-				}
-			}
-			lobby_browser.ready_time = now;
-			ui_widget_port_post_button(lobby_browser.controller, BUTTON_A);
-		}
-		else if (now - lobby_browser.join_time > LOBBY_BROWSER_JOIN_TIMEOUT || join_stage == P2P_JOIN_FAILED)
-		{
-			/* (why: p2p's word, else the stage it got to. A strict NAT is
-			what stops a host that answered: the router's UPnP, or a
-			forwarded network.tunnel_port, lets it through) */
-			short word = join_stage == P2P_JOIN_FAILED ? join_failure_word(reason) : NONE;
-
-			if (word == NONE)
-				word = join_stage == P2P_JOIN_ANSWERED ? _browser_word_no_route : _browser_word_no_answer;
-			if (word == _browser_word_no_route && p2p_nat_strict())
-				word = _browser_word_strict_nat;
-			p2p_lobby_mark_failed(lobby_browser.identifier);
-			csmemcpy(lobby_browser.failed_name, lobby_browser.name, sizeof(lobby_browser.failed_name));
-			lobby_browser.failed_time = now ? now : 1;
-			lobby_browser.failed_word = word;
-			lobby_browser.joining = FALSE;
-			platform_log("menus: could not reach the server browser's game %s", lobby_browser.name);
-			ui_play_audio_feedback_sound(SOUND_ERROR);
-		}
-	}
-	/* the master servers: none answered while the brokers do is told on the
-	line; nothing answering at all, and internet play off, on the panel */
-	if (!lobby_browser.error_shown && !lobby_browser_online())
-		lobby_browser_error(screen, _browser_word_error_online_off);
-	master_list_counts(&masters, &masters_answered, &masters_asked);
-	masters_down = master_list_policy() != _master_listings_brokers && masters > 0 && masters_asked >= masters &&
-		!masters_answered;
-	if (!lobby_browser.error_shown && !lobby_browser.found && lobby_browser_online() &&
-		config_boolean("network.public_lobby") && now - lobby_browser.begin_time > LOBBY_BROWSER_UNREACHABLE_TIME)
-	{
-		boolean brokers = master_list_policy() != _master_listings_masters && p2p_lobby_brokers_reached();
-		boolean masters_reached = master_list_policy() != _master_listings_brokers && masters > 0 && !masters_down;
-
-		if (!brokers && !masters_reached)
-			lobby_browser_error(screen, _browser_word_error_unreachable);
-	}
-	/* the Players line (the chosen game's, or the game joined's), and the
-	Rules line, or a message in its place */
-	{
-		wchar_t name[P2P_LISTING_NAME_SIZE + 1];
-		wchar_t word[TICKER_TEXT_LENGTH];
-		char status[256];
-		short shown = chosen;
-
-		message = TRUE;
-		text[0] = 0;
-		/* (a map's download under way, map_torrents.c: how it goes) */
-		if (map_torrents_fetching(status, sizeof(status)))
-			text_to_wide(status, text, (short)NUMBEROF(text));
-		else if (!lobby_browser_online())
-			browser_word(_browser_word_online_off, text, NUMBEROF(text));
-		else if (!config_boolean("network.public_lobby"))
-			browser_word(_browser_word_lobby_off, text, NUMBEROF(text));
-		else if (lobby_browser.joining)
-		{
-			/* (its stage, and for how long: p2p_join_progress; the game
-			joined's Players line, wherever the focus is) */
-			short stage = join_stage == P2P_JOIN_CONNECTED || lobby_browser.ready ? _browser_word_connected :
-				join_stage == P2P_JOIN_ANSWERED ? _browser_word_answered : _browser_word_asking;
-
-			text_to_wide(lobby_browser.name, name, NUMBEROF(name));
-			usnprintf(text, NUMBEROF(text) - 1, L"%s: ", name);
-			text_append_word(text, NUMBEROF(text), stage);
-			usnprintf(word, NUMBEROF(word) - 1, L" %lu s", (now - lobby_browser.join_time) / 1000);
-			text_append(text, NUMBEROF(text), word);
-			for (shown = 0; shown < lobby_browser.count; shown++)
-			{
-				if (!memcmp(lobby_browser.games[shown].identifier, lobby_browser.identifier, 6))
-					break;
-			}
-		}
-		else if (lobby_browser.failed_time && now - lobby_browser.failed_time < LOBBY_BROWSER_FAILED_TIME)
-		{
-			text_to_wide(lobby_browser.failed_name, name, NUMBEROF(name));
-			usnprintf(text, NUMBEROF(text) - 1, L"%s: ", name);
-			text_append_word(text, NUMBEROF(text), lobby_browser.failed_word);
-			/* (the host answered, but strict NATs kept the connection out:
-			what helps, after it) */
-			if (lobby_browser.failed_word == _browser_word_no_route && p2p_join_failure() == P2P_JOIN_NO_CONNECTION)
-				text_append(text, NUMBEROF(text), L" " JOIN_WIDE(JOIN_HINT_NO_CONNECTION));
-		}
-		else if (lobby_browser_list_offline(now))
-			usnprintf(text, NUMBEROF(text) - 1, L"%s", JOIN_WIDE(BROWSER_LIST_OFFLINE_NOTE));
-		else if (now - lobby_browser.begin_time < LOBBY_BROWSER_REFRESH_TIME && browser_refreshing())
-			browser_word(_browser_word_refreshing, text, NUMBEROF(text));
-		else if (!lobby_browser.count)
-		{
-			/* (an old build sees none of the games: it says why) */
-			int newer = p2p_lobby_newer_games();
-
-			if (now - lobby_browser.begin_time < LOBBY_BROWSER_LOOK_TIME)
-				browser_word(_browser_word_looking, text, NUMBEROF(text));
-			else if (newer)
-			{
-				browser_word(_browser_word_newer_games, text, NUMBEROF(text));
-				usnprintf(name, NUMBEROF(name) - 1, L" %d", newer);
-				text_append(text, NUMBEROF(text), name);
-			}
-			else if (masters_down)
-				browser_word(_browser_word_masters_down, text, NUMBEROF(text));
-			else
-				browser_word(lobby_browser.found ? _browser_word_none_match : _browser_word_none_found, text, NUMBEROF(text));
-		}
-		else if (lobby_browser.message[0] && now - lobby_browser.message_time < LOBBY_BROWSER_MESSAGE_TIME)
-		{
-			/* (terminated here: usnprintf, as MSVC's, is not when it fits exactly) */
-			usnprintf(text, NUMBEROF(text) - 1, L"%s", lobby_browser.message);
-			text[NUMBEROF(text) - 1] = 0;
-		}
-		/* (a game of another network version) */
-		else if (chosen < lobby_browser.count &&
-			lobby_browser_version_state(&lobby_browser.games[chosen], &version_of))
-		{
-			lobby_browser_version_text(lobby_browser_version_state(&lobby_browser.games[chosen], &version_of), version_of,
-				text, NUMBEROF(text));
-		}
-		/* (what stops the chosen game being joined here: its Halo PC map) */
-		else if (chosen < lobby_browser.count &&
-			server_browser_map_blocked(lobby_browser.games[chosen].map, text, NUMBEROF(text)))
-		{
-		}
-		/* (the master servers do not answer: a player's game is listed, the
-		dedicated servers may be missing) */
-		else if (masters_down && chosen < lobby_browser.count && !lobby_browser.games[chosen].dedicated)
-			browser_word(_browser_word_masters_down, text, NUMBEROF(text));
-		else if (chosen < lobby_browser.count)
-		{
-			lobby_browser_rules_text(&lobby_browser.games[chosen], text, NUMBEROF(text));
-			message = FALSE;
-		}
-		text[NUMBEROF(text) - 1] = 0;
-		if (shown < lobby_browser.count)
-			lobby_browser_players_text(&lobby_browser.games[shown], players, NUMBEROF(players));
-		else if (lobby_browser.joining)
-			text_to_wide(lobby_browser.name, players, NUMBEROF(players));
-		else
-			players[0] = 0;
-		text_set_length(named(list, "ticker_player_info", 0), players, NUMBEROF(players));
-		text_set_length(named(list, "ticker_rules_info", 0), text, NUMBEROF(text));
-		if (named(list, "ticker_rules_info_label", 0))
-		{
-			named(list, "ticker_rules_info_label", 0)->parameters.text_box.string_list_index =
-				message ? _join_game_label_message : _join_game_label_rules;
-		}
-	}
-	/* the counts over the titles: the players beside the page (the tab holds
-	the source), the servers and how many are dedicated */
-	if (stats)
-	{
-		wchar_t label[ROW_TEXT_LENGTH], word[ROW_TEXT_LENGTH];
-		long player_count = 0;
-		short index, dedicated = 0;
-		boolean one_page = lobby_browser.count <= BROWSER_ROWS;
-
-		for (index = 0; index < lobby_browser.count; index++)
-		{
-			player_count += lobby_browser.games[index].player_count;
-			dedicated += lobby_browser.games[index].dedicated ? 1 : 0;
-		}
-		/* (the page only when there are more than one, and the dedicated
-		servers' count when every game is listed on one: the tab is not wide
-		enough for all of them. The players as far in from the panel's left
-		edge, 301, as the servers are from its right, 630 (their place is
-		CE's); the page centred, at 466, between them) */
-		if (named(stats, "player_count_label", 0))
-			named(stats, "player_count_label", 0)->horizontal_offset = 312;
-		if (named(stats, "page_count_label", 0))
-			named(stats, "page_count_label", 0)->horizontal_offset = 466 - 170 / 2;
-		visible_set(named(stats, "page_count_label", 0), !one_page);
-		string_get(JOIN_GAME_LABELS, _join_game_label_players, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s %ld", label, player_count);
-		text_set(named(stats, "player_count_label", 0), text);
-		string_get(JOIN_GAME_LABELS, _join_game_label_page, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s %d/%d", label, chosen / BROWSER_ROWS + 1,
-			MAX(1, (lobby_browser.count + BROWSER_ROWS - 1) / BROWSER_ROWS));
-		text_set(named(stats, "page_count_label", 0), text);
-		string_get(JOIN_GAME_LABELS, _join_game_label_servers, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s %d", label, lobby_browser.count);
-		if (dedicated && one_page && lobby_browser.source == P2P_LOBBY_SOURCE_ALL)
-		{
-			browser_word(_browser_word_dedicated, word, NUMBEROF(word));
-			usnprintf(label, ROW_TEXT_LENGTH - 1, L" (%d %s)", dedicated, word);
-			text_append(text, ROW_TEXT_LENGTH, label);
-		}
-		text_set(named(stats, "server_count_label", 0), text);
-	}
-	lobby_browser_sort_arrows(list);
-	browser_focus(list, browser_chosen_row());
-}
-
-/* the game's host reached by its invite (joined, once it is reached:
-lobby_browser_update) */
-#ifdef HALO_BROWSER
-/* a game whose Custom Edition map is being fetched onto this device before
-the browser joins it (web_map_torrents.c: a host gives a joining machine
-only moments to load the map, a native host 15 seconds, which reading it
-from the site piece by piece can overrun the first time); joined once it is
-here (lobby_browser_web_join_update) */
-static struct
-{
-	boolean pending;
-	struct p2p_listing game;
-	/* the map's file name the fetch is for (another fetch, as a map the
-	game reads is missing, may be the one that ends) */
-	char file[64];
-} web_join;
-
-static boolean lobby_browser_web_map_fetch(struct p2p_listing const *game)
-{
-	char map[0x80];
-	char file[64];
-
-	if (map_family_from_wire_name(game->map, map, sizeof(map)) != _map_family_custom_edition)
-		return FALSE;
-	map_family_parse(map, file, sizeof(file));
-	if (!*file || !map_torrents_fetch(file, 0, NULL))
-		return FALSE;
-	web_join.game = *game;
-	snprintf(web_join.file, sizeof(web_join.file), "%s", file);
-	web_join.pending = TRUE;
-	platform_log("menus: joining %s waits for its map, %s, to be fetched", game->name, file);
-	return TRUE;
-}
-
-static void lobby_browser_web_join_update(void)
-{
-	char level_name[0x80];
-
-	if (!web_join.pending || !map_torrents_take_ready(level_name, sizeof(level_name)))
-		return;
-	if (strcmp(level_name, web_join.file))
-	{
-		/* (another map's fetch ended: this one's is begun again) */
-		if (!map_torrents_fetch(web_join.file, 0, NULL))
-			web_join.pending = FALSE;
-		return;
-	}
-	web_join.pending = FALSE;
-	if (!p2p_join_invite(web_join.game.invite))
-		ui_play_audio_feedback_sound(SOUND_ERROR);
-}
-
-static void lobby_browser_web_join_cancel(void)
-{
-	if (!web_join.pending)
-		return;
-	web_join.pending = FALSE;
-	map_torrents_cancel();
-}
-#endif
-
-static boolean lobby_browser_join(struct p2p_listing const *game, short controller)
-{
-#ifdef HALO_BROWSER
-	/* (another game chosen while one's map is fetched: that one is let go,
-	so a fetch that never ends cannot keep the browser from joining) */
-	lobby_browser_web_join_cancel();
-	if (lobby_browser_web_map_fetch(game))
-	{
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		return TRUE;
-	}
-#endif
-	/* (a public game: the text chat is off in it, whatever its host says:
-	network_chat.c; an open listing's invite is a public game's, which a
-	player in it shares on Discord too, a password game's never:
-	p2p_join_listing) */
-	if (!p2p_join_listing(game))
-		return FALSE;
-#ifdef HALO_BROWSER
-	/* (the page joins it and shows its lobby: nothing to wait for here) */
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	return TRUE;
-#endif
-	csmemcpy(lobby_browser.identifier, game->identifier, sizeof(lobby_browser.identifier));
-	csmemcpy(lobby_browser.name, game->name, sizeof(lobby_browser.name));
-	lobby_browser.joining = TRUE;
-	lobby_browser.ready = FALSE;
-	lobby_browser.refusal_watched = FALSE;
-	lobby_browser.failed_time = 0;
-	lobby_browser.joining_dedicated = game->dedicated != 0;
-	lobby_browser.join_time = system_milliseconds();
-	lobby_browser.controller = controller;
-	map_fetch.controller = controller;
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	return TRUE;
-}
-
-
-/* the server browser's rows and buttons: Refresh asks the hosts and the
-master servers again; Filters shows its screen; a row (or Join) joins its
-game's invite, a game with a password once its screen has it, one of
-another network version not at all (the player is told why); the A press
-posted once its host is reached joins its game (or shows its lobby, if
-under way) */
-static boolean lobby_browser_select(struct widget_instance *widget, short controller, short row,
-	boolean *widget_deleted)
-{
-	struct p2p_listing const *game;
-	short index;
-
-	/* (the press posted: whatever has the focus) */
-	if (lobby_browser.ready)
-	{
-		struct advertised_game *found = lobby_browser_joined_game();
-
-		lobby_browser.joining = lobby_browser.ready = FALSE;
-		if (!found)
-			return campaign_fail();
-		lobby_dedicated_set(found, lobby_browser.joining_dedicated);
-		if (advertised_in_progress(found))
-		{
-			/* (player 1 joining it: others join them there) */
-			if (!multiplayer_player(controller))
-				return FALSE;
-			csmemcpy(multiplayer.preview_key_id, found->key_id, sizeof(multiplayer.preview_key_id));
-			csmemcpy(multiplayer.preview_xnaddr, found->xnaddr, sizeof(multiplayer.preview_xnaddr));
-			return ui_widget_port_open(widget, PREVIEW_NAME, widget_deleted);
-		}
-		if (!found->open)
-			return campaign_fail();
-		if (!multiplayer_player(controller))
-			return FALSE;
-		return ui_widget_port_join(widget, found, LOBBY_NAME, widget_deleted);
-	}
-	if (strstr(widget->name, "button_refresh"))
-	{
-		p2p_lobby_refresh();
-		lobby_browser.begin_time = system_milliseconds();
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		return TRUE;
-	}
-	if (strstr(widget->name, "button_filters"))
-	{
-		filters_show(screen_of(widget), TRUE, FALSE);
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		return TRUE;
-	}
-	if (row == NONE && !strstr(widget->name, "button_join"))
-		return TRUE;
-	if (lobby_browser.joining)
-		return TRUE;
-	index = row != NONE ? (short)(lobby_browser.first + row) : lobby_browser.chosen;
-	if (index >= lobby_browser.count)
-		return campaign_fail();
-	game = &lobby_browser.games[index];
-	/* (a game of another network version is listed, not joined) */
-	{
-		wchar_t blocked[ROW_TEXT_LENGTH * 2];
-		short version = 0;
-		int state = lobby_browser_version_state(game, &version);
-
-		if (state)
-		{
-			lobby_browser_version_text(state, version, blocked, NUMBEROF(blocked));
-			lobby_browser_message(blocked);
-			/* (and the game's own word on it, OpenCE's: a newer build) */
-			if (version > 0)
-				network_game_client_tell_version((unsigned int)version, TRUE);
-			return campaign_fail();
-		}
-	}
-	/* (a Halo PC map's game, only with the map: a join without it would
-	fail at its loading) */
-	{
-		wchar_t blocked[ROW_TEXT_LENGTH * 2];
-
-		if (server_browser_map_blocked(game->map, blocked, NUMBEROF(blocked)) &&
-			!server_browser_map_downloadable(game->map))
-		{
-			lobby_browser_message(blocked);
-			return campaign_fail();
-		}
-	}
-	if (!game->open)
-	{
-		lobby_browser_message(JOIN_WIDE(JOIN_REASON_NOT_OPEN));
-		return campaign_fail();
-	}
-	if (!lobby_browser_online())
-		return campaign_fail();
-	/* (a game with a password: its screen asks for it, then joins) */
-	if (game->locked)
-	{
-		lobby_browser.password_game = *game;
-		lobby_browser.controller = controller;
-		return ui_widget_port_open(widget, PASSWORD_NAME, widget_deleted);
-	}
-#ifdef HALO_GAME_BROWSER
-	/* (a verified playlist's game: Online Games offers its map set first,
-	then joins it: browser_screen.c) */
-	{
-		boolean browser_screen_playlist_offer(char const *link);
-
-		if (browser_screen_playlist_offer(game->invite))
-			return TRUE;
-	}
-#endif
-	return lobby_browser_join(game, controller) || campaign_fail();
-}
-
-
-/* ---- the server browser's password screen (a game with a password
-chosen: lobby_browser_select, tools/port_settings.py): its password typed at
-once, shown as stars; JOIN GAME, or Enter, joins the game with it if it is
-the game's (the browser, back again, goes on with the join), else its help
-says it is not and the typing begins again */
-
-/* its help's lines (tools/port_settings.py's) */
-enum
-{
-	_password_help_ask = 1,
-	_password_help_wrong,
-	_password_help_failed,
-};
-
-static struct
-{
-	char text[PASSWORD_LENGTH + 1];
-	short help;
-} password_screen;
-
-static void password_screen_done(char const *text)
-{
-	snprintf(password_screen.text, sizeof(password_screen.text), "%s", text);
-}
-
-/* "port password init" */
-static boolean password_screen_initialize(struct widget_instance *list)
-{
-	struct widget_instance *row = named(list, "op_password", 0);
-
-	password_screen.text[0] = 0;
-	password_screen.help = _password_help_ask;
-	if (row)
-		text_field_begin_masked(row, "", PASSWORD_LENGTH, password_screen_done);
-	return TRUE;
-}
-
-/* "port password update" */
-static void password_screen_update(struct widget_instance *list)
-{
-	struct widget_instance *help = list->parameters.list.extended_description;
-	char stars[PASSWORD_LENGTH + 1];
-	short index;
-
-	for (index = 0; password_screen.text[index] && index < PASSWORD_LENGTH; index++)
-		stars[index] = '*';
-	stars[index] = 0;
-	text_field_show(named(list, "password_value", 0), stars, text_field_editing(named(list, "op_password", 0)));
-	if (help)
-		help->parameters.text_box.string_list_index = password_screen.help;
-}
-
-/* "port password join" (JOIN GAME, and Enter: password_screen_edit) */
-static boolean password_screen_join(struct widget_instance *widget, boolean *widget_deleted)
-{
-	struct p2p_listing game = lobby_browser.password_game;
-	struct widget_instance *row = named(screen_of(widget), "op_password", 0);
-
-	if (text_field_editing(NULL))
-		text_field_end(TRUE);
-	if (!p2p_listing_unlock(&game, password_screen.text))
-	{
-		password_screen.help = _password_help_wrong;
-		password_screen.text[0] = 0;
-		if (row)
-			text_field_begin_masked(row, "", PASSWORD_LENGTH, password_screen_done);
-		return campaign_fail();
-	}
-	if (!lobby_browser_join(&game, lobby_browser.controller))
-	{
-		password_screen.help = _password_help_failed;
-		return campaign_fail();
-	}
-	password_screen.text[0] = 0;
-	lobby_browser.password_joined = TRUE;
-	ui_widget_port_go_back(widget);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* "port password back" (B, Escape): back to the browser at once, though the
-password is being typed */
-static boolean password_screen_back(struct widget_instance *widget, boolean *widget_deleted)
-{
-	if (text_field_editing(NULL))
-		text_field_end(FALSE);
-	password_screen.text[0] = 0;
-	ui_widget_port_go_back(widget);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* "port password edit" (the field's row's A: the typing begins; Enter, its
-end, joins) */
-static boolean password_screen_edit(struct widget_instance *row, boolean *widget_deleted)
-{
-	if (text_field_editing(row))
-		return password_screen_join(row, widget_deleted);
-	text_field_begin_masked(row, password_screen.text, PASSWORD_LENGTH, password_screen_done);
-	return TRUE;
 }
 
 /* ---- the Custom Edition menus' DIRECT IP (and the Chupathingy menus', which
@@ -9895,242 +5391,6 @@ boolean pc_menu_direct_ip_join(void)
 }
 #endif
 
-/* "gamespy screen update": the games' rows (name, map, gametype, players),
-the one chosen's line, the counts over the titles (the PC version's: its
-players, page, servers) */
-/* ---- a Custom Edition map downloaded before joining (the map torrents,
-port/linux/src/map_torrents.c): the join (ui_widget_port_join) waits for
-the map, and is posted again (an A press on the game's row) once it is
-there (map_fetch, declared with the browser's state) */
-
-boolean ui_widget_port_join_map_fetch(void *advertised_game)
-{
-	struct advertised_game *game = advertised_game;
-	char map[0x80];
-	char file[64];
-	char path[256];
-	/* (the map as ChupathingyCE's map families name it: <file>@ce for a Custom
-	Edition map, custom_maps\<file> in the protocol) */
-	short family = map_family_from_wire_name(game->map_name, map, sizeof(map));
-
-	if (family != _map_family_custom_edition)
-		return FALSE;
-	map_family_parse(map, file, sizeof(file));
-	/* (here already, and the host's version: the join goes ahead) */
-	if (map_family_find_version(family, file, (unsigned long)game->map_version, path, sizeof(path)))
-	{
-		return FALSE;
-	}
-#ifdef HALO_BROWSER
-	/* (the browser has the site's maps, fetched before the Server Browser
-	joins: lobby_browser_join; one the site lacks is said to be missing) */
-	return FALSE;
-#endif
-	/* (network.map_downloads "never": the join goes ahead, and the map is
-	said to be missing) */
-	if (!strcmp(config_string("network.map_downloads"), "never"))
-		return FALSE;
-	/* (the map torrents find what is missing: the map, and Custom Edition's
-	resource maps) */
-	if (!map_torrents_fetch(file, (unsigned long)game->map_version, NULL))
-		return FALSE;
-	csmemcpy(map_fetch.identifier, game->xnaddr + 2, sizeof(map_fetch.identifier));
-	map_fetch.pending = TRUE;
-	/* (the server browser's join, which reached the host: not pressed
-	again until the map is there) */
-	lobby_browser.joining = lobby_browser.ready = FALSE;
-	platform_log("menus: joining %s waits for its map's download", game->map_name);
-	return TRUE;
-}
-
-/* the download stopped by its screen's B (download_screen.c), and the join
-that waited for it let go */
-void ui_widget_port_map_fetch_cancel(void)
-{
-#ifdef HALO_BROWSER
-	lobby_browser_web_join_cancel();
-#endif
-	map_fetch.pending = FALSE;
-	map_torrents_cancel();
-	platform_log("menus: the map's download is stopped (B)");
-}
-
-/* the download done: the game's row focused and its join posted, if it is
-still listed */
-static void map_fetch_update(struct widget_instance *list)
-{
-	char level_name[0x80];
-	short index;
-
-	if (!map_fetch.pending || !map_torrents_take_ready(level_name, sizeof(level_name)))
-		return;
-	map_fetch.pending = FALSE;
-	if (multiplayer.mode == _multiplayer_mode_server_browser)
-	{
-		for (index = 0; index < lobby_browser.count; index++)
-		{
-			if (!csmemcmp(lobby_browser.games[index].identifier, map_fetch.identifier, sizeof(map_fetch.identifier)))
-			{
-				if (index < lobby_browser.first || index >= lobby_browser.first + BROWSER_ROWS)
-					lobby_browser.first = index;
-				lobby_browser_focus_row(list, (short)(index - lobby_browser.first));
-				ui_widget_port_post_button(map_fetch.controller, BUTTON_A);
-				return;
-			}
-		}
-	}
-	else
-	{
-		for (index = 0; index < multiplayer.game_count; index++)
-		{
-			if (!csmemcmp(multiplayer.games[index]->xnaddr + 2, map_fetch.identifier, sizeof(map_fetch.identifier)))
-			{
-				multiplayer.game_chosen = index;
-				lobby_browser_focus_row(list, index);
-				ui_widget_port_post_button(map_fetch.controller, BUTTON_A);
-				return;
-			}
-		}
-	}
-	platform_log("menus: the map %s is there, but its game is no longer listed", level_name);
-}
-
-static void browser_update(struct widget_instance *list)
-{
-	struct widget_instance *row;
-	struct widget_instance *stats = list->parameters.list.extended_description;
-	short focused = browser_row_index(list->focused_child);
-
-	{
-		wchar_t filter[32];
-		char label[32];
-
-		/* (the server browser's FILTERS opens its Filters screen: the kind
-		of game chosen elsewhere, said after it, still applies) */
-		if (multiplayer.mode == _multiplayer_mode_server_browser)
-		{
-			if (browser_list_filter() == BROWSER_LIST_FILTER_ALL)
-				snprintf(label, sizeof(label), "FILTERS");
-			else
-				snprintf(label, sizeof(label), "FILTERS (%s)", browser_list_filter_name());
-		}
-		else
-			snprintf(label, sizeof(label), "%s", browser_list_filter_label());
-		text_to_wide(label, filter, NUMBEROF(filter));
-		text_set(named(screen_of(list), "join_game_button_filters", 0), filter);
-	}
-	if (multiplayer.mode == _multiplayer_mode_server_browser)
-	{
-		lobby_browser_update(list);
-		return;
-	}
-	browser_games_read();
-	map_fetch_update(list);
-	if (focused != NONE && focused < multiplayer.game_count && !ui_widget_port_hover_focused())
-		multiplayer.game_chosen = focused;
-	for (row = list->child; row; row = row->next)
-	{
-		short index = browser_row_index(row);
-		struct advertised_game *game;
-		wchar_t text[ROW_TEXT_LENGTH];
-		int ping;
-
-		if (index == NONE)
-			continue;
-		row->visible = index < multiplayer.game_count;
-		if (index >= multiplayer.game_count)
-			continue;
-		game = multiplayer.games[index];
-		ustrncpy(text, game->game_name, NUMBEROF(game->game_name) - 1);
-		text[NUMBEROF(game->game_name) - 1] = 0;
-		text_set(named(row, "server_item_server_name", 0), text);
-		game_map_name(game, text);
-		text_set(named(row, "server_item_map", 0), text);
-		text_set(named(row, "server_item_type", 0),
-			game_kind_name(game->engine_type, advertised_game_kind(game), TRUE));
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%d/%d", game->player_count, game->maximum_player_count);
-		text_set(named(row, "server_item_players", 0), text);
-		/* (a Direct Link game's host: the tunnel's ping) */
-		ping = multiplayer.mode == _multiplayer_mode_direct_link ? p2p_peer_ping(game->xnaddr + 2) : -1;
-		browser_row_pings[index] = (short)ping;
-		browser_row_marked[index] = browser_row_greyed[index] = FALSE;
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%d", ping);
-		text_set(named(row, "server_item_ping", 0), ping >= 0 ? text : advertised_in_progress(game) ? L"LIVE" : L"");
-		visible_set(named(row, "server_item_locked", 0), FALSE);
-		visible_set(named(row, "server_item_dedicated", 0), FALSE);
-		visible_set(named(row, "server_item_classic", 0), FALSE);
-	}
-	{
-		wchar_t text[ROW_TEXT_LENGTH * 2];
-
-		char status[256];
-
-		if (multiplayer.mode == _multiplayer_mode_server_browser)
-			text[0] = 0;
-		else if (map_torrents_fetching(status, sizeof(status)))
-			text_to_wide(status, text, (short)NUMBEROF(text));
-		else if (!multiplayer.game_count)
-		{
-			usnprintf(text, NUMBEROF(text) - 1, L"%s", multiplayer.mode == _multiplayer_mode_direct_link ?
-				L"Copy an invite link, then PASTE LINK." :
-				L"Looking for games on your LAN...");
-		}
-		else
-		{
-			struct advertised_game *game = multiplayer.games[multiplayer.game_chosen];
-
-			usnprintf(text, NUMBEROF(text) - 1, L"%d players of %d, on %d machines%s", game->player_count,
-				game->maximum_player_count, game->machine_count, advertised_in_progress(game) ? L": under way" : L"");
-		}
-		text[NUMBEROF(text) - 1] = 0;
-		text_set_length(named(list, "ticker_player_info", 0), text, TICKER_TEXT_LENGTH);
-		/* (an OpenCE dedicated server's game, by its advertisement: the
-		lists' neutral label; or the project of a host of another project's
-		code, by its Delta tag) */
-		text[0] = 0;
-#ifdef HALO_GAME_BROWSER
-		if (multiplayer.mode != _multiplayer_mode_server_browser && multiplayer.game_count)
-		{
-			struct advertised_game *chosen = multiplayer.games[multiplayer.game_chosen];
-			char const *project = network_game_client_advertised_game_project(global_network_game_client_get(), chosen);
-
-			if (network_game_client_advertised_game_opence_server(global_network_game_client_get(), chosen))
-				usnprintf(text, NUMBEROF(text) - 1, L"%s", JOIN_WIDE(HOST_LABEL_OPENCE_SERVER));
-			else if (project)
-			{
-				int index;
-
-				for (index = 0; project[index] && index < (int)NUMBEROF(text) - 1; index++)
-					text[index] = (wchar_t)(unsigned char)project[index];
-				text[index] = 0;
-			}
-		}
-#endif
-		text[NUMBEROF(text) - 1] = 0;
-		text_set_length(named(list, "ticker_rules_info", 0), text, TICKER_TEXT_LENGTH);
-	}
-	if (stats)
-	{
-		wchar_t label[ROW_TEXT_LENGTH], text[ROW_TEXT_LENGTH];
-		long players = 0;
-		short index;
-
-		for (index = 0; index < multiplayer.game_count; index++)
-			players += multiplayer.games[index]->player_count;
-		string_get(JOIN_GAME_LABELS, _join_game_label_players, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s %ld", label, players);
-		text_set(named(stats, "player_count_label", 0), text);
-		/* (one page: the list holds every game found) */
-		string_get(JOIN_GAME_LABELS, _join_game_label_page, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s 1/1", label);
-		text_set(named(stats, "page_count_label", 0), text);
-		string_get(JOIN_GAME_LABELS, _join_game_label_servers, label);
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s %d", label, multiplayer.game_count);
-		text_set(named(stats, "server_count_label", 0), text);
-	}
-	browser_focus(list, browser_chosen_row());
-}
-
 /* "direct ip connect go" (Direct Link's PASTE LINK): the invite
 link on the clipboard reached, its game then in the list */
 static boolean direct_link_from_clipboard(void)
@@ -10150,73 +5410,6 @@ static boolean direct_link_from_clipboard(void)
 	{
 		platform_log("menus: the clipboard has no invite link");
 		return campaign_fail();
-	}
-	return TRUE;
-}
-
-/* joining the game chosen: player 1 in, then the lobby */
-static boolean browser_join_chosen(struct widget_instance *widget, short controller, boolean *widget_deleted)
-{
-	if (multiplayer.game_chosen >= multiplayer.game_count)
-		return campaign_fail();
-	if (!multiplayer_player(controller))
-		return FALSE;
-	/* (the controller whose press is posted again once a map downloaded) */
-	map_fetch.controller = controller;
-	lobby_dedicated_set(multiplayer.games[multiplayer.game_chosen], FALSE);
-	return ui_widget_port_join(widget, multiplayer.games[multiplayer.game_chosen], LOBBY_NAME, widget_deleted);
-}
-
-/* "gamespy select item" (a row: chooses its game, or joins it once chosen)
-and "gamespy select button" (Join) */
-static boolean browser_select(struct widget_instance *widget, struct event_record *event, short controller,
-	boolean *widget_deleted)
-{
-	short row = browser_row_index(widget);
-
-	/* (a row not chosen, clicked after the pointer passed over it: chosen,
-	as Custom Edition's; a click on it chosen, a double click, A or JOIN
-	joins its game. Not the A press a join posts: lobby_browser_select) */
-	if (row != NONE && row != browser_chosen_row() && !lobby_browser.ready)
-	{
-		if (multiplayer.mode == _multiplayer_mode_server_browser)
-			lobby_browser.chosen = (short)(lobby_browser.first + row);
-		else
-			multiplayer.game_chosen = row;
-		ui_play_audio_feedback_sound(SOUND_CURSOR);
-		return TRUE;
-	}
-	/* (FILTER in LAN and the like: the kind of game listed, all,
-	multiplayer or co-op; the server browser's FILTERS opens its Filters
-	screen, lobby_browser_select) */
-	if (multiplayer.mode != _multiplayer_mode_server_browser && strstr(widget->name, "button_filters"))
-	{
-		browser_list_filter_cycle();
-		multiplayer.game_chosen = 0;
-		lobby_browser.chosen = lobby_browser.first = 0;
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		return TRUE;
-	}
-	if (multiplayer.mode == _multiplayer_mode_server_browser)
-		return lobby_browser_select(widget, controller, row, widget_deleted);
-	if (row != NONE)
-		multiplayer.game_chosen = row;
-	if (row != NONE || strstr(widget->name, "button_join"))
-	{
-		/* (a game under way: its lobby first, then JOIN GAME) */
-		if (multiplayer.game_chosen < multiplayer.game_count &&
-			advertised_in_progress(multiplayer.games[multiplayer.game_chosen]))
-		{
-			/* (player 1 joining it: others join them there) */
-			if (!multiplayer_player(controller))
-				return FALSE;
-			csmemcpy(multiplayer.preview_key_id, multiplayer.games[multiplayer.game_chosen]->key_id,
-				sizeof(multiplayer.preview_key_id));
-			csmemcpy(multiplayer.preview_xnaddr, multiplayer.games[multiplayer.game_chosen]->xnaddr,
-				sizeof(multiplayer.preview_xnaddr));
-			return ui_widget_port_open(widget, PREVIEW_NAME, widget_deleted);
-		}
-		return browser_join_chosen(widget, controller, widget_deleted);
 	}
 	return TRUE;
 }
@@ -10442,26 +5635,7 @@ static boolean controls_open(struct widget_instance *widget)
 #endif
 }
 
-/* ---- the lobby: the game's players (up to the port's 128), its map and
-gametype, the countdown */
-
-static struct network_player *lobby_players[HALO_PORT_MAXIMUM_NETWORK_PLAYERS];
-static short lobby_player_count;
-
-/* split screen: up to 4 players on this machine. In the lobby, a controller
-not playing presses START to join ("port lobby join"), then chooses a
-profile (its screen, "port lobby player choose"); ADD PLAYER ("port lobby
-add player") gives one gamepad its own controller first (as it shares
-player 1's: pc_menu_split_players). A player's B leaves the game alone ("port
-lobby leave"; the machine's last leaves it). In game, a player's pause menu's
-QUIT is theirs (the Xbox's "mp game player quit") */
-static struct
-{
-	/* ADD PLAYER chosen: one gamepad is the new player's */
-	boolean adding;
-	/* the controller choosing its profile, NONE if none */
-	short controller;
-} lobby_join = { FALSE, NONE };
+/* ---- split screen: this machine's players in a network game */
 
 /* the client's player of the controller on this machine, NULL if none */
 static struct network_player *lobby_local_player(short controller)
@@ -10535,14 +5709,13 @@ static short split_local_player_count(void)
 	return count;
 }
 
-/* (xinput_sdl.c) whether this machine has, or is adding, a second player: co-op,
+/* (xinput_sdl.c) whether this machine has a second player: co-op,
 or split screen in a network game (a player who quit keeps their part of the
 screen until the game ends). Then one gamepad is its own controller, not
 sharing player 1's with the keyboard */
 unsigned char pc_menu_split_players(void)
 {
-	return player_spawn_count >= 2 || lobby_join.adding || lobby_join.controller != NONE ||
-		lobby_local_player_count() >= 2 || players_port_local_player_count() >= 2 ||
+	return player_spawn_count >= 2 || lobby_local_player_count() >= 2 || players_port_local_player_count() >= 2 ||
 		split_local_player_count() >= 2;
 }
 
@@ -10576,188 +5749,6 @@ machine, or plays in the network game */
 unsigned char pc_menu_controller_joined(short controller)
 {
 	return controller >= 0 && controller < MAXIMUM_LOCAL_PLAYERS && lobby_controller_playing(controller);
-}
-
-/* the lobby's widget that has the focus (the one a press goes to) */
-static struct widget_instance *focused_leaf(struct widget_instance *widget)
-{
-	while (widget->parent)
-		widget = widget->parent;
-	while (widget->focused_child)
-		widget = widget->focused_child;
-	return widget;
-}
-
-/* (xinput_sdl.c) debug.virtual_gamepad_script's clock starts (the first
-time: the lobby opening) */
-extern void halo_virtual_gamepads_start(void);
-
-/* "port lobby open" (the lobby made, or come back to): no player being added */
-static boolean lobby_join_reset(void)
-{
-	halo_virtual_gamepads_start();
-	lobby_join.adding = FALSE;
-	lobby_join.controller = NONE;
-	return TRUE;
-}
-
-/* "port lobby add player" (ADD PLAYER, and player 1's Y): its 4-way screen
-opens ("port join4 open"). That screen is player 1's, whose START ends it,
-and a screen a press opens is the presser's: another controller's press asks
-player 1's Y instead (FALSE: nothing opens for it) */
-static boolean lobby_add_player(short controller)
-{
-	if (lobby_local_player_count() >= MAXIMUM_LOCAL_PLAYERS)
-		return campaign_fail();
-	if (controller > 0)
-	{
-		event_manager_post_button(0, BUTTON_Y);
-		return FALSE;
-	}
-	lobby_join.adding = TRUE;
-	return TRUE;
-}
-
-/* "port lobby join" (START): a controller not playing joins, choosing its
-profile next (FALSE: no profile screen); a player's START is the focused
-button's */
-static boolean lobby_join_start(struct widget_instance *widget, short controller, boolean *widget_deleted)
-{
-	void *client = global_network_game_client_get();
-	struct network_game *game = client ? network_game_client_get_game(client) : NULL;
-	short state_data;
-
-	if (lobby_controller_playing(controller))
-	{
-		ui_widget_port_dispatch_event(focused_leaf(widget), BUTTON_START, controller, widget_deleted);
-		return FALSE;
-	}
-	if (!game || network_game_client_get_state(client, &state_data) != _client_state_pregame)
-		return campaign_fail();
-	if (lobby_player_count >= game->maximum_players)
-	{
-		display_error_text_deferred(L"The game is full.", NONE);
-		return campaign_fail();
-	}
-	/* (the 4-way screen opens as player 1's, with this controller joining:
-lobby_add_player) */
-	lobby_join.controller = controller;
-	event_manager_post_button(0, BUTTON_Y);
-	return FALSE;
-}
-
-/* "port lobby leave" (B): a player leaves the game, the machine's last
-leaving it (TRUE: back from the lobby); a controller not playing cancels
-ADD PLAYER */
-static boolean lobby_leave(struct widget_instance *widget, struct event_record *event, short controller,
-	boolean *widget_deleted)
-{
-	if (!lobby_controller_playing(controller))
-	{
-		lobby_join_reset();
-		return FALSE;
-	}
-	return ui_widget_port_unjoin_player(widget, event, widget_deleted);
-}
-
-/* "port lobby player list initialize": on the joining controller's profile,
-else the first no other player of this machine has */
-static boolean lobby_player_list_initialize(struct widget_instance *list)
-{
-	long mine = lobby_join.controller != NONE ? player_ui_get_active_player_profile_index(lobby_join.controller) : NONE;
-	short index, controller;
-
-	profile_list_read(TRUE);
-	profile_list.chosen = 0;
-	for (index = profile_list.count - 1; index >= 0; index--)
-	{
-		boolean taken = FALSE;
-
-		for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-		{
-			taken |= controller != lobby_join.controller && lobby_controller_playing(controller) &&
-				player_ui_get_active_player_profile_index(controller) == profile_list.indices[index];
-		}
-		if (!taken)
-			profile_list.chosen = index;
-	}
-	for (index = 0; index < profile_list.count && mine != NONE; index++)
-	{
-		if (profile_list.indices[index] == mine)
-			profile_list.chosen = index;
-	}
-	profile_list.first = (short)PIN(profile_list.chosen - PROFILE_ROWS / 2, 0,
-		MAX(0, profile_list.count + 1 - PROFILE_ROWS));
-	focus_row(list, (short)(profile_list.chosen - profile_list.first));
-	return TRUE;
-}
-
-/* "port lobby player choose": the joining controller's player on the profile
-chosen (the lobby's "net splitscreen prejoin players" adds them) */
-static boolean lobby_player_choose(void)
-{
-	short controller = lobby_join.controller;
-
-	if (controller == NONE || profile_list.chosen >= profile_list.count ||
-		!ui_widget_port_multiplayer_player(controller, profile_list.indices[profile_list.chosen]))
-	{
-		return campaign_fail();
-	}
-	return TRUE;
-}
-
-/* the lobby's line under its players: how another player joins */
-static void lobby_join_help(struct widget_instance *list)
-{
-	struct widget_instance *help = named(screen_of(list), "lobby_join_help", 0);
-	wchar_t const *text = L"";
-	short controller;
-
-	if (lobby_join.adding)
-	{
-		text = L"New player: press START.";
-	}
-	else if (lobby_local_player_count() < MAXIMUM_LOCAL_PLAYERS)
-	{
-		for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-		{
-			if (input_has_gamepad(controller) && !lobby_controller_playing(controller))
-				text = L"Another controller: press START.";
-		}
-	}
-	text_set(help, text);
-}
-
-static void lobby_row_text(short row, wchar_t *text)
-{
-	struct network_player *player = lobby_players[multiplayer.lobby_first + row];
-	struct network_game *game = network_game_client_get_game(global_network_game_client_get());
-	wchar_t name[PROFILE_NAME_LENGTH > NUMBEROF(player->name) + 1 ? PROFILE_NAME_LENGTH : NUMBEROF(player->name) + 1];
-
-	ustrncpy(name, player->name, NUMBEROF(player->name));
-	name[NUMBEROF(player->name)] = 0;
-#if defined(HALO_GAME_BROWSER) && !defined(HALO_CONSOLE_NO_DELTA_PROFILE)
-	/* (a player who shares their Delta profile, by its name: profile_names.c) */
-	if (game && player >= game->players && player < game->players + NUMBEROF(game->players))
-	{
-		wchar_t profile_name[PROFILE_NAME_LENGTH];
-
-		if (profile_names_player((long)(player - game->players), profile_name, PROFILE_NAME_LENGTH))
-			usnprintf(name, NUMBEROF(name), L"%s", profile_name);
-	}
-#endif
-	if (game && game->variant.universal_variant.teams)
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s  (%s)", name, player->team_index ? L"BLUE" : L"RED");
-	else
-		usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s", name);
-	/* (this machine's players, when it has more than one: their controllers) */
-	if (lobby_local_player_count() >= 2 && (short)player->machine_index == network_game_client_get_local_machine_index())
-	{
-		size_t length = ustrlen(text);
-
-		usnprintf(text + length, ROW_TEXT_LENGTH - 1 - length, L"  [P%d]", player->controller_index + 1);
-	}
-	text[ROW_TEXT_LENGTH - 1] = 0;
 }
 
 /* ---- text boxes' own colours: a text box given one shows its text in it
@@ -10800,17 +5791,6 @@ static void text_color_set(struct widget_instance const *widget, real red, real 
 	text_colors[free_index].rgb.green = green;
 	text_colors[free_index].rgb.blue = blue;
 	text_colors[free_index].time = system_milliseconds();
-}
-
-static void text_color_clear(struct widget_instance const *widget)
-{
-	short index;
-
-	for (index = 0; widget && index < MAXIMUM_TEXT_COLORS; index++)
-	{
-		if (text_colors[index].widget == widget)
-			text_colors[index].widget = NULL;
-	}
 }
 
 /* a value too long for its spinner scrolls (a marquee) while its row has
@@ -10886,697 +5866,6 @@ boolean pc_menu_text_color(struct widget_instance const *widget, real_rgb_color 
 	return FALSE;
 }
 
-/* the lobby's rows' players in their teams' colours (a game with teams),
-as the scores show them */
-static void lobby_rows_color(struct widget_instance *list, struct network_game const *game)
-{
-	struct widget_instance *row;
-	short index = 0;
-
-	for (row = list->child; row && index < LOBBY_ROWS; row = row->next, index++)
-	{
-		struct widget_instance *text = named(row, "list_item_text", 0);
-		struct network_player const *player;
-
-		if (strncmp(row->name, "list_item_", 10))
-			break;
-		player = index < lobby_player_count - multiplayer.lobby_first ? lobby_players[multiplayer.lobby_first + index] :
-			NULL;
-		if (!player || !game || !game->variant.universal_variant.teams)
-			text_color_clear(text);
-		else if (player->team_index)
-			text_color_set(text, 0.38f, 0.58f, 1.0f);
-		else
-			text_color_set(text, 1.0f, 0.36f, 0.36f);
-	}
-}
-
-/* the lobby's panel's map: its picture and name */
-static void lobby_map_show(struct widget_instance *description, char const *map_name)
-{
-	char const *const *names;
-	short count, map = 19, index;
-	short level = campaign_level_of(map_name);
-
-	/* (every row, a map a map chooser's view leaves out too) */
-	ui_widget_port_multiplayer_maps(&names, NULL);
-	count = (short)ui_map_list_count_all();
-	struct widget_instance *widget;
-	short picture = NONE;
-	short mcc_index = mcc_maps_find(map_name);
-
-	if (mcc_index != NONE)
-	{
-		visible_set(named(description, "lobby_map_pic", 0), TRUE);
-		visible_set(named(description, "lobby_map_name", 0), TRUE);
-		visible_set(named(description, "replay_level_right_pic", 0), FALSE);
-		visible_set(named(description, "replay_level_right_name", 0), FALSE);
-		if ((widget = named(description, "lobby_map_pic", 0)) != NULL)
-			widget->animation.current_frame_index = MCC_MAPS_FIRST_DISPLAY_INDEX + mcc_index;
-		if ((widget = named(description, "lobby_map_name", 0)) != NULL)
-			widget->parameters.text_box.string_list_index = MCC_MAPS_FIRST_DISPLAY_INDEX + mcc_index;
-		return;
-	}
-
-	/* (by the scenario's own name: a map vote's choices name only that) */
-	for (index = 0; index < count; index++)
-	{
-		if (!_stricmp(scenario_name(names[index]), scenario_name(map_name)))
-			map = index;
-	}
-#ifdef HALO_CUSTOM_EDITION
-	/* (a Halo PC map's picture and name, a campaign map's or a multiplayer
-	one's, as the map lists have them: ui_map_list.c) */
-	if (map_family_parse(map_name, NULL, 0) != _map_family_xbox)
-	{
-		long row = ui_map_list_campaign_find(map_name);
-
-		if (row != NONE)
-		{
-			map = ui_map_list_campaign_string_index(row, _ui_map_list_string_lobby_name);
-			picture = ui_map_list_campaign_picture_index(row);
-		}
-		else if ((row = ui_map_list_lookup(map_name)) != NONE)
-		{
-			map = ui_map_list_string_index(row, _ui_map_list_string_lobby_name);
-			picture = ui_map_list_picture_index(row);
-		}
-	}
-#endif
-	/* (a network co-op game's level: its picture and name, sp_levels' and
-	map_list's, in the place of the map's) */
-	visible_set(named(description, "lobby_map_pic", 0), level == NONE);
-	visible_set(named(description, "lobby_map_name", 0), level == NONE);
-	visible_set(named(description, "replay_level_right_pic", 0), level != NONE);
-	visible_set(named(description, "replay_level_right_name", 0), level != NONE);
-	if ((widget = named(description, "lobby_map_pic", 0)) != NULL)
-		widget->animation.current_frame_index = picture != NONE ? picture : map;
-	if ((widget = named(description, "lobby_map_name", 0)) != NULL)
-		widget->parameters.text_box.string_list_index = map;
-	if (level == NONE)
-		return;
-	if ((widget = named(description, "replay_level_right_pic", 0)) != NULL)
-		widget->animation.current_frame_index = level;
-	if ((widget = named(description, "replay_level_right_name", 0)) != NULL)
-		widget->parameters.text_box.string_list_index = level;
-}
-
-/* the lobby's rows' texts as last updated, and their players' machines,
-for their speaker icons (menu_functions_text_box_drawn); and when */
-static struct
-{
-	struct widget_instance *texts[LOBBY_ROWS];
-	long machines[LOBBY_ROWS];
-	short count;
-	unsigned long updated_at;
-} lobby_icons;
-
-/* the lobby's game data box as last drawn (menu_functions_text_box_drawn): the font and width a line of it is
-measured in (lobby_line_fits); NONE before it is drawn, when a line is counted against LOBBY_LINE_CHARACTERS */
-static struct
-{
-	long font;
-	short width;
-} lobby_data_box = { NONE, 0 };
-
-#define LOBBY_LINE_CHARACTERS 18
-
-/* ---------- the Steam Workshop (Settings > Network Setup > STEAM WORKSHOP:
-the host's port/android/host/steam_downloads.c through steam_screen.c,
-tools/port_settings.py's _steam_workshop; from Halo Content Evolved's):
-rows op_steam_<n> of a name and a state (steam_name, steam_state), the
-chosen row's details (steam_details_name, steam_details_text, measured as
-the Mods screen's are) and the chosen Workshop item's preview, over
-steam_picture (a text box: drawn by
-steam_picture_draw, from menu_functions_text_box_drawn) */
-
-#define STEAM_ROWS 11
-/* (as many as steam_details_text holds above the picture: more, and the last
-is cut short with "..." rather than lost under the box's edge) */
-#define STEAM_DETAILS_LINES 6
-#define STEAM_TEXTURE 256
-
-/* the text boxes measured, in the Mods screen's places (one screen is shown
-at a time) */
-static char const *const steam_text_box_names[NUMBER_OF_MOD_TEXT_BOXES] = { "steam_details_name",
-	"steam_details_text", "steam_name" };
-
-static struct
-{
-	short list_shown;
-	char shown[MOD_DETAILS_LENGTH];
-	char row_shown[STEAM_ROWS][2 * ROW_TEXT_LENGTH + 16];
-	/* the picture's texture (a Workshop item's preview), and which */
-	struct bitmap_data *picture;
-	unsigned long long preview_key;
-	/* the kind of text being typed (the host's; 0: none), in a text field
-	on the row it was asked for on, and the field's caption */
-	int typing;
-	struct widget_instance *typing_row;
-	char caption[64];
-	/* the password's field opened as the account was passed on, before the
-	host asked for it (steam_choose): its asking, when it comes, let go */
-	boolean password_early;
-	unsigned long password_early_at;
-	/* the row chosen as last passed to the host: one the host chose since
-	(a page's first item, as the page comes) is focused */
-	short chosen_set;
-} steam_screen;
-
-static struct widget_instance *steam_row(struct widget_instance *widget)
-{
-	for (; widget; widget = widget->parent)
-	{
-		if (widget->name && !strncmp(widget->name, "op_steam_", 9))
-			return widget;
-	}
-	return NULL;
-}
-
-static short steam_row_place(struct widget_instance *row)
-{
-	short place = row ? (short)(steam_screen_first() + atoi(row->name + 9) - 1) : NONE;
-
-	return place >= 0 && place < steam_screen_count() ? place : NONE;
-}
-
-static void steam_text_cancel(void);
-
-/* "port steam init" and "port steam close" */
-static boolean steam_screen_reset(boolean opening)
-{
-	short index;
-
-	steam_text_cancel();
-	if (opening)
-		steam_screen_open();
-	else
-		steam_screen_close();
-	steam_screen.list_shown = NONE;
-	steam_screen.shown[0] = 0;
-	csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
-	for (index = 0; index < NUMBER_OF_MOD_TEXT_BOXES; index++)
-	{
-		mods_screen.fonts[index] = NONE;
-		mods_screen.widths[index] = 0;
-	}
-	return TRUE;
-}
-
-/* a text the host asked for, typed in a text field on its row (the
-system's keyboard on Android, text_field_open): A or Enter passes it on
-(steam_text_done), B cancels (steam_text_cancel); a password's shown as
-stars, and wiped once passed on */
-static void steam_text_done(char const *text)
-{
-	int kind = steam_screen.typing;
-
-	steam_screen.typing = 0;
-	steam_screen.typing_row = NULL;
-	(void)text;
-	/* (text_field.text, which this wipes) */
-	steam_screen_text_typed(kind, text_field.text, TRUE);
-	csmemset(text_field.before, 0, sizeof(text_field.before));
-}
-
-static void steam_text_cancel(void)
-{
-	int kind = steam_screen.typing;
-
-	if (!kind)
-		return;
-	steam_screen.typing = 0;
-	steam_screen.typing_row = NULL;
-	if (text_field_editing(NULL))
-		text_field_end(FALSE);
-	csmemset(text_field.text, 0, sizeof(text_field.text));
-	csmemset(text_field.before, 0, sizeof(text_field.before));
-	steam_screen_text_typed(kind, text_field.text, FALSE);
-}
-
-/* (a field let go of elsewhere: cancelled; else one opened, on the row
-focused, if the host wants something typed) */
-static void steam_text_update(struct widget_instance *focused)
-{
-	char initial[64];
-	int secret = 0;
-	int kind;
-
-	if (steam_screen.typing && (!text_field_editing(steam_screen.typing_row) || !steam_screen.typing_row->visible))
-		steam_text_cancel();
-	kind = 0;
-	/* (the host's asking comes a frame or more after the account, and is
-	the first it asks for then; given up on after a few seconds) */
-	if (steam_screen.password_early)
-	{
-		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
-		csmemset(initial, 0, sizeof(initial));
-		if (kind || system_milliseconds() - steam_screen.password_early_at > 5000)
-			steam_screen.password_early = FALSE;
-		if (kind == STEAM_TEXT_PASSWORD)
-			kind = 0;
-	}
-	if (steam_screen.typing || text_field_editing(NULL) || !focused)
-		return;
-	if (!kind)
-		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
-	if (!kind)
-		return;
-	steam_screen_text_caption(kind, steam_screen.caption, (int)sizeof(steam_screen.caption));
-	steam_screen.typing = kind;
-	steam_screen.typing_row = focused;
-	text_field_open(focused, initial, (short)(sizeof(initial) - 1), steam_text_done, secret ? TRUE : FALSE);
-	csmemset(initial, 0, sizeof(initial));
-}
-
-/* "port steam update": the model's rows, as the Mods screen's; the MCC
-catalog read again when the model put files in mcc_maps */
-static void steam_update(struct widget_instance *list)
-{
-	struct widget_instance *row;
-	struct widget_instance *focused;
-	struct widget_instance *details = list->parameters.list.extended_description;
-	short first;
-	short chosen;
-	short count;
-	short focused_index;
-
-	if (steam_screen_poll())
-		mcc_maps_rescan();
-	first = (short)steam_screen_first();
-	chosen = (short)steam_screen_chosen();
-	count = (short)steam_screen_count();
-	/* (a list opened, or a row the host chose: that row focused) */
-	if (steam_screen.list_shown != steam_screen_view() || chosen != steam_screen.chosen_set)
-	{
-		steam_screen.list_shown = (short)steam_screen_view();
-		if (chosen < first || chosen >= first + STEAM_ROWS)
-			first = (short)PIN(chosen - STEAM_ROWS / 2, 0, MAX(count - STEAM_ROWS, 0));
-		focus_row(list, count ? (short)(chosen - first) : NONE);
-		csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
-	}
-	focused = steam_row(list->focused_child);
-	focused_index = focused ? (short)(atoi(focused->name + 9) - 1) : NONE;
-	if (focused_index == STEAM_ROWS - 1 && first + STEAM_ROWS < count && list_scrolls_at_end())
-	{
-		first++;
-		focus_row(list, --focused_index);
-	}
-	else if (focused_index == 0 && first > 0 && list_scrolls_at_end())
-	{
-		first--;
-		focus_row(list, ++focused_index);
-	}
-	if (first > 0 && first + STEAM_ROWS > count)
-		first = (short)MAX(0, count - STEAM_ROWS);
-	if (focused_index != NONE && first + focused_index < count)
-		chosen = (short)(first + focused_index);
-	steam_screen_set_first(first);
-	steam_screen_set_chosen(chosen);
-	steam_screen.chosen_set = chosen;
-	steam_text_update(focused);
-	for (row = list->child; row; row = row->next)
-	{
-		short place;
-		short row_index;
-		char name[ROW_TEXT_LENGTH];
-		char state[ROW_TEXT_LENGTH];
-		char shown[sizeof(steam_screen.row_shown[0])];
-
-		if (!row->name || strncmp(row->name, "op_steam_", 9))
-			continue;
-		row->animation.current_frame_index = row == focused ? 1 : 0;
-		place = steam_row_place(row);
-		row->visible = place != NONE;
-		if (place == NONE)
-		{
-			if (row == focused)
-				focus_row(list, count ? (short)(count - 1 - first) : NONE);
-			continue;
-		}
-		row_index = (short)PIN(atoi(row->name + 9) - 1, 0, STEAM_ROWS - 1);
-		/* (the row being typed on: the text field, until it is done) */
-		if (steam_screen.typing && row == steam_screen.typing_row)
-		{
-			wchar_t wide[ROW_TEXT_LENGTH];
-
-			text_field_show(named(row, "steam_name", 0), "", TRUE);
-			mods_wide_text("A: DONE", wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_state", 0), wide);
-			steam_screen.row_shown[row_index][0] = 0;
-			continue;
-		}
-		steam_screen_row(place, name, sizeof(name), state, sizeof(state));
-		snprintf(shown, sizeof(shown), "%s|%s|%ld", name, state, mods_screen.fonts[_mod_row_name]);
-		if (strcmp(shown, steam_screen.row_shown[row_index]))
-		{
-			char shortened[MOD_DETAILS_LENGTH];
-			wchar_t wide[ROW_TEXT_LENGTH];
-
-			if (mods_text_fits(_mod_row_name, name, strlen(name)))
-				snprintf(shortened, sizeof(shortened), "%s", name);
-			else
-				mods_text_shorten(_mod_row_name, name, strlen(name), shortened, sizeof(shortened));
-			mods_wide_text(shortened, wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_name", 0), wide);
-			mods_wide_text(state, wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_state", 0), wide);
-			snprintf(steam_screen.row_shown[row_index], sizeof(steam_screen.row_shown[0]), "%s", shown);
-		}
-	}
-	if (details)
-	{
-		char title[MOD_DETAILS_LENGTH];
-		char text[MOD_DETAILS_LENGTH];
-		char author[WORKSHOP_AUTHORS_NAME_SIZE];
-		char wrapped[MOD_DETAILS_LENGTH];
-		char shown[sizeof(steam_screen.shown)];
-		wchar_t wide[MOD_DETAILS_LENGTH];
-
-		steam_screen_details(count ? chosen : NONE, title, sizeof(title), text, sizeof(text), author, sizeof(author));
-		if (steam_screen.typing)
-		{
-			snprintf(title, sizeof(title), "%s", steam_screen.caption);
-			snprintf(text, sizeof(text), "Type it, then press A or Enter. B cancels.");
-			author[0] = 0;
-		}
-		/* (made again only when what they show, or its fonts, change: the author before the texts, whose ends this
-		may cut) */
-		snprintf(shown, sizeof(shown), "%ld %d %ld %d|%s|%s|%s", mods_screen.fonts[_mod_details_name],
-			mods_screen.widths[_mod_details_name], mods_screen.fonts[_mod_details_text],
-			mods_screen.widths[_mod_details_text], author, title, text);
-		if (strcmp(shown, steam_screen.shown))
-		{
-			snprintf(steam_screen.shown, sizeof(steam_screen.shown), "%s", shown);
-			wrapped[0] = 0;
-			mods_wrap(title, wrapped, sizeof(wrapped), _mod_details_name, 2, 0);
-			mods_wide_text(wrapped, wide, NUMBEROF(wide));
-			text_set_length(named(details, "steam_details_name", 0), wide, NUMBEROF(wide));
-			wrapped[0] = 0;
-			/* (an item's author, its publisher, under its description, which is cut short to leave its two lines) */
-			if (author[0])
-			{
-				short lines = mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES - 2, 0);
-				char heading[sizeof(author) + 16];
-
-				snprintf(heading, sizeof(heading), "Publisher\n%s", author);
-				mods_wrap(heading, wrapped, sizeof(wrapped), _mod_details_text, lines + 2, lines);
-			}
-			else
-				mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES, 0);
-			mods_wide_text(wrapped, wide, NUMBEROF(wide));
-			text_set_length(named(details, "steam_details_text", 0), wide, NUMBEROF(wide));
-		}
-	}
-}
-
-/* "port steam choose" (A on a row) */
-static boolean steam_choose(struct widget_instance *widget)
-{
-	short place = steam_row_place(steam_row(widget));
-
-	if (steam_screen.typing)
-	{
-		struct widget_instance *row = steam_screen.typing_row;
-
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		if (!text_field_editing(NULL))
-			return TRUE;
-		/* (an empty account, password or code: Android's keyboard brought
-		back, which a tap on the row asks for once it has been closed;
-		passed on, it would be ignored and the sign-in left) */
-		if (!text_field.text[0] && steam_screen.typing != STEAM_TEXT_SEARCH)
-		{
-			platform_text_field(TRUE, text_field.masked);
-			return TRUE;
-		}
-		/* (A on the field: what was typed passed on; after the account, the
-		password's field opened in the same frame, which the host asks for
-		next: a keyboard hidden and asked for again a frame or two later is
-		not shown by Android) */
-		if (steam_screen.typing == STEAM_TEXT_ACCOUNT)
-		{
-			text_field_end(TRUE);
-			steam_screen_text_caption(STEAM_TEXT_PASSWORD, steam_screen.caption, (int)sizeof(steam_screen.caption));
-			steam_screen.typing = STEAM_TEXT_PASSWORD;
-			steam_screen.typing_row = row;
-			steam_screen.password_early = TRUE;
-			steam_screen.password_early_at = system_milliseconds();
-			text_field_open(row, "", 63, steam_text_done, TRUE);
-			return TRUE;
-		}
-		text_field_end(TRUE);
-		return TRUE;
-	}
-	if (place == NONE)
-		place = (short)steam_screen_chosen();
-	steam_screen_set_chosen(place);
-	steam_screen.chosen_set = place;
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	steam_screen_choose(place);
-	return TRUE;
-}
-
-/* "port steam back" (B, and BACK): a sign-in under way cancelled, a list
-left for the hub, else away */
-static boolean steam_back(struct widget_instance *widget, boolean *widget_deleted)
-{
-	ui_play_audio_feedback_sound(SOUND_BACK);
-	if (steam_screen.typing)
-	{
-		steam_text_cancel();
-		return TRUE;
-	}
-	if (steam_screen_back())
-		return TRUE;
-	ui_widget_port_go_back(widget);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* the texture of what steam_picture shows: the chosen Workshop item's
-preview, copied in once for each item chosen; NULL for none */
-static struct bitmap_data *steam_picture_texture(void)
-{
-	unsigned long long key = 0;
-
-	if (!steam_screen_picture(&key, NULL))
-		return NULL;
-	if (!steam_screen.picture)
-	{
-		steam_screen.picture = bitmap_2d_new(STEAM_TEXTURE, STEAM_TEXTURE, 0, 11 /* a8r8g8b8 */);
-		if (steam_screen.picture && !rasterizer_bitmap_new(steam_screen.picture))
-		{
-			bitmap_delete(steam_screen.picture);
-			steam_screen.picture = NULL;
-		}
-		if (!steam_screen.picture)
-			return NULL;
-		steam_screen.preview_key = 0;
-	}
-	if (steam_screen.preview_key != key)
-	{
-		if (steam_screen_picture(&key, (unsigned int *)xbox_pointer(steam_screen.picture->base_address)) != STEAM_PICTURE_SIDE)
-			return NULL;
-		rasterizer_bitmap_changed(steam_screen.picture);
-		steam_screen.preview_key = key;
-	}
-	return steam_screen.picture;
-}
-
-/* (steam_picture's text box drawn: the picture over its bounds) */
-static void steam_picture_draw(rectangle2d const *bounds)
-{
-	struct bitmap_data *picture = steam_picture_texture();
-	rectangle2d source;
-
-	if (!picture)
-		return;
-	source.x0 = source.y0 = 0;
-	source.x1 = source.y1 = STEAM_TEXTURE;
-	draw_bitmap_in_rect(picture, bounds, &source, NULL, 0xFFFFFFFFUL, NULL, TRUE);
-}
-
-/* ui_widget.c's: a text box drawn, at the bounds its text was drawn in
-(its font and justification still set): a lobby row's player talking in
-voice chat (or muted) has a speaker just left of their name
-(port/linux/game/network_voice.c) */
-/* Only the PC join screen reuses this Xbox-authored label in a wider panel.
- * Supply its parent's horizontal bounds; the feature owns mixed-run layout. */
-void pc_menu_widget_text_bounds(long tag, rectangle2d *bounds, short *text_offset);
-
-/* The compact pause footer has room after SELECT, but little before CANCEL.
- * Recover its spare gap and balance the added width around its center. Full-size
- * legends instead have spare space on their left. Shift the whole widget so
- * its text and mouse target follow the keycap. */
-short menu_functions_glyph_offset(struct widget_instance *widget)
-{
-    struct widget_instance *sibling;
-    char const *name, *leaf;
-    rectangle2d bounds;
-    short text_offset, extra = 0, balance = 0, width, button, accept_x = 0, label_end = 0, gap = 0;
-    boolean compact;
-    if (!widget->parent || !menu_button_glyph_keyboard_active(controller_of(widget))) return 0;
-    if (menu_button_glyph_key_width(0) <= 0) return 0;
-    if (mcc_pause_owns(widget->parent->definition_tag_index))
-        return mcc_pause_key_offset(widget->parent->definition_tag_index,
-            widget->definition_tag_index, menu_button_glyph_compact_key_width(0), menu_button_glyph_compact_key_width(1));
-    name = tag_get_name(widget->parent->definition_tag_index);
-    leaf = name ? strrchr(name, '\\') : NULL;
-    if (!leaf || (strcmp(leaf, "\\button_key") && strcmp(leaf, "\\button_key_options") &&
-        strcmp(leaf, "\\mp_button_key") && strcmp(leaf, "\\button_key_sm") &&
-        strcmp(leaf, "\\confirm_buttons"))) return 0;
-    compact = !strcmp(leaf, "\\button_key_sm");
-    /* Confirmation legends use confirm_buttons while containing the same
-     * small face-button slots as the pause footer. Match their authored slots. */
-    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-    {
-        name = tag_get_name(sibling->definition_tag_index);
-        leaf = name ? strrchr(name, '\\') : NULL;
-        if (leaf && !strcmp(leaf, "\\a_butn_sm")) compact = TRUE;
-    }
-    if (compact)
-    {
-        /* These groups have varying authored gaps. Recover spare
-         * space or add missing space, keeping eight units after CANCEL. */
-        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-        {
-            name = tag_get_name(sibling->definition_tag_index);
-            leaf = name ? strrchr(name, '\\') : NULL;
-            if (leaf && !strcmp(leaf, "\\a_butn_sm")) accept_x = sibling->horizontal_offset;
-        }
-        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-        {
-            name = tag_get_name(sibling->definition_tag_index);
-            leaf = name ? strrchr(name, '\\') : NULL;
-            if (!leaf || leaf[1] != '=' || sibling->horizontal_offset >= accept_x) continue;
-            pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
-            label_end = MAX(label_end, sibling->horizontal_offset + bounds.x1);
-        }
-        if (label_end) gap = accept_x - label_end - 8;
-    }
-    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-    {
-        name = tag_get_name(sibling->definition_tag_index);
-        leaf = name ? strrchr(name, '\\') : NULL;
-        if (!leaf) continue;
-        button = (!strcmp(leaf, "\\a_butn") || !strcmp(leaf, "\\a_butn_sm")) ? 0 :
-            (!strcmp(leaf, "\\b_butn") || !strcmp(leaf, "\\b_butn_sm")) ? 1 :
-            (!strcmp(leaf, "\\x_butn") || !strcmp(leaf, "\\x_butn_sm")) ? 2 :
-            (!strcmp(leaf, "\\y_butn") || !strcmp(leaf, "\\y_butn_sm")) ? 3 : NONE;
-        if (button == NONE) continue;
-        width = compact ? menu_button_glyph_compact_key_width(button) : menu_button_glyph_key_width(button);
-        pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
-        width = MAX(0, width - (bounds.x1 - bounds.x0));
-        /* Compact footers are B/CANCEL followed by A/SELECT (or A/OK).
-         * Balance the extra width on both ends around the authored center. */
-        if (compact && button == 0) width -= gap;
-        if (compact) balance += button == 0 ? width : button == 1 ? -width : 0;
-        if (compact ? button != 0 || sibling->horizontal_offset > widget->horizontal_offset :
-            sibling->horizontal_offset <= widget->horizontal_offset) continue;
-        extra += width;
-    }
-    return compact ? extra - balance / 2 : -extra;
-}
-
-/* MCC's generated footer icons carry their button identity in the parent. */
-short menu_functions_glyph_button(struct widget_instance *widget, short native)
-{
-    if (native == NONE && widget->parent)
-        return mcc_pause_key_button(widget->parent->definition_tag_index, widget->definition_tag_index);
-    return native;
-}
-
-boolean menu_functions_glyph_text(struct widget_instance *widget, rectangle2d const *bounds)
-{
-    rectangle2d definition, parent;
-    short text_offset, ignored;
-    rectangle2d panel = *bounds;
-    char const *name, *parent_name;
-    if (!widget->parent) return FALSE;
-    name = tag_get_name(widget->definition_tag_index);
-    parent_name = tag_get_name(widget->parent->definition_tag_index);
-    if (!name || !parent_name ||
-        !strstr(name, "\\press_start_to_join") ||
-        !strstr(parent_name, "\\lobby\\join4_qtr_join")) return FALSE;
-    pc_menu_widget_text_bounds(widget->definition_tag_index, &definition, &text_offset);
-    pc_menu_widget_text_bounds(widget->parent->definition_tag_index, &parent, &ignored);
-    panel.x0 = bounds->x0 - definition.x0 - text_offset -
-        widget->horizontal_offset + parent.x0;
-    panel.x1 = panel.x0 + parent.x1 - parent.x0;
-    return menu_button_glyph_join_draw(widget->parameters.text_box.text, controller_of(widget), &panel);
-}
-
-void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d const *bounds)
-{
-	short row;
-
-	/* (the Steam Workshop's picture) */
-	if (widget->name && !strcmp(widget->name, "steam_picture"))
-	{
-		steam_picture_draw(bounds);
-		return;
-	}
-	/* (the Mods screen's texts, and the Steam Workshop's in their places:
-	the fonts and widths their lines are measured in, mods_text_fits) */
-	for (row = 0; widget->name && row < NUMBER_OF_MOD_TEXT_BOXES; row++)
-	{
-		if (!strcmp(widget->name, mod_text_box_names[row]) || !strcmp(widget->name, steam_text_box_names[row]))
-		{
-			mods_screen.fonts[row] = draw_string_get_font();
-			mods_screen.widths[row] = (short)(bounds->x1 - bounds->x0);
-			return;
-		}
-	}
-
-	/* (the lobby's game data: the font and width its author's line is measured in, lobby_line_fits) */
-	if (widget->name && !strcmp(widget->name, "lobby_game_data"))
-	{
-		lobby_data_box.font = draw_string_get_font();
-		lobby_data_box.width = (short)(bounds->x1 - bounds->x0);
-		return;
-	}
-	/* (as the lobby last updated them: the rows' widgets go with it) */
-	if (!lobby_icons.count || system_milliseconds() - lobby_icons.updated_at > 250)
-		return;
-	for (row = 0; row < lobby_icons.count; row++)
-	{
-		long machine_index = lobby_icons.machines[row];
-		rectangle2d icon;
-		short size;
-
-		if (lobby_icons.texts[row] != widget)
-			continue;
-		if (!network_voice_machine_speaking(machine_index) && !network_voice_machine_muted(machine_index))
-			return;
-		size = (short)MIN(14, bounds->y1 - bounds->y0);
-		icon.x1 = (short)(bounds->x1 - 4);
-		icon.y0 = (short)((bounds->y0 + bounds->y1 - size) / 2);
-		/* (the name's ink: the icon just left of it, centred on its
-		capitals) */
-		if (widget->parameters.text_box.text && widget->parameters.text_box.text[0])
-		{
-			rectangle2d text;
-			rectangle2d cursor;
-
-			draw_unicode_string_compute_bounds(bounds, widget->parameters.text_box.text, &text, &cursor);
-			if (text.x0 - size - 6 >= bounds->x0)
-				icon.x1 = (short)(text.x0 - 6);
-		}
-		icon.x0 = (short)(icon.x1 - size);
-		icon.y1 = (short)(icon.y0 + size);
-		network_voice_draw_icon(&icon, network_voice_machine_muted(machine_index), 1.0f);
-		return;
-	}
-}
-
-/* the lobby's words (tools/port_settings.py's lobby_words) */
-#define LOBBY_WORDS "pc\\main_menu\\multiplayer_type_select\\lobby\\lobby_words"
-enum
-{
-	_lobby_word_dedicated,
-};
-
 /* (the status, ASCII, as wide text after what text holds) */
 static void append_hosting_status(wchar_t *text, size_t count, wchar_t const *separator, char const *status)
 {
@@ -11589,1722 +5878,17 @@ static void append_hosting_status(wchar_t *text, size_t count, wchar_t const *se
 	text[length] = 0;
 }
 
-static void map_vote_lobby_check(void);
-
-/* whether a line fits across the lobby's game data box, measured in its font as mods_text_fits measures (counted
-before the box is first drawn) */
-static boolean lobby_line_fits(wchar_t const *line)
-{
-	static real_argb_color const white = { 1.0f, 1.0f, 1.0f, 1.0f };
-	rectangle2d bounds;
-	rectangle2d text_bounds;
-	rectangle2d cursor;
-
-	if (lobby_data_box.font == NONE)
-		return ustrlen(line) <= LOBBY_LINE_CHARACTERS;
-	bounds.x0 = 0;
-	bounds.y0 = 0;
-	bounds.x1 = 0x3FFF;
-	bounds.y1 = 480;
-	draw_string_set_draw_mode(lobby_data_box.font, NONE, 0, 0, &white);
-	draw_unicode_string_compute_bounds(&bounds, line, &text_bounds, &cursor);
-	return MAX(text_bounds.x1, cursor.x0) - bounds.x0 <= lobby_data_box.width - MOD_TEXT_MARGIN;
-}
-
-/* the lobby panel's first line for an MCC map from the Steam Workshop, under the map's name: its author's name,
-once Steam has said (workshop_authors.c), cut short with "..." to stay one line (the box holds 7 lines, which a
-dedicated server's game already fills). The item is the one the host's game names (mcc_workshop.h), which a joiner
-still downloading the map has too; or this machine's copy's. FALSE for none */
-static boolean lobby_author_line(char const map_name[128], wchar_t *line, short size)
-{
-	struct mcc_workshop_item item;
-	char const *item_id = item.id;
-	char author[WORKSHOP_AUTHORS_NAME_SIZE];
-	wchar_t wide[WORKSHOP_AUTHORS_NAME_SIZE + 1];
-	short length, kept;
-
-	if (!mcc_level_name(map_name))
-		return FALSE;
-	if (!mcc_workshop_wire_unpack(map_name, &item))
-	{
-		short index = mcc_maps_find(map_name);
-
-		if (index == NONE)
-			return FALSE;
-		item_id = mcc_maps_item_id(index);
-	}
-	if (!workshop_authors_get(item_id, author, sizeof(author)))
-		return FALSE;
-	mods_wide_text(author, wide, NUMBEROF(wide));
-	length = (short)ustrlen(wide);
-	for (kept = length; ; kept--)
-	{
-		wide[kept] = 0;
-		line[0] = 0;
-		text_append(line, size, L"Publisher: ");
-		text_append(line, size, wide);
-		if (kept < length)
-			text_append(line, size, L"...");
-		if (!kept || lobby_line_fits(line))
-			return TRUE;
-	}
-}
-
-/* "port lobby update" */
-static void lobby_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	void *client = global_network_game_client_get();
-	struct network_game *game = client ? network_game_client_get_game(client) : NULL;
-	short state_data, state = client ? network_game_client_get_state(client, &state_data) : NONE;
-	wchar_t text[LOBBY_TEXT_LENGTH];
-	short index;
-
-	lobby_player_count = 0;
-	for (index = 0; game && state >= _client_state_pregame && index < HALO_PORT_MAXIMUM_NETWORK_PLAYERS; index++)
-	{
-		if (network_player_is_valid(&game->players[index]))
-			lobby_players[lobby_player_count++] = &game->players[index];
-	}
-	list_scroll(list, &multiplayer.lobby_first, lobby_player_count, LOBBY_ROWS);
-	if (multiplayer.lobby_first > MAX(0, lobby_player_count - LOBBY_ROWS))
-		multiplayer.lobby_first = (short)MAX(0, lobby_player_count - LOBBY_ROWS);
-	rows_update(list, (short)MIN(lobby_player_count, LOBBY_ROWS), lobby_row_text);
-	lobby_rows_color(list, game);
-	lobby_join_help(list);
-	map_vote_lobby_check();
-	visible_set(named(list, "lobby_button_team", 0), game && game->variant.universal_variant.teams);
-	/* (the buttons' focus, off Switch Team when it is hidden) */
-	focus_off_hidden(named(list, "lobby_button_bar", 0));
-	visible_set(named(description, "lobby_right_item", 0), game != NULL && state >= _client_state_pregame);
-	if (!game || state < _client_state_pregame)
-	{
-		profile_name_show(description);
-		return;
-	}
-	lobby_map_show(description, game->map.name);
-	{
-		short seconds = network_game_client_get_seconds_to_game_start(client);
-		char link[TEXT_FIELD_LENGTH];
-		wchar_t gametype[NUMBEROF(game->variant.human_readable_game_description) + 1];
-		/* (an OpenCE gametype's kind: game_modes.c) */
-		wchar_t const *kind = game_modes_variant_kind_name(&game->variant, &game->variant_options);
-		/* (a dedicated server's game: its name first, and it waits for
-		players while its director holds the countdown) */
-		boolean dedicated = lobby_joined_dedicated && !global_network_game_server_get();
-		wchar_t name[NUMBEROF(game->name) + ROW_TEXT_LENGTH];
-		/* (a Workshop map's author first, under the map's name, in the place of the empty line above the
-		countdown) */
-		wchar_t author[ROW_TEXT_LENGTH * 2];
-		boolean authored = lobby_author_line(game->map.name, author, NUMBEROF(author));
-
-		name[0] = 0;
-		if (dedicated)
-		{
-			wchar_t word[ROW_TEXT_LENGTH];
-
-			ustrncpy(name, game->name, NUMBEROF(game->name));
-			name[NUMBEROF(game->name)] = 0;
-			words_get(LOBBY_WORDS, _lobby_word_dedicated, word, NUMBEROF(word));
-			text_append(name, NUMBEROF(name), TICKER_SEPARATOR);
-			text_append(name, NUMBEROF(name), word);
-			text_append(name, NUMBEROF(name), L"\r\n");
-		}
-		ustrncpy(gametype, game->variant.human_readable_game_description, NUMBEROF(gametype) - 1);
-		gametype[NUMBEROF(gametype) - 1] = 0;
-		usnprintf(text, NUMBEROF(text) - 1, L"%s%s%s%s\r\n%s\r\n%d of %d players\r\n%s%s", authored ? author : L"",
-			authored ? L"\r\n" : L"", name, gametype,
-			kind ? kind : ENGINE_NAME(game->variant.game_engine_index), lobby_player_count,
-			game->maximum_players, authored ? L"" : L"\r\n",
-			seconds > 0 ? L"Starting in:" :
-				(game->machine_count < 2 && !network_game_solo_game()) || dedicated ? L"Waiting for players" : L"");
-		text[NUMBEROF(text) - 1] = 0;
-		if (seconds > 0)
-		{
-			size_t length = ustrlen(text);
-
-			usnprintf(text + length, NUMBEROF(text) - 1 - length, L" %d", seconds);
-		}
-		/* (copied by itself only with network.copy_to_clipboard:
-		sdl_platform.c) */
-		if (global_network_game_server_get() && config_boolean("network.copy_to_clipboard") &&
-			p2p_invite_link(link, sizeof(link)))
-		{
-			size_t length = ustrlen(text);
-
-#ifdef HALO_BROWSER
-			/* (a page copies only when clicked: its Copy link, beside the game) */
-			usnprintf(text + length, NUMBEROF(text) - 1 - length, L"\r\n\r\nInvite friends: Copy link,\r\nbeside the game");
-#else
-			usnprintf(text + length, NUMBEROF(text) - 1 - length, L"\r\n\r\nInvite link copied.");
-#endif
-		}
-		/* (the host of an internet game: whether players can reach it) */
-		{
-			char status[192];
-
-			if (global_network_game_server_get() && p2p_invite_link(link, sizeof(link)) &&
-				p2p_hosting_status(status, sizeof(status)))
-				append_hosting_status(text, NUMBEROF(text), L"\r\n\r\n", status);
-		}
-		text_set_length(named(description, "lobby_game_data", 0), text, LOBBY_TEXT_LENGTH);
-	}
-	profile_name_show(description);
-}
-
-/* ---- a dedicated server's map vote (network_map_vote.c): the lobby opens
-its screen as a vote begins (a posted X: the lobby's X opens it again, while
-the vote runs; Y is the 4-way join screen's), the choices a row each with their votes, the focused one's
-map and the time left at the right; A votes (again, for another). Once the
-vote is over it shows the winner a moment, and goes back to the lobby */
-
-#define MAP_VOTE_ROWS NETWORK_MAP_VOTE_MAXIMUM_CHOICES
-/* the winner shown this long before the screen goes back */
-#define MAP_VOTE_WINNER_MILLISECONDS 3000
-
-static struct
-{
-	/* the vote whose screen the lobby opened, and the one it closed for */
-	short opened_round;
-	short closed_round;
-	/* when the winner was first shown (0: not yet) */
-	unsigned long winner_at;
-	short winner_round;
-	struct network_map_vote_status status;
-} map_vote_screen = { -1, -1 };
-
-/* (the lobby's update) a vote begun since: its screen opened */
-static void map_vote_lobby_check(void)
-{
-	struct network_map_vote_status status;
-
-	if (network_map_vote_status_get(&status) && status.winner == NONE && status.round != map_vote_screen.opened_round)
-	{
-		map_vote_screen.opened_round = status.round;
-		ui_widget_port_post_button(0, BUTTON_X);
-	}
-}
-
-/* "port map vote open" (the lobby's X): only while a vote runs */
-static boolean map_vote_open(void)
-{
-	struct network_map_vote_status status;
-
-	return network_map_vote_status_get(&status) && status.winner == NONE;
-}
-
-/* "port map vote choose" (a row's A) */
-static boolean map_vote_choose(struct widget_instance *widget)
-{
-	if (!network_map_vote_choose(sibling_index(widget)))
-		return campaign_fail();
-	return TRUE;
-}
-
-static void map_vote_row_text(short row, wchar_t *text)
-{
-	struct network_map_vote_status const *status = &map_vote_screen.status;
-	wchar_t map[ROW_TEXT_LENGTH];
-	wchar_t gametype[NETWORK_MAP_VOTE_GAMETYPE_SIZE];
-	short index;
-
-	map_display_name(status->map_names[row], map);
-	for (index = 0; status->gametypes[row][index] && index < NETWORK_MAP_VOTE_GAMETYPE_SIZE - 1; index++)
-	{
-		char character = status->gametypes[row][index];
-
-		gametype[index] = (wchar_t)(unsigned char)(character >= 'a' && character <= 'z' ? character - 'a' + 'A' : character);
-	}
-	gametype[index] = 0;
-	usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s%s  %s  (%d)", row == status->chosen ? L"* " : L"", map, gametype,
-		status->votes[row]);
-	text[ROW_TEXT_LENGTH - 1] = 0;
-}
-
-/* "port map vote update" */
-static void map_vote_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct network_map_vote_status *status = &map_vote_screen.status;
-	wchar_t text[LOBBY_TEXT_LENGTH];
-	wchar_t name[ROW_TEXT_LENGTH];
-	short row;
-	boolean heard = network_map_vote_status_get(status);
-	unsigned long now = system_milliseconds();
-
-	/* (no vote, or its winner shown long enough: back to the lobby, once) */
-	if (heard && status->winner != NONE && map_vote_screen.winner_round != status->round)
-	{
-		map_vote_screen.winner_round = status->round;
-		map_vote_screen.winner_at = now;
-	}
-	if (!heard || (status->winner != NONE && now - map_vote_screen.winner_at >= MAP_VOTE_WINNER_MILLISECONDS))
-	{
-		if (map_vote_screen.closed_round != (heard ? status->round : map_vote_screen.opened_round))
-		{
-			map_vote_screen.closed_round = heard ? status->round : map_vote_screen.opened_round;
-			ui_widget_port_post_button(0, BUTTON_B);
-		}
-		if (!heard)
-		{
-			rows_update(list, 0, map_vote_row_text);
-			visible_set(named(description, "lobby_right_item", 0), FALSE);
-			return;
-		}
-	}
-	rows_update(list, status->count, map_vote_row_text);
-	row = focused_row(list);
-	if (status->winner != NONE)
-		row = status->winner;
-	else if (row == NONE || row >= status->count)
-		row = status->chosen != NONE ? status->chosen : 0;
-	visible_set(named(description, "lobby_right_item", 0), TRUE);
-	lobby_map_show(description, status->map_names[row]);
-	if (status->winner != NONE)
-	{
-		map_display_name(status->map_names[status->winner], name);
-		usnprintf(text, NUMBEROF(text) - 1, L"Next game:\r\n%s\r\n%d vote%s", name, status->votes[status->winner],
-			status->votes[status->winner] == 1 ? L"" : L"s");
-	}
-	else
-	{
-		wchar_t gametype[NETWORK_MAP_VOTE_GAMETYPE_SIZE];
-		short index;
-
-		for (index = 0; status->gametypes[row][index] && index < NETWORK_MAP_VOTE_GAMETYPE_SIZE - 1; index++)
-		{
-			char character = status->gametypes[row][index];
-
-			gametype[index] = (wchar_t)(unsigned char)(character >= 'a' && character <= 'z' ? character - 'a' + 'A' :
-				character);
-		}
-		gametype[index] = 0;
-		usnprintf(text, NUMBEROF(text) - 1, L"%s\r\n%d vote%s\r\n\r\n%d s left\r\n\r\n%s", gametype,
-			status->votes[row], status->votes[row] == 1 ? L"" : L"s", status->seconds_left,
-			status->chosen == NONE ? L"A: vote" : row == status->chosen ? L"Your vote" : L"A: change vote");
-	}
-	text[NUMBEROF(text) - 1] = 0;
-	text_set_length(named(description, "lobby_game_data", 0), text, LOBBY_TEXT_LENGTH);
-	profile_name_show(description);
-}
-
-/* ---- an in-progress game's lobby, before joining it (Direct Link and
-LAN's rows of games under way): what its advertisement tells (no players'
-names: they come with joining), JOIN GAME. Split screen players join here
-as in the lobby (lobby_join), for the game starts at once for a machine
-that joins it: player 1 as it opens, the others with START */
-
-/* the previewed game, found again among the client's (NULL: gone) */
-static struct advertised_game *preview_game(void)
-{
-	void *client = global_network_game_client_get();
-	struct advertised_game *games = client ? network_game_client_get_available_games(client) : NULL;
-	short index;
-
-	for (index = 0; games && index < MAXIMUM_ADVERTISED_GAMES; index++)
-	{
-		if (network_game_client_advertised_game_is_valid(&games[index]) &&
-			!csmemcmp(games[index].key_id, multiplayer.preview_key_id, sizeof(multiplayer.preview_key_id)) &&
-			!csmemcmp(games[index].xnaddr, multiplayer.preview_xnaddr, sizeof(multiplayer.preview_xnaddr)))
-		{
-			return &games[index];
-		}
-	}
-	return NULL;
-}
-
-/* the preview's status's end: the players joining from here, when there
-are more than one (split screen) */
-static void preview_players_text(wchar_t *text, short size)
-{
-	short controller;
-	size_t length;
-
-	if (lobby_local_player_count() < 2)
-		return;
-	length = ustrlen(text);
-	usnprintf(text + length, size - 1 - length, L"\r\n\r\nJoining from here:");
-	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-	{
-		struct player_profile profile;
-		wchar_t name[NUMBEROF(profile.player_name) + 1];
-
-		if (!player_ui_local_player_wants_to_play_multiplayer(controller))
-			continue;
-		player_ui_get_active_player_profile(controller, &profile);
-		ustrncpy(name, profile.player_name, NUMBEROF(profile.player_name));
-		name[NUMBEROF(profile.player_name)] = 0;
-		text[size - 1] = 0;
-		length = ustrlen(text);
-		usnprintf(text + length, size - 1 - length, L"\r\n%s  [P%d]", name, controller + 1);
-	}
-	text[size - 1] = 0;
-}
-
-/* "port lobby preview update" */
-static void preview_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct advertised_game *game = preview_game();
-	boolean valid = game != NULL;
-	wchar_t text[LOBBY_TEXT_LENGTH], name[NUMBEROF(game->game_name) + 1];
-
-	visible_set(named(description, "lobby_right_item", 0), valid);
-	if (valid)
-	{
-		/* (a Workshop map's author first, as in the lobby: the advertisement names no item, so this machine's
-		copy's) */
-		wchar_t author[ROW_TEXT_LENGTH * 2];
-		boolean authored = lobby_author_line(game->map_name, author, NUMBEROF(author));
-
-		lobby_map_show(description, game->map_name);
-		usnprintf(text, NUMBEROF(text) - 1, L"%s%s%s\r\n%d of %d players\r\non %d machines", authored ? author : L"",
-			authored ? L"\r\n" : L"", game_kind_name(game->engine_type, advertised_game_kind(game), FALSE),
-			game->player_count, game->maximum_player_count, game->machine_count);
-		text[NUMBEROF(text) - 1] = 0;
-		text_set_length(named(description, "lobby_game_data", 0), text, LOBBY_TEXT_LENGTH);
-		ustrncpy(name, game->game_name, NUMBEROF(game->game_name));
-		name[NUMBEROF(game->game_name)] = 0;
-		/* (the text box does not wrap: lines of up to 28 characters) */
-		usnprintf(text, NUMBEROF(text) - 1, L"%s\r\n\r\nGame in progress.%s", name,
-			game->open ? L"" : L"\r\n\r\nCan't be joined now.");
-		text[NUMBEROF(text) - 1] = 0;
-		preview_players_text(text, NUMBEROF(text));
-	}
-	else
-		usnprintf(text, NUMBEROF(text) - 1, L"The game is gone.");
-	text[NUMBEROF(text) - 1] = 0;
-	text_set_length(named(list, "preview_status", 0), text, LOBBY_TEXT_LENGTH);
-	lobby_join_help(list);
-	profile_name_show(description);
-}
-
-/* "port lobby preview add" (START): as the lobby's ("port lobby join"), a
-controller not joining chooses its profile, to join with the others; a
-joining player's START is the focused button's */
-static boolean preview_add(struct widget_instance *widget, short controller, boolean *widget_deleted)
-{
-	struct advertised_game *game = preview_game();
-	short count = lobby_local_player_count();
-
-	if (lobby_controller_playing(controller))
-	{
-		ui_widget_port_dispatch_event(focused_leaf(widget), BUTTON_START, controller, widget_deleted);
-		return FALSE;
-	}
-	if (!game || !game->open || count >= MAXIMUM_LOCAL_PLAYERS)
-		return campaign_fail();
-	if (game->player_count + count >= game->maximum_player_count)
-	{
-		display_error_text_deferred(L"The game is full.", NONE);
-		return campaign_fail();
-	}
-	lobby_join.controller = controller;
-	event_manager_post_button(0, BUTTON_Y);
-	return FALSE;
-}
-
-/* "port lobby preview leave" (B): a joining player stays out, the last of
-them backing out (TRUE); a controller not joining cancels ADD PLAYER, else
-backs out for them all (the game is not joined yet: none is kept here) */
-static boolean preview_leave(short controller)
-{
-	short index;
-
-	if (!lobby_controller_playing(controller))
-	{
-		if (lobby_join.adding)
-		{
-			lobby_join_reset();
-			return FALSE;
-		}
-		for (index = 0; index < MAXIMUM_LOCAL_PLAYERS; index++)
-			player_ui_local_player_left_multiplayer_game(index);
-		return TRUE;
-	}
-	player_ui_local_player_left_multiplayer_game(controller);
-	return lobby_local_player_count() == 0;
-}
-
-/* "port lobby preview join": with the players joining from here (player 1,
-as the preview opened, and those added), whom the lobby asks the host for
-all at once ("net splitscreen prejoin players"): it starts the machine in
-the game once it has them all */
-static boolean preview_join(struct widget_instance *widget, short controller, boolean *widget_deleted)
-{
-	struct advertised_game *game = preview_game();
-
-	if (!game || !game->open)
-		return campaign_fail();
-	if (!lobby_local_player_count() && !multiplayer_player(controller))
-		return FALSE;
-	lobby_dedicated_set(game, lobby_joined_dedicated && p2p_joined_listed_host());
-	return ui_widget_port_join(widget, game, LOBBY_NAME, widget_deleted);
-}
-
-/* ---- ADD PLAYER's screen: the Xbox's split screen profile select
-(tools/port_settings.py's _join4: its widgets and bitmaps), a quarter for
-each controller. A controller not playing presses A in its quarter to join,
-chooses a profile on the Xbox's spinner, and presses A to select it ("1wide
-plyr prof set for game": the controller's active profile); B goes back a
-step. A selected or playing quarter's A (or Enter) brings the players who
-selected theirs into the lobby; player 1's B goes back without them. The
-keyboard's SPACE makes the keyboard player 1 alone, when it shares player
-1 with a gamepad and a port is free (xinput_sdl.c's halo_keyboard_alone_set):
-that gamepad then joins in a quarter of its own. Each quarter takes its own
-controller's presses (pc_menu_screen_routes_by_controller) */
-
-#define JOIN4_NAME "pc\\main_menu\\multiplayer_type_select\\lobby\\join4_screen"
-
-/* (xinput_sdl.c) the keyboard's SPACE held; the keyboard plays player 1
-alone; whether it shares port 0 with a gamepad; how many gamepads there
-are */
-extern unsigned char halo_keyboard_join_held(void);
-extern void halo_keyboard_alone_set(unsigned char alone);
-extern unsigned char halo_keyboard_shares_gamepad(void);
-extern int halo_gamepad_count(void);
-
-enum
-{
-	_join4_away,
-	_join4_choosing,
-	_join4_selected,
-};
-
-static struct
-{
-	unsigned char state[MAXIMUM_LOCAL_PLAYERS];
-	/* the profile each choosing player's spinner started on (two joining
-	at once start on different ones) */
-	long starting[MAXIMUM_LOCAL_PLAYERS];
-	/* the controller whose START opened the screen (it joins at once) */
-	short opener;
-	boolean keyboard_held;
-	/* "All four controllers are in use." and the like, for a while */
-	wchar_t notice[64];
-	unsigned long notice_until;
-} join4;
-
-static void join4_notice(wchar_t const *text)
-{
-	ustrncpy(join4.notice, text, NUMBEROF(join4.notice) - 1);
-	join4.notice[NUMBEROF(join4.notice) - 1] = 0;
-	join4.notice_until = system_milliseconds() + 3000;
-}
-
-/* the quarters' events that set them at first (no button the PC's
-controllers have): a player's shows their profile, the opener's its
-spinner */
-#define JOIN4_EVENT_PLAYING 4
-#define JOIN4_EVENT_OPENER 5
-
-/* "port join4 open" (the screen made, its quarters with it): nobody joining
-yet, but the players in the game and the controller whose START opened it;
-the host's countdown waits (as for the profile screen) */
-static boolean join4_open(struct widget_instance *screen)
-{
-	struct widget_instance *quarters[8];
-	struct widget_instance *child;
-	long quarter = tag_loaded('DeLa', "pc\\main_menu\\multiplayer_type_select\\lobby\\join4_qtr_join");
-	short controller, count = 0, index;
-
-	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-		join4.state[controller] = _join4_away;
-	join4.opener = lobby_join.controller;
-	join4.keyboard_held = TRUE;
-	/* (player 1's quarter shows their profile: the one used last, when the
-	main menu cleared the active one) */
-	if (player_ui_get_active_player_profile_index(0) == NONE)
-	{
-		struct player_profile profile;
-		long last = player_ui_get_player1_last_used_profile_index();
-
-		if (last != NONE && player_profile_get(last, &profile))
-			player_ui_set_active_player_profile(0, last, &profile);
-	}
-	join4.notice[0] = 0;
-	lobby_join.controller = NONE;
-	lobby_join.adding = TRUE;
-	/* (a quarter's event replaces it: the list is taken first) */
-	for (child = screen->child; child && count < (short)NUMBEROF(quarters); child = child->next)
-	{
-		if (child->definition_tag_index == quarter)
-			quarters[count++] = child;
-	}
-	for (index = 0; index < count; index++)
-	{
-		boolean deleted = FALSE;
-
-		controller = quarters[index]->local_player_index;
-		if (controller < 0 || controller >= MAXIMUM_LOCAL_PLAYERS)
-			continue;
-		if (lobby_controller_playing(controller))
-			ui_widget_port_dispatch_event(quarters[index], JOIN4_EVENT_PLAYING, controller, &deleted);
-		else if (controller == join4.opener && input_has_gamepad(controller))
-			ui_widget_port_dispatch_event(quarters[index], JOIN4_EVENT_OPENER, controller, &deleted);
-	}
-	join4.opener = NONE;
-	return TRUE;
-}
-
-/* "port join4 join" (A, START): a controller not playing joins (FALSE:
-its quarter stays), port 0 included, whichever controller opened the menu */
-static boolean join4_join(short controller)
-{
-	return controller >= 0 && controller < MAXIMUM_LOCAL_PLAYERS && input_has_gamepad(controller) &&
-		!lobby_controller_playing(controller);
-}
-
-/* whether another player of this machine plays, or has selected, the
-profile; with choosing, or has a spinner started on it */
-static boolean join4_profile_has(short controller, long profile, boolean choosing)
-{
-	short other;
-
-	for (other = 0; other < MAXIMUM_LOCAL_PLAYERS; other++)
-	{
-		if (other == controller)
-			continue;
-		if ((lobby_controller_playing(other) || join4.state[other] == _join4_selected) &&
-			player_ui_get_active_player_profile_index(other) == profile)
-		{
-			return TRUE;
-		}
-		if (choosing && join4.state[other] == _join4_choosing && join4.starting[other] == profile)
-			return TRUE;
-	}
-	return FALSE;
-}
-
-static boolean join4_profile_taken(short controller, long profile)
-{
-	return join4_profile_has(controller, profile, FALSE);
-}
-
-static boolean join4_profile_free(short controller, long profile)
-{
-	return !join4_profile_has(controller, profile, TRUE);
-}
-
-/* "port join4 select" (A, START on the spinner): the profile is the
-controller's ("1wide plyr prof set for game"), unless another player has it
-(FALSE: the spinner stays) */
-static boolean join4_select(struct widget_instance *widget, struct event_record *event, boolean *widget_deleted)
-{
-	short controller = controller_of(widget);
-
-	if (!game_function("1wide plyr prof set for game", widget, event, widget_deleted))
-		return FALSE;
-	if (join4_profile_taken(controller, player_ui_get_active_player_profile_index(controller)))
-	{
-		join4_notice(L"Another player has that profile.");
-		ui_play_audio_feedback_sound(SOUND_ERROR);
-		return FALSE;
-	}
-	return TRUE;
-}
-
-/* "port join4 choosing", "port join4 leave", "port join4 ready", "port
-join4 unready": the controller's quarter */
-static boolean join4_set(short controller, unsigned char state)
-{
-	if (controller >= 0 && controller < MAXIMUM_LOCAL_PLAYERS)
-		join4.state[controller] = state;
-	return TRUE;
-}
-
-/* The screen handles B before the quarters. Let a joining pad's quarter
-handle it, even when that pad is port 0. */
-static boolean join4_back(short controller)
-{
-	short other;
-
-	if (controller < 0 || controller >= MAXIMUM_LOCAL_PLAYERS || join4.state[controller] != _join4_away)
-		return FALSE;
-	if (controller == 0 && !lobby_controller_playing(0))
-	{
-		/* The keyboard can still close an empty screen. */
-		for (other = 1; other < MAXIMUM_LOCAL_PLAYERS; other++)
-			if (lobby_controller_playing(other))
-				return FALSE;
-	}
-	else if (controller != 0 && (lobby_controller_playing(0) || !lobby_controller_playing(controller)))
-		return FALSE;
-	lobby_join_reset();
-	return TRUE;
-}
-
-/* "port join4 done" (a selected or playing quarter's A): those who
-selected their profile join, back to the lobby (whose "net splitscreen
-prejoin players" adds them); FALSE while a player is still choosing, and
-for the keyboard's SPACE (join4_keyboard's) */
-static boolean join4_done(short pressed_by)
-{
-	short controller;
-
-	if (pressed_by == 0 && halo_keyboard_join_held())
-		return FALSE;
-	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-	{
-		if (join4.state[controller] == _join4_choosing)
-		{
-			join4_notice(L"Waiting for every player to select a profile.");
-			return FALSE;
-		}
-	}
-	for (controller = 0; controller < MAXIMUM_LOCAL_PLAYERS; controller++)
-	{
-		long profile = player_ui_get_active_player_profile_index(controller);
-
-		if (join4.state[controller] == _join4_selected && profile != NONE &&
-			!lobby_controller_playing(controller) && !ui_widget_port_multiplayer_player(controller, profile))
-		{
-			platform_log("menus: player %d could not join", controller + 1);
-		}
-	}
-	lobby_join_reset();
-	return TRUE;
-}
-
-/* the keyboard's SPACE: player 1 alone, freeing the gamepad it shared */
-static void join4_keyboard(void)
-{
-	boolean down = halo_keyboard_join_held() != 0;
-	boolean pressed = down && !join4.keyboard_held;
-
-	join4.keyboard_held = down;
-	if (!pressed || !halo_keyboard_shares_gamepad())
-		return;
-	if (halo_gamepad_count() >= MAXIMUM_LOCAL_PLAYERS)
-	{
-		join4_notice(L"All four controllers are in use.");
-		return;
-	}
-	halo_keyboard_alone_set(TRUE);
-	join4_notice(L"The keyboard plays alone: controller 1 can join.");
-}
-
-/* "port join4 update" (each frame): SPACE, and the keyboard's keys (the
-controller's are the Xbox's, at the bottom right) */
-static void join4_update(struct widget_instance *widget)
-{
-	struct widget_instance *screen = screen_of(widget);
-
-	join4_keyboard();
-	text_set(named(screen, "join4_hint", 0),
-		system_milliseconds() < join4.notice_until ? join4.notice :
-		menu_button_glyph_join_hint(halo_keyboard_shares_gamepad() &&
-			halo_gamepad_count() < MAXIMUM_LOCAL_PLAYERS, controller_of(screen)));
-}
-
-static long join4_tag(void)
-{
-	return tag_loaded('DeLa', JOIN4_NAME);
-}
-
-/* (ui_widget.c) whether the screen reads every controller's events, not
-only its player's: the lobby, where another controller's START joins and
-a player's B leaves (lobby_join_start, lobby_leave: each knows its
-controller), however many players there are, and ADD PLAYER's quarters */
-unsigned char pc_menu_screen_reads_every_controller(struct widget_instance const *widget)
-{
-	long tag;
-
-	while (widget && widget->parent)
-		widget = widget->parent;
-	if (!widget || (tag = widget->definition_tag_index) == NONE)
-		return FALSE;
-	/* (looked up each time: the menus' tags are made again with each map) */
-	return tag == tag_loaded('DeLa', LOBBY_NAME) ||
-		tag == tag_loaded('DeLa', "pc\\main_menu\\multiplayer_type_select\\lobby\\preview_screen") ||
-		tag == join4_tag();
-}
-
-/* (ui_widget.c) whether the widgets of the screen take a controller's
-events by their own controller alone: ADD PLAYER's quarters, each a
-controller's (the screen itself takes them all, to pass to its quarters) */
-unsigned char pc_menu_screen_routes_by_controller(struct widget_instance const *widget)
-{
-	struct widget_instance const *screen = widget;
-
-	while (screen && screen->parent)
-		screen = screen->parent;
-	return screen && screen->definition_tag_index != NONE && screen->definition_tag_index == join4_tag();
-}
-
-/* ---- the gametype editor: Edit Gametypes' list (the built-in gametypes
-and those saved), the gametype being edited (player_ui's) or Server Setup's
-(a copy of the game's gametype), its options' screens: each option a
-spinner, found by its name (the PC version's screens put them in another
-order than the Xbox's, whose functions of the same names walk them by
-place) */
-
-boolean ui_widget_port_gametype_edit_begin(long profile_index);
-boolean ui_widget_port_gametype_save(struct widget_instance *widget, boolean *widget_deleted);
+/* the engine's (port): a game type's variant set from the editor's options */
 boolean ui_widget_port_game_variant_set(struct game_variant *variant, struct game_variant_options const *options,
 	byte const *modes);
-byte *player_ui_get_edit_mode_options(void);
-void player_ui_set_game_mode_options(byte const *modes);
 byte const *player_ui_get_game_mode_options(void);
-boolean ui_widget_port_gametype_delete(long profile_index);
-
-#define GAMETYPE_EDIT_ROWS 11
-
-static struct
-{
-	/* the list's */
-	long gametypes[MAXIMUM_GAMETYPES];
-	short count, first, chosen;
-	boolean stale;
-	long deleting;
-	/* Server Setup's copy of the game's gametype, edited in place of
-	player_ui's (setup) */
-	boolean setup;
-	struct game_variant setup_variant;
-	struct game_variant_options setup_options;
-	/* (and the gametype's further options, the game modes layer's) */
-	byte setup_modes[16];
-	/* the vehicle screen's side shown */
-	short vehicle_side;
-} gametype_edit = { { 0 }, 0, 0, 0, TRUE, NONE, FALSE };
-
-static struct game_variant *edit_variant(void)
-{
-	return gametype_edit.setup ? &gametype_edit.setup_variant : player_ui_get_edit_playlist_profile();
-}
-
-static struct game_variant_options *edit_options(void)
-{
-	return gametype_edit.setup ? &gametype_edit.setup_options : player_ui_get_edit_playlist_options();
-}
-
-/* (the further options being edited: the game modes layer's 16 bytes) */
-static byte *edit_modes(void)
-{
-	return gametype_edit.setup ? gametype_edit.setup_modes : player_ui_get_edit_mode_options();
-}
-
-enum
-{
-	_option_long,		/* a long of the variant */
-	_option_byte,		/* a byte of the variant */
-	_option_flag,		/* a bit of the variant's flags (argument), set by value 1 */
-	_option_health,		/* the variant's health, tenths */
-	_option_short,		/* a short of the options */
-	_option_option_byte,	/* a byte of the options */
-	_option_radar,		/* the options' radar players, and the variant's flag */
-	_option_setting,	/* the host's own (config.toml): Server Setup's copy only */
-	_option_byte_value,	/* a byte of the variant, its number (not on or off) */
-	_option_mode_byte	/* a byte of the further options (the game modes layer's) */
-};
-
-struct gametype_option
-{
-	char const *spinner;
-	short kind;
-	short offset;
-	unsigned long argument;
-	short count;
-	long values[16];
-	/* (_option_setting: the setting, and its values' text) */
-	char const *setting;
-	char const *setting_values[16];
-};
-
-#define VARIANT_FIELD(field) (short)offsetof(struct game_variant, field)
-#define OPTIONS_FIELD(field) (short)offsetof(struct game_variant_options, field)
-#define TIME_LIMITS { 0, 10, 15, 20, 25, 30, 45 }
-
-static struct gametype_option const gametype_options[] =
-{
-	/* OPENCE OPTIONS (OpenCE's gametypes: game_modes.c) */
-	{ "oce_mode_spinner", _option_option_byte, OPTIONS_FIELD(mode), 0, 4,
-		{ _game_mode_none, _game_mode_swat, _game_mode_infection, _game_mode_gun_game } },
-	{ "oce_hardcore_spinner", _option_option_byte, OPTIONS_FIELD(hardcore), 0, 2, { FALSE, TRUE } },
-	{ "inf_zombies_spinner", _option_option_byte, OPTIONS_FIELD(infection_initial_zombies), 0, 6, { 1, 2, 3, 4, 8, 16 } },
-	{ "inf_speed_spinner", _option_option_byte, OPTIONS_FIELD(infection_zombie_speed), 0, 6,
-		{ 100, 110, 125, 150, 175, 200 } },
-	{ "inf_damage_spinner", _option_option_byte, OPTIONS_FIELD(infection_skull_damage), 0, 4, { 100, 150, 200, 250 } },
-	{ "inf_respawn_spinner", _option_option_byte, OPTIONS_FIELD(infection_respawn_time), 0, 6, { 1, 3, 5, 10, 15, 30 } },
-	{ "inf_countdown_spinner", _option_option_byte, OPTIONS_FIELD(infection_countdown), 0, 5, { 0, 5, 10, 15, 30 } },
-	{ "inf_shields_spinner", _option_option_byte, OPTIONS_FIELD(infection_zombie_shields), 0, 2, { FALSE, TRUE } },
-	{ "gg_order_spinner", _option_option_byte, OPTIONS_FIELD(gun_game_order), 0, 3,
-		{ _gun_game_order_strongest_first, _gun_game_order_weakest_first, _gun_game_order_random } },
-	{ "gg_melee_spinner", _option_option_byte, OPTIONS_FIELD(gun_game_melee_demotes), 0, 2, { FALSE, TRUE } },
-	/* player options */
-	{ "number_of_lives_spinner", _option_long, VARIANT_FIELD(universal_variant.lives), 0, 4, { 0, 1, 3, 5 } },
-	{ "maximum_health_spinner", _option_health, 0, 0, 6, { 5, 10, 15, 20, 30, 40 } },
-	{ "shields_spinner", _option_flag, 0, FLAG(_game_variant_no_shields_bit), 2, { 0, 1 } },
-	{ "respawn_time_spinner", _option_long, VARIANT_FIELD(universal_variant.respawn_time), 0, 4, { 0, 150, 300, 450 } },
-	{ "respawn_time_growth_spinner", _option_long, VARIANT_FIELD(universal_variant.respawn_time_growth), 0, 4,
-		{ 0, 150, 300, 450 } },
-	{ "odd_man_out_spinner", _option_byte, VARIANT_FIELD(universal_variant.odd_man_out), 0, 2, { 1, 0 } },
-	{ "invisible_players_spinner", _option_flag, 0, FLAG(_game_variant_always_invisible_bit), 2, { 1, 0 } },
-	{ "suicide_penalty_spinner", _option_long, VARIANT_FIELD(universal_variant.suicide_penalty), 0, 4,
-		{ 0, 150, 300, 450 } },
-	/* item options (weapon sets: the PC's list, then the Xbox's NO GRENADES) */
-	{ "item_options_infinite_grenades_spinner", _option_flag, 0, FLAG(_game_variant_infinite_grenades_bit), 2,
-		{ 1, 0 } },
-	{ "item_options_weapon_set_spinner", _option_long, VARIANT_FIELD(universal_variant.weapon_set), 0, 14,
-		{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 10 } },
-	{ "item_options_starting_equipment_spinner", _option_flag, 0, FLAG(_game_variant_generic_starting_equipment_bit),
-		2, { 0, 1 } },
-	{ "map_weapons_spinner", _option_option_byte, OPTIONS_FIELD(no_map_weapons), 0, 2, { 0, 1 } },
-	/* (the loadout: the weapon set's, or each player's two weapons) */
-	{ "loadout_spinner", _option_option_byte, OPTIONS_FIELD(loadout), 0, 2, { _loadout_category, _loadout_custom } },
-	{ "primary_weapon_spinner", _option_option_byte, OPTIONS_FIELD(primary_weapon), 0, NUMBER_OF_LOADOUT_WEAPONS,
-		{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 } },
-	{ "secondary_weapon_spinner", _option_option_byte, OPTIONS_FIELD(secondary_weapon), 0, NUMBER_OF_LOADOUT_WEAPONS,
-		{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 } },
-	/* indicator options */
-	{ "indicator_options_radar display_spinner", _option_long, VARIANT_FIELD(universal_variant.goal_radar), 0, 3,
-		{ 0, 1, 2 } },
-	{ "indicator_options_players_on_radar_spinner", _option_radar, OPTIONS_FIELD(radar_players), 0, 3,
-		{ _radar_players_all, _radar_players_friends, _radar_players_none } },
-	{ "indicator_options_friends_on_screen_spinner", _option_flag, 0, FLAG(_game_variant_allow_friendly_navpoints_bit),
-		2, { 1, 0 } },
-	/* capture the flag */
-	{ "assault_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.ctf.assault), 0, 2, { 1, 0 } },
-	{ "single_flag_spinner", _option_long, VARIANT_FIELD(game_engine_variant.ctf.single_flag_time), 0, 6,
-		{ 0, 1800, 3600, 5400, 9000, 18000 } },
-	{ "flag_must_reset_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.ctf.flag_must_reset), 0, 2,
-		{ 1, 0 } },
-	{ "flag_at_home_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.ctf.flag_at_home_to_score), 0, 2,
-		{ 1, 0 } },
-	{ "captures_to_win_spinner", _option_long, VARIANT_FIELD(universal_variant.score_to_win), 0, 5,
-		{ 1, 3, 5, 10, 15 } },
-	/* (port: kills score too, and a capture is worth its points: game_engine_ctf.c) */
-	{ "kills_score_spinner", _option_long, VARIANT_FIELD(game_engine_variant.ctf.kills_score), 0, 2, { 1, 0 } },
-	{ "kills_per_capture_spinner", _option_long, VARIANT_FIELD(game_engine_variant.ctf.points_per_capture), 0, 10,
-		{ 5, 10, 15, 20, 25, 30, 40, 50, 75, 100 } },
-	{ "time_limit_spinner", _option_short, OPTIONS_FIELD(time_limit), 0, 7, TIME_LIMITS },
-	/* king of the hill */
-	{ "koth_moving_hill_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.king.moving_hill), 0, 2, { 1, 0 } },
-	/* (port: Multi-Hill's hills at once, game_engine_king.c) */
-	{ "koth_multi_hill_spinner", _option_byte_value, VARIANT_FIELD(game_engine_variant.king.multi_hill), 0, 5,
-		{ 0, 2, 3, 4, 5 } },
-	{ "koth_score_to_win_spinner", _option_long, VARIANT_FIELD(universal_variant.score_to_win), 0, 5,
-		{ 1, 2, 5, 10, 15 } },
-	{ "koth_team_play_spinner", _option_byte, VARIANT_FIELD(universal_variant.teams), 0, 2, { 1, 0 } },
-	/* oddball */
-	{ "trait_with_ball_spinner", _option_long, VARIANT_FIELD(game_engine_variant.oddball.trait_with_ball), 0, 4,
-		{ 0, 1, 2, 3 } },
-	{ "trait_without_ball_spinner", _option_long, VARIANT_FIELD(game_engine_variant.oddball.trait_without_ball), 0, 4,
-		{ 0, 1, 2, 3 } },
-	{ "speed_with_ball_spinner", _option_long, VARIANT_FIELD(game_engine_variant.oddball.speed_with_ball), 0, 3,
-		{ 1, 0, 2 } },
-	{ "ball_type_spinner", _option_long, VARIANT_FIELD(game_engine_variant.oddball.oddball_ball_type), 0, 3,
-		{ 0, 1, 2 } },
-	{ "random_start_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.oddball.random_start), 0, 2, { 1, 0 } },
-	{ "ball_spawn_count_spinner", _option_long, VARIANT_FIELD(game_engine_variant.oddball.ball_spawn_count), 0, 16,
-		{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 } },
-	{ "score_to_win_spinner", _option_long, VARIANT_FIELD(universal_variant.score_to_win), 0, 5, { 1, 2, 5, 10, 15 } },
-	/* (Slayer's, Oddball's and Race's) */
-	{ "team_play_spinner", _option_byte, VARIANT_FIELD(universal_variant.teams), 0, 2, { 1, 0 } },
-	/* race */
-	{ "team_scoring_spinner", _option_long, VARIANT_FIELD(game_engine_variant.race.team_scoring), 0, 3, { 0, 1, 2 } },
-	{ "race_type_spinner", _option_long, VARIANT_FIELD(game_engine_variant.race.race_type), 0, 3, { 0, 1, 2 } },
-	{ "laps_to_win_spinner", _option_long, VARIANT_FIELD(universal_variant.score_to_win), 0, 6,
-		{ 1, 3, 5, 10, 15, 25 } },
-	/* slayer (the PC's rows' names and labels are crossed: kill_penalty's
-	row is labelled KILL IN ORDER, kill_in_order's KILL PENALTY; each sets
-	what its label says) */
-	{ "death_bonus_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.slayer.no_death_bonus), 0, 2, { 0, 1 } },
-	{ "kill_penalty_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.slayer.kill_in_order), 0, 2, { 1, 0 } },
-	{ "kill_in_order_spinner", _option_byte, VARIANT_FIELD(game_engine_variant.slayer.no_kill_penalty), 0, 2,
-		{ 0, 1 } },
-	/* (up to 500, for big games: tools/port_settings.py's STRING_INSERTS) */
-	{ "kills_to_win_spinner", _option_long, VARIANT_FIELD(universal_variant.score_to_win), 0, 11,
-		{ 5, 10, 15, 25, 50, 75, 100, 150, 200, 250, 500 } },
-	/* team options */
-	{ "friendly_fire_spinner", _option_short, OPTIONS_FIELD(friendly_fire), 0, 4,
-		{ _friendly_fire_off, _friendly_fire_on, _friendly_fire_shields_only, _friendly_fire_explosives_only } },
-	{ "friendly_fire_penalty_spinner", _option_short, OPTIONS_FIELD(friendly_fire_penalty), 0, 4, { 0, 5, 10, 15 } },
-	{ "autobalance_spinner", _option_option_byte, OPTIONS_FIELD(auto_team_balance), 0, 2, { 0, 1 } },
-	/* (port: spawns as CTF's, game_engine.c; the first of
-	tools/port_settings.py's TEAMPLAY_ROWS, the gametype's own) */
-	{ "force_team_spawns_spinner", _option_option_byte, OPTIONS_FIELD(force_team_spawns), 0, 2, { 0, 1 } },
-	/* (the host's voice chat, below them: port/linux/game/network_voice.c;
-	tools/port_settings.py's TEAMPLAY_ROWS) */
-	/* (port, this fork: ChupathingyCE's voice chat's on the desktop and Android,
-	voice_game.c: VOICE CHAT turns it on, VOICE NEAR DISTANCE is its range; the
-	browser build's OpenCE's: its whole voice chat, or none) */
-#ifdef HALO_PORT_VOICE
-	{ "voice_mode_spinner", _option_setting, 0, 0, 2, { 0 }, "network.voice", { "true", "false" } },
-#else
-	{ "voice_mode_spinner", _option_setting, 0, 0, 2, { 0 }, "network.voice_mode",
-		{ "team_global_enemy_proximity", "off" } },
-#endif
-	{ "voice_lobby_spinner", _option_setting, 0, 0, 2, { 0 }, "network.voice_lobby", { "true", "false" } },
-	{ "voice_kbps_spinner", _option_setting, 0, 0, 7, { 0 }, "network.voice_kbps",
-		{ "8", "12", "16", "24", "32", "48", "64" } },
-#ifdef HALO_PORT_VOICE
-	{ "voice_proximity_spinner", _option_setting, 0, 0, 6, { 0 }, "network.voice_range",
-		{ "5", "10", "15", "20", "30", "50" } },
-#else
-	{ "voice_proximity_spinner", _option_setting, 0, 0, 6, { 0 }, "network.voice_proximity",
-		{ "5", "10", "15", "20", "30", "50" } },
-#endif
-	/* (and the players' votes to kick: port/linux/game/network_votekick.c) */
-	{ "votekick_spinner", _option_setting, 0, 0, 2, { 0 }, "network.votekick", { "true", "false" } },
-	/* (and the text chat: port/linux/game/network_chat.c) */
-	{ "text_chat_spinner", _option_setting, 0, 0, 3, { 0 }, "network.text_chat", { "on", "links", "off" } },
-	{ "aim_assist_spinner", _option_setting, 0, 0, 2, { 0 }, "network.block_mouse_aim_assist", { "false", "true" } },
-	/* (the shield effects every machine draws: network_host_policy.c) */
-	{ "shield_effects_spinner", _option_setting, 0, 0, 7, { 0 }, "network.shield_effects",
-		{ "stock", "glow", "light_show", "overshield", "glow_overshield", "light_show_overshield", "players" } },
-	/* co-op's options (Server Setup's CO-OP OPTIONS: tools/port_settings.py's
-	COOP_SETUP_SCREENS; coop_enemies.c) */
-	{ "coop_friendly_fire_spinner", _option_setting, 0, 0, 4, { 0 }, "network.coop_friendly_fire",
-		{ "off", "on", "shields_only", "explosives_only" } },
-	{ "coop_team_wipe_spinner", _option_setting, 0, 0, 3, { 0 }, "network.coop_team_wipe",
-		{ "auto", "revert", "respawn" } },
-	{ "coop_extra_enemies_spinner", _option_setting, 0, 0, 3, { 0 }, "network.coop_enemies_mode",
-		{ "per_player", "multiplier", "none" } },
-	{ "coop_extra_pickups_spinner", _option_setting, 0, 0, 3, { 0 }, "network.coop_pickups",
-		{ "per_player", "multiplier", "none" } },
-	{ "coop_extra_vehicles_spinner", _option_setting, 0, 0, 3, { 0 }, "network.coop_vehicles",
-		{ "per_player", "multiplier", "none" } },
-	{ "coop_enemies_per_player_spinner", _option_setting, 0, 0, 5, { 0 }, "network.coop_enemies",
-		{ "25", "50", "100", "150", "200" } },
-	{ "coop_enemies_multiplier_spinner", _option_setting, 0, 0, 5, { 0 }, "network.coop_enemies_multiplier",
-		{ "2", "4", "8", "16", "32" } },
-	{ "coop_player_collisions_spinner", _option_setting, 0, 0, 2, { 0 }, "network.coop_player_collisions",
-		{ "true", "false" } },
-	{ "coop_ally_friendly_fire_spinner", _option_setting, 0, 0, 2, { 0 }, "network.coop_ally_friendly_fire",
-		{ "true", "false" } },
-	{ "coop_vehicle_riding_spinner", _option_setting, 0, 0, 2, { 0 }, "network.vehicle_riding", { "true", "false" } },
-	/* map sharing's (Server Setup's MAP SHARING: tools/port_settings.py's
-	MAP_SHARE_SETUP; map_share.c) */
-	{ "map_share_spinner", _option_setting, 0, 0, 2, { 0 }, "network.map_share", { "true", "false" } },
-	{ "map_share_upload_spinner", _option_setting, 0, 0, 11, { 0 }, "network.map_share_upload",
-		{ "256", "512", "1024", "2048", "4096", "8192", "16384", "20480", "51200", "102400", "256000" } },
-	/* the vehicle options' VEHICLE RIDING, the gametype's (vehicle_riding.c) */
-	{ "vehicle_riding_spinner", _option_flag, 0, FLAG(_game_variant_vehicle_riding_bit), 2, { 1, 0 } },
-	/* vehicle options (the side's set and counts: vehicles_update) */
-	{ "vehicles_respawn_spinner", _option_short, OPTIONS_FIELD(vehicle_respawn_time), 0, 7,
-		{ 0, 30, 60, 90, 120, 180, 300 } },
-	/* the game modes layer's (docs/modes.md): Slayer's MODE (NONE, SWAT) and
-	the player options' HARDCORE (OFF, ON), bytes 0 and 1 of the further
-	options */
-	{ "mode_spinner", _option_mode_byte, 0, 0, 2, { 0, 1 } },
-	{ "hardcore_spinner", _option_mode_byte, 1, 0, 2, { 0, 1 } },
-};
-
-/* an option of the host's own setting: the value shown for it (the one
-set, else the nearest) */
-static short gametype_option_setting_index(struct gametype_option const *option)
-{
-	struct pc_menu_setting setting;
-	char text[64];
-	short index;
-
-	csmemset(&setting, 0, sizeof(setting));
-	setting.setting = option->setting;
-	setting.value_count = option->count;
-	for (index = 0; index < option->count; index++)
-		setting.values[index] = option->setting_values[index];
-	if (!setting_text(option->setting, text, sizeof(text), FALSE))
-		return 0;
-	return setting_value_index(&setting, text);
-}
-
-/* (an instance's name is its definition's cut to 31 characters:
-"item_options_infinite_grenades_") */
-#define WIDGET_NAME_LENGTH 31
-
-static struct gametype_option const *gametype_option_named(char const *spinner)
-{
-	short index;
-
-	for (index = 0; index < NUMBEROF(gametype_options); index++)
-	{
-		if (!strncmp(gametype_options[index].spinner, spinner, WIDGET_NAME_LENGTH))
-			return &gametype_options[index];
-	}
-	return NULL;
-}
-
-static long gametype_option_value(struct gametype_option const *option, struct game_variant *variant,
-	struct game_variant_options *options, byte const *modes)
-{
-	byte *v = (byte *)variant;
-	byte *o = (byte *)options;
-
-	switch (option->kind)
-	{
-	case _option_long: return *(long *)(v + option->offset);
-	case _option_byte: return v[option->offset] != 0;
-	case _option_flag: return (variant->universal_variant.flags & option->argument) != 0;
-	case _option_health: return (long)(variant->universal_variant.health * 10.0f + 0.5f);
-	case _option_short: return *(short *)(o + option->offset);
-	case _option_option_byte: return o[option->offset];
-	case _option_byte_value: return v[option->offset];
-	case _option_radar: return options->radar_players;
-	case _option_mode_byte: return modes ? modes[option->offset] : 0;
-	}
-	return 0;
-}
-
-static void gametype_option_value_set(struct gametype_option const *option, long value, struct game_variant *variant,
-	struct game_variant_options *options, byte *modes)
-{
-	byte *v = (byte *)variant;
-	byte *o = (byte *)options;
-
-	switch (option->kind)
-	{
-	case _option_mode_byte:
-		if (modes)
-			modes[option->offset] = (byte)value;
-		break;
-	case _option_long: *(long *)(v + option->offset) = value; break;
-	case _option_byte: v[option->offset] = (byte)value; break;
-	case _option_flag:
-		if (value)
-			variant->universal_variant.flags |= option->argument;
-		else
-			variant->universal_variant.flags &= ~option->argument;
-		break;
-	case _option_health: variant->universal_variant.health = (real)value / 10.0f; break;
-	case _option_short: *(short *)(o + option->offset) = (short)value; break;
-	case _option_option_byte: o[option->offset] = (byte)value; break;
-	case _option_byte_value: v[option->offset] = (byte)value; break;
-	case _option_radar:
-		/* (and the Xbox's flag: other players on the tracker or not) */
-		options->radar_players = (byte)value;
-		if (value == _radar_players_none)
-			variant->universal_variant.flags &= ~FLAG(_game_variant_draw_object_in_motion_sensor_bit);
-		else
-			variant->universal_variant.flags |= FLAG(_game_variant_draw_object_in_motion_sensor_bit);
-		break;
-	}
-}
-
-/* the value's place in the option's list: its own, else the nearest */
-static short gametype_option_index(struct gametype_option const *option, long value)
-{
-	short index, best = 0;
-	long best_distance = 0x7FFFFFFF;
-
-	for (index = 0; index < option->count; index++)
-	{
-		long distance = option->values[index] > value ? option->values[index] - value : value - option->values[index];
-
-		if (distance < best_distance)
-		{
-			best_distance = distance;
-			best = index;
-		}
-	}
-	return best;
-}
-
-/* each of the screen's option rows' spinner, with the option */
-static void gametype_options_each(struct widget_instance *list, boolean save)
-{
-	struct game_variant *variant = edit_variant();
-	struct game_variant_options *options = edit_options();
-	byte *modes = edit_modes();
-	struct widget_instance *row;
-
-	if (!variant || !options)
-		return;
-	for (row = list->child; row; row = row->next)
-	{
-		struct widget_instance *spinner;
-
-		for (spinner = row->child; spinner; spinner = spinner->next)
-		{
-			/* (a spinner: its label's name, cut to 31 characters, can be
-			the same as its own) */
-			struct gametype_option const *option = spinner->type == 2 ? gametype_option_named(spinner->name) : NULL;
-
-			if (!option)
-				continue;
-			/* (the host's own settings: Server Setup's alone, their rows
-			hidden in Edit Gametypes', which edits a gametype for any game;
-			written on OK, as the gametype's are kept) */
-			if (option->kind == _option_setting)
-			{
-				short index = (short)PIN(spinner->parameters.list.selected_index, 0, option->count - 1);
-
-				visible_set(row, gametype_edit.setup);
-				if (!gametype_edit.setup)
-					continue;
-				if (!save)
-				{
-					spinner->parameters.list.selected_index = gametype_option_setting_index(option);
-				}
-				else if (index != gametype_option_setting_index(option) &&
-					!setting_write(option->setting, option->setting_values[index]))
-				{
-					platform_log("menus: could not set %s", option->setting);
-				}
-				continue;
-			}
-			if (save)
-			{
-				short index = (short)PIN(spinner->parameters.list.selected_index, 0, option->count - 1);
-
-				gametype_option_value_set(option, option->values[index], variant, options, modes);
-			}
-			else
-				spinner->parameters.list.selected_index =
-					gametype_option_index(option, gametype_option_value(option, variant, options, modes));
-		}
-	}
-}
-
-/* each of a screen's rows of the host's own settings (_option_setting:
-co-op's options' screens, tools/port_settings.py's _setup_option_screen),
-shown, or (save) set */
-static void setting_options_each(struct widget_instance *list, boolean save)
-{
-	struct widget_instance *row;
-
-	for (row = list->child; row; row = row->next)
-	{
-		struct widget_instance *spinner;
-
-		for (spinner = row->child; spinner; spinner = spinner->next)
-		{
-			struct gametype_option const *option = spinner->type == 2 ? gametype_option_named(spinner->name) : NULL;
-			short index;
-
-			if (!option || option->kind != _option_setting)
-				continue;
-			index = (short)PIN(spinner->parameters.list.selected_index, 0, option->count - 1);
-			if (!save)
-			{
-				spinner->parameters.list.selected_index = gametype_option_setting_index(option);
-			}
-			else if (index != gametype_option_setting_index(option) &&
-				!setting_write(option->setting, option->setting_values[index]))
-			{
-				platform_log("menus: could not set %s", option->setting);
-			}
-		}
-	}
-}
-
-/* the options' list of a button of its bar (OK's): the one above it whose
-rows are its options */
-static struct widget_instance *gametype_options_list(struct widget_instance *widget)
-{
-	struct widget_instance *list;
-
-	for (list = widget; list; list = list->parent)
-	{
-		struct widget_instance *child;
-
-		for (child = list->child; child; child = child->next)
-		{
-			if (!strncmp(child->name, "op_", 3))
-				return list;
-		}
-	}
-	return NULL;
-}
-
-/* ---- the vehicle options: a side's (red's, blue's) set and counts, on
-the spinners while its side is shown */
-
-static char const *const vehicle_spinners[NUMBER_OF_VARIANT_VEHICLES] =
-{
-	"warthog_spinner", "ghost_spinner", "scorpion_spinner", "rwarthog_spinner", "banshee_spinner", "cgturret_spinner"
-};
-/* (the presets' spinner: the vehicle sets 0 to 7, then PC and CUSTOM) */
-#define VEHICLE_PRESET_PC 8
-#define VEHICLE_PRESET_CUSTOM 9
-
-static struct widget_instance *vehicle_spinner(struct widget_instance *list, char const *name)
-{
-	struct widget_instance *row;
-
-	for (row = list->child; row; row = row->next)
-	{
-		struct widget_instance *spinner = named(row, name, 0);
-
-		if (spinner)
-			return spinner;
-	}
-	return NULL;
-}
-
-static void vehicles_show(struct widget_instance *list)
-{
-	struct game_variant_options *options = edit_options();
-	struct widget_instance *spinner;
-	short side = gametype_edit.vehicle_side, index;
-
-	if (!options)
-		return;
-	if ((spinner = vehicle_spinner(list, "team_spinner")) != NULL)
-		spinner->parameters.list.selected_index = side;
-	if ((spinner = vehicle_spinner(list, "vehicle_presets_spinner")) != NULL)
-		spinner->parameters.list.selected_index = options->vehicle_set[side] == VARIANT_VEHICLE_SET_CUSTOM ?
-			VEHICLE_PRESET_CUSTOM : options->vehicle_set[side] == VARIANT_VEHICLE_SET_PC ?
-			VEHICLE_PRESET_PC : (short)MIN(options->vehicle_set[side], VEHICLE_PRESET_PC - 1);
-	for (index = 0; index < NUMBER_OF_VARIANT_VEHICLES; index++)
-	{
-		if ((spinner = vehicle_spinner(list, vehicle_spinners[index])) != NULL)
-			spinner->parameters.list.selected_index =
-				(short)MIN(options->vehicle_counts[side][index], MAXIMUM_VARIANT_VEHICLE_COUNT);
-	}
-}
-
-/* the side shown's spinners kept (and the Xbox's vehicle set: red's, if it
-is one of the Xbox's) */
-static void vehicles_keep(struct widget_instance *list)
-{
-	struct game_variant *variant = edit_variant();
-	struct game_variant_options *options = edit_options();
-	struct widget_instance *spinner;
-	short side = gametype_edit.vehicle_side, index;
-
-	if (!options || !variant)
-		return;
-	if ((spinner = vehicle_spinner(list, "vehicle_presets_spinner")) != NULL)
-		options->vehicle_set[side] = spinner->parameters.list.selected_index >= VEHICLE_PRESET_CUSTOM ?
-			VARIANT_VEHICLE_SET_CUSTOM : spinner->parameters.list.selected_index == VEHICLE_PRESET_PC ?
-			VARIANT_VEHICLE_SET_PC : (byte)spinner->parameters.list.selected_index;
-	for (index = 0; index < NUMBER_OF_VARIANT_VEHICLES; index++)
-	{
-		if ((spinner = vehicle_spinner(list, vehicle_spinners[index])) != NULL)
-			options->vehicle_counts[side][index] =
-				(byte)PIN(spinner->parameters.list.selected_index, 0, MAXIMUM_VARIANT_VEHICLE_COUNT);
-	}
-	variant->universal_variant.vehicle_set = options->vehicle_set[0] <= 4 ? options->vehicle_set[0] : 0;
-}
-
-/* "mp prof vehicles update": the side changed (the one left kept, the other
-shown); a count changed makes the side's set CUSTOM */
-static void vehicles_update(struct widget_instance *list)
-{
-	struct game_variant_options *options = edit_options();
-	struct widget_instance *team = vehicle_spinner(list, "team_spinner");
-	struct widget_instance *preset = vehicle_spinner(list, "vehicle_presets_spinner");
-	short index;
-
-	if (!options)
-		return;
-	if (team && team->parameters.list.selected_index != gametype_edit.vehicle_side)
-	{
-		vehicles_keep(list);
-		gametype_edit.vehicle_side = (short)PIN(team->parameters.list.selected_index, 0, 1);
-		vehicles_show(list);
-		return;
-	}
-	for (index = 0; preset && index < NUMBER_OF_VARIANT_VEHICLES; index++)
-	{
-		struct widget_instance *spinner = vehicle_spinner(list, vehicle_spinners[index]);
-
-		if (spinner && spinner->parameters.list.selected_index !=
-			options->vehicle_counts[gametype_edit.vehicle_side][index])
-		{
-			options->vehicle_counts[gametype_edit.vehicle_side][index] = (byte)spinner->parameters.list.selected_index;
-			preset->parameters.list.selected_index = VEHICLE_PRESET_CUSTOM;
-		}
-	}
-}
-
-/* "mp profile init X" (the list's creation): its spinners from the gametype */
-static boolean gametype_options_init(struct widget_instance *list)
-{
-	if (!edit_variant())
-		return campaign_fail();
-	gametype_options_each(list, FALSE);
-	if (named(list, "op_team", 0))
-		vehicles_show(list);
-	return TRUE;
-}
-
-/* "mp profile set X" (OK): the gametype from its spinners */
-static boolean gametype_options_save(struct widget_instance *widget)
-{
-	struct widget_instance *list = gametype_options_list(widget);
-
-	if (!list || !edit_variant())
-		return campaign_fail();
-	if (named(list, "op_team", 0))
-		vehicles_keep(list);
-	gametype_options_each(list, TRUE);
-	/* (OPENCE OPTIONS: Infection is played on teams, Gun Game free for all:
-	game_modes_variant_mode) */
-	if (named(list, "oce_mode_spinner", 0) && edit_variant()->game_engine_index == game_engine_slayer)
-	{
-		if (edit_options()->mode == _game_mode_infection)
-			edit_variant()->universal_variant.teams = TRUE;
-		else if (edit_options()->mode == _game_mode_gun_game)
-			edit_variant()->universal_variant.teams = FALSE;
-	}
-	return TRUE;
-}
-
-/* ---- Server Setup's options: a copy of the game's gametype (the one chosen
-before), edited by the editor's screens, the game's on START GAME */
-
-static void gametype_setup_begin(void)
-{
-	if (gametype_edit.setup)
-		return;
-	if (!player_ui_game_variant_specified(&gametype_edit.setup_variant))
-		return;
-	gametype_edit.setup_options = *player_ui_get_game_variant_options();
-	csmemcpy(gametype_edit.setup_modes, player_ui_get_game_mode_options(), sizeof(gametype_edit.setup_modes));
-	gametype_edit.setup = TRUE;
-	gametype_edit.vehicle_side = 0;
-}
-
-static void gametype_setup_end(void)
-{
-	gametype_edit.setup = FALSE;
-}
-
-static boolean gametype_setup_apply(void)
-{
-	boolean applied = !gametype_edit.setup ||
-		ui_widget_port_game_variant_set(&gametype_edit.setup_variant, &gametype_edit.setup_options,
-			gametype_edit.setup_modes);
-
-	gametype_edit.setup = FALSE;
-	return applied;
-}
-
-/* the game type row's: the gametype's name and type */
-static void gametype_setup_type(wchar_t *text)
-{
-	wchar_t name[NUMBEROF(gametype_edit.setup_variant.human_readable_game_description) + 1];
-	wchar_t const *kind;
-
-	text[0] = 0;
-	if (!gametype_edit.setup)
-		return;
-	ustrncpy(name, gametype_edit.setup_variant.human_readable_game_description, NUMBEROF(name) - 1);
-	name[NUMBEROF(name) - 1] = 0;
-	kind = game_modes_variant_kind_name(&gametype_edit.setup_variant, &gametype_edit.setup_options);
-	usnprintf(text, ROW_TEXT_LENGTH - 1, L"%s (%s%s)", name,
-		kind ? kind : ENGINE_NAME(gametype_edit.setup_variant.game_engine_index),
-		gametype_edit.setup_variant.universal_variant.teams ? L", TEAMS" : L"");
-	text[ROW_TEXT_LENGTH - 1] = 0;
-}
-
-/* "port setup edit" (a Server Setup option's row): its screen edits the copy */
-static boolean gametype_setup_edit(void)
-{
-	gametype_setup_begin();
-	return gametype_edit.setup || campaign_fail();
-}
-
-/* ---- Edit Gametypes' list */
-
-static void gametype_edit_read(void)
-{
-	short last;
-
-	gametype_edit.count = ui_widget_port_gametypes(gametype_edit.gametypes, MAXIMUM_GAMETYPES, &last);
-	gametype_edit.chosen = (short)MIN(gametype_edit.chosen, MAX(0, gametype_edit.count - 1));
-	gametype_edit.stale = FALSE;
-}
-
-/* "mp profiles list initialize" (Edit Gametypes'): on the gametype used last */
-static boolean gametype_edit_list_initialize(struct widget_instance *list)
-{
-	short last;
-
-	gametype_edit.setup = FALSE;
-	gametype_edit.count = ui_widget_port_gametypes(gametype_edit.gametypes, MAXIMUM_GAMETYPES, &last);
-	gametype_edit.chosen = last;
-	gametype_edit.first = (short)MAX(0, MIN(last - GAMETYPE_EDIT_ROWS / 2, gametype_edit.count - GAMETYPE_EDIT_ROWS));
-	gametype_edit.stale = FALSE;
-	focus_row(list, (short)(gametype_edit.chosen - gametype_edit.first));
-	return TRUE;
-}
-
-static void gametype_edit_row_text(short row, wchar_t *text)
-{
-	gametype_display_name(gametype_edit.gametypes[gametype_edit.first + row], text);
-}
-
-/* "gt edit list update": the rows (scrolled), the gametype chosen's
-picture, name and rules */
-static void gametype_edit_list_update(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct widget_instance *widget;
-	short focused;
-
-	if (gametype_edit.stale)
-		gametype_edit_read();
-	focused = list_scroll(list, &gametype_edit.first, gametype_edit.count, GAMETYPE_EDIT_ROWS);
-	if (focused != NONE)
-		gametype_edit.chosen = (short)MAX(0, MIN(focused, gametype_edit.count - 1));
-	rows_update(list, (short)MIN(gametype_edit.count, GAMETYPE_EDIT_ROWS), gametype_edit_row_text);
-	visible_set(named(description, "gametype_right_item", 0), gametype_edit.count > 0);
-	if (gametype_edit.chosen < gametype_edit.count)
-	{
-		long profile_index = gametype_edit.gametypes[gametype_edit.chosen];
-		struct game_variant variant;
-		wchar_t text[ROW_TEXT_LENGTH * 2];
-
-		visible_set(named(description, "locked_gametype_icon", 0),
-			((unsigned long)profile_index & PLAYLIST_READ_ONLY_BIT) != 0);
-		gametype_display_name(profile_index, text);
-		text_set(named(description, "gametype_right_name", 0), text);
-		if (playlist_profile_get(profile_index, &variant))
-		{
-			long engine = PIN(variant.game_engine_index, 0, (long)NUMBEROF(engine_names) - 1);
-
-			/* (the pictures are the Xbox's game types': Bomb's is Oddball's
-			skull, the bomb being the map's oddball) */
-			if ((widget = named(description, "gametype_right_pic", 0)) != NULL)
-				widget->animation.current_frame_index = (short)(engine == game_engine_bomb ? game_engine_oddball :
-					engine <= 5 ? engine : 0);
-			gametype_rules_text(profile_index, text, NUMBEROF(text));
-			text_set(named(description, "gametype_right_data", 0), text);
-		}
-	}
-	profile_name_show(description);
-}
-
-/* "port playlist edit desc" (after the PC version's "playlist settings menu
-update desc"): the gametype editor's OPENCE OPTIONS, its eighth row, has its
-own words (the list's ninth) over GAME OPTIONS' picture, and the buttons
-after it SAVE CHANGES' */
-#define PLAYLIST_EDIT_OPENCE_ROW 7
-#define PLAYLIST_EDIT_OPENCE_WORDS 8
-#define PLAYLIST_EDIT_GAME_OPTIONS_PICTURE 1
-
-static void playlist_edit_description(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	short index = list->focused_child ? ui_widget_port_list_index(list) : NONE;
-
-	if (!description || !description->child || !description->child->next || index < PLAYLIST_EDIT_OPENCE_ROW)
-		return;
-	description->child->parameters.text_box.string_list_index =
-		index == PLAYLIST_EDIT_OPENCE_ROW ? PLAYLIST_EDIT_OPENCE_WORDS : (short)(index - 1);
-	description->child->next->animation.current_frame_index =
-		index == PLAYLIST_EDIT_OPENCE_ROW ? PLAYLIST_EDIT_GAME_OPTIONS_PICTURE : (short)(index - 1);
-}
-
-/* "mp profile begin editing" (the list's custom activation: OK, a row's A) */
-static boolean gametype_edit_begin(void)
-{
-	if (gametype_edit.chosen >= gametype_edit.count)
-		return campaign_fail();
-	gametype_edit.setup = FALSE;
-	gametype_edit.vehicle_side = 0;
-	return ui_widget_port_gametype_edit_begin(gametype_edit.gametypes[gametype_edit.chosen]);
-}
-
-/* "request del playlist profile" (X, DELETE): not a built-in one */
-static boolean gametype_delete_request(void)
-{
-	long profile_index = gametype_edit.chosen < gametype_edit.count ? gametype_edit.gametypes[gametype_edit.chosen] :
-		NONE;
-
-	if (profile_index == NONE || ((unsigned long)profile_index & PLAYLIST_READ_ONLY_BIT))
-		return campaign_fail();
-	gametype_edit.deleting = profile_index;
-	return TRUE;
-}
-
-/* "final del playlist profile" */
-static boolean gametype_delete_final(void)
-{
-	boolean deleted = gametype_edit.deleting != NONE && ui_widget_port_gametype_delete(gametype_edit.deleting);
-
-	gametype_edit.deleting = NONE;
-	gametype_edit.stale = TRUE;
-	return deleted;
-}
-
-/* ---- the gametype's screen and the gametype type's */
-
-/* "get edit game settings name": the gametype's name */
-static void gametype_edit_name(struct widget_instance *text_box)
-{
-	struct game_variant *variant = edit_variant();
-	wchar_t name[NUMBEROF(variant->human_readable_game_description) + 1];
-
-	if (!variant)
-		return;
-	ustrncpy(name, variant->human_readable_game_description, NUMBEROF(name) - 1);
-	name[NUMBEROF(name) - 1] = 0;
-	text_set(text_box, name);
-}
-
-/* "game settings lists text update": the help of the option with the
-focus, for its value (the description's strings are each option's values'
-helps in turn), as the Xbox's, which stops the game on the buttons' row */
-static void gametype_option_help(struct widget_instance *list)
-{
-	struct widget_instance *description = list->parameters.list.extended_description;
-	struct widget_instance *row;
-	short index = 0;
-
-	/* (Item Options: the weapon set's row for a category loadout, the two
-	weapons' for a custom one) */
-	if (named(list, "loadout_spinner", 0))
-	{
-		boolean custom = named(list, "loadout_spinner", 0)->parameters.list.selected_index == _loadout_custom;
-
-		visible_set(named(list, "op_weapon_set", 0), !custom);
-		visible_set(named(list, "op_primary_weapon", 0), custom);
-		visible_set(named(list, "op_secondary_weapon", 0), custom);
-	}
-	/* (OPENCE OPTIONS: the mode's own rows, Infection's or Gun Game's, below
-	MODE and HARDCORE) */
-	if (named(list, "oce_mode_spinner", 0))
-	{
-		short mode = named(list, "oce_mode_spinner", 0)->parameters.list.selected_index;
-		short place = 73 + 2 * 30;
-
-		for (row = list->child; row; row = row->next)
-		{
-			boolean infection = !strncmp(row->name, "op_inf_", 7);
-
-			if (!infection && strncmp(row->name, "op_gg_", 6))
-				continue;
-			row->visible = infection ? mode == _game_mode_infection : mode == _game_mode_gun_game;
-			if (row->visible)
-			{
-				row->vertical_offset = place;
-				place += 30;
-			}
-		}
-	}
-	/* CO-OP OPTIONS: enemies, pickups and vehicles share the amount rows.
-	Mixed modes may need both rows at once. */
-	if (named(list, "coop_extra_enemies_spinner", 0))
-	{
-		short mode = named(list, "coop_extra_enemies_spinner", 0)->parameters.list.selected_index;
-
-		struct widget_instance *pickups = named(list, "coop_extra_pickups_spinner", 0);
-		struct widget_instance *vehicles = named(list, "coop_extra_vehicles_spinner", 0);
-		boolean per_player = mode == _cooperative_enemies_per_player ||
-			(pickups && pickups->parameters.list.selected_index == _cooperative_enemies_per_player) ||
-			(vehicles && vehicles->parameters.list.selected_index == _cooperative_enemies_per_player);
-		boolean multiplier = mode == _cooperative_enemies_multiplier ||
-			(pickups && pickups->parameters.list.selected_index == _cooperative_enemies_multiplier) ||
-			(vehicles && vehicles->parameters.list.selected_index == _cooperative_enemies_multiplier);
-
-		visible_set(named(list, "op_coop_enemies_per_player", 0), per_player);
-		visible_set(named(list, "op_coop_enemies_multiplier", 0), multiplier);
-
-		/* Hidden amounts must not reserve a blank row. Offsets are relative
-		to the parent: moving only the row carries its labels and spinners
-		with it when widget_instance_render_recursive draws and notes targets. */
-		{
-			short y = 73;
-			short visible = 0;
-			short spacing = 30;
-
-			for (row = list->child; row; row = row->next)
-				if (row->visible && !strncmp(row->name, "op_coop_", 8))
-					visible++;
-			if (visible > 1)
-				spacing = MIN(30, (356 - 1 - 73 - 28) / (visible - 1));
-
-			for (row = list->child; row; row = row->next)
-				if (row->visible && !strncmp(row->name, "op_coop_", 8))
-				{
-					row->vertical_offset = y;
-					y += spacing;
-				}
-		}
-	}
-	/* (the server browser's filters, hidden: their helps are fewer than
-	their values, filters_help) */
-	if (!description || !list->focused_child || !strncmp(list->name, "filters", 7))
-		return;
-	for (row = list->child; row; row = row->next)
-	{
-		struct widget_instance *spinner;
-
-		for (spinner = row->child; spinner && spinner->type != 2 /* spinner */; spinner = spinner->next)
-			;
-		if (row == list->focused_child)
-		{
-			if (spinner)
-				description->parameters.text_box.string_list_index = (short)(index + spinner->parameters.list.selected_index);
-			return;
-		}
-		if (spinner)
-			index += spinner->parameters.list.number_of_items;
-	}
-}
-
-static char const *const engine_items[] =
-{
-	/* (the type list's rows, in order: game_engine_ctf and so on) */
-	"gametype_select_ctf_item", "gametype_select_koth_item", "gametype_select_slayer_item",
-	"gametype_select_oddball_item", "gametype_select_race_item"
-};
-static long const engine_of_item[] = { 1, 4, 2, 3, 5 };
-
-/* "mp profile init game engine": the gametype's type focused */
-static boolean gametype_engine_init(struct widget_instance *list)
-{
-	struct game_variant *variant = edit_variant();
-	short index;
-
-	if (!variant)
-		return campaign_fail();
-	for (index = 0; index < NUMBEROF(engine_items); index++)
-	{
-		if (engine_of_item[index] == variant->game_engine_index)
-			focus_row(list, index);
-	}
-	return TRUE;
-}
-
-/* "mp profile set game engine" (a type's A): another type clears the type's
-own rules (as the Xbox's) */
-static boolean gametype_engine_set(struct widget_instance *item)
-{
-	struct game_variant *variant = edit_variant();
-	short index;
-
-	if (!variant)
-		return campaign_fail();
-	for (index = 0; index < NUMBEROF(engine_items); index++)
-	{
-		if (!strcmp(item->name, engine_items[index]))
-		{
-			if (variant->game_engine_index != engine_of_item[index])
-				csmemset(&variant->game_engine_variant, 0, sizeof(variant->game_engine_variant));
-			variant->game_engine_index = engine_of_item[index];
-			return TRUE;
-		}
-	}
-	return campaign_fail();
-}
-
-/* "mp edit profile set rule text": the gametype's type (its string in
-ui\multiplayer_game_text, as the Xbox's: capture the flag 3, slayer 4,
-oddball 5, king of the hill 6, race 7, unknown 8) */
-static void gametype_engine_name(struct widget_instance *text_box)
-{
-	static short const strings[] = { 8, 3, 4, 5, 6, 7, 8 };
-	struct game_variant *variant = edit_variant();
-
-	if (variant)
-	{
-		text_box->parameters.text_box.string_list_index =
-			strings[PIN(variant->game_engine_index, 0, (long)NUMBEROF(strings) - 1)];
-	}
-}
 
 /* ---------- the Chupathingy menus' GAME SETUP and game type editor
 (port/assets/menus/chupathingy/host_setup.xml)
 
 GAME SETUP comes between the Xbox's Select Gametype and its lobby when this
 machine hosts (menu_tags.c points the gametype's choice here): the game's
-name, its most players, its listing and password (Server Setup's, shared
-with it), the internet play port, the game type (left and right choose
+name, its most players, its listing and password, the internet play port, the game type (left and right choose
 another, Y or A edits it), and the host's rules of config.toml
 (network.team_change and its margin, network.chat_filter,
 network.block_mouse_aim_assist, network.shield_effects,
@@ -13482,9 +6066,8 @@ static wchar_t const *const host_difficulty_names[NUMBER_OF_GAME_DIFFICULTY_LEVE
 };
 
 /* co-op's rules as config.toml has them (network.coop_friendly_fire,
-network.coop_player_collisions, network.coop_ally_friendly_fire), which
-Server Setup starts with too; its extra enemies the host reads as the game
-begins (coop_enemies.c) */
+network.coop_player_collisions, network.coop_ally_friendly_fire); its extra
+enemies the host reads as the game begins (coop_enemies.c) */
 static void host_cooperative_rules(void)
 {
 	static char const *const friendly_fire_names[] = { "off", "on", "shields_only", "explosives_only" };
@@ -13703,7 +6286,7 @@ static wchar_t const *host_help_with_status(wchar_t const *help, wchar_t *buffer
 {
 	char status[192];
 
-	if (multiplayer.mode == _multiplayer_mode_host_lan || !p2p_hosting_status(status, sizeof(status)))
+	if (!p2p_hosting_status(status, sizeof(status)))
 		return help;
 	ustrncpy(buffer, help, count - 1);
 	buffer[count - 1] = 0;
@@ -13869,7 +6452,7 @@ static boolean host_setup_start(struct widget_instance *widget, boolean *widget_
 		return campaign_fail();
 	network_game_server_port_set_settings(multiplayer.game_name,
 		maximum_players[PIN(*server_settings_maximum_players_index(), 0, NUMBEROF(maximum_players) - 1)]);
-	/* (co-op's rules: the settings' own, as Server Setup starts them) */
+	/* (co-op's rules: the settings' own) */
 	if (hosting_cooperative())
 		host_cooperative_rules();
 	p2p_set_hosting_public(host_listing_shown() && !multiplayer.game_private);
@@ -15640,10 +8223,6 @@ boolean pc_menu_event_function_invoke(
 		{
 			event_manager_post_button(controller, BUTTON_B);
 		}
-		else if (!strcmp(name, "mouse emit x event"))
-		{
-			event_manager_post_button(controller, BUTTON_X);
-		}
 		else if (!strcmp(name, "emit custom activation event"))
 		{
 			struct widget_instance *top = widget;
@@ -15654,36 +8233,6 @@ boolean pc_menu_event_function_invoke(
 			ui_widget_port_dispatch_event(top, EVENT_CUSTOM_ACTIVATION, event_controller(widget, event), &deleted);
 			if (deleted)
 				*widget_deleted = TRUE;
-		}
-		else if (!strcmp(name, "mp type set mode"))
-		{
-			lan_mode = strstr(widget->name, "_lan_") != NULL;
-			multiplayer_mode_set(widget);
-			/* (Create's: the map list only for a game made, "join controller
-			to mp game" before; it fails with the game's port in use, by
-			another copy of the game) */
-			if ((multiplayer.mode == _multiplayer_mode_host_internet ||
-				multiplayer.mode == _multiplayer_mode_host_lan) && !global_network_game_server_get())
-			{
-				platform_log("menus: the game could not be made (is its port in use?)");
-				return campaign_fail();
-			}
-		}
-		else if (!strcmp(name, "gamespy screen init"))
-		{
-			return browser_initialize(widget, event, widget_deleted);
-		}
-		else if (!strcmp(name, "gamespy select item") || !strcmp(name, "gamespy select button"))
-		{
-			return browser_select(widget, event, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "gamespy select header") && multiplayer.mode == _multiplayer_mode_server_browser)
-		{
-			return lobby_browser_sort_choose(widget);
-		}
-		else if (!strcmp(name, "gamespy back handler") && text_field_editing(NULL))
-		{
-			text_field_end(FALSE);
 		}
 		else if (!strcmp(name, "port host init"))
 		{
@@ -15728,64 +8277,6 @@ boolean pc_menu_event_function_invoke(
 				(short)(!strcmp(name, "port host page previous") ? -1 : !strcmp(name, "port host page next") ? 1 : 0),
 				widget_deleted);
 		}
-		else if (!strcmp(name, "port setup edit"))
-		{
-			return gametype_setup_edit();
-		}
-		/* (co-op's options' screens: their settings shown, and OK's) */
-		else if (!strcmp(name, "port setup options init"))
-		{
-			setting_options_each(widget, FALSE);
-		}
-		else if (!strcmp(name, "port setup options save"))
-		{
-			struct widget_instance *list = gametype_options_list(widget);
-
-			if (list)
-				setting_options_each(list, TRUE);
-		}
-		else if (!strcmp(name, "mp profile save changes"))
-		{
-			return ui_widget_port_gametype_save(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "mp profile begin editing"))
-		{
-			return gametype_edit_begin();
-		}
-		else if (!strcmp(name, "request del playlist profile"))
-		{
-			return gametype_delete_request();
-		}
-		else if (!strcmp(name, "final del playlist profile"))
-		{
-			return gametype_delete_final();
-		}
-		else if (!strcmp(name, "mp profile init game engine"))
-		{
-			return gametype_engine_init(widget);
-		}
-		else if (!strcmp(name, "mp profile set game engine"))
-		{
-			return gametype_engine_set(widget);
-		}
-		else if (!strncmp(name, "mp profile init ", 16) || !strcmp(name, "mp prof init teamplay options") ||
-			!strcmp(name, "mp prof init vehicle options"))
-		{
-			return gametype_options_init(widget);
-		}
-		else if ((!strncmp(name, "mp profile set ", 15) && strcmp(name, "mp profile set for game")) ||
-			!strcmp(name, "mp prof save teamplay options") || !strcmp(name, "mp prof save vehicle options"))
-		{
-			return gametype_options_save(widget);
-		}
-		else if (!strcmp(name, "port lobby preview join"))
-		{
-			return preview_join(widget, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "gamespy screen dispose"))
-		{
-			lobby_browser_end();
-		}
 		else if (!strcmp(name, "port pause end game"))
 		{
 			return pause_end_game();
@@ -15823,14 +8314,6 @@ boolean pc_menu_event_function_invoke(
 			return controls_open(widget);
 		}
 #ifndef HALO_CONSOLE_NO_CONTROLS
-		else if (!strcmp(name, "controller screen init"))
-		{
-			return controller_screen_init(widget);
-		}
-		else if (!strcmp(name, "controller screen defaults"))
-		{
-			return controller_screen_defaults(widget);
-		}
 		else if (!strcmp(name, "controller begin binding"))
 		{
 			return controller_capture_begin(widget);
@@ -15863,72 +8346,6 @@ boolean pc_menu_event_function_invoke(
 			return direct_ip_edit(widget);
 		}
 #endif
-		else if (!strcmp(name, "join controller to mp game"))
-		{
-			return multiplayer_host(widget, event, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "mp level list initialize"))
-		{
-			return map_list_initialize(widget);
-		}
-		else if (!strcmp(name, "mp level select"))
-		{
-			return map_list_choose(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "port map list back"))
-		{
-			return map_list_back(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "port mcc host folder back"))
-		{
-			return mcc_host_back(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "mp profiles list initialize"))
-		{
-			if (!strcmp(widget->name, "playlist_select_list"))
-				return gametype_edit_list_initialize(widget);
-			return gametype_list_initialize(widget);
-		}
-		else if (!strcmp(name, "mp profile set for game"))
-		{
-			return gametype_choose(widget);
-		}
-		else if (!strcmp(name, "server settings init"))
-		{
-			return server_settings_initialize(widget);
-		}
-		else if (!strcmp(name, "ss edit server name"))
-		{
-			return server_name_edit(widget);
-		}
-		else if (!strcmp(name, "ss edit server password"))
-		{
-			return server_password_edit(widget);
-		}
-		else if (!strcmp(name, "port password init"))
-		{
-			return password_screen_initialize(widget);
-		}
-		else if (!strcmp(name, "port password edit"))
-		{
-			return password_screen_edit(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "port password join"))
-		{
-			return password_screen_join(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "port password back"))
-		{
-			return password_screen_back(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "ss copy invite"))
-		{
-			return invite_copy();
-		}
-		else if (!strcmp(name, "ss start game"))
-		{
-			return server_start();
-		}
 		else if (!strcmp(name, "single prev cl item activated"))
 		{
 #if defined(HALO_GAME_BROWSER) && !defined(HALO_CONSOLE_NO_DELTA_PROFILE)
@@ -15955,11 +8372,6 @@ boolean pc_menu_event_function_invoke(
 		{
 			if (delta_menus.section == 1)
 				profile_screen_section_action(1);
-		}
-		else if (!strcmp(name, "port delta profile open"))
-		{
-			if (profile_screen_available())
-				profile_screen_open(FALSE);
 		}
 #endif
 		else if (!strcmp(name, "port settings save"))
@@ -16016,25 +8428,35 @@ boolean pc_menu_event_function_invoke(
 		{
 			return controls_page_closed();
 		}
-        else if (!strcmp(name,"port mcc share closed"))
-            mcc_share_game_prompt_closed();
-        else if (!strcmp(name,"port steam init") || !strcmp(name,"port steam close"))
-            return steam_screen_reset(!strcmp(name,"port steam init"));
-        else if (!strcmp(name,"port steam choose"))
-            return steam_choose(widget);
-        else if (!strcmp(name,"port steam back"))
-            return steam_back(widget, widget_deleted);
-        else if (!strcmp(name,"port mcc downloads open")) mcc_share_menu_open();
-        else if (!strcmp(name,"port mcc downloads previous")) mcc_share_menu_step(-1);
-        else if (!strcmp(name,"port mcc downloads next")) mcc_share_menu_step(1);
-        else if (!strcmp(name,"port mcc downloads remove")) mcc_share_menu_remove();
-        else if (!strcmp(name,"port mcc share download") || !strcmp(name,"port mcc share workshop") ||
-            !strcmp(name,"port mcc share cancel") || !strcmp(name,"port mcc share browser")) {
-            int action=!strcmp(name,"port mcc share download") ? 0 : !strcmp(name,"port mcc share workshop") ? 1 : !strcmp(name,"port mcc share browser") ? 3 : 2;
-            *widget_deleted=TRUE;
-            mcc_share_game_prompt_action(action);
-            return TRUE;
-        }
+		/* (this fork's: the MCC map's download prompt, MCC Downloads and the
+		Steam Workshop, which the Chupathingy menus' Network Setup and
+		mcc_share.c open) */
+		else if (!strcmp(name, "port mcc share closed"))
+			mcc_share_game_prompt_closed();
+		else if (!strcmp(name, "port steam init") || !strcmp(name, "port steam close"))
+			return steam_screen_reset(!strcmp(name, "port steam init"));
+		else if (!strcmp(name, "port steam choose"))
+			return steam_choose(widget);
+		else if (!strcmp(name, "port steam back"))
+			return steam_back(widget, widget_deleted);
+		else if (!strcmp(name, "port mcc downloads open"))
+			mcc_share_menu_open();
+		else if (!strcmp(name, "port mcc downloads previous"))
+			mcc_share_menu_step(-1);
+		else if (!strcmp(name, "port mcc downloads next"))
+			mcc_share_menu_step(1);
+		else if (!strcmp(name, "port mcc downloads remove"))
+			mcc_share_menu_remove();
+		else if (!strcmp(name, "port mcc share download") || !strcmp(name, "port mcc share workshop") ||
+			!strcmp(name, "port mcc share cancel") || !strcmp(name, "port mcc share browser"))
+		{
+			int action = !strcmp(name, "port mcc share download") ? 0 : !strcmp(name, "port mcc share workshop") ? 1 :
+				!strcmp(name, "port mcc share browser") ? 3 : 2;
+
+			*widget_deleted = TRUE;
+			mcc_share_game_prompt_action(action);
+			return TRUE;
+		}
 		else if (!strcmp(name, "port settings keep"))
 		{
 			settings_each(screen_of(widget), setting_keep);
@@ -16055,14 +8477,6 @@ boolean pc_menu_event_function_invoke(
 		{
 			return mods_save();
 		}
-		else if (!strcmp(name, "controls screen init") || !strcmp(name, "controls screen defaults"))
-		{
-			return controls_load(!strcmp(name, "controls screen defaults"));
-		}
-		else if (!strcmp(name, "controls screen change set"))
-		{
-			return controls_save();
-		}
 		else if (!strcmp(name, "controls begin binding"))
 		{
 			return control_capture_begin(widget);
@@ -16078,106 +8492,6 @@ boolean pc_menu_event_function_invoke(
 		else if (!strcmp(name, "profile manager select"))
 		{
 			return profile_choose(controller);
-		}
-		else if (!strcmp(name, "port lobby open"))
-		{
-			return lobby_join_reset();
-		}
-		else if (!strcmp(name, "port map vote open"))
-		{
-			return map_vote_open();
-		}
-		else if (!strcmp(name, "port map vote choose"))
-		{
-			return map_vote_choose(widget);
-		}
-		else if (!strcmp(name, "port lobby add player"))
-		{
-			return lobby_add_player(controller);
-		}
-		else if (!strcmp(name, "port join4 open"))
-		{
-			return join4_open(widget);
-		}
-		else if (!strcmp(name, "port join4 playing") || !strcmp(name, "port join4 opener"))
-		{
-			/* (join4_open sends their events only to the quarters to set) */
-			return TRUE;
-		}
-		else if (!strcmp(name, "port join4 select"))
-		{
-			return join4_select(widget, event, widget_deleted);
-		}
-		else if (!strcmp(name, "port join4 join"))
-		{
-			return join4_join(controller_of(widget));
-		}
-		else if (!strcmp(name, "port join4 choosing"))
-		{
-			/* (the spinner on a profile no other player has) */
-			extern long ui_widget_port_spinner_first_available(struct widget_instance *widget,
-				boolean (*usable)(short controller, long profile));
-			long profile = ui_widget_port_spinner_first_available(widget, join4_profile_free);
-
-			if (controller_of(widget) < MAXIMUM_LOCAL_PLAYERS)
-				join4.starting[controller_of(widget)] = profile;
-			return join4_set(controller_of(widget), _join4_choosing);
-		}
-		else if (!strcmp(name, "port join4 unready"))
-		{
-			return join4_set(controller_of(widget), _join4_choosing);
-		}
-		else if (!strcmp(name, "port join4 leave"))
-		{
-			return join4_set(controller_of(widget), _join4_away);
-		}
-		else if (!strcmp(name, "port join4 ready"))
-		{
-			return join4_set(controller_of(widget), _join4_selected);
-		}
-		else if (!strcmp(name, "port join4 back"))
-		{
-			return join4_back(event_controller(widget, event));
-		}
-		else if (!strcmp(name, "port join4 done"))
-		{
-			return join4_done(controller_of(widget));
-		}
-		else if (!strcmp(name, "port lobby join"))
-		{
-			return lobby_join_start(widget, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "port lobby leave"))
-		{
-			return lobby_leave(widget, event, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "port lobby player list initialize"))
-		{
-			return lobby_player_list_initialize(widget);
-		}
-		else if (!strcmp(name, "port lobby player choose"))
-		{
-			return lobby_player_choose();
-		}
-		else if (!strcmp(name, "port lobby preview add"))
-		{
-			return preview_add(widget, controller, widget_deleted);
-		}
-		else if (!strcmp(name, "port lobby preview leave"))
-		{
-			return preview_leave(controller);
-		}
-		else if (!strcmp(name, "port coop begin"))
-		{
-			return coop_begin(controller);
-		}
-		else if (!strcmp(name, "port coop player 2 list initialize"))
-		{
-			return coop_player2_list_initialize(widget);
-		}
-		else if (!strcmp(name, "port coop player 2"))
-		{
-			return coop_player2_choose(controller);
 		}
 
 		else if (!strcmp(name, "request del player profile"))
@@ -16200,58 +8514,6 @@ boolean pc_menu_event_function_invoke(
 		{
 			controls_screen.slot = (short)!controls_screen.slot;
 		}
-		else if (!strcmp(name, "campaign menu init"))
-		{
-			return campaign_menu_initialize(controller);
-		}
-		else if (!strcmp(name, "campaign menu continue"))
-		{
-			return campaign_continue(controller);
-		}
-		else if (!strcmp(name, "initialize sp level list solo"))
-		{
-			return level_list_initialize(widget, controller);
-		}
-		else if (!strcmp(name, "solo level set map"))
-		{
-			if (map_kind_mcc(level_list.kind) && mcc_solo_folder_choose(widget))
-				return FALSE;
-			return level_choose(widget, controller);
-		}
-		else if (!strcmp(name, "port mcc solo folder back"))
-		{
-			return mcc_solo_back(widget, widget_deleted);
-		}
-		else if (!strcmp(name, "difficulty item select"))
-		{
-			return difficulty_start(sibling_index(widget), controller);
-		}
-		else if (!strcmp(name, "set difficulty"))
-		{
-			main_set_difficulty(PIN(difficulty_shown(widget), 0, 3));
-		}
-		else if (!strcmp(name, "load game menu init"))
-		{
-			return saved_game_list_initialize(widget, controller);
-		}
-		else if (!strcmp(name, "load game menu activated"))
-		{
-			return saved_game_continue(controller);
-		}
-		else if (!strcmp(name, "load game menu delete request"))
-		{
-			return saved_game_delete_request();
-		}
-		else if (!strcmp(name, "load game menu delete finish"))
-		{
-			return saved_game_delete(controller);
-		}
-		else if (!strcmp(name, "gamespy back handler") || !strcmp(name, "gamespy dismiss error") ||
-			!strcmp(name, "gamespy dismiss filters"))
-		{
-			ui_widget_port_go_back(widget);
-			*widget_deleted = TRUE;
-		}
 		return TRUE;
 	}
 }
@@ -16264,50 +8526,10 @@ void pc_menu_game_data_function_invoke(
 
 	if (!name)
 		return;
-	/* (a text field whose screen has gone: let go of; a map chooser's Search
-	too) */
+	/* (a text field whose screen has gone: let go of) */
 	if (text_field.row && system_milliseconds() - text_field_shown_time > 500)
 		text_field_end(FALSE);
-	if (map_view_typing && system_milliseconds() - map_view_typing_time > 500)
-		map_view_let_go();
-	if (!strcmp(name, "solo map list update"))
-		level_list_update(widget);
-	else if (!strcmp(name, "mp map list update"))
-		map_list_update(widget);
-	else if (!strcmp(name, "gt select list update"))
-		gametype_list_update(widget);
-	else if (!strcmp(name, "server settings update"))
-		server_settings_update(widget);
-	else if (!strcmp(name, "port password update"))
-		password_screen_update(widget);
-#ifdef HALO_GAME_BROWSER
-	else if (!strcmp(name, "direct ip connect update"))
-		direct_ip_update(widget);
-#endif
-	else if (!strcmp(name, "gamespy screen update"))
-		browser_update(widget);
-	else if (!strcmp(name, "gt edit list update"))
-		gametype_edit_list_update(widget);
-	else if (!strcmp(name, "get edit game settings name"))
-		gametype_edit_name(widget);
-	else if (!strcmp(name, "game settings lists text update"))
-	{
-		gametype_option_help(widget);
-		filters_help(widget);
-	}
-	else if (!strcmp(name, "mp edit profile set rule text"))
-		gametype_engine_name(widget);
-	else if (!strcmp(name, "mp prof vehicles update"))
-		vehicles_update(widget);
-	else if (!strcmp(name, "port lobby preview update"))
-		preview_update(widget);
-	else if (!strcmp(name, "port lobby update"))
-		lobby_update(widget);
-	else if (!strcmp(name, "port map vote update"))
-		map_vote_update(widget);
-	else if (!strcmp(name, "port join4 update"))
-		join4_update(widget);
-	else if (!strcmp(name, "port settings help"))
+	if (!strcmp(name, "port settings help"))
 	{
 		/* (a screen of nested lists: the one open's rows; Resolution and
 		Window Size are the screen's own, BUTTON STYLE INTERFACE's) */
@@ -16322,8 +8544,8 @@ void pc_menu_game_data_function_invoke(
 	}
 	else if (!strcmp(name, "port controls update"))
 		controls_page_update(widget);
-	else if (!strcmp(name, "controls update menu"))
-		controls_update(widget);
+	else if (!strcmp(name, "port mods update"))
+		mods_update(widget);
 	else if (!strcmp(name, "port controller update"))
 		pad_editor_update(widget);
     else if (!strcmp(name,"port mcc share text")) {
@@ -16366,11 +8588,9 @@ void pc_menu_game_data_function_invoke(
             (widget->parameters.list.selected_index==3 && !mcc_share_game_has_workshop()))
             focus_row(widget,mcc_share_game_can_download() ? 1 : steam ? 2 : mcc_share_game_has_workshop() ? 3 : 4);
     }
-	else if (!strcmp(name, "port mods update"))
-		mods_update(widget);
-#ifndef HALO_CONSOLE_NO_CONTROLS
-	else if (!strcmp(name, "controller update menu"))
-		controller_update(widget);
+#ifdef HALO_GAME_BROWSER
+	else if (!strcmp(name, "direct ip connect update"))
+		direct_ip_update(widget);
 #endif
 	else if (!strcmp(name, "color picker update"))
 		color_list_update(widget);
@@ -16380,8 +8600,6 @@ void pc_menu_game_data_function_invoke(
 	else if (!strcmp(name, "port delta profile update"))
 		delta_profile_update(widget);
 #endif
-	else if (!strcmp(name, "load game list update"))
-		saved_game_list_update(widget);
 	else if (!strcmp(name, "port gamepad layout preview"))
 		profile_gamepad_layout(widget);
 	else if (!strcmp(name, "chupathingy settings picture"))
@@ -16413,14 +8631,9 @@ back. */
 #if defined(HALO_GUIDE) && (!defined(HALO_MCC) || HALO_MCC)
 
 #define XBOX_SOLO_LEVEL_SELECT "ui\\shell\\main_menu\\solo_level_select\\solo_level_select_screen"
-#define GEARBOX_SOLO_LEVEL_SELECT "pc\\main_menu\\solo_level_select\\solo_level_select_screen"
-/* (the screens the menus open the level select from, under the main menu:
-the Xbox's and Chupathingy's CAMPAIGN, Gearbox's CAMPAIGN then NEW CAMPAIGN) */
+/* (the screen the menus open the level select from, under the main menu:
+the Xbox's and Chupathingy's CAMPAIGN) */
 #define XBOX_CAMPAIGN_PROFILE "ui\\shell\\main_menu\\load_campaign_player_profile"
-#define GEARBOX_CAMPAIGN_MENU "pc\\main_menu\\campaign_select\\campaign_menu"
-/* (Gearbox's menus are up: their level select is there, the Chupathingy
-menus' not being the menus up) */
-#define GEARBOX_MENUS_UP() (!pc_menus_chupathingy() && tag_loaded('DeLa', GEARBOX_SOLO_LEVEL_SELECT) != NONE)
 /* (the longest wait for the main menu after leaving a game) */
 #define WORKSHOP_PLAY_WAIT 60000
 #define WORKSHOP_PLAY_SETTLE 500
@@ -16525,7 +8738,7 @@ static boolean workshop_play_open(void)
 		}
 		if (profile_index == NONE || !player_profile_get(profile_index, &profile))
 		{
-			if (!ui_widget_port_open_screen(GEARBOX_MENUS_UP() ? GEARBOX_CAMPAIGN_MENU :
+			if (!ui_widget_port_open_screen(
 				"ui\\shell\\main_menu\\player_profiles_select\\solo_game_player_profile_select_screen"))
 			{
 				return FALSE;
@@ -16536,15 +8749,8 @@ static boolean workshop_play_open(void)
 		player_ui_set_active_player_profile(0, profile_index, &profile);
 	}
 	ui_widget_port_campaign_solo();
-	/* (Gearbox's menus' own, else the Xbox's: the Xbox's and Chupathingy's;
-	under it the screen CAMPAIGN opens, then the main menu) */
-	if (GEARBOX_MENUS_UP())
-	{
-		if (!ui_widget_port_open_screen(GEARBOX_SOLO_LEVEL_SELECT))
-			return FALSE;
-		workshop_play_history(tag_loaded('DeLa', GEARBOX_CAMPAIGN_MENU));
-		return TRUE;
-	}
+	/* (the Xbox's, in both menu sets; under it the screen CAMPAIGN opens,
+	then the main menu) */
 	if (!ui_widget_port_open_screen(XBOX_SOLO_LEVEL_SELECT))
 		return FALSE;
 	workshop_play_history(tag_loaded('DeLa', XBOX_CAMPAIGN_PROFILE));

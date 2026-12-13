@@ -798,7 +798,7 @@ void player_ui_fast_setup_network_server(
 	/* port: the pregame screen the menus open (the port's lobby with its
 	menus loaded, as ui_widget.c opens it), not ui.map's by name */
 	if (ui_widget_load_by_name_or_tag(
-		pc_menus_screen("ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen"),
+		"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",
 		NONE,
 		NULL,
 		NONE,

@@ -65,7 +65,6 @@ def settings_screens():
     screens = [(f"{port_settings.PE}/{folder}", spec) for folder, spec in port_settings.SCREENS.items()
                if folder != getattr(port_settings, "CONTROLLER_REMAPPING", None)]
     screens += [(f"{port_settings.PE}/{folder}", spec) for folder, spec in port_settings.CHUPATHINGY_ONLY.items()]
-    screens.append((f"{port_settings.MT}/server_settings/host_options", port_settings.HOST_OPTIONS))
     return screens
 
 
