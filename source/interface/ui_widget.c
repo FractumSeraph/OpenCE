@@ -8027,8 +8027,14 @@ static void widget_instance_render_spinner_list(
 }
 
 /* port/linux/game/menu_functions.c's: a text box drawn, at the bounds its
-text was drawn in (the lobby's speaker icons) */
+text was drawn in (the Mods and Steam Workshop screens' measures) */
 void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d const *bounds);
+
+/* port: the width of the view the widgets are drawn in (render_ui_widgets'
+window), in the screen's units; 0 outside a player's view. A quarter of three
+or four players' split screen is narrower than the screen, and its menus'
+dims widen to the quarter's edges, not the screen's (#1419) */
+static long ui_widget_view_width = 0;
 
 #ifndef HALO_XBOX_CONSOLE
 #include "../../port/linux/src/ui_point.h"
@@ -8072,18 +8078,12 @@ enum ui_mouse_target_kind
 	Chupathingy menus' game type editor's, named tab_...): a click sends
 	its A to it, which opens its page */
 	_ui_mouse_target_tab,
-	/* (OpenCE's) a Server Setup scroll arrow: a click focuses the option past
-	the rows shown (pc_menu_setup_scroll_target) */
-	_ui_mouse_target_scroll_to_row,
 	/* the mouse's player's box of the split screen setup's SELECT PROFILE
 	(a box for each controller, the first player's the keyboard and mouse's):
 	a click in it, but on its profile's name and arrows (a value), sends its
 	A to it, which joins, picks the profile shown or starts the game (#852) */
 	_ui_mouse_target_player_box
 };
-
-/* port: port/linux/game/menu_functions.c (OpenCE's Server Setup scrolling) */
-struct widget_instance *pc_menu_setup_scroll_target(struct widget_instance *arrow);
 
 struct ui_mouse_target
 {
@@ -8578,7 +8578,6 @@ static void ui_mouse_note_target(
 	rectangle2d icon_bounds = bounds;
 	rectangle2d target_label_bounds = bounds;
 	struct widget_instance *target_label = NULL;
-	struct widget_instance *scroll_row;
 	short button_index;
 	short kind;
 
@@ -8686,12 +8685,6 @@ static void ui_mouse_note_target(
 		if (!parent)
 			return;
 		kind = _ui_mouse_target_value;
-	}
-	else if ((scroll_row = pc_menu_setup_scroll_target(widget)) != NULL)
-	{
-		/* port: hit-test the arrow and focus its option when clicked. */
-		widget = scroll_row;
-		kind = _ui_mouse_target_scroll_to_row;
 	}
 	else if (ui_mouse_widget_is_item(widget))
 	{
@@ -9814,9 +9807,6 @@ static void ui_widgets_process_mouse(
 				case _ui_mouse_target_row:
 					ui_mouse_give_focus(target->widget);
 					break;
-				case _ui_mouse_target_scroll_to_row:
-					ui_mouse_give_focus(target->widget);
-					break;
 				case _ui_mouse_target_button:
 					ui_mouse_press(target->button_index);
 					break;
@@ -10155,19 +10145,19 @@ static void widget_instance_render_recursive(
 		 * texel, so wider bounds would shift it (the loading screen). A
 		 * two player split screen's view is 240 high, and its pause
 		 * menu's dim covers that (#1419). */
-		/* (a split screen's too: the pause menu's dim of a half screen,
-		640x240, and of a quarter, 320x240, whose right edge is already the
-		quarter's: the 640 columns are centred in the screen) */
+		long screen_width = halo_screen_width();
+		/* (a quarter's: its share of the 640 columns, centered in it by its
+		own margin, as render.c shifts it: halo_screen_ui_offset_view; the whole
+		screen's otherwise) */
+		boolean narrow_view = ui_widget_view_width > 0 && ui_widget_view_width < screen_width;
+		long view_extra = narrow_view ? (screen_width - 640) * ui_widget_view_width / screen_width / 2 :
+			(screen_width - 640) / 2;
+		long design_width = narrow_view ? ui_widget_view_width - 2 * view_extra : 640;
 		boolean widen_to_screen =
 			bounds.x0 <= 0 && bounds.y0 <= 0 &&
-			bounds.x1 >= 320 && bounds.y1 >= 240 &&
+			bounds.x1 >= design_width && (bounds.y1 >= 480 || (local_player_count() > 1 && bounds.y1 >= 240)) &&
 			bitmap->width <= 16 &&
-			halo_screen_width() > 640;
-		/* (the view's margins: the centring shift, on either side of the
-		640 columns, or of a quarter's 320; declared here, before the first
-		statement: C89) */
-		long extra = halo_screen_ui_offset_current();
-		short design_right = bounds.x1;
+			screen_width > 640;
 
 		if (use_nifty_plasma_fx)
 		{
@@ -10178,8 +10168,8 @@ static void widget_instance_render_recursive(
 		}
 		if (widen_to_screen)
 		{
-			bounds.x0 -= (short)extra;
-			bounds.x1 = (short)(bounds.x1 + extra);
+			bounds.x0 -= (short)view_extra;
+			bounds.x1 = (short)(narrow_view ? ui_widget_view_width - view_extra : 640 + view_extra);
 		}
 		bounds.x0 += offset.x;
 		bounds.x1 += offset.x;
@@ -10200,9 +10190,9 @@ static void widget_instance_render_recursive(
 			 * still 640-wide at the edges) so the dim is not clipped back
 			 * to the centered columns */
 			if (clip->x0 <= 0)
-				clip->x0 -= (short)extra;
-			if (clip->x1 >= design_right)
-				clip->x1 = (short)(clip->x1 + extra);
+				clip->x0 -= (short)view_extra;
+			if (clip->x1 >= design_width)
+				clip->x1 = (short)(clip->x1 + view_extra);
 		}
 		if (plain_gamepad)
 		{
@@ -10554,6 +10544,7 @@ void render_ui_widgets(
 				bounds.y1 = window_bounds->y1 - window_bounds->y0;
 				offset.x = 0;
 				offset.y = 0;
+				ui_widget_view_width = bounds.x1;
 #ifndef HALO_XBOX_CONSOLE
 				/* the mouse drives the first player's menus; a widget shown in
 				every viewport (a dialog for everyone) is noted in the first
@@ -10567,6 +10558,7 @@ void render_ui_widgets(
 					offset,
 					TRUE,
 					FALSE);
+				ui_widget_view_width = 0;
 #ifndef HALO_XBOX_CONSOLE
 				ui_mouse_noting_targets = FALSE;
 #endif
@@ -11018,13 +11010,6 @@ static boolean widget_takes_any_controller(
 		(we_are_at_the_main_menu || players_port_local_player_count() <= 1);
 }
 
-#ifdef HALO_XBOX_CONSOLE
-/* (port: the original Xbox has neither of the PC menus' controller hooks:
-its menus are the Xbox's own) */
-#define pc_menu_screen_reads_every_controller(widget) ((void)(widget), FALSE)
-#define pc_menu_screen_routes_by_controller(widget) ((void)(widget), FALSE)
-#endif
-
 /* port: the controller whose events a screen reads (NONE: every one's;
 only its own while another controller has a widget of its own) */
 static short widget_event_controller(
@@ -11032,10 +11017,6 @@ static short widget_event_controller(
 {
 	short controller_index;
 
-	/* (a screen that reads every controller's events: the lobby, ADD
-	PLAYER's quarters, pc_menu_screen_reads_every_controller) */
-	if (pc_menu_screen_reads_every_controller(widget))
-		return NONE;
 	if (!widget_takes_any_controller(widget))
 		return widget->local_player_index;
 	for (controller_index = 1; controller_index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; controller_index++)
@@ -11046,25 +11027,17 @@ static short widget_event_controller(
 	return NONE;
 }
 
-/* port: whether a widget of the local player (NONE: any) takes the
-controller's events. In co-op's menus (Multiplayer's CO-OP CAMPAIGN,
-port/linux/game/menu_functions.c) the screens it shares with one player's
-campaign, New Game's levels and the difficulty, are player 1's (their rows
-the first controller's), and either player's controller uses them: player 1's
-is the one that chose co-op, player 2's the one that chose their profile */
 static boolean widget_takes_events_of_controller(
 	struct widget_instance const *widget,
 	short controller_index)
 {
 	short player;
 
-	if (pc_menu_screen_routes_by_controller(widget))
-		return !widget->parent || widget->local_player_index == controller_index;
 	if (widget->local_player_index == NONE || widget->local_player_index == controller_index)
 		return TRUE;
-	if (controller_index > 0 && controller_index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS &&
-		((widget_takes_any_controller(widget) && !controller_has_own_widget(controller_index)) ||
-		pc_menu_screen_reads_every_controller(widget)))
+	if (widget->local_player_index == 0 && controller_index > 0 &&
+		controller_index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS && widget_takes_any_controller(widget) &&
+		!controller_has_own_widget(controller_index))
 	{
 		return TRUE;
 	}
@@ -12083,6 +12056,27 @@ void process_ui_widgets(
 	the menus take nothing during */
 	if (pc_menu_controller_capture())
 		return;
+#endif
+#ifdef HALO_XBOX_CONSOLE
+	/* port: a join console.join started from System Link's list
+	(network_client_manager.c): its lobby opened, as A on a listed game
+	opens it, so that the console adds its player (warthog-xbox #210) */
+	{
+		boolean network_game_client_direct_join_lobby_take(void);
+
+		if (network_game_client_direct_join_lobby_take())
+		{
+			ui_widgets_close_all();
+			if (!ui_widget_load_by_name_or_tag(
+				"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",
+				NONE, NULL, NONE, NONE, NONE, NONE))
+			{
+				error(_error_silent, "failed to load networked pregame status screen");
+			}
+
+			return;
+		}
+	}
 #endif
 #if defined(HALO_GAME_BROWSER) || defined(HALO_CONSOLE_ONLINE_GAMES)
 #ifdef HALO_GAME_BROWSER

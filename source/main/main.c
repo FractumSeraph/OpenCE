@@ -438,6 +438,7 @@ void platform_log(const char *format, ...);
 #include "spv3_mode.h" /* port: port/linux/game/spv3_mode.c */
 #include "halt_facts.h" /* port: the halt screen's facts */
 #include "lua_scripting.h" /* port: Chimera scripts' "precamera" (port/linux/game/lua_scripting.c) */
+#include "script_rcon.h" /* port: the scripts' rcon (port/linux/game/script_rcon.c) */
 #ifdef HALO_GUIDE
 #include "halt_screen.h" /* port: port/linux/game/halt_screen.c */
 #endif
@@ -459,6 +460,9 @@ extern char const *volatile xbox_main_stage;
 #define MAIN_STAGE(name) FRAME_STAGE(name)
 #else
 #define MAIN_STAGE(name) ((void)0)
+#endif
+#ifdef HALO_CONSOLE_LOAD_TIMING
+#include "map_load_timing.h" /* port: port/console/game/map_load_timing.c */
 #endif
 
 /* ---------- constants */
@@ -1901,6 +1905,9 @@ void main_present_frame(
 	struct file_reference reference;
 	char path[512];
 
+#ifdef HALO_CONSOLE_LOAD_TIMING
+	map_load_timing_frame();
+#endif
 	render_frame_present(NULL, main_globals.movie);
 	if (global_screenshot_count.count <= 0 && main_globals.movie)
 	{
@@ -2281,6 +2288,9 @@ static void main_new_map(
 	if (main_globals.allow_persistent_storage)
 		game_state_try_and_load_from_persistent_storage();
 	ui_widgets_disable_pause_game(30);
+#ifdef HALO_CONSOLE_LOAD_TIMING
+	map_load_timing_step("started");
+#endif
 
 	return;
 }
@@ -5031,7 +5041,7 @@ static boolean main_loop_iteration(
 			/* port: map sharing, in the lobby and in game (port/linux/game/map_share.c) */
 			map_share_update();
 			/* changing teams during a game (port/linux/game/team_change.c) */
-			team_change_update();
+			team_change_update(); SERVER_BOTS(server_bots_frame();)
 #endif
 #if HALO_MPBOTS
 			/* the multiplayer bots joining and leaving a split screen game's
@@ -5070,6 +5080,13 @@ static boolean main_loop_iteration(
 			/* port: a build without chat.c: network games' text chat as OpenCE
 			has it (port/linux/game/network_chat.c) */
 			network_chat_update();
+#endif
+#if defined(HALO_LUA) && !defined(HALO_SERVER)
+			/* the scripts' rcon: the host's lines to the Chimera scripts
+			(port/linux/game/script_rcon.c; a dedicated server's, from its
+			scripts' frame) */
+			MAIN_STAGE("script_rcon_update");
+			script_rcon_update();
 #endif
 #ifdef HALO_PORT_VOICE
 			/* voice chat (port/linux/game/voice_game.c; a dedicated server

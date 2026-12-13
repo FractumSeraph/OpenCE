@@ -82,6 +82,33 @@ their handlers open opens.
 #include "../src/browser.h"
 #include "../src/launcher.h"
 #include "delta.h"
+/* (this fork's: controller remapping, the MCC maps' screens and downloads,
+OpenCE's game modes, map families, the master servers, player links, the
+Steam Workshop and the text filter) */
+#include "controller_remap.h"
+#include "mcc_ui.h"
+#include "mcc_pause.h"
+#include "mcc_progress.h"
+#include "mcc_menu_text.h"
+#include "mcc_share.h"
+#include "mcc_share_menu.h"
+#include "mcc_cache.h"
+#include "saved games/game_state.h"
+#include "mcc_workshop.h"
+#include "game_modes.h"
+#include "network_map_vote.h"
+#include "../src/server_badge.h"
+#include "halo_map_families.h"
+#include "halo_ui_map_list.h"
+#include "network_voice.h"
+#include "halo_server_browser.h"
+#include "halo_join_reasons.h"
+#include "../src/master_list.h"
+#include "../src/player_link.h" /* port: port/linux/src/player_link.c */
+#include "../src/server_master.h"
+#include "../src/steam_screen.h" /* port: the Steam Workshop screen, port/linux/src/steam_screen.c */
+#include "../src/workshop_authors.h"
+#include "text_filter.h"
 #ifdef HALO_GAME_BROWSER
 #include "halo_port_limits.h"
 #endif
@@ -3591,536 +3618,6 @@ static boolean mods_save(void)
 	return TRUE;
 }
 
-/* ---------- the Steam Workshop (Settings > Network Setup > STEAM WORKSHOP:
-the host's port/android/host/steam_downloads.c through steam_screen.c,
-tools/port_settings.py's _steam_workshop; from Halo Content Evolved's):
-rows op_steam_<n> of a name and a state (steam_name, steam_state), the
-chosen row's details (steam_details_name, steam_details_text, measured as
-the Mods screen's are) and the chosen Workshop item's preview, over
-steam_picture (a text box: drawn by
-steam_picture_draw, from menu_functions_text_box_drawn) */
-
-#define STEAM_ROWS 11
-/* (as many as steam_details_text holds above the picture: more, and the last
-is cut short with "..." rather than lost under the box's edge) */
-#define STEAM_DETAILS_LINES 6
-#define STEAM_TEXTURE 256
-
-/* the text boxes measured, in the Mods screen's places (one screen is shown
-at a time) */
-static char const *const steam_text_box_names[NUMBER_OF_MOD_TEXT_BOXES] = { "steam_details_name",
-	"steam_details_text", "steam_name" };
-
-static struct
-{
-	short list_shown;
-	char shown[MOD_DETAILS_LENGTH];
-	char row_shown[STEAM_ROWS][2 * ROW_TEXT_LENGTH + 16];
-	/* the picture's texture (a Workshop item's preview), and which */
-	struct bitmap_data *picture;
-	unsigned long long preview_key;
-	/* the kind of text being typed (the host's; 0: none), in a text field
-	on the row it was asked for on, and the field's caption */
-	int typing;
-	struct widget_instance *typing_row;
-	char caption[64];
-	/* the password's field opened as the account was passed on, before the
-	host asked for it (steam_choose): its asking, when it comes, let go */
-	boolean password_early;
-	unsigned long password_early_at;
-	/* the row chosen as last passed to the host: one the host chose since
-	(a page's first item, as the page comes) is focused */
-	short chosen_set;
-} steam_screen;
-
-static struct widget_instance *steam_row(struct widget_instance *widget)
-{
-	for (; widget; widget = widget->parent)
-	{
-		if (widget->name && !strncmp(widget->name, "op_steam_", 9))
-			return widget;
-	}
-	return NULL;
-}
-
-static short steam_row_place(struct widget_instance *row)
-{
-	short place = row ? (short)(steam_screen_first() + atoi(row->name + 9) - 1) : NONE;
-
-	return place >= 0 && place < steam_screen_count() ? place : NONE;
-}
-
-static void steam_text_cancel(void);
-
-/* "port steam init" and "port steam close" */
-static boolean steam_screen_reset(boolean opening)
-{
-	short index;
-
-	steam_text_cancel();
-	if (opening)
-		steam_screen_open();
-	else
-		steam_screen_close();
-	steam_screen.list_shown = NONE;
-	steam_screen.shown[0] = 0;
-	csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
-	for (index = 0; index < NUMBER_OF_MOD_TEXT_BOXES; index++)
-	{
-		mods_screen.fonts[index] = NONE;
-		mods_screen.widths[index] = 0;
-	}
-	return TRUE;
-}
-
-/* a text the host asked for, typed in a text field on its row (the
-system's keyboard on Android, text_field_open): A or Enter passes it on
-(steam_text_done), B cancels (steam_text_cancel); a password's shown as
-stars, and wiped once passed on */
-static void steam_text_done(char const *text)
-{
-	int kind = steam_screen.typing;
-
-	steam_screen.typing = 0;
-	steam_screen.typing_row = NULL;
-	(void)text;
-	/* (text_field.text, which this wipes) */
-	steam_screen_text_typed(kind, text_field.text, TRUE);
-	csmemset(text_field.before, 0, sizeof(text_field.before));
-}
-
-static void steam_text_cancel(void)
-{
-	int kind = steam_screen.typing;
-
-	if (!kind)
-		return;
-	steam_screen.typing = 0;
-	steam_screen.typing_row = NULL;
-	if (text_field_editing(NULL))
-		text_field_end(FALSE);
-	csmemset(text_field.text, 0, sizeof(text_field.text));
-	csmemset(text_field.before, 0, sizeof(text_field.before));
-	steam_screen_text_typed(kind, text_field.text, FALSE);
-}
-
-/* (a field let go of elsewhere: cancelled; else one opened, on the row
-focused, if the host wants something typed) */
-static void steam_text_update(struct widget_instance *focused)
-{
-	char initial[64];
-	int secret = 0;
-	int kind;
-
-	if (steam_screen.typing && (!text_field_editing(steam_screen.typing_row) || !steam_screen.typing_row->visible))
-		steam_text_cancel();
-	kind = 0;
-	/* (the host's asking comes a frame or more after the account, and is
-	the first it asks for then; given up on after a few seconds) */
-	if (steam_screen.password_early)
-	{
-		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
-		csmemset(initial, 0, sizeof(initial));
-		if (kind || system_milliseconds() - steam_screen.password_early_at > 5000)
-			steam_screen.password_early = FALSE;
-		if (kind == STEAM_TEXT_PASSWORD)
-			kind = 0;
-	}
-	if (steam_screen.typing || text_field_editing(NULL) || !focused)
-		return;
-	if (!kind)
-		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
-	if (!kind)
-		return;
-	steam_screen_text_caption(kind, steam_screen.caption, (int)sizeof(steam_screen.caption));
-	steam_screen.typing = kind;
-	steam_screen.typing_row = focused;
-	text_field_open(focused, initial, (short)(sizeof(initial) - 1), steam_text_done, secret ? TRUE : FALSE);
-	csmemset(initial, 0, sizeof(initial));
-}
-
-/* "port steam update": the model's rows, as the Mods screen's; the MCC
-catalog read again when the model put files in mcc_maps */
-static void steam_update(struct widget_instance *list)
-{
-	struct widget_instance *row;
-	struct widget_instance *focused;
-	struct widget_instance *details = list->parameters.list.extended_description;
-	short first;
-	short chosen;
-	short count;
-	short focused_index;
-
-	if (steam_screen_poll())
-		mcc_maps_rescan();
-	first = (short)steam_screen_first();
-	chosen = (short)steam_screen_chosen();
-	count = (short)steam_screen_count();
-	/* (a list opened, or a row the host chose: that row focused) */
-	if (steam_screen.list_shown != steam_screen_view() || chosen != steam_screen.chosen_set)
-	{
-		steam_screen.list_shown = (short)steam_screen_view();
-		if (chosen < first || chosen >= first + STEAM_ROWS)
-			first = (short)PIN(chosen - STEAM_ROWS / 2, 0, MAX(count - STEAM_ROWS, 0));
-		focus_row(list, count ? (short)(chosen - first) : NONE);
-		csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
-	}
-	focused = steam_row(list->focused_child);
-	focused_index = focused ? (short)(atoi(focused->name + 9) - 1) : NONE;
-	if (focused_index == STEAM_ROWS - 1 && first + STEAM_ROWS < count && list_scrolls_at_end())
-	{
-		first++;
-		focus_row(list, --focused_index);
-	}
-	else if (focused_index == 0 && first > 0 && list_scrolls_at_end())
-	{
-		first--;
-		focus_row(list, ++focused_index);
-	}
-	if (first > 0 && first + STEAM_ROWS > count)
-		first = (short)MAX(0, count - STEAM_ROWS);
-	if (focused_index != NONE && first + focused_index < count)
-		chosen = (short)(first + focused_index);
-	steam_screen_set_first(first);
-	steam_screen_set_chosen(chosen);
-	steam_screen.chosen_set = chosen;
-	steam_text_update(focused);
-	for (row = list->child; row; row = row->next)
-	{
-		short place;
-		short row_index;
-		char name[ROW_TEXT_LENGTH];
-		char state[ROW_TEXT_LENGTH];
-		char shown[sizeof(steam_screen.row_shown[0])];
-
-		if (!row->name || strncmp(row->name, "op_steam_", 9))
-			continue;
-		row->animation.current_frame_index = row == focused ? 1 : 0;
-		place = steam_row_place(row);
-		row->visible = place != NONE;
-		if (place == NONE)
-		{
-			if (row == focused)
-				focus_row(list, count ? (short)(count - 1 - first) : NONE);
-			continue;
-		}
-		row_index = (short)PIN(atoi(row->name + 9) - 1, 0, STEAM_ROWS - 1);
-		/* (the row being typed on: the text field, until it is done) */
-		if (steam_screen.typing && row == steam_screen.typing_row)
-		{
-			wchar_t wide[ROW_TEXT_LENGTH];
-
-			text_field_show(named(row, "steam_name", 0), "", TRUE);
-			mods_wide_text("A: DONE", wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_state", 0), wide);
-			steam_screen.row_shown[row_index][0] = 0;
-			continue;
-		}
-		steam_screen_row(place, name, sizeof(name), state, sizeof(state));
-		snprintf(shown, sizeof(shown), "%s|%s|%ld", name, state, mods_screen.fonts[_mod_row_name]);
-		if (strcmp(shown, steam_screen.row_shown[row_index]))
-		{
-			char shortened[MOD_DETAILS_LENGTH];
-			wchar_t wide[ROW_TEXT_LENGTH];
-
-			if (mods_text_fits(_mod_row_name, name, strlen(name)))
-				snprintf(shortened, sizeof(shortened), "%s", name);
-			else
-				mods_text_shorten(_mod_row_name, name, strlen(name), shortened, sizeof(shortened));
-			mods_wide_text(shortened, wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_name", 0), wide);
-			mods_wide_text(state, wide, ROW_TEXT_LENGTH);
-			text_set(named(row, "steam_state", 0), wide);
-			snprintf(steam_screen.row_shown[row_index], sizeof(steam_screen.row_shown[0]), "%s", shown);
-		}
-	}
-	if (details)
-	{
-		char title[MOD_DETAILS_LENGTH];
-		char text[MOD_DETAILS_LENGTH];
-		char author[WORKSHOP_AUTHORS_NAME_SIZE];
-		char wrapped[MOD_DETAILS_LENGTH];
-		char shown[sizeof(steam_screen.shown)];
-		wchar_t wide[MOD_DETAILS_LENGTH];
-
-		steam_screen_details(count ? chosen : NONE, title, sizeof(title), text, sizeof(text), author, sizeof(author));
-		if (steam_screen.typing)
-		{
-			snprintf(title, sizeof(title), "%s", steam_screen.caption);
-			snprintf(text, sizeof(text), "Type it, then press A or Enter. B cancels.");
-			author[0] = 0;
-		}
-		/* (made again only when what they show, or its fonts, change: the author before the texts, whose ends this
-		may cut) */
-		snprintf(shown, sizeof(shown), "%ld %d %ld %d|%s|%s|%s", mods_screen.fonts[_mod_details_name],
-			mods_screen.widths[_mod_details_name], mods_screen.fonts[_mod_details_text],
-			mods_screen.widths[_mod_details_text], author, title, text);
-		if (strcmp(shown, steam_screen.shown))
-		{
-			snprintf(steam_screen.shown, sizeof(steam_screen.shown), "%s", shown);
-			wrapped[0] = 0;
-			mods_wrap(title, wrapped, sizeof(wrapped), _mod_details_name, 2, 0);
-			mods_wide_text(wrapped, wide, NUMBEROF(wide));
-			text_set_length(named(details, "steam_details_name", 0), wide, NUMBEROF(wide));
-			wrapped[0] = 0;
-			/* (an item's author, its publisher, under its description, which is cut short to leave its two lines) */
-			if (author[0])
-			{
-				short lines = mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES - 2, 0);
-				char heading[sizeof(author) + 16];
-
-				snprintf(heading, sizeof(heading), "Publisher\n%s", author);
-				mods_wrap(heading, wrapped, sizeof(wrapped), _mod_details_text, lines + 2, lines);
-			}
-			else
-				mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES, 0);
-			mods_wide_text(wrapped, wide, NUMBEROF(wide));
-			text_set_length(named(details, "steam_details_text", 0), wide, NUMBEROF(wide));
-		}
-	}
-}
-
-/* "port steam choose" (A on a row) */
-static boolean steam_choose(struct widget_instance *widget)
-{
-	short place = steam_row_place(steam_row(widget));
-
-	if (steam_screen.typing)
-	{
-		struct widget_instance *row = steam_screen.typing_row;
-
-		ui_play_audio_feedback_sound(SOUND_FORWARD);
-		if (!text_field_editing(NULL))
-			return TRUE;
-		/* (an empty account, password or code: Android's keyboard brought
-		back, which a tap on the row asks for once it has been closed;
-		passed on, it would be ignored and the sign-in left) */
-		if (!text_field.text[0] && steam_screen.typing != STEAM_TEXT_SEARCH)
-		{
-			platform_text_field(TRUE, text_field.masked);
-			return TRUE;
-		}
-		/* (A on the field: what was typed passed on; after the account, the
-		password's field opened in the same frame, which the host asks for
-		next: a keyboard hidden and asked for again a frame or two later is
-		not shown by Android) */
-		if (steam_screen.typing == STEAM_TEXT_ACCOUNT)
-		{
-			text_field_end(TRUE);
-			steam_screen_text_caption(STEAM_TEXT_PASSWORD, steam_screen.caption, (int)sizeof(steam_screen.caption));
-			steam_screen.typing = STEAM_TEXT_PASSWORD;
-			steam_screen.typing_row = row;
-			steam_screen.password_early = TRUE;
-			steam_screen.password_early_at = system_milliseconds();
-			text_field_open(row, "", 63, steam_text_done, TRUE);
-			return TRUE;
-		}
-		text_field_end(TRUE);
-		return TRUE;
-	}
-	if (place == NONE)
-		place = (short)steam_screen_chosen();
-	steam_screen_set_chosen(place);
-	steam_screen.chosen_set = place;
-	ui_play_audio_feedback_sound(SOUND_FORWARD);
-	steam_screen_choose(place);
-	return TRUE;
-}
-
-/* "port steam back" (B, and BACK): a sign-in under way cancelled, a list
-left for the hub, else away */
-static boolean steam_back(struct widget_instance *widget, boolean *widget_deleted)
-{
-	ui_play_audio_feedback_sound(SOUND_BACK);
-	if (steam_screen.typing)
-	{
-		steam_text_cancel();
-		return TRUE;
-	}
-	if (steam_screen_back())
-		return TRUE;
-	ui_widget_port_go_back(widget);
-	*widget_deleted = TRUE;
-	return TRUE;
-}
-
-/* the texture of what steam_picture shows: the chosen Workshop item's
-preview, copied in once for each item chosen; NULL for none */
-static struct bitmap_data *steam_picture_texture(void)
-{
-	unsigned long long key = 0;
-
-	if (!steam_screen_picture(&key, NULL))
-		return NULL;
-	if (!steam_screen.picture)
-	{
-		steam_screen.picture = bitmap_2d_new(STEAM_TEXTURE, STEAM_TEXTURE, 0, 11 /* a8r8g8b8 */);
-		if (steam_screen.picture && !rasterizer_bitmap_new(steam_screen.picture))
-		{
-			bitmap_delete(steam_screen.picture);
-			steam_screen.picture = NULL;
-		}
-		if (!steam_screen.picture)
-			return NULL;
-		steam_screen.preview_key = 0;
-	}
-	if (steam_screen.preview_key != key)
-	{
-		if (steam_screen_picture(&key, (unsigned int *)xbox_pointer(steam_screen.picture->base_address)) != STEAM_PICTURE_SIDE)
-			return NULL;
-		rasterizer_bitmap_changed(steam_screen.picture);
-		steam_screen.preview_key = key;
-	}
-	return steam_screen.picture;
-}
-
-/* (steam_picture's text box drawn: the picture over its bounds) */
-static void steam_picture_draw(rectangle2d const *bounds)
-{
-	struct bitmap_data *picture = steam_picture_texture();
-	rectangle2d source;
-
-	if (!picture)
-		return;
-	source.x0 = source.y0 = 0;
-	source.x1 = source.y1 = STEAM_TEXTURE;
-	draw_bitmap_in_rect(picture, bounds, &source, NULL, 0xFFFFFFFFUL, NULL, TRUE);
-}
-
-/* Only the PC join screen reuses this Xbox-authored label in a wider panel.
- * Supply its parent's horizontal bounds; the feature owns mixed-run layout. */
-void pc_menu_widget_text_bounds(long tag, rectangle2d *bounds, short *text_offset);
-
-/* The compact pause footer has room after SELECT, but little before CANCEL.
- * Recover its spare gap and balance the added width around its center. Full-size
- * legends instead have spare space on their left. Shift the whole widget so
- * its text and mouse target follow the keycap. */
-short menu_functions_glyph_offset(struct widget_instance *widget)
-{
-    struct widget_instance *sibling;
-    char const *name, *leaf;
-    rectangle2d bounds;
-    short text_offset, extra = 0, balance = 0, width, button, accept_x = 0, label_end = 0, gap = 0;
-    boolean compact;
-    if (!widget->parent || !menu_button_glyph_keyboard_active(controller_of(widget))) return 0;
-    if (menu_button_glyph_key_width(0) <= 0) return 0;
-    if (mcc_pause_owns(widget->parent->definition_tag_index))
-        return mcc_pause_key_offset(widget->parent->definition_tag_index,
-            widget->definition_tag_index, menu_button_glyph_compact_key_width(0), menu_button_glyph_compact_key_width(1));
-    name = tag_get_name(widget->parent->definition_tag_index);
-    leaf = name ? strrchr(name, '\\') : NULL;
-    if (!leaf || (strcmp(leaf, "\\button_key") && strcmp(leaf, "\\button_key_options") &&
-        strcmp(leaf, "\\mp_button_key") && strcmp(leaf, "\\button_key_sm") &&
-        strcmp(leaf, "\\confirm_buttons"))) return 0;
-    compact = !strcmp(leaf, "\\button_key_sm");
-    /* Confirmation legends use confirm_buttons while containing the same
-     * small face-button slots as the pause footer. Match their authored slots. */
-    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-    {
-        name = tag_get_name(sibling->definition_tag_index);
-        leaf = name ? strrchr(name, '\\') : NULL;
-        if (leaf && !strcmp(leaf, "\\a_butn_sm")) compact = TRUE;
-    }
-    if (compact)
-    {
-        /* These groups have varying authored gaps. Recover spare
-         * space or add missing space, keeping eight units after CANCEL. */
-        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-        {
-            name = tag_get_name(sibling->definition_tag_index);
-            leaf = name ? strrchr(name, '\\') : NULL;
-            if (leaf && !strcmp(leaf, "\\a_butn_sm")) accept_x = sibling->horizontal_offset;
-        }
-        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-        {
-            name = tag_get_name(sibling->definition_tag_index);
-            leaf = name ? strrchr(name, '\\') : NULL;
-            if (!leaf || leaf[1] != '=' || sibling->horizontal_offset >= accept_x) continue;
-            pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
-            label_end = MAX(label_end, sibling->horizontal_offset + bounds.x1);
-        }
-        if (label_end) gap = accept_x - label_end - 8;
-    }
-    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
-    {
-        name = tag_get_name(sibling->definition_tag_index);
-        leaf = name ? strrchr(name, '\\') : NULL;
-        if (!leaf) continue;
-        button = (!strcmp(leaf, "\\a_butn") || !strcmp(leaf, "\\a_butn_sm")) ? 0 :
-            (!strcmp(leaf, "\\b_butn") || !strcmp(leaf, "\\b_butn_sm")) ? 1 :
-            (!strcmp(leaf, "\\x_butn") || !strcmp(leaf, "\\x_butn_sm")) ? 2 :
-            (!strcmp(leaf, "\\y_butn") || !strcmp(leaf, "\\y_butn_sm")) ? 3 : NONE;
-        if (button == NONE) continue;
-        width = compact ? menu_button_glyph_compact_key_width(button) : menu_button_glyph_key_width(button);
-        pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
-        width = MAX(0, width - (bounds.x1 - bounds.x0));
-        /* Compact footers are B/CANCEL followed by A/SELECT (or A/OK).
-         * Balance the extra width on both ends around the authored center. */
-        if (compact && button == 0) width -= gap;
-        if (compact) balance += button == 0 ? width : button == 1 ? -width : 0;
-        if (compact ? button != 0 || sibling->horizontal_offset > widget->horizontal_offset :
-            sibling->horizontal_offset <= widget->horizontal_offset) continue;
-        extra += width;
-    }
-    return compact ? extra - balance / 2 : -extra;
-}
-
-/* MCC's generated footer icons carry their button identity in the parent. */
-short menu_functions_glyph_button(struct widget_instance *widget, short native)
-{
-    if (native == NONE && widget->parent)
-        return mcc_pause_key_button(widget->parent->definition_tag_index, widget->definition_tag_index);
-    return native;
-}
-
-boolean menu_functions_glyph_text(struct widget_instance *widget, rectangle2d const *bounds)
-{
-    rectangle2d definition, parent;
-    short text_offset, ignored;
-    rectangle2d panel = *bounds;
-    char const *name, *parent_name;
-    if (!widget->parent) return FALSE;
-    name = tag_get_name(widget->definition_tag_index);
-    parent_name = tag_get_name(widget->parent->definition_tag_index);
-    if (!name || !parent_name ||
-        !strstr(name, "\\press_start_to_join") ||
-        !strstr(parent_name, "\\lobby\\join4_qtr_join")) return FALSE;
-    pc_menu_widget_text_bounds(widget->definition_tag_index, &definition, &text_offset);
-    pc_menu_widget_text_bounds(widget->parent->definition_tag_index, &parent, &ignored);
-    panel.x0 = bounds->x0 - definition.x0 - text_offset -
-        widget->horizontal_offset + parent.x0;
-    panel.x1 = panel.x0 + parent.x1 - parent.x0;
-    return menu_button_glyph_join_draw(widget->parameters.text_box.text, controller_of(widget), &panel);
-}
-
-/* ui_widget.c's: a text box drawn, at the bounds its text was drawn in (its
-font and justification still set): the Steam Workshop's picture, and the
-fonts and widths the Mods and Steam Workshop screens measure their texts in */
-void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d const *bounds)
-{
-	short row;
-
-	/* (the Steam Workshop's picture) */
-	if (widget->name && !strcmp(widget->name, "steam_picture"))
-	{
-		steam_picture_draw(bounds);
-		return;
-	}
-	/* (the Mods screen's texts, and the Steam Workshop's in their places:
-	the fonts and widths their lines are measured in, mods_text_fits) */
-	for (row = 0; widget->name && row < NUMBER_OF_MOD_TEXT_BOXES; row++)
-	{
-		if (!strcmp(widget->name, mod_text_box_names[row]) || !strcmp(widget->name, steam_text_box_names[row]))
-		{
-			mods_screen.fonts[row] = draw_string_get_font();
-			mods_screen.widths[row] = (short)(bounds->x1 - bounds->x0);
-			return;
-		}
-	}
-
-}
-
-
 /* ---------- Controller Buttons (Controls Setup's BUTTONS, its controller's
 page: tools/port_settings.py's CONTROLS_SCREEN): the controller's button
 layout, and each action's button. A on an action
@@ -4841,7 +4338,6 @@ int p2p_join_invite(char const *text);
 int p2p_hosting_status(char *text, int size);
 void p2p_check_network(void);
 int platform_clipboard_get(char *text, int size);
-void platform_text_field(int typing);
 int config_boolean(char const *name);
 
 static short const maximum_players[] = { 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 };
@@ -5024,6 +4520,535 @@ static void text_field_show(struct widget_instance *value, char const *text, boo
 		text_filter_exempt(value->parameters.text_box.text);
 	else if (!text_field_editing(NULL))
 		text_filter_exempt(NULL);
+}
+
+/* ---------- the Steam Workshop (Settings > Network Setup > STEAM WORKSHOP:
+the host's port/android/host/steam_downloads.c through steam_screen.c,
+tools/port_settings.py's _steam_workshop; from Halo Content Evolved's):
+rows op_steam_<n> of a name and a state (steam_name, steam_state), the
+chosen row's details (steam_details_name, steam_details_text, measured as
+the Mods screen's are) and the chosen Workshop item's preview, over
+steam_picture (a text box: drawn by
+steam_picture_draw, from menu_functions_text_box_drawn) */
+
+#define STEAM_ROWS 11
+/* (as many as steam_details_text holds above the picture: more, and the last
+is cut short with "..." rather than lost under the box's edge) */
+#define STEAM_DETAILS_LINES 6
+#define STEAM_TEXTURE 256
+
+/* the text boxes measured, in the Mods screen's places (one screen is shown
+at a time) */
+static char const *const steam_text_box_names[NUMBER_OF_MOD_TEXT_BOXES] = { "steam_details_name",
+	"steam_details_text", "steam_name" };
+
+static struct
+{
+	short list_shown;
+	char shown[MOD_DETAILS_LENGTH];
+	char row_shown[STEAM_ROWS][2 * ROW_TEXT_LENGTH + 16];
+	/* the picture's texture (a Workshop item's preview), and which */
+	struct bitmap_data *picture;
+	unsigned long long preview_key;
+	/* the kind of text being typed (the host's; 0: none), in a text field
+	on the row it was asked for on, and the field's caption */
+	int typing;
+	struct widget_instance *typing_row;
+	char caption[64];
+	/* the password's field opened as the account was passed on, before the
+	host asked for it (steam_choose): its asking, when it comes, let go */
+	boolean password_early;
+	unsigned long password_early_at;
+	/* the row chosen as last passed to the host: one the host chose since
+	(a page's first item, as the page comes) is focused */
+	short chosen_set;
+} steam_screen;
+
+static struct widget_instance *steam_row(struct widget_instance *widget)
+{
+	for (; widget; widget = widget->parent)
+	{
+		if (widget->name && !strncmp(widget->name, "op_steam_", 9))
+			return widget;
+	}
+	return NULL;
+}
+
+static short steam_row_place(struct widget_instance *row)
+{
+	short place = row ? (short)(steam_screen_first() + atoi(row->name + 9) - 1) : NONE;
+
+	return place >= 0 && place < steam_screen_count() ? place : NONE;
+}
+
+static void steam_text_cancel(void);
+
+/* "port steam init" and "port steam close" */
+static boolean steam_screen_reset(boolean opening)
+{
+	short index;
+
+	steam_text_cancel();
+	if (opening)
+		steam_screen_open();
+	else
+		steam_screen_close();
+	steam_screen.list_shown = NONE;
+	steam_screen.shown[0] = 0;
+	csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
+	for (index = 0; index < NUMBER_OF_MOD_TEXT_BOXES; index++)
+	{
+		mods_screen.fonts[index] = NONE;
+		mods_screen.widths[index] = 0;
+	}
+	return TRUE;
+}
+
+/* a text the host asked for, typed in a text field on its row (the
+system's keyboard on Android, text_field_open): A or Enter passes it on
+(steam_text_done), B cancels (steam_text_cancel); a password's shown as
+stars, and wiped once passed on */
+static void steam_text_done(char const *text)
+{
+	int kind = steam_screen.typing;
+
+	steam_screen.typing = 0;
+	steam_screen.typing_row = NULL;
+	(void)text;
+	/* (text_field.text, which this wipes) */
+	steam_screen_text_typed(kind, text_field.text, TRUE);
+	csmemset(text_field.before, 0, sizeof(text_field.before));
+}
+
+static void steam_text_cancel(void)
+{
+	int kind = steam_screen.typing;
+
+	if (!kind)
+		return;
+	steam_screen.typing = 0;
+	steam_screen.typing_row = NULL;
+	if (text_field_editing(NULL))
+		text_field_end(FALSE);
+	csmemset(text_field.text, 0, sizeof(text_field.text));
+	csmemset(text_field.before, 0, sizeof(text_field.before));
+	steam_screen_text_typed(kind, text_field.text, FALSE);
+}
+
+/* (a field let go of elsewhere: cancelled; else one opened, on the row
+focused, if the host wants something typed) */
+static void steam_text_update(struct widget_instance *focused)
+{
+	char initial[64];
+	int secret = 0;
+	int kind;
+
+	if (steam_screen.typing && (!text_field_editing(steam_screen.typing_row) || !steam_screen.typing_row->visible))
+		steam_text_cancel();
+	kind = 0;
+	/* (the host's asking comes a frame or more after the account, and is
+	the first it asks for then; given up on after a few seconds) */
+	if (steam_screen.password_early)
+	{
+		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
+		csmemset(initial, 0, sizeof(initial));
+		if (kind || system_milliseconds() - steam_screen.password_early_at > 5000)
+			steam_screen.password_early = FALSE;
+		if (kind == STEAM_TEXT_PASSWORD)
+			kind = 0;
+	}
+	if (steam_screen.typing || text_field_editing(NULL) || !focused)
+		return;
+	if (!kind)
+		kind = steam_screen_text_wanted(initial, (int)sizeof(initial), &secret);
+	if (!kind)
+		return;
+	steam_screen_text_caption(kind, steam_screen.caption, (int)sizeof(steam_screen.caption));
+	steam_screen.typing = kind;
+	steam_screen.typing_row = focused;
+	text_field_open(focused, initial, (short)(sizeof(initial) - 1), steam_text_done, secret ? TRUE : FALSE);
+	csmemset(initial, 0, sizeof(initial));
+}
+
+/* "port steam update": the model's rows, as the Mods screen's; the MCC
+catalog read again when the model put files in mcc_maps */
+static void steam_update(struct widget_instance *list)
+{
+	struct widget_instance *row;
+	struct widget_instance *focused;
+	struct widget_instance *details = list->parameters.list.extended_description;
+	short first;
+	short chosen;
+	short count;
+	short focused_index;
+
+	if (steam_screen_poll())
+		mcc_maps_rescan();
+	first = (short)steam_screen_first();
+	chosen = (short)steam_screen_chosen();
+	count = (short)steam_screen_count();
+	/* (a list opened, or a row the host chose: that row focused) */
+	if (steam_screen.list_shown != steam_screen_view() || chosen != steam_screen.chosen_set)
+	{
+		steam_screen.list_shown = (short)steam_screen_view();
+		if (chosen < first || chosen >= first + STEAM_ROWS)
+			first = (short)PIN(chosen - STEAM_ROWS / 2, 0, MAX(count - STEAM_ROWS, 0));
+		focus_row(list, count ? (short)(chosen - first) : NONE);
+		csmemset(steam_screen.row_shown, 0, sizeof(steam_screen.row_shown));
+	}
+	focused = steam_row(list->focused_child);
+	focused_index = focused ? (short)(atoi(focused->name + 9) - 1) : NONE;
+	if (focused_index == STEAM_ROWS - 1 && first + STEAM_ROWS < count && list_scrolls_at_end())
+	{
+		first++;
+		focus_row(list, --focused_index);
+	}
+	else if (focused_index == 0 && first > 0 && list_scrolls_at_end())
+	{
+		first--;
+		focus_row(list, ++focused_index);
+	}
+	if (first > 0 && first + STEAM_ROWS > count)
+		first = (short)MAX(0, count - STEAM_ROWS);
+	if (focused_index != NONE && first + focused_index < count)
+		chosen = (short)(first + focused_index);
+	steam_screen_set_first(first);
+	steam_screen_set_chosen(chosen);
+	steam_screen.chosen_set = chosen;
+	steam_text_update(focused);
+	for (row = list->child; row; row = row->next)
+	{
+		short place;
+		short row_index;
+		char name[ROW_TEXT_LENGTH];
+		char state[ROW_TEXT_LENGTH];
+		char shown[sizeof(steam_screen.row_shown[0])];
+
+		if (!row->name || strncmp(row->name, "op_steam_", 9))
+			continue;
+		row->animation.current_frame_index = row == focused ? 1 : 0;
+		place = steam_row_place(row);
+		row->visible = place != NONE;
+		if (place == NONE)
+		{
+			if (row == focused)
+				focus_row(list, count ? (short)(count - 1 - first) : NONE);
+			continue;
+		}
+		row_index = (short)PIN(atoi(row->name + 9) - 1, 0, STEAM_ROWS - 1);
+		/* (the row being typed on: the text field, until it is done) */
+		if (steam_screen.typing && row == steam_screen.typing_row)
+		{
+			wchar_t wide[ROW_TEXT_LENGTH];
+
+			text_field_show(named(row, "steam_name", 0), "", TRUE);
+			mods_wide_text("A: DONE", wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_state", 0), wide);
+			steam_screen.row_shown[row_index][0] = 0;
+			continue;
+		}
+		steam_screen_row(place, name, sizeof(name), state, sizeof(state));
+		snprintf(shown, sizeof(shown), "%s|%s|%ld", name, state, mods_screen.fonts[_mod_row_name]);
+		if (strcmp(shown, steam_screen.row_shown[row_index]))
+		{
+			char shortened[MOD_DETAILS_LENGTH];
+			wchar_t wide[ROW_TEXT_LENGTH];
+
+			if (mods_text_fits(_mod_row_name, name, strlen(name)))
+				snprintf(shortened, sizeof(shortened), "%s", name);
+			else
+				mods_text_shorten(_mod_row_name, name, strlen(name), shortened, sizeof(shortened));
+			mods_wide_text(shortened, wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_name", 0), wide);
+			mods_wide_text(state, wide, ROW_TEXT_LENGTH);
+			text_set(named(row, "steam_state", 0), wide);
+			snprintf(steam_screen.row_shown[row_index], sizeof(steam_screen.row_shown[0]), "%s", shown);
+		}
+	}
+	if (details)
+	{
+		char title[MOD_DETAILS_LENGTH];
+		char text[MOD_DETAILS_LENGTH];
+		char author[WORKSHOP_AUTHORS_NAME_SIZE];
+		char wrapped[MOD_DETAILS_LENGTH];
+		char shown[sizeof(steam_screen.shown)];
+		wchar_t wide[MOD_DETAILS_LENGTH];
+
+		steam_screen_details(count ? chosen : NONE, title, sizeof(title), text, sizeof(text), author, sizeof(author));
+		if (steam_screen.typing)
+		{
+			snprintf(title, sizeof(title), "%s", steam_screen.caption);
+			snprintf(text, sizeof(text), "Type it, then press A or Enter. B cancels.");
+			author[0] = 0;
+		}
+		/* (made again only when what they show, or its fonts, change: the author before the texts, whose ends this
+		may cut) */
+		snprintf(shown, sizeof(shown), "%ld %d %ld %d|%s|%s|%s", mods_screen.fonts[_mod_details_name],
+			mods_screen.widths[_mod_details_name], mods_screen.fonts[_mod_details_text],
+			mods_screen.widths[_mod_details_text], author, title, text);
+		if (strcmp(shown, steam_screen.shown))
+		{
+			snprintf(steam_screen.shown, sizeof(steam_screen.shown), "%s", shown);
+			wrapped[0] = 0;
+			mods_wrap(title, wrapped, sizeof(wrapped), _mod_details_name, 2, 0);
+			mods_wide_text(wrapped, wide, NUMBEROF(wide));
+			text_set_length(named(details, "steam_details_name", 0), wide, NUMBEROF(wide));
+			wrapped[0] = 0;
+			/* (an item's author, its publisher, under its description, which is cut short to leave its two lines) */
+			if (author[0])
+			{
+				short lines = mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES - 2, 0);
+				char heading[sizeof(author) + 16];
+
+				snprintf(heading, sizeof(heading), "Publisher\n%s", author);
+				mods_wrap(heading, wrapped, sizeof(wrapped), _mod_details_text, lines + 2, lines);
+			}
+			else
+				mods_wrap(text, wrapped, sizeof(wrapped), _mod_details_text, STEAM_DETAILS_LINES, 0);
+			mods_wide_text(wrapped, wide, NUMBEROF(wide));
+			text_set_length(named(details, "steam_details_text", 0), wide, NUMBEROF(wide));
+		}
+	}
+}
+
+/* "port steam choose" (A on a row) */
+static boolean steam_choose(struct widget_instance *widget)
+{
+	short place = steam_row_place(steam_row(widget));
+
+	if (steam_screen.typing)
+	{
+		struct widget_instance *row = steam_screen.typing_row;
+
+		ui_play_audio_feedback_sound(SOUND_FORWARD);
+		if (!text_field_editing(NULL))
+			return TRUE;
+		/* (an empty account, password or code: Android's keyboard brought
+		back, which a tap on the row asks for once it has been closed;
+		passed on, it would be ignored and the sign-in left) */
+		if (!text_field.text[0] && steam_screen.typing != STEAM_TEXT_SEARCH)
+		{
+			platform_text_field(TRUE, text_field.masked);
+			return TRUE;
+		}
+		/* (A on the field: what was typed passed on; after the account, the
+		password's field opened in the same frame, which the host asks for
+		next: a keyboard hidden and asked for again a frame or two later is
+		not shown by Android) */
+		if (steam_screen.typing == STEAM_TEXT_ACCOUNT)
+		{
+			text_field_end(TRUE);
+			steam_screen_text_caption(STEAM_TEXT_PASSWORD, steam_screen.caption, (int)sizeof(steam_screen.caption));
+			steam_screen.typing = STEAM_TEXT_PASSWORD;
+			steam_screen.typing_row = row;
+			steam_screen.password_early = TRUE;
+			steam_screen.password_early_at = system_milliseconds();
+			text_field_open(row, "", 63, steam_text_done, TRUE);
+			return TRUE;
+		}
+		text_field_end(TRUE);
+		return TRUE;
+	}
+	if (place == NONE)
+		place = (short)steam_screen_chosen();
+	steam_screen_set_chosen(place);
+	steam_screen.chosen_set = place;
+	ui_play_audio_feedback_sound(SOUND_FORWARD);
+	steam_screen_choose(place);
+	return TRUE;
+}
+
+/* "port steam back" (B, and BACK): a sign-in under way cancelled, a list
+left for the hub, else away */
+static boolean steam_back(struct widget_instance *widget, boolean *widget_deleted)
+{
+	ui_play_audio_feedback_sound(SOUND_BACK);
+	if (steam_screen.typing)
+	{
+		steam_text_cancel();
+		return TRUE;
+	}
+	if (steam_screen_back())
+		return TRUE;
+	ui_widget_port_go_back(widget);
+	*widget_deleted = TRUE;
+	return TRUE;
+}
+
+/* the texture of what steam_picture shows: the chosen Workshop item's
+preview, copied in once for each item chosen; NULL for none */
+static struct bitmap_data *steam_picture_texture(void)
+{
+	unsigned long long key = 0;
+
+	if (!steam_screen_picture(&key, NULL))
+		return NULL;
+	if (!steam_screen.picture)
+	{
+		steam_screen.picture = bitmap_2d_new(STEAM_TEXTURE, STEAM_TEXTURE, 0, 11 /* a8r8g8b8 */);
+		if (steam_screen.picture && !rasterizer_bitmap_new(steam_screen.picture))
+		{
+			bitmap_delete(steam_screen.picture);
+			steam_screen.picture = NULL;
+		}
+		if (!steam_screen.picture)
+			return NULL;
+		steam_screen.preview_key = 0;
+	}
+	if (steam_screen.preview_key != key)
+	{
+		if (steam_screen_picture(&key, (unsigned int *)xbox_pointer(steam_screen.picture->base_address)) != STEAM_PICTURE_SIDE)
+			return NULL;
+		rasterizer_bitmap_changed(steam_screen.picture);
+		steam_screen.preview_key = key;
+	}
+	return steam_screen.picture;
+}
+
+/* (steam_picture's text box drawn: the picture over its bounds) */
+static void steam_picture_draw(rectangle2d const *bounds)
+{
+	struct bitmap_data *picture = steam_picture_texture();
+	rectangle2d source;
+
+	if (!picture)
+		return;
+	source.x0 = source.y0 = 0;
+	source.x1 = source.y1 = STEAM_TEXTURE;
+	draw_bitmap_in_rect(picture, bounds, &source, NULL, 0xFFFFFFFFUL, NULL, TRUE);
+}
+
+/* Only the PC join screen reuses this Xbox-authored label in a wider panel.
+ * Supply its parent's horizontal bounds; the feature owns mixed-run layout. */
+void pc_menu_widget_text_bounds(long tag, rectangle2d *bounds, short *text_offset);
+
+/* The compact pause footer has room after SELECT, but little before CANCEL.
+ * Recover its spare gap and balance the added width around its center. Full-size
+ * legends instead have spare space on their left. Shift the whole widget so
+ * its text and mouse target follow the keycap. */
+short menu_functions_glyph_offset(struct widget_instance *widget)
+{
+    struct widget_instance *sibling;
+    char const *name, *leaf;
+    rectangle2d bounds;
+    short text_offset, extra = 0, balance = 0, width, button, accept_x = 0, label_end = 0, gap = 0;
+    boolean compact;
+    if (!widget->parent || !menu_button_glyph_keyboard_active(controller_of(widget))) return 0;
+    if (menu_button_glyph_key_width(0) <= 0) return 0;
+    if (mcc_pause_owns(widget->parent->definition_tag_index))
+        return mcc_pause_key_offset(widget->parent->definition_tag_index,
+            widget->definition_tag_index, menu_button_glyph_compact_key_width(0), menu_button_glyph_compact_key_width(1));
+    name = tag_get_name(widget->parent->definition_tag_index);
+    leaf = name ? strrchr(name, '\\') : NULL;
+    if (!leaf || (strcmp(leaf, "\\button_key") && strcmp(leaf, "\\button_key_options") &&
+        strcmp(leaf, "\\mp_button_key") && strcmp(leaf, "\\button_key_sm") &&
+        strcmp(leaf, "\\confirm_buttons"))) return 0;
+    compact = !strcmp(leaf, "\\button_key_sm");
+    /* Confirmation legends use confirm_buttons while containing the same
+     * small face-button slots as the pause footer. Match their authored slots. */
+    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+    {
+        name = tag_get_name(sibling->definition_tag_index);
+        leaf = name ? strrchr(name, '\\') : NULL;
+        if (leaf && !strcmp(leaf, "\\a_butn_sm")) compact = TRUE;
+    }
+    if (compact)
+    {
+        /* These groups have varying authored gaps. Recover spare
+         * space or add missing space, keeping eight units after CANCEL. */
+        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+        {
+            name = tag_get_name(sibling->definition_tag_index);
+            leaf = name ? strrchr(name, '\\') : NULL;
+            if (leaf && !strcmp(leaf, "\\a_butn_sm")) accept_x = sibling->horizontal_offset;
+        }
+        for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+        {
+            name = tag_get_name(sibling->definition_tag_index);
+            leaf = name ? strrchr(name, '\\') : NULL;
+            if (!leaf || leaf[1] != '=' || sibling->horizontal_offset >= accept_x) continue;
+            pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
+            label_end = MAX(label_end, sibling->horizontal_offset + bounds.x1);
+        }
+        if (label_end) gap = accept_x - label_end - 8;
+    }
+    for (sibling = widget->parent->child; sibling; sibling = sibling->next)
+    {
+        name = tag_get_name(sibling->definition_tag_index);
+        leaf = name ? strrchr(name, '\\') : NULL;
+        if (!leaf) continue;
+        button = (!strcmp(leaf, "\\a_butn") || !strcmp(leaf, "\\a_butn_sm")) ? 0 :
+            (!strcmp(leaf, "\\b_butn") || !strcmp(leaf, "\\b_butn_sm")) ? 1 :
+            (!strcmp(leaf, "\\x_butn") || !strcmp(leaf, "\\x_butn_sm")) ? 2 :
+            (!strcmp(leaf, "\\y_butn") || !strcmp(leaf, "\\y_butn_sm")) ? 3 : NONE;
+        if (button == NONE) continue;
+        width = compact ? menu_button_glyph_compact_key_width(button) : menu_button_glyph_key_width(button);
+        pc_menu_widget_text_bounds(sibling->definition_tag_index, &bounds, &text_offset);
+        width = MAX(0, width - (bounds.x1 - bounds.x0));
+        /* Compact footers are B/CANCEL followed by A/SELECT (or A/OK).
+         * Balance the extra width on both ends around the authored center. */
+        if (compact && button == 0) width -= gap;
+        if (compact) balance += button == 0 ? width : button == 1 ? -width : 0;
+        if (compact ? button != 0 || sibling->horizontal_offset > widget->horizontal_offset :
+            sibling->horizontal_offset <= widget->horizontal_offset) continue;
+        extra += width;
+    }
+    return compact ? extra - balance / 2 : -extra;
+}
+
+/* MCC's generated footer icons carry their button identity in the parent. */
+short menu_functions_glyph_button(struct widget_instance *widget, short native)
+{
+    if (native == NONE && widget->parent)
+        return mcc_pause_key_button(widget->parent->definition_tag_index, widget->definition_tag_index);
+    return native;
+}
+
+boolean menu_functions_glyph_text(struct widget_instance *widget, rectangle2d const *bounds)
+{
+    rectangle2d definition, parent;
+    short text_offset, ignored;
+    rectangle2d panel = *bounds;
+    char const *name, *parent_name;
+    if (!widget->parent) return FALSE;
+    name = tag_get_name(widget->definition_tag_index);
+    parent_name = tag_get_name(widget->parent->definition_tag_index);
+    if (!name || !parent_name ||
+        !strstr(name, "\\press_start_to_join") ||
+        !strstr(parent_name, "\\lobby\\join4_qtr_join")) return FALSE;
+    pc_menu_widget_text_bounds(widget->definition_tag_index, &definition, &text_offset);
+    pc_menu_widget_text_bounds(widget->parent->definition_tag_index, &parent, &ignored);
+    panel.x0 = bounds->x0 - definition.x0 - text_offset -
+        widget->horizontal_offset + parent.x0;
+    panel.x1 = panel.x0 + parent.x1 - parent.x0;
+    return menu_button_glyph_join_draw(widget->parameters.text_box.text, controller_of(widget), &panel);
+}
+
+/* ui_widget.c's: a text box drawn, at the bounds its text was drawn in (its
+font and justification still set): the Steam Workshop's picture, and the
+fonts and widths the Mods and Steam Workshop screens measure their texts in */
+void menu_functions_text_box_drawn(struct widget_instance *widget, rectangle2d const *bounds)
+{
+	short row;
+
+	/* (the Steam Workshop's picture) */
+	if (widget->name && !strcmp(widget->name, "steam_picture"))
+	{
+		steam_picture_draw(bounds);
+		return;
+	}
+	/* (the Mods screen's texts, and the Steam Workshop's in their places:
+	the fonts and widths their lines are measured in, mods_text_fits) */
+	for (row = 0; widget->name && row < NUMBER_OF_MOD_TEXT_BOXES; row++)
+	{
+		if (!strcmp(widget->name, mod_text_box_names[row]) || !strcmp(widget->name, steam_text_box_names[row]))
+		{
+			mods_screen.fonts[row] = draw_string_get_font();
+			mods_screen.widths[row] = (short)(bounds->x1 - bounds->x0);
+			return;
+		}
+	}
+
 }
 
 /* ---- the host's settings */
@@ -5820,40 +5845,10 @@ long pc_menu_text_marquee(struct widget_instance const *widget, boolean focus)
 	return (long)(now - since);
 }
 
-/* (OpenCE's) New Game's campaign levels the profile has not reached
-(UNAVAILABLE) in dark blue: pc_menu_text_color */
-static boolean locked_level_color(struct widget_instance const *widget, real_rgb_color *color)
-{
-	short campaign_row, level;
-	unsigned long rgba = 0x0C3D70FFUL;
-
-	if (!widget->parent || !widget->parent->parent || strcmp(widget->name, "list_item_text") ||
-		strcmp(widget->parent->parent->name, "solo_level_select_list") ||
-		strncmp(widget->parent->name, "list_item_", 10) || level_list.kind != MAP_KIND_SINGLEPLAYER)
-	{
-		return FALSE;
-	}
-	campaign_row = (short)atoi(widget->parent->name + 10);
-	if (campaign_row <= 0 || campaign_row >= MAXIMUM_ROWS)
-		return FALSE;
-	level = (short)(level_list.first + campaign_row - 1);
-	if (level < 0 || level >= NUMBER_OF_SINGLE_PLAYER_LEVELS || campaign.levels[level].available)
-		return FALSE;
-	color->red = (real)((rgba >> 24) & 0xFF) / 255.0f;
-	color->green = (real)((rgba >> 16) & 0xFF) / 255.0f;
-	color->blue = (real)((rgba >> 8) & 0xFF) / 255.0f;
-	return TRUE;
-}
-
 boolean pc_menu_text_color(struct widget_instance const *widget, real_rgb_color *rgb)
 {
 	short index;
 
-	if (locked_level_color(widget, rgb))
-		return TRUE;
-	/* (OpenCE's: the server browser's pings, coloured by how good they are) */
-	if (browser_ping_color(widget, rgb))
-		return TRUE;
 	for (index = 0; index < MAXIMUM_TEXT_COLORS; index++)
 	{
 		if (text_colors[index].widget == widget &&
@@ -8258,18 +8253,6 @@ boolean pc_menu_event_function_invoke(
 		{
 			return host_back(widget, widget_deleted);
 		}
-		/* (the server browser's panels: B, or their own buttons, close them
-		over the list) */
-		else if ((!strcmp(name, "gamespy back handler") || !strcmp(name, "gamespy dismiss error") ||
-			!strcmp(name, "gamespy dismiss filters")) && browser_panel_close(widget))
-		{
-			ui_play_audio_feedback_sound(SOUND_BACK);
-		}
-		else if (!strcmp(name, "gamespy update filter settings"))
-		{
-			filters_show(screen_of(widget), FALSE, TRUE);
-			ui_play_audio_feedback_sound(SOUND_FORWARD);
-		}
 		else if (!strcmp(name, "port host page previous") || !strcmp(name, "port host page next") ||
 			!strcmp(name, "port host page"))
 		{
@@ -8612,8 +8595,6 @@ void pc_menu_game_data_function_invoke(
 #endif
 	else if (!strcmp(name, "port host update"))
 		host_update(widget);
-	else if (!strcmp(name, "port playlist edit desc"))
-		playlist_edit_description(widget);
 }
 
 /* ---------- the Delta Guide's Workshop PLAY (guide_workshop.c): the item

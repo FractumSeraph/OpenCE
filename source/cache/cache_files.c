@@ -1815,14 +1815,14 @@ boolean cache_files_map_present(
 		{
 			snprintf(message, sizeof(message),
 				"The map %.63s is a %s map, and Halo PC maps are turned off (game.custom_edition in config.toml).",
-				file, map_family_badge(family));
+				file, map_family_kind(family));
 		}
 		/* port: none played without their tag cache, which the platform
 		layer could not map at start-up (platform.h): said why, before the
 		map is looked for or asked of the host (it would not load) */
 		else if (!map_families_playable(why, sizeof(why)))
 		{
-			snprintf(message, sizeof(message), "The map %.63s is a %s map. %s", file, map_family_badge(family), why);
+			snprintf(message, sizeof(message), "The map %.63s is a %s map. %s", file, map_family_kind(family), why);
 		}
 		/* port: the host's version of it, when the host says which: this
 		machine's own file, or another version's beside it, or for a name with
@@ -1872,7 +1872,7 @@ boolean cache_files_map_present(
 				cache_files_map_version(map_name), version);
 			snprintf(message, sizeof(message),
 				"Your %s map %.63s is another version than the host's. Copy the host's %.63s.map into %s.",
-				map_family_badge(family), file, file, map_family_folder(family));
+				map_family_kind(family), file, file, map_family_folder(family));
 #ifdef HALO_GAME_BROWSER
 			/* (the host's version may be downloaded beside it, named for its
 			hash: port/linux/src/map_download.c) */
@@ -1887,7 +1887,7 @@ boolean cache_files_map_present(
 		else if (family != _map_family_custom_edition)
 		{
 			snprintf(message, sizeof(message), "You don't have the %s map %.63s. If you have it, copy %.63s.map into %s.",
-				map_family_badge(family), file, file, map_family_folder(family));
+				map_family_kind(family), file, file, map_family_folder(family));
 		}
 		/* port: a Custom Edition map missing here (or another version than
 		the host's, or one whose resource maps are missing) asked of the host
@@ -1960,7 +1960,7 @@ boolean cache_files_map_present(
 		if (family != _map_family_xbox)
 		{
 			snprintf(message, sizeof(message), "The map %.63s is a %s map, which this build doesn't play.", file,
-				map_family_badge(family));
+				map_family_kind(family));
 		}
 		else
 		{

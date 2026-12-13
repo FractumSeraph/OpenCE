@@ -25,7 +25,7 @@ PLATFORMS = ["desktop", "android", "switch", "console"]
 def lists(spec):
     """each list's places of rows shown on each platform"""
     entries, _, _ = port_settings._layout(spec)
-    views = {view: rows for view, _, _, rows in spec.get("views", [])}
+    views = {view[0]: view[3] for view in spec.get("views", [])}
     shown, view = {}, "main"
     for entry in entries:
         if entry[0] == "mark":

@@ -1053,7 +1053,7 @@ public final class TouchControls extends View implements SensorEventListener, In
     }
 
     private void showOptions() {
-        String[] items = {"General", "Edit buttons layout", "Look sensitivity", "Import maps",
+        String[] items = {"General", "Edit buttons layout", "Look sensitivity", LauncherActivity.IMPORT_LABEL,
             "Download campaign maps", "Download MCC shared files"};
         AlertDialog dialog = new AlertDialog.Builder(getContext())
             .setTitle("Options")

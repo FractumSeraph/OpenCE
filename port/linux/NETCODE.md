@@ -1496,7 +1496,14 @@ validation gates; native results do not establish browser compatibility.
      nearest tick; the host keeps it from the client's input messages, the
      same stamp and the same clock), and looks at the ticks around that one
      as far as twice the round trip's jitter and a tick more, never before
-     the stamp nor after now, then back for as long as the projectile flies
+     the stamp nor after now, then back for the projectile's flight: where
+     its tags say how fast it flies, only the ticks a shot from where the
+     host had the shooter then lands within those (its fewest and most
+     ticks to the impact at its own speeds, as the game slows it, with the
+     shooter's speed carried with or against it, a share and two ticks
+     either way; one that homes in, up to its longest flight; one with no
+     range, a needle or a plasma bolt, too), else for its longest flight in
+     the share of its range
      (their view, their head, or the gun of the vehicle seat they drive or
      gun, each tick of the history and every third of the trail, and the
      host's copy as it is now when the report comes before this tick's is
@@ -1731,7 +1738,13 @@ swap the bots' wandering does not reach (the scripted hits are not aimed: a
 host of this fork refuses them as silent aim unless its `network.fair_play`
 is `log`; `debug.network_test_aim` instead has each player aim at the next
 and fire their weapon, real shots the host must deal) (`debug.network_test_pickup_weapon`
-picks the weapon: the first whose tag name has it in it, as "sniper"),
+picks the weapon: the first whose tag name has it in it, as "sniper"; with
+`debug.network_test_shoot_weapon` the test shots use the carried weapon whose
+tag name has that in it (the host gives the last player one lying about
+while they carry none), and with `debug.network_test_shoot_flight` each
+lands as long after it is fired as its projectile takes to fly there, at
+the target as it is then, so the host's look back for a projectile's flight
+is tested),
 `debug.network_test_chat` has each machine's player say a chat line to
 everyone, one to the team and one to the vehicle (the host seats the last
 two players in one first), then the host mutes the last player for a

@@ -32,10 +32,9 @@ def test_menu_text_fit(tmp_path):
 
 def test_map_list_names_are_fitted():
     """The map lists' strings go through the fit before a text box draws
-    them (source/interface/ui_widget.c), and the Chupathingy menus' map and
-    level rows too (port/linux/game/menu_functions.c)."""
+    them (source/interface/ui_widget.c): the Xbox's map lists, which the
+    Chupathingy menus use (the Gearbox map and level rows, menu_functions.c's,
+    went with ChupathingyCE #2705)."""
     widget = (ROOT / "source" / "interface" / "ui_widget.c").read_text(encoding="utf-8")
-    menus = (ROOT / "port" / "linux" / "game" / "menu_functions.c").read_text(encoding="utf-8")
     assert "menu_text_fit(text, size, width, MAX(lines, 1), ui_widget_port_text_measure, NULL)" in widget
     assert "ui_widget_port_text_box_fit(widget, fitted, NUMBEROF(fitted))" in widget
-    assert "ui_widget_port_text_box_fit(row_text, text, ROW_TEXT_LENGTH)" in menus

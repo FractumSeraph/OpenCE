@@ -6,7 +6,7 @@ When you host, your game also sends the match details (kills, medals, accuracy) 
 
 Your game never sends stats.chupathingy.org anyone's address or a hardware ID. Other players can still find your internet address, though: see [Your internet address](#your-internet-address).
 
-You can turn each of these off on the Privacy screen in Settings (Gearbox menus), or under `[network]` in `config.toml`:
+You can turn each of these off on the PRIVACY page of Network Settings (Settings in the main menu), or under `[network]` in `config.toml`:
 
 | Setting | Turns off |
 | --- | --- |

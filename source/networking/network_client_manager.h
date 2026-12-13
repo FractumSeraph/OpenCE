@@ -29,6 +29,9 @@ struct network_advertised_game_summary
 	boolean dedicated;
 	word version;
 	byte kind;
+	/* port: the host's machine identifier (its XNADDR's abEnet), whose
+	internet play peer (p2p.c) tells a game over the tunnel from the LAN's */
+	byte machine_identifier[6];
 };
 
 struct network_advertised_game;

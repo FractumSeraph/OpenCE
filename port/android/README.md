@@ -175,8 +175,10 @@ To build and install it:
 1. Enter `ninja android64_apk`.
 2. Enter `adb install -r port/android/app/build-native64/outputs/apk/debug/app-debug.apk`.
 
-A crash report gives addresses in `libmain.so`. To get the names, enter
-`llvm-symbolizer --obj=build/android64/jniLibs/arm64-v8a/libmain.so 0x<offset>`.
+Releases and nightlies write a crash report as the Linux build does (refer
+to "Crash reports" in [port/linux/README.md](../linux/README.md#crash-reports)),
+and Android's own tombstone is still made. A crash report gives addresses in
+`libmain.so`. To get the names, enter `llvm-symbolizer --obj=build/android64/jniLibs/arm64-v8a/libmain.so 0x<offset>`.
 
 ## Game data
 
@@ -267,9 +269,9 @@ The app plays Halo PC (Custom Edition, HaloMD and retail) maps as the other
 builds do: refer to "Halo PC maps" in
 [docs/maps.md](../../docs/maps.md#halo-pc-maps).
 
-To add maps on the device, use **Import maps**: hold the app's icon and
-choose Import Halo PC maps, or, in the game, open the touch controls'
-Options and choose Import maps. Android's own file picker opens (no
+To add maps on the device, use **Import maps, SPV3, Lua**: hold the app's
+icon and choose it, or, in the game, open the touch controls' Options and
+choose it. Android's own file picker opens (no
 storage permission is asked for). Pick one or more `.map` files, or `.zip`
 archives of them, and the app copies each into its folder by its header
 (`port/android/app/src/main/java/com/halo/decomp/MapImporter.java`): a
@@ -467,8 +469,16 @@ log says `gyro aim: <controller> has no gyroscope SDL can read`.
 
 ## Settings
 
-The settings are in `config.toml` in the data folder of the app. To change
-them:
+Most settings are in the game: the menus' Settings, and the Delta Guide's
+SETTINGS, whose ALL page lists every setting its other pages don't have
+(text, keys and the `debug` settings aside).
+
+When the app has more than Halo to play (SPV3, Halo CE+ Xbox, another map
+pack with its own menus, or Stubbs the Zombie), it asks which one at each
+start.
+
+The settings are also in `config.toml` in the data folder of the app. To
+change them there:
 
 1. Enter `adb pull /sdcard/Android/data/net.fractumseraph.halo/files/config.toml`.
 2. Change the file.
@@ -498,7 +508,7 @@ These settings are only for Android:
 | Setting | Function |
 | --- | --- |
 | `input.touch_aim_assist` | `true` (the default): the touch controls' swipe aiming gets the aim assist of a controller (the aim slows over a target and follows a moving one). `false`: none, as with a mouse; the bullets' own autoaim stays. |
-| `input.touch_controls` | The touch controls in a game. `"on"` (the default): shown on a touchscreen, also with a controller connected (a controller's input hides only the toolbar). `"auto"`: shown when you touch the screen, hidden when you use a controller. `"off"`: never shown, with no gyroscope aiming or vibration. A device without a touchscreen never shows them. The carnage report's CONTINUE and LEAVE buttons follow the same rule (otherwise it shows its A and B prompt), and so does a cinematic's SKIP button (otherwise any tap skips it): with `"auto"` and a controller connected, or with `"off"`, they use the controller's prompts. The menus take taps with each value. |
+| `input.touch_controls` | The touch controls in a game. `"auto"` (the default for a new install): shown when you touch the screen, hidden when you use a controller. `"on"`: shown on a touchscreen, also with a controller connected (a controller's input hides only the toolbar); a config.toml from an older version keeps it. `"off"`: never shown, with no gyroscope aiming or vibration. The TOUCH CONTROLS row of the settings sets it. A device without a touchscreen never shows them. The carnage report's CONTINUE and LEAVE buttons follow the same rule (otherwise it shows its A and B prompt), and so does a cinematic's SKIP button (otherwise any tap skips it): with `"auto"` and a controller connected, or with `"off"`, they use the controller's prompts. The menus take taps with each value. |
 | `display.screen_width` | The number of columns of the 480-line picture. `0` (the default): the shape of the display (1068 on a 20:9 phone). `640`: the 4:3 shape of the Xbox. |
 | `display.round_screen` | A round display, a watch's (refer to "Wear OS"). `"auto"` (the default): as the system says (`Configuration.isScreenRound`). `"on"`: the HUD is laid out inside the circle on any display. `"off"`: where the Xbox puts it. |
 | `display.resolution_limit` | The lines the game draws at, scaled to the display. `"480"` (the default): the game's own. `"720"`, `"900"`, `"1080"` (or any number from 240): sharper, but more work for the GPU and the battery; fewer: less. `"native"`: the display's own. Never more than the display shows: a watch's 438x438 display shows the 4:3 picture on 328 lines, which the game then draws at. Video Setup's Resolution sets it, and a change applies at once. |

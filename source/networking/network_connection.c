@@ -1820,7 +1820,11 @@ boolean network_connection_idle(
 			}
 			else
 			{
-				error(_error_silent, "timeout in network_connection_idle");
+				/* port: how long it was, against what limit: a peer that
+				stalls a little longer than the limit (a console's load) shows
+				as such (warthog-xbox #210) */
+				error(_error_silent, "timeout in network_connection_idle: nothing heard for %lu ms (the limit is %ld ms)",
+					current_time - connection->last_keep_alive_time, timeout);
 				return FALSE;
 			}
 		}
@@ -2076,7 +2080,9 @@ static boolean network_connection_flush_reliable(
 			by default) */
 			if (current_time - connection->reliable_outgoing_time >= network_client_timeout_milliseconds())
 			{
-				error(_error_silent, "a reliable connection's peer has stopped reading");
+				error(_error_silent, "a reliable connection's peer has stopped reading: %ld bytes waiting, none taken "
+					"for %lu ms (the limit is %d ms)", circular_queue_size(queue),
+					current_time - connection->reliable_outgoing_time, NETWORK_CONNECTION_WRITE_TIMEOUT);
 				return FALSE;
 			}
 			break;

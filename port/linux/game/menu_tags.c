@@ -52,6 +52,7 @@ network co-op game's campaign pause menu gets FRIENDLY FIRE too.
 #endif
 #include "halo_keyboard.h"
 #include "halo_map_packs.h"
+#include "halo_menu_screens.h"
 #ifdef HALO_GAME_BROWSER
 #include "../src/ui_overlay.h"
 #include "hud_buttons.h" /* port: hud_buttons_view_origin */
@@ -108,7 +109,6 @@ void menu_tags_loaded(char const *map_name);
 void menu_tags_unloaded(void);
 char const *pc_menus_root_name(void);
 char const *menu_tags_main_menu_name(void);
-boolean menu_tags_pc_chosen(void);
 char const *pc_menu_function_name(long function_index);
 char const *pc_menu_game_data_input_name(long function_index);
 boolean pc_menu_tag(long tag_index);
@@ -456,7 +456,6 @@ static char const *const port_game_data_input_names[] =
 	/* (Controls Setup's rows and help) */
 	"port controls update",
 	/* (the gametype editor's description, with OPENCE OPTIONS' row) */
-	"port playlist edit desc",
 	"port controller update",
 	/* (a dedicated server's map vote's screen) */
 	/* (the Chupathingy main menu's logo, taped over or not) */
@@ -1900,13 +1899,12 @@ look */
 #define PAUSE_CONTROLS_SCREEN "chupathingy/settings/controls_setup_screen"
 #define PAUSE_BUTTON_SPACING 35
 
-/* display.menus: the Xbox's menus, Gearbox's Halo PC menus, or Chupathingy's (the
+/* display.menus: the Xbox's menus, or Chupathingy's (the
 Xbox's, with the PC version's screens that the Xbox has not, in its look:
 port/assets/menus/chupathingy) */
 enum
 {
 	_menus_xbox,
-	_menus_pc,
 	_menus_chupathingy,
 };
 
@@ -2838,7 +2836,6 @@ rows are ui.map's pictures): there DELTA is the Multiplayer menu's row
 there yet) nor with split screen's players (DELTA is the first player's). */
 
 #define DELTA_ROW "chupathingy/main_menu_delta"
-#define GEARBOX_MAIN_MENU_LIST "main_menu/main_menu_select_list"
 
 /* (delta.menu_item, as it is when the menus load: a change shows the
 next time they do) */
@@ -2896,7 +2893,7 @@ before QUIT */
 
 static void main_menu_delta_patch(void)
 {
-	long list = widget_named(menus_chosen() == _menus_chupathingy ? CHUPATHINGY_MAIN_MENU_LIST : GEARBOX_MAIN_MENU_LIST);
+	long list = widget_named(CHUPATHINGY_MAIN_MENU_LIST);
 	long row = widget_named(DELTA_ROW);
 	struct ui_widget_definition *definition;
 
@@ -2910,42 +2907,10 @@ static void main_menu_delta_patch(void)
 	}
 }
 
-/* Gearbox's Multiplayer menu: DELTA in its button bar, left of BACK (its
-list has no room for another row) */
-#define DELTA_BUTTON "chupathingy/button_delta"
-#define GEARBOX_MULTIPLAYER_BAR "main_menu/multiplayer_type_select/multiplayer_type_button_bar"
-
-static void multiplayer_delta_patch_gearbox(void)
-{
-	long bar = widget_named(GEARBOX_MULTIPLAYER_BAR), button = widget_named(DELTA_BUTTON);
-	struct ui_widget_definition *definition;
-	struct ui_widget_child_reference *children, *grown;
-	long count, child;
-
-	if (!main_menu_delta_offered() || bar == NONE || button == NONE)
-		return;
-	definition = tag_get(UI_WIDGET_DEFINITION_TAG, build.widget_tags[bar]);
-	count = definition ? definition->child_widgets.count : 0;
-	grown = count > 0 ? allocate((count + 1) * sizeof(*grown)) : NULL;
-	if (!grown)
-	{
-		platform_log("menus: the Multiplayer menu's DELTA not added");
-		return;
-	}
-	children = xbox_pointer(definition->child_widgets.address);
-	/* (first, so left and right go DELTA, BACK as they read) */
-	grown[0] = children[0];
-	reference_set(&grown[0].widget_tag, UI_WIDGET_DEFINITION_TAG, build.widget_tags[button]);
-	grown[0].horizontal_offset = (short)(children[0].horizontal_offset - 130);
-	for (child = 0; child < count; child++)
-		grown[child + 1] = children[child];
-	definition->child_widgets.address = XBOX_ADDRESS(grown);
-	definition->child_widgets.count = count + 1;
-}
-
-/* which display.menus asks for, in any case ("gearbox" or the older "pc"
-for Gearbox's; a value that is none of them is said once in the log, and is
-the Xbox's) */
+/* which display.menus asks for, in any case (a value that is neither is
+said once in the log, and is the Xbox's). The Gearbox menus ("gearbox", or
+the older "pc") were retired (ChupathingyCE #2705): the Xbox's, but in this
+fork's browser build, whose default they were, the Chupathingy menus */
 static short menus_chosen(void)
 {
 	static boolean said;
@@ -2963,36 +2928,38 @@ static short menus_chosen(void)
 	lower[index] = 0;
 	if (value[index])
 		lower[0] = 0;
-	if (!strcmp(lower, "gearbox") || !strcmp(lower, "pc"))
-		return _menus_pc;
 	if (!strcmp(lower, "chupathingy"))
 		return _menus_chupathingy;
-	if (strcmp(lower, "xbox") && !said)
+	if (!strcmp(lower, "gearbox") || !strcmp(lower, "pc"))
 	{
-		platform_log("menus: display.menus \"%s\" is not \"xbox\", \"gearbox\" or \"chupathingy\": the Xbox's", value);
+#ifdef HALO_BROWSER
+		if (!said)
+			platform_log("menus: display.menus \"%s\": the Gearbox menus were retired; the Chupathingy menus", value);
+		said = TRUE;
+		return _menus_chupathingy;
+#else
+		if (!said)
+			platform_log("menus: display.menus \"%s\": the Gearbox menus were retired; the Xbox's", value);
+		said = TRUE;
+#endif
+	}
+	else if (strcmp(lower, "xbox") && !said)
+	{
+		platform_log("menus: display.menus \"%s\" is not \"chupathingy\" or \"xbox\": the Xbox's", value);
 		said = TRUE;
 	}
 	return _menus_xbox;
 }
 
-/* whether display.menus asks for Gearbox's Halo PC menus (OpenCE's
-menu_tags_pc_chosen, for its menu_switch.c; this fork: its MAIN MENU switch is
-left out for ChupathingyCE's MENU STYLE, menu_switch.c with it) */
-boolean menu_tags_pc_chosen(
-	void)
-{
-	return menus_chosen() == _menus_pc;
-}
-
-/* which menus display.menus asks for: 0 the Xbox's, 1 Gearbox's, 2 the
-Chupathingy menus (for what follows them outside the menus: the
+/* which menus display.menus asks for: 0 the Xbox's, 2 the Chupathingy
+menus (1 was Gearbox's, which nothing chooses now) (for what follows them outside the menus: the
 scoreboard's platform logos) */
 short pc_menus_set(
 	void)
 {
 	short menus = menus_chosen();
 
-	return menus == _menus_pc ? 1 : menus == _menus_chupathingy ? 2 : 0;
+	return menus == _menus_chupathingy ? 2 : 0;
 }
 
 /* whether the Chupathingy menus are up */
@@ -3746,12 +3713,7 @@ mcc_settings:
 		system_link_direct_ip_patch();
 #endif
 	}
-	if (menus_chosen() == _menus_pc && !game_map)
-	{
-		main_menu_delta_patch();
-		multiplayer_delta_patch_gearbox();
-	}
-	else if (menus_chosen() == _menus_chupathingy && !game_map)
+	if (menus_chosen() == _menus_chupathingy && !game_map)
 		main_menu_delta_patch();
 	platform_log("menus: %ld widgets, %ld string lists and %ld bitmaps added to the map's %ld tags",
 		widget_count, own_lists + menus->string_list_count, menus->bitmap_count, build.first_index);
@@ -4345,4 +4307,187 @@ void pc_menu_widget_text_bounds(long tag, rectangle2d *bounds, short *text_offse
     struct ui_widget_definition const *definition = tag_get(UI_WIDGET_DEFINITION_TAG, tag);
     *bounds = definition->bounds;
     *text_offset = definition->horizontal_offset;
+}
+
+/* ---------- a widget's look, for the screens drawn on the overlay
+
+menu_screens.c and the screens in its table draw what a screen of widgets
+drew from its widgets' own definitions: their bounds, pictures, fonts,
+colors and offsets (halo_menu_screens.h's menu_widget_look). */
+
+real_argb_color get_ui_argb_white(void);
+
+/* the widgets looked up last, by their names' hash: tag_loaded compares the
+name with every tag's, and the overlay's screens ask for each of their rows'
+widgets every frame (#2749: a settings screen's rows, 6 ms a frame). A slot
+is only a hint, which tag_loaded_near checks (another map's tags since) */
+enum
+{
+	LOOK_HINTS = 64,
+	LOOK_HINT_NAME_SIZE = 128
+};
+static struct
+{
+	char name[LOOK_HINT_NAME_SIZE];
+	long tag;
+} look_hints[LOOK_HINTS];
+
+static struct ui_widget_definition *look_definition(
+	char const *name)
+{
+	unsigned int hash = 2166136261u;
+	char const *character;
+	long tag;
+	short slot;
+
+	if (!name)
+		return NULL;
+	/* (FNV-1a) */
+	for (character = name; *character; character++)
+		hash = (hash ^ (unsigned char)*character) * 16777619u;
+	slot = (short)(hash % LOOK_HINTS);
+	if (look_hints[slot].name[0] && !strcmp(look_hints[slot].name, name))
+		tag = tag_loaded_near(UI_WIDGET_DEFINITION_TAG, name, look_hints[slot].tag);
+	else
+		tag = tag_loaded(UI_WIDGET_DEFINITION_TAG, name);
+	if (tag != NONE && strlen(name) < sizeof(look_hints[slot].name))
+	{
+		strcpy(look_hints[slot].name, name);
+		look_hints[slot].tag = tag;
+	}
+	return tag != NONE ? (struct ui_widget_definition *)tag_get(UI_WIDGET_DEFINITION_TAG, tag) : NULL;
+}
+
+/* (the game's 0..1 color as the overlay's RGBA) */
+static unsigned int look_color(
+	real_argb_color const *color)
+{
+	real const parts[4] = { color->red, color->green, color->blue, color->alpha };
+	unsigned int rgba = 0;
+	short part;
+
+	for (part = 0; part < 4; part++)
+	{
+		real value = parts[part] < 0.0f ? 0.0f : parts[part] > 1.0f ? 1.0f : parts[part];
+
+		rgba = (rgba << 8) | (unsigned int)(value * 255.0f + 0.5f);
+	}
+	return rgba;
+}
+
+static char const *look_tag_name(
+	long tag_index)
+{
+	return tag_index != NONE ? tag_get_name(tag_index) : NULL;
+}
+
+/* (wide text as UTF-8) */
+static void look_utf8(
+	wchar_t const *text,
+	char *out,
+	int size)
+{
+	int length = 0;
+
+	while (text && *text && length < size - 4)
+	{
+		unsigned long code = (unsigned long)*text++;
+
+		if (code < 0x80)
+			out[length++] = (char)code;
+		else if (code < 0x800)
+		{
+			out[length++] = (char)(0xC0 | (code >> 6));
+			out[length++] = (char)(0x80 | (code & 0x3F));
+		}
+		else
+		{
+			out[length++] = (char)(0xE0 | (code >> 12));
+			out[length++] = (char)(0x80 | ((code >> 6) & 0x3F));
+			out[length++] = (char)(0x80 | (code & 0x3F));
+		}
+	}
+	if (size > 0)
+		out[length] = 0;
+}
+
+boolean pc_menu_widget_string(
+	char const *name,
+	short index,
+	char *text,
+	int size)
+{
+	struct ui_widget_definition const *definition = look_definition(name);
+
+	if (size > 0)
+		text[0] = 0;
+	if (!definition || definition->text_label_string_list.index == NONE || index < 0)
+		return FALSE;
+	look_utf8(unicode_string_list_get_string(definition->text_label_string_list.index, index), text, size);
+	return TRUE;
+}
+
+boolean pc_menu_widget_look(
+	char const *name,
+	struct menu_widget_look *look)
+{
+	struct ui_widget_definition const *definition = look_definition(name);
+
+	memset(look, 0, sizeof(*look));
+	if (!definition)
+		return FALSE;
+	look->x0 = definition->bounds.x0;
+	look->y0 = definition->bounds.y0;
+	look->x1 = definition->bounds.x1;
+	look->y1 = definition->bounds.y1;
+	look->bitmap = look_tag_name(definition->background_bitmap.index);
+	look->font = look_tag_name(definition->text_font.index);
+	/* (as ui_widget.c draws a text: white is its menus' white, as is the
+	text of the widget with the focus) */
+	{
+		real_argb_color white = get_ui_argb_white();
+
+		white.alpha = definition->text_color.alpha;
+		look->focus_color = look_color(&white);
+		look->text_color = definition->text_color.red == 1.0f && definition->text_color.green == 1.0f &&
+			definition->text_color.blue == 1.0f ? look->focus_color : look_color(&definition->text_color);
+	}
+	look->justification = definition->justification;
+	look->text_x = definition->horizontal_offset;
+	look->text_y = definition->vertical_offset;
+	look->header_bitmap = look_tag_name(definition->list_header_bitmap.index);
+	look->footer_bitmap = look_tag_name(definition->list_footer_bitmap.index);
+	look->header[0] = definition->list_header_bounds.x0;
+	look->header[1] = definition->list_header_bounds.y0;
+	look->header[2] = definition->list_header_bounds.x1;
+	look->header[3] = definition->list_header_bounds.y1;
+	look->footer[0] = definition->list_footer_bounds.x0;
+	look->footer[1] = definition->list_footer_bounds.y0;
+	look->footer[2] = definition->list_footer_bounds.x1;
+	look->footer[3] = definition->list_footer_bounds.y1;
+	look->child_count = (short)definition->child_widgets.count;
+	look->text[0] = 0;
+	if (definition->text_label_string_list.index != NONE)
+		look_utf8(unicode_string_list_get_string(definition->text_label_string_list.index,
+			MAX(definition->string_list_index, 0)), look->text, (int)sizeof(look->text));
+	return TRUE;
+}
+
+boolean pc_menu_widget_child(
+	char const *name,
+	short index,
+	char const **child,
+	short *x,
+	short *y)
+{
+	struct ui_widget_definition const *definition = look_definition(name);
+	struct ui_widget_child_reference const *reference;
+
+	if (!definition || index < 0 || index >= definition->child_widgets.count)
+		return FALSE;
+	reference = TAG_BLOCK_GET_ELEMENT(&definition->child_widgets, index, struct ui_widget_child_reference);
+	*child = look_tag_name(reference->widget_tag.index);
+	*x = reference->horizontal_offset;
+	*y = reference->vertical_offset;
+	return *child != NULL;
 }

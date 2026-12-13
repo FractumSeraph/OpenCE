@@ -31,7 +31,7 @@ XBOX_PROFILE_ROWS = ["CHANGE NAME", "CONTROLLER SETUP", "ADVANCED SETUP", "CHANG
 def shown_labels(spec):
     """each list's labels shown on each platform: {(view, platform): [label]}"""
     entries, labels, _ = port_settings._layout(spec)
-    views = {view: rows for view, _, _, rows in spec.get("views", [])}
+    views = {view[0]: view[3] for view in spec.get("views", [])}
     shown, view = {}, "main"
     for entry in entries:
         if entry[0] == "mark":

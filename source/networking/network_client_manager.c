@@ -2779,6 +2779,9 @@ void network_game_client_reset(
 #ifdef HALO_XBOX_CONSOLE
 /* (network_game_client_direct_join) */
 static boolean network_game_client_direct_join_tried;
+/* port: a join it started, whose lobby the menus have yet to open
+(network_game_client_direct_join_lobby_take) */
+static boolean network_game_client_direct_join_lobby_due;
 #endif
 
 struct network_game_client *network_game_client_create(
@@ -2794,6 +2797,7 @@ struct network_game_client *network_game_client_create(
 	network_game_client_dont_use_directly_in_use = TRUE;
 #ifdef HALO_XBOX_CONSOLE
 	network_game_client_direct_join_tried = FALSE;
+	network_game_client_direct_join_lobby_due = FALSE;
 #endif
 
 	csmemset(
@@ -3441,7 +3445,24 @@ static boolean network_game_client_direct_join(
 	csmemset(&join_parameters, 0, sizeof(join_parameters));
 	network_game_generate_join_game_token(join_parameters.join_token);
 	network_event("cross-play: joining the host in console.join directly");
-	return network_game_client_initiate_join_game(client, &direct_game, &join_parameters, &server_address);
+	if (!network_game_client_initiate_join_game(client, &direct_game, &join_parameters, &server_address))
+		return FALSE;
+	network_game_client_direct_join_lobby_due = TRUE;
+	return TRUE;
+}
+
+/* port: whether a join console.join started wants its lobby opened (once):
+the menus open it as A on a game in System Link's list does (ui_widget.c).
+Left on the list, the console never added its player, and the host dropped
+it as a machine with no player 15 seconds after it joined: "The System Link
+game has closed down" (warthog-xbox #210) */
+boolean network_game_client_direct_join_lobby_take(
+	void)
+{
+	boolean due = network_game_client_direct_join_lobby_due;
+
+	network_game_client_direct_join_lobby_due = FALSE;
+	return due && global_network_game_client_get() != NULL;
 }
 #endif
 
@@ -4371,6 +4392,7 @@ boolean network_game_client_port_advertised_game_summary(
 	summary->dedicated = network_game_client_advertised_game_dedicated(client, game);
 	summary->version = network_game_client_advertised_versions[index].version;
 	summary->kind = network_game_client_advertised_versions[index].kind;
+	csmemcpy(summary->machine_identifier, game->xnaddr.data + 2, sizeof(summary->machine_identifier));
 	return TRUE;
 }
 

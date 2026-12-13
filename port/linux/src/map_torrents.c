@@ -5,8 +5,9 @@ Custom Edition maps over BitTorrent (map_torrents.h), with the client of
 torrent.h.
 
 A machine joining a game on a Custom Edition map it lacks (or has another
-version of) asks here for it (ui_widget_port_join_map_fetch in
-menu_functions.c, and cache_files_map_present: ChupathingyCE's map
+version of) asks here for it (map sharing's fallback, map_share.c, the map
+repositories' download, map_download.c, and cache_files_map_present:
+ChupathingyCE's map
 families, halo_map_families.h, find what is there), with Custom Edition's
 bitmaps.map, sounds.map and loc.map when they are missing. Each is looked
 up in the index of the maps' torrents (maps.torrent_index: the file name

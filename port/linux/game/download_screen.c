@@ -10,7 +10,7 @@ map repositories and archives the Online Games screen offers (map_download.h,
 ChupathingyCE's; its panel is behind it), or from the host's own map sharing
 (map_share.h), whose B leaves the lobby as the menus behind do. The menus behind it go on, so
 that the join waiting for the map follows once it is there
-(menu_functions.c: map_fetch_update, lobby_browser_web_join_update), but
+(the Online Games screen's join, browser_screen.c), but
 they take no presses while it is up: B stops the download, and the join
 with it. maps.download_screen = false leaves the menus up instead (the
 games' list's status line says how the download goes).
@@ -48,8 +48,8 @@ int map_torrents_download_progress(float *fraction, char *name, int size);
 #include "map_share.h"
 int map_torrents_fetching(char *status, int size);
 int config_boolean(char const *name);
-/* menu_functions.c */
-void ui_widget_port_map_fetch_cancel(void);
+void map_torrents_cancel(void);
+void platform_log(char const *format, ...);
 /* ui_widget.c */
 boolean main_menu_is_active(void);
 #ifdef HALO_GAME_BROWSER
@@ -204,7 +204,10 @@ void download_screen_process(
 				map_download_cancel();
 			else
 #endif
-				ui_widget_port_map_fetch_cancel();
+			{
+				map_torrents_cancel();
+				platform_log("menus: the map's download is stopped (B)");
+			}
 			break;
 		}
 	}

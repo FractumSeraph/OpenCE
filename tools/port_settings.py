@@ -1751,13 +1751,10 @@ WIDGET_PATCHES = {
 
 # The outer panel supplies the plasma behind these pictures and labels.
 # The inset's translucent bitmap would dim a second rectangle inside it.
+# (The map, level, game type and profile lists' panels went with the Gearbox
+# screens, ChupathingyCE #2705: the color editor's is left)
 PREVIEW_CONTENT_WIDGETS = (
-    "main_menu/campaign_select/load_level_right_item",
-    "main_menu/gametype_select/gametype_right_item",
-    f"{MT}/mp_map_select/mp_map_right_item",
-    "main_menu/player_profiles_select/player_profile_right_item",
     f"{PE}/color_edit/color_right_item",
-    "main_menu/solo_level_select/replay_level_right_item",
 )
 for preview in PREVIEW_CONTENT_WIDGETS:
     WIDGET_PATCHES.setdefault(preview, {}).setdefault("set", {})["bitmap"] = None

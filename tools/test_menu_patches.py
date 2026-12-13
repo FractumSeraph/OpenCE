@@ -59,12 +59,3 @@ def test_patch_is_in_the_menus(name):
         for line in lines:
             assert names.index(ET.fromstring(line).get("widget")) < names.index(
                 patch.get("swap", {}).get(before, before)), f"{name}: {line} before {before}"
-
-
-def test_port_widgets_are_generated():
-    """the profile manager's own widgets come from port_settings.py, not the
-    PC version's file"""
-    generated = port_settings.generated_files()["ce/main_menu.profile_manager.port.xml"]
-    for name in ("main_menu/profile_manager/delta_line", "main_menu/profile_manager/profile_manager_button_delta"):
-        assert f'name="{name}"' in generated
-        assert f'name="{name}"' not in (MENUS / "ce/main_menu.profile_manager.xml").read_text()

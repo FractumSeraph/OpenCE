@@ -64,6 +64,7 @@ port/android/vulkan/glslang/empty.cpp                               platform/and
 port/console/game/bitmap_byte_order.c                               console           console-game
 port/console/game/cache_byte_swap.c                                 console           console-game
 port/console/game/console_perf_log.c                                console           console-game
+port/console/game/map_load_timing.c                                 console           console-game
 port/console/game/tag_byte_swap.c                                   console           console-game
 port/console/game/tag_byte_swap_tables.c                            console           console-game
 
@@ -414,6 +415,7 @@ port/linux/game/render_enumerate.c                                  render      
 port/linux/game/render_interpolation.c                              render            port-game
 port/linux/game/report_player.c                                     online-core       port-game
 port/linux/game/rocket_lighting.c                                   render            port-game
+port/linux/game/script_rcon.c                                       lua               port-game
 port/linux/game/server_browser.c                                    online-core       port-game
 port/linux/game/server_commands.c                                   server            port-game
 port/linux/game/server_director.c                                   server            port-game
@@ -818,7 +820,7 @@ source/ai/ai_profile.c                                              decomp      
 source/ai/ai_scenario_definitions.c                                 decomp            game
 source/ai/ai_script.c                                               decomp            game
 source/ai/encounters.c                                              decomp            game
-source/ai/path.c                                                    decomp            game
+source/ai/path.c                                                    decomp            game            console-hot-unit
 source/ai/path_obstacle_avoidance.c                                 decomp            game
 source/ai/path_obstacles.c                                          decomp            game
 source/ai/path_smoothing.c                                          decomp            game
@@ -1107,7 +1109,7 @@ source/networking/network_messages.c                                decomp      
 source/networking/network_server_manager.c                          decomp            game
 source/networking/network_server_message_handler.c                  decomp            game
 source/networking/telnet_console.c                                  decomp            game            variadic-prototypes
-source/objects/damage.c                                             decomp            game
+source/objects/damage.c                                             decomp            game            console-hot-unit
 source/objects/damage_effect_definitions.c                          decomp            game
 source/objects/door_portals.c                                       decomp            game
 source/objects/light_definitions.c                                  decomp            game

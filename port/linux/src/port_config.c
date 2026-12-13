@@ -44,6 +44,7 @@ it did before the console had the file.
 #endif
 #include <ctype.h>
 #include <pthread.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -735,21 +736,10 @@ static const struct config_setting config_settings[] =
 /* (ChupathingyCE's particle and light limits, among the display settings;
 0.8.0h's own merge had put the light limits inside debug.gpu_fault_test's
 entry, which ChupathingyCE fixed in e3bd5a15) */
-#ifdef HALO_BROWSER
-	/* (the browser build's online play, the page's rooms and the native
-	gateway, is wired into the PC screens: Create Game and the Server Browser) */
-	{ "display.menus", _config_string, "\"pc\"", "HALO_MENUS", _environment_value, _platform_all,
-		"The menus: \"xbox\" for the Xbox's (with Online Games), \"pc\" for the\n"
-		"PC version's screens and Server Browser, rebuilt from port/assets/menus\n"
-		"(a menus folder here for your own) with this port's fonts and redrawn\n"
-		"pictures, not Halo PC's files. Read when the game starts: restart it\n"
-		"after a change. Not all of the PC screens are wired yet." },
-#else
 	{ "display.menus", _config_string, "\"chupathingy\"", "HALO_MENUS", _environment_value, _platform_all,
-		"Which menus to use: \"chupathingy\", \"xbox\" or \"gearbox\".\n"
+		"Which menus to use: \"chupathingy\" or \"xbox\".\n"
 		"Put your own menus in a menus folder next to config.toml.\n"
 		"Restart Fractum Halo after a change." },
-#endif
 	{ "display.menus_engine", _config_string, DEFAULT_MENUS_ENGINE, "HALO_MENUS_ENGINE", _environment_value, _platform_all,
 		"What draws the Chupathingy menus' Video, Audio and Network Setup and\n"
 		"Delta Privacy: \"overlay\" (the Delta Guide's, drawn at the window's\n"
@@ -802,8 +792,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "display.title_font", _config_string, "\"classic\"", "HALO_TITLE_FONT", _environment_value, _platform_all,
 		"The font of the menus' titles. \"classic\" looks like Halo's own titles.\n"
 		"\"cyborg\" uses the same font as the menu text. \"halo\" draws the\n"
-		"screens' titles in Halo's own lettering, made from your own ui.map\n"
-		"(nothing is saved or shared). A change shows at once.\n"
+		"titles of Halo's own screens in Halo's own lettering, made from your\n"
+		"own ui.map (nothing is saved or shared); our screens, such as\n"
+		"SETTINGS and DELTA PROFILE, keep the classic titles. A change shows\n"
+		"at once.\n"
 		"The consoles have \"classic\" only." },
 	{ "display.high_res_hud", _config_boolean, "true", "HALO_HIGH_RES_HUD", _environment_value, _platform_all,
 		"Draw the HUD from the high-res assets." },
@@ -896,7 +888,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all,
 		"Show each Chupathingy player's platform logo on the scoreboard.\n"
 		"\"auto\" shows them only with the Chupathingy menus. \"on\" always\n"
-		"shows them, and \"off\" never does." },
+		"shows them, and \"off\" never does. With scoreboard_icons = false\n"
+		"there are no logos, whatever this says." },
 	{ "display.show_quit_players", _config_boolean, "true", "HALO_SHOW_QUIT_PLAYERS", _environment_value,
 		_platform_all | _platform_xbox,
 		"Keep players who quit on the multiplayer scoreboard." },
@@ -979,7 +972,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"never start with @ or a Delta then." },
 	{ "display.developer_flames", _config_boolean, "true", "HALO_DEVELOPER_FLAMES", _environment_value, _platform_all,
 		"In Delta games, a flame on the helmets of verified Chupathingy testers\n"
-		"(blue), developers (red) and the project lead (black). Looks only." },
+		"(blue), developers (red) and the project lead (white). Looks only." },
 	{ "display.server_messages", _config_boolean, "true", "HALO_SERVER_MESSAGES", _environment_value, _platform_all | _platform_xbox,
 		"Show the banner for a Delta server's warnings and notices." },
 	{ "display.server_message_text_color", _config_string, "\"\"", "HALO_SERVER_MESSAGE_TEXT_COLOR",
@@ -1296,7 +1289,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"frame times, and the shaders and pipelines made while playing; and one\n"
 		"loud line the first time bgfx cannot make one of them. On in the bgfx\n"
 		"tester builds. Read when Chupathingy starts." },
-	{ "display.crt_filter", _config_boolean, "false", "HALO_CRT_FILTER", _environment_set_is_true, _platform_desktop,
+	{ "display.crt_filter", _config_boolean, "false", "HALO_CRT_FILTER", _environment_set_is_true, _platform_all,
 		"Put a CRT look over the picture: scanlines, curvature and a phosphor\n"
 		"mask. Only the bgfx renderer has it for now." },
 #ifndef __APPLE__
@@ -1554,9 +1547,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "input.hud_buttons", _config_string, "\"classic\"", "HALO_HUD_BUTTONS", _environment_value, _platform_all,
 		"The buttons in a game's prompts (\"Hold X to pick up\"): \"classic\", the\n"
 		"map's own, or \"hd\", input.button_style's flat buttons." },
-	{ "input.touch_controls", _config_string, "\"on\"", "HALO_TOUCH_CONTROLS", _environment_value, _platform_android | _platform_web,
-		"On-screen touch controls: \"on\" or \"off\". \"auto\" shows them only\n"
-		"when no controller is connected. On Android, the carnage report's\n"
+	/* ("auto" for a new file; a file an older version wrote keeps "on":
+	config_keep_touch_controls. The browser's "auto" is a touchscreen's: port/web/site/touch.js) */
+	{ "input.touch_controls", _config_string, "\"auto\"", "HALO_TOUCH_CONTROLS", _environment_value, _platform_android | _platform_web,
+		"On-screen touch controls: \"on\", \"off\", or \"auto\", which shows them\n"
+		"only when no controller is connected. On Android, the carnage report's\n"
 		"CONTINUE and LEAVE buttons follow the same rule (otherwise it shows its\n"
 		"A and B prompt)." },
 	{ "input.touch_aim_assist", _config_boolean, "true", "HALO_TOUCH_AIM_ASSIST", _environment_value, _platform_android | _platform_web,
@@ -1953,7 +1948,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "game.mcc_collections", _config_boolean, "true", "HALO_MCC_COLLECTIONS", _environment_value, _platform_all,
 		"Group identified MCC packages into the bundled Workshop collections.\n"
 		"Works with imported packages without Steam; reopen the map list after changing." },
-	{ "game.mcc_skulls", _config_string, "\"\"", "HALO_MCC_SKULLS", _environment_value, _platform_desktop,
+	{ "game.mcc_skulls", _config_string, "\"\"", "HALO_MCC_SKULLS", _environment_value, _platform_all,
 		"The MCC skulls on when an MCC map starts, as MCC's skull menu would turn\n"
 		"them on: their names separated by commas (fog, black_eye, mythic, iron,\n"
 		"famine, catch, anger, thunderstorm, thats_just_wrong, assassins, bandanna,\n"
@@ -2366,9 +2361,15 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 #if HALO_MPBOTS
 	/* ---- the multiplayer bots (port/linux/game/mpbots.c, mpbots_lobby.c) */
 	{ "mpbots.count", _config_integer, "0", "HALO_MPBOTS_COUNT", _environment_value, _platform_all,
-		"Computer players (bots) in a split screen multiplayer game: 0 (the\n"
-		"default) to 15 join its lobby with the players, as far as the game\n"
-		"has room." },
+		"Computer players (bots) in a split screen multiplayer game, or in a\n"
+		"system link game you host: 0 (the default) to 15 join its lobby with\n"
+		"the players, as far as the game has room. In a game you host, people\n"
+		"come first: the bots keep a slot free, and one leaves as each person\n"
+		"joins." },
+	{ "mpbots.public", _config_boolean, "false", "HALO_MPBOTS_PUBLIC", _environment_value, _platform_all,
+		"Bots in the public internet games you host too (the ones anyone may\n"
+		"join from the game list). false (the default) keeps them to split\n"
+		"screen and system link games, and private ones." },
 	{ "mpbots.teams", _config_string, "\"even\"", "HALO_MPBOTS_TEAMS", _environment_value, _platform_all,
 		"In a split screen team game: \"even\" puts the bots on both teams,\n"
 		"evening them with the players; \"against\" puts them all on the team\n"
@@ -2815,7 +2816,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"approved since this build are downloaded too; empty for none\n"
 		"(docs/map_torrents.md)." },
 	/* ---- crash_reports */
-	{ "crash_reports.upload", _config_string, "\"yes\"", "HALO_CRASH_REPORTS", _environment_value, _platform_desktop,
+	{ "crash_reports.upload", _config_string, "\"yes\"", "HALO_CRASH_REPORTS", _environment_value, _platform_all,
 		"Send a report of each crash to the developers, through network.browser_url\n"
 		"(port/linux/src/crash_report.h: the build, where it crashed, the end of the\n"
 		"log without IP addresses, and on Windows a minidump): \"yes\" sends them\n"
@@ -3251,6 +3252,15 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "debug.network_test_shoot_walls", _config_boolean, "false", "HALO_NETWORK_TEST_SHOOT_WALLS", _environment_value,
 		_platform_all,
 		"The test players' hits also go through walls (the host refuses them)." },
+	{ "debug.network_test_shoot_flight", _config_boolean, "false", "HALO_NETWORK_TEST_SHOOT_FLIGHT", _environment_value,
+		_platform_all,
+		"The test players' hits land as long after they shoot as the projectile\n"
+		"takes to fly there." },
+	{ "debug.network_test_shoot_weapon", _config_string, "\"\"", "HALO_NETWORK_TEST_SHOOT_WEAPON", _environment_value,
+		_platform_all,
+		"The test players shoot with the weapon they carry whose tag's name has\n"
+		"this in it (\"plasma pistol\"), else the one in their hands. A test host\n"
+		"gives the last player one lying about while they carry none." },
 	{ "debug.network_test_vehicle", _config_real, "0.0", "HALO_NETWORK_TEST_VEHICLE", _environment_value, _platform_all,
 		"Seconds into a test game to seat the last player in a vehicle. 0 never\n"
 		"does." },
@@ -4048,7 +4058,8 @@ static const struct
 		"Computer players in the local (split screen) games you host." },
 #if HALO_MPBOTS
 	{ "mpbots", 0,
-		"Computer players (bots) in split screen games. Off by default." },
+		"Computer players (bots) in split screen games and the system link\n"
+		"games you host. Off by default." },
 #endif
 #ifdef HALO_LUA
 	{ "lua", 0,
@@ -4180,6 +4191,55 @@ install, where update.auto itself is off (config_load) */
 static int packaged_update_check = 1;
 #endif
 static pthread_mutex_t config_lock = PTHREAD_MUTEX_INITIALIZER;
+/* the preset's log lines (config_presets_apply), held while config_lock is
+and written once it is let go (config_unlock_and_say), so that a slow log
+file never holds up the settings' other readers and writers: game issue
+#2421 */
+static char config_said[8192];
+static size_t config_said_length;
+
+/* a line for the log, with config_lock held: kept, in order, until
+config_unlock_and_say (one with no room left is written at once) */
+static void config_say(const char *format, ...) __attribute__((format(printf, 1, 2)));
+static void config_say(const char *format, ...)
+{
+	size_t room = sizeof(config_said) - config_said_length;
+	va_list arguments;
+	int length;
+
+	va_start(arguments, format);
+	length = vsnprintf(config_said + config_said_length, room, format, arguments);
+	va_end(arguments);
+	if (length >= 0 && (size_t)length < room)
+	{
+		config_said_length += (size_t)length + 1;
+		return;
+	}
+	va_start(arguments, format);
+	{
+		char line[1024];
+
+		vsnprintf(line, sizeof(line), format, arguments);
+		platform_log("%s", line);
+	}
+	va_end(arguments);
+}
+
+/* config_lock let go, then the lines config_say kept written, in order */
+static void config_unlock_and_say(void)
+{
+	size_t length = config_said_length;
+	char *lines = length ? malloc(length) : NULL;
+	size_t at;
+
+	if (lines)
+		memcpy(lines, config_said, length);
+	config_said_length = 0;
+	pthread_mutex_unlock(&config_lock);
+	for (at = 0; lines && at < length; at += strlen(lines + at) + 1)
+		platform_log("%s", lines + at);
+	free(lines);
+}
 
 /* ---------- the command line */
 
@@ -5249,17 +5309,18 @@ static void config_set_from_file(struct config_value *value, const struct config
 keep a setting watch this, to read it again */
 static volatile unsigned long config_change_count;
 
-/* the settings the game asked for last, by where their names are: most reads
-pass the same string literal each time (the scoreboard and the HUD ask each
-frame), and a search of the table compares the name with the 200 others
-first. A slot is only a guess, taken when the name at the index it gives is
-the one asked for, so two threads that fill a slot at once, or a name in a
-buffer that later holds another, only cost a search. */
+/* the settings the game asked for last, by their names' hash: a search of
+the table compares the name with hundreds of others first, and the Guide's
+SETTINGS and the menus' settings screens ask for a few hundred names each
+frame (#2749: 64 slots by where the name was kept, a search for most of
+them). A slot is only a guess, taken when the name at the index it gives is
+the one asked for, so two threads that fill a slot at once, or two names
+that share a slot, only cost a search. */
 enum
 {
-	CONFIG_INDEX_GUESSES = 64
+	CONFIG_INDEX_GUESSES = 2048
 };
-static long config_index_guesses[CONFIG_INDEX_GUESSES];
+static unsigned short config_index_guesses[CONFIG_INDEX_GUESSES];
 
 #ifdef HALO_PORT_CONFIG_TEST
 /* (tools/test_port_config.py's build only) whether a setting or an
@@ -5293,8 +5354,16 @@ int config_duplicate_setting(char *name, size_t size)
 static long config_setting_index(const char *name)
 {
 	size_t index;
-	long *guess = &config_index_guesses[((size_t)name >> 2) % CONFIG_INDEX_GUESSES];
-	long guessed = *guess;
+	unsigned int hash = 2166136261u;
+	const unsigned char *character;
+	unsigned short *guess;
+	long guessed;
+
+	/* (FNV-1a) */
+	for (character = (const unsigned char *)name; *character; character++)
+		hash = (hash ^ *character) * 16777619u;
+	guess = &config_index_guesses[hash % CONFIG_INDEX_GUESSES];
+	guessed = *guess;
 
 	/* (the slot holds the index plus one: 0 is no guess) */
 	if (guessed > 0 && guessed <= (long)NUMBER_OF_CONFIG_SETTINGS && !strcmp(config_settings[guessed - 1].name, name))
@@ -5303,7 +5372,7 @@ static long config_setting_index(const char *name)
 	{
 		if (!strcmp(config_settings[index].name, name))
 		{
-			*guess = (long)index + 1;
+			*guess = (unsigned short)(index + 1);
 			return (long)index;
 		}
 	}
@@ -5392,11 +5461,8 @@ static const struct
 	{ "display.menus", "\"pc\"", 0, NULL, 0 },
 	/* the Xbox's menus, the default until v0.8.0 (a file that names them
 	keeps them) */
-#ifndef HALO_BROWSER
-	/* (port, this fork: not the browser's, whose default is the PC menus) */
 	{ "display.menus", "\"xbox\"", 0,
 		"The Chupathingy menus", 0 },
-#endif
 	/* the Xbox's, until the per-platform defaults of v0.8.0 (a file that
 	names them keeps them) */
 	{ "display.anti_aliasing", "\"off\"", 0, "Smoother edges with MSAA 2X", 0 },
@@ -6430,6 +6496,34 @@ static char *config_keep_coop_enemies(const char *text, toml_datum_t table)
 	}
 	return result;
 }
+
+/* input.touch_controls was "on" until v0.9.3 made "auto" (hidden while a
+controller is used) the default for new files. A file that an older version
+wrote has it commented out at "on" (following the default of the day), or
+not at all; it is written as a value, "on", so that the player's controls
+stay as they were, without a question. A file from this version has it
+commented out at "auto" and follows; a file that names a value is left as it
+is. Android only. Said in the log. Returns the new text, or NULL if there
+was nothing to change */
+static char *config_keep_touch_controls(const char *text, toml_datum_t table)
+{
+	long index = config_setting_index("input.touch_controls");
+	char *result;
+
+	if (index < 0 || !(config_settings[index].platforms & CONFIG_PLATFORM) ||
+		toml_seek(table, "input.touch_controls").type != TOML_UNKNOWN ||
+		config_commented_value_is(text, &config_settings[index], "\"on\"") == 0)
+	{
+		return NULL;
+	}
+	result = config_text_with_line(text, "input.touch_controls", "touch_controls = \"on\"\n");
+	if (result)
+	{
+		platform_log("settings: input.touch_controls was an older version's default (\"on\"); "
+			"it is written as a value so that your touch controls stay as they were (this version's is \"auto\")");
+	}
+	return result;
+}
 #endif
 
 /* display.crosshair_position "centered" (before) put a split screen
@@ -6488,8 +6582,17 @@ static char *config_retire_old_values(const char *text, toml_datum_t table)
 #ifndef CONFIG_GLOW_SHAFTS_DRAWN
 		{ "display.glow", "shafts", "on", "it drew as \"on\" here" },
 #endif
-		/* (port, this fork: not ChupathingyCE's display.menus "gearbox" and "pc"
-		as "xbox": the fork keeps the Gearbox menus) */
+#ifndef HALO_GUIDE
+#ifdef HALO_BROWSER
+		/* (port, this fork: the browser build's default was "pc", so there
+		the Chupathingy menus, as menu_tags.c's menus_chosen does) */
+		{ "display.menus", "gearbox", "chupathingy", "the Gearbox menus were retired; the Chupathingy menus were shown" },
+		{ "display.menus", "pc", "chupathingy", "the Gearbox menus were retired; the Chupathingy menus were shown" },
+#else
+		{ "display.menus", "gearbox", "xbox", "the Gearbox menus were retired; the Xbox's were shown" },
+		{ "display.menus", "pc", "xbox", "the Gearbox menus were retired; the Xbox's were shown" },
+#endif
+#endif
 	};
 	char *result = NULL;
 	size_t index;
@@ -6806,7 +6909,7 @@ static const struct
 	{ "tuning.effects", { "full", "reduced", "minimal", NULL }, NULL },
 	{ "audio.spatial", { "headphones", "reverb", "auto", "off", "hrtf", "xbox", NULL }, DEFAULT_AUDIO_SPATIAL },
 	{ "audio.resampling", { "xbox", "sinc", "linear", NULL }, "\"sinc\"" },
-	{ "input.touch_controls", { "on", "auto", "off", NULL }, "\"on\"" },
+	{ "input.touch_controls", { "on", "auto", "off", NULL }, "\"auto\"" },
 	{ "game.console_log", { "important", "all", "none", NULL }, "\"important\"" },
 	{ "game.move_old_map_folders", { "ask", "yes", "no", NULL }, "\"ask\"" },
 	{ "network.protocol", { "auto", "opence", "delta", NULL }, NULL },
@@ -7435,7 +7538,7 @@ static int config_preset_read(void)
 	if (preset == NUMBER_OF_PRESETS)
 	{
 		preset = config_preset_default();
-		platform_log("preset: display.preset = \"%s\" is not \"xbox\", \"chupathingy\" or \"performance\"; "
+		config_say("preset: display.preset = \"%s\" is not \"xbox\", \"chupathingy\" or \"performance\"; "
 			"using \"%s\"", config_values[preset_setting].string, config_presets[preset]);
 	}
 	config_value_set_text(preset_setting, config_presets[preset]);
@@ -7512,7 +7615,7 @@ static void config_lighting_apply(void)
 	if (level == NUMBER_OF_LIGHTING_LEVELS)
 	{
 		level = _lighting_enhanced;
-		platform_log("lighting: display.lighting = \"%s\" is not \"xbox\", \"enhanced\" or \"max\"; using \"%s\"",
+		config_say("lighting: display.lighting = \"%s\" is not \"xbox\", \"enhanced\" or \"max\"; using \"%s\"",
 			config_values[setting].string, config_lighting_levels[level]);
 		config_value_set_text(setting, config_lighting_levels[level]);
 	}
@@ -7591,11 +7694,11 @@ static void config_lighting_say(long changed)
 		char summary[LOOK_SUMMARY_SIZE];
 
 		config_lighting_text(summary, sizeof(summary));
-		platform_log("lighting: at=boot %s", summary);
+		config_say("lighting: at=boot %s", summary);
 	}
 	else if (config_lighting_said_level != config_lighting_now)
 	{
-		platform_log("lighting: change level=%s->%s", config_lighting_levels[config_lighting_said_level < 0 ?
+		config_say("lighting: change level=%s->%s", config_lighting_levels[config_lighting_said_level < 0 ?
 			_lighting_enhanced : config_lighting_said_level], config_lighting_levels[config_lighting_now]);
 	}
 	for (knob = 0; knob < NUMBER_OF_LIGHTING_KNOBS; knob++)
@@ -7608,7 +7711,7 @@ static void config_lighting_say(long changed)
 		config_value_as_text(index, value, sizeof(value));
 		if (changed >= 0 && strcmp(value, config_lighting_said[knob]))
 		{
-			platform_log("lighting: change %s=%s->%s%s", config_lighting_knobs[knob].short_name, config_lighting_said[knob],
+			config_say("lighting: change %s=%s->%s%s", config_lighting_knobs[knob].short_name, config_lighting_said[knob],
 				value, config_lighting_hand[knob] ? "(hand)" : "");
 		}
 		snprintf(config_lighting_said[knob], sizeof(config_lighting_said[knob]), "%s", value);
@@ -7667,11 +7770,11 @@ static void config_look_say(long changed)
 		char summary[LOOK_SUMMARY_SIZE];
 
 		config_look_text(summary, sizeof(summary));
-		platform_log("look: at=boot %s", summary);
+		config_say("look: at=boot %s", summary);
 	}
 	else if (config_look_said_look != config_look_now)
 	{
-		platform_log("look: change look=%s->%s", config_looks[config_look_said_look < 0 ? DEFAULT_LOOK :
+		config_say("look: change look=%s->%s", config_looks[config_look_said_look < 0 ? DEFAULT_LOOK :
 			config_look_said_look], config_looks[config_look_now]);
 	}
 	for (knob = 0; knob < NUMBER_OF_LOOK_KNOBS; knob++)
@@ -7686,7 +7789,7 @@ static void config_look_say(long changed)
 		{
 			const char *look_value = config_look_knobs[knob].look[config_look_now];
 
-			platform_log("look: change %s=%s->%s%s", config_look_knobs[knob].short_name, config_look_said[knob], value,
+			config_say("look: change %s=%s->%s%s", config_look_knobs[knob].short_name, config_look_said[knob], value,
 				config_look_hand[knob] ? "(hand)" : look_value && !strcmp(value, look_value) ? "(look)" : "");
 		}
 		snprintf(config_look_said[knob], sizeof(config_look_said[knob]), "%s", value);
@@ -7767,7 +7870,7 @@ static void config_tuning_apply(long changed)
 
 			if (held != number)
 			{
-				platform_log("tuning: %s = %ld is out of %ld to %ld; using %ld", config_tuning_knobs[knob].name, number,
+				config_say("tuning: %s = %ld is out of %ld to %ld; using %ld", config_tuning_knobs[knob].name, number,
 					config_tuning_knobs[knob].minimum, config_tuning_knobs[knob].maximum, held);
 				config_values[index].integer = held;
 				source = _tuning_clamped;
@@ -7775,7 +7878,7 @@ static void config_tuning_apply(long changed)
 		}
 		else if ((flags & _tuning_words) && !config_tuning_word(config_tuning_knobs[knob].name, value))
 		{
-			platform_log("tuning: %s = \"%s\" is not one of its words; using \"%s\"", config_tuning_knobs[knob].name, value,
+			config_say("tuning: %s = \"%s\" is not one of its words; using \"%s\"", config_tuning_knobs[knob].name, value,
 				fallback);
 			config_value_set_text(index, fallback);
 			source = _tuning_invalid;
@@ -7787,7 +7890,7 @@ static void config_tuning_apply(long changed)
 
 			if (SDL_strncasecmp(value, "auto", 5) && (end == value || *end || megabytes <= 0))
 			{
-				platform_log("tuning: %s = \"%s\" is not \"auto\" or a number of MB; using \"%s\"",
+				config_say("tuning: %s = \"%s\" is not \"auto\" or a number of MB; using \"%s\"",
 					config_tuning_knobs[knob].name, value, fallback);
 				config_value_set_text(index, fallback);
 				source = _tuning_invalid;
@@ -7802,7 +7905,7 @@ static void config_tuning_apply(long changed)
 
 				snprintf(held, sizeof(held), "%ld", megabytes < config_tuning_knobs[knob].minimum ?
 					config_tuning_knobs[knob].minimum : config_tuning_knobs[knob].maximum);
-				platform_log("tuning: %s = \"%s\" is out of %ld to %ld MB; using \"%s\"", config_tuning_knobs[knob].name,
+				config_say("tuning: %s = \"%s\" is out of %ld to %ld MB; using \"%s\"", config_tuning_knobs[knob].name,
 					value, config_tuning_knobs[knob].minimum, config_tuning_knobs[knob].maximum, held);
 				config_value_set_text(index, held);
 				source = _tuning_clamped;
@@ -7816,13 +7919,13 @@ static void config_tuning_apply(long changed)
 		if (start)
 		{
 			config_tuning_text(summary, sizeof(summary), 0);
-			platform_log("tuning: at=boot %s", summary);
+			config_say("tuning: at=boot %s", summary);
 			config_tuning_text(summary, sizeof(summary), 1);
-			platform_log("tuning: differs from the defaults: %s", summary);
+			config_say("tuning: differs from the defaults: %s", summary);
 		}
 		else if (config_tuning_said_preset != preset)
 		{
-			platform_log("tuning: change preset=%s->%s", config_presets[config_tuning_said_preset < 0 ?
+			config_say("tuning: change preset=%s->%s", config_presets[config_tuning_said_preset < 0 ?
 				config_preset_default() : config_tuning_said_preset], config_presets[preset]);
 		}
 		/* Performance setting nothing on this build (every knob it names
@@ -7836,7 +7939,7 @@ static void config_tuning_apply(long changed)
 				preset_set |= config_tuning_setting(knob) >= 0 && config_tuning_source[knob] == _tuning_preset;
 			if (!preset_set)
 			{
-				platform_log("tuning: preset=%s changes nothing on this %s: its values are this build's own, "
+				config_say("tuning: preset=%s changes nothing on this %s: its values are this build's own, "
 					"set by hand or not its settings (docs/settings.md)", config_presets[preset],
 #if defined(HALO_XBOX_CONSOLE) || defined(HALO_CONSOLE_GL_LAYER) || defined(HALO_SWITCH_CONSOLE)
 					"console"
@@ -7858,7 +7961,7 @@ static void config_tuning_apply(long changed)
 		config_value_as_text(index, value, sizeof(value));
 		if (!start && strcmp(value, config_tuning_said[knob]))
 		{
-			platform_log("tuning: change %s=%s->%s%s", config_tuning_knobs[knob].short_name, config_tuning_said[knob], value,
+			config_say("tuning: change %s=%s->%s%s", config_tuning_knobs[knob].short_name, config_tuning_said[knob], value,
 				config_tuning_sources[config_tuning_source[knob]]);
 		}
 		snprintf(config_tuning_said[knob], sizeof(config_tuning_said[knob]), "%s", value);
@@ -8469,6 +8572,29 @@ static void config_load(void)
 					}
 				}
 			}
+			{
+				/* (input.touch_controls' older default, kept as a value) */
+				char *kept = config_keep_touch_controls(text, result.toptab);
+				toml_result_t kept_result;
+
+				if (kept)
+				{
+					kept_result = toml_parse(kept, (int)strlen(kept));
+					if (kept_result.ok)
+					{
+						toml_free(result);
+						free(text);
+						result = kept_result;
+						text = kept;
+						updated = text;
+					}
+					else
+					{
+						toml_free(kept_result);
+						free(kept);
+					}
+				}
+			}
 #endif
 			config_find_new_defaults(text, result.toptab);
 			for (index = 0; index < NUMBER_OF_CONFIG_SETTINGS; index++)
@@ -8628,7 +8754,7 @@ static void config_ensure_loaded(void)
 		config_load();
 		config_loaded = 1;
 	}
-	pthread_mutex_unlock(&config_lock);
+	config_unlock_and_say();
 }
 
 static const struct config_value *config_value(const char *name, enum config_type type)
@@ -8721,7 +8847,7 @@ int config_set(const char *name, const char *value)
 	config_touched[index] = 1;
 	config_presets_apply(index);
 	config_change_count++;
-	pthread_mutex_unlock(&config_lock);
+	config_unlock_and_say();
 	return 1;
 }
 
@@ -8831,7 +8957,7 @@ int config_write(const char *name, const char *value)
 	config_touched[index] = 1;
 	config_presets_apply(index);
 	config_change_count++;
-	pthread_mutex_unlock(&config_lock);
+	config_unlock_and_say();
 	free(changed);
 	free(text);
 	free(line_text);
@@ -8901,6 +9027,37 @@ void config_metal_ask_answer(int use_opengl)
 }
 
 #endif
+
+/* ---------- retired menus
+
+Gearbox's menus (display.menus "gearbox", or the older "pc") are no longer a
+menu set: menu_tags.c shows the Xbox's for them (this fork's browser build,
+whose default they were: the Chupathingy menus). The player is told once
+(the main menu's note, guide.c), and then display.menus is written as the
+menus they have, so that it is never said again. */
+
+#ifdef HALO_BROWSER
+#define CONFIG_MENUS_INSTEAD "chupathingy"
+#else
+#define CONFIG_MENUS_INSTEAD "xbox"
+#endif
+
+int config_menus_retired_pending(void)
+{
+	const char *value = config_string("display.menus");
+
+	return value && (!SDL_strncasecmp(value, "gearbox", 8) || !SDL_strncasecmp(value, "pc", 3));
+}
+
+void config_menus_retired_seen(void)
+{
+	if (!config_menus_retired_pending())
+		return;
+	if (config_write("display.menus", CONFIG_MENUS_INSTEAD))
+		platform_log("settings: display.menus = \"" CONFIG_MENUS_INSTEAD "\" now (the Gearbox menus were retired)");
+	else
+		platform_log("settings: cannot write display.menus = \"" CONFIG_MENUS_INSTEAD "\"; those menus are used anyway");
+}
 
 int config_new_defaults_pending(char *text, size_t size)
 {
@@ -9559,7 +9716,7 @@ int config_reset(const char *name)
 	config_touched[index] = -1;
 	config_presets_apply(index);
 	config_change_count++;
-	pthread_mutex_unlock(&config_lock);
+	config_unlock_and_say();
 	free(changed);
 	free(text);
 	/* (the RENDERER row reset to its default: config_write's) */

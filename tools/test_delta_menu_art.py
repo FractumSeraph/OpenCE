@@ -58,7 +58,7 @@ def test_rows_only_with_the_setting():
     offered = menu_tags[menu_tags.index("static boolean main_menu_delta_offered(void)"):]
     offered = offered[:offered.index("\n}\n")]
     assert 'config_boolean("delta.menu_item")' in offered
-    for patch in ("static void main_menu_delta_patch(void)", "static void multiplayer_delta_patch_gearbox(void)"):
+    for patch in ("static void main_menu_delta_patch(void)",):
         body = menu_tags[menu_tags.index(patch):]
         body = body[:body.index("\n}\n")]
         assert "main_menu_delta_offered()" in body, patch
