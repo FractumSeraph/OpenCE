@@ -181,7 +181,8 @@
    * Edition map draws on). From a host far away (the site's maps are on a
    * seedbox in Europe: some 150-300 ms a request) that took minutes, and a
    * host refuses a joining machine that has not added its player in a while.
-   * So the first read of a map fetches it, and the resource maps, whole, a
+   * So the first read of a map past its header (readsHeaderOnly: the menus
+   * read every map's header to list it) fetches it, and the resource maps, whole, a
    * few large ranges at a time, into the pieces (and keys) FetchFS asks for:
    * its reads then come from this device, now and in later sessions. A piece
    * the game asks for before it arrives is fetched as before. Not with the
