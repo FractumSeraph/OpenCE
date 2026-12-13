@@ -4200,6 +4200,9 @@ told apart by its place in the list. */
 #define ONLINE_GAMES_DESCRIPTION_TEXT "ui\\shell\\main_menu\\multiplayer_type_select\\multiplayer_options_txt"
 /* (System Link's Y: a new game's map) */
 #define ONLINE_GAMES_MAP_SELECT "ui\\shell\\main_menu\\multiplayer_type_select\\connected\\connected_map_select_wrapper"
+/* (the lobby's CHANGE MAP: the map select of a game under way) */
+#define ONLINE_GAMES_CHANGE_MAP \
+	"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\connected_map_select_postgame_wrapper"
 /* (split screen's SELECT PROFILE, which the Multiplayer menu's SPLIT SCREEN
 opens: its game is made after it) */
 #define SPLIT_SCREEN_PROFILE_SELECT \
@@ -10534,7 +10537,13 @@ void render_ui_widgets(
 			screen they were opened from is not drawn under them; a question's
 			is) */
 			if (should_render && menu_screens_active() && !menu_screens_over_menus() && !widget->widget_is_error_dialog)
+			{
 				should_render = FALSE;
+				/* (GAME SETUP's widgets still fill their rows, which the
+				overlay draws: menu_game_setup.c) */
+				if (menu_screens_widgets_shown())
+					widget_instance_game_data_recursive(widget);
+			}
 #endif
 #ifndef HALO_CONSOLE_NO_DELTA_PROFILE
 			/* (Delta Profile's screen of code too; its dialogs alone are
@@ -12106,6 +12115,13 @@ void process_ui_widgets(
 	menu_screens_update(widget_globals.active_widgets[0] != NULL);
 	if (menu_screens_active())
 	{
+#ifdef HALO_GAME_BROWSER
+		/* (GAME SETUP's screen of widgets is the screen up under the
+		overlay's: the game lobby sees it as it would, and no longer covers
+		the pregame screen GAME SETUP was opened from) */
+		if (menu_screens_widgets_shown())
+			lobby_screen_update(widget_globals.active_widgets[0] != NULL);
+#endif
 		menu_screens_process();
 
 		return;
@@ -12582,6 +12598,23 @@ void ui_widget_port_lobby_origin_set(
 		}
 		return;
 	}
+	/* (CHANGE MAP: its map select is the postgame one, which clears the
+	history under it; the host's game goes on, its origin kept, #2593) */
+	if (!found && lobby_origin.screen != NONE)
+	{
+		long change_map = tag_loaded(UI_WIDGET_DEFINITION_TAG, ONLINE_GAMES_CHANGE_MAP);
+
+		for (node = widget_globals.widget_stack[0]; change_map != NONE && node; node = node->next)
+		{
+			if (node->data.previous_widget_tag == change_map)
+				return;
+		}
+		if (widget_globals.active_widgets[0] &&
+			widget_globals.active_widgets[0]->definition_tag_index == change_map)
+		{
+			return;
+		}
+	}
 	if (!found && widget_globals.widget_stack[0])
 		lobby_origin.screen = NONE;
 }
@@ -12652,5 +12685,109 @@ boolean ui_widget_port_open_screen(
 	while (widget->focused_child)
 		widget = widget->focused_child;
 	return ui_widget_port_open(widget, name, &deleted);
+}
+#endif
+
+#ifdef HALO_GUIDE
+/* port: the Chupathingy main menu drawn on the overlay (port/linux/game/
+menu_main.c) keeps its screen of widgets up under it, and works it: the
+screen's list (its first, depth first), its rows' tags, the row focused
+(NONE: none), a row focused, and a button pressed on the screen as the
+first player's controller presses it (the row focused gets an A, the
+screen a B); FALSE with no screen */
+static struct widget_instance *port_screen_list(
+	struct widget_instance *widget)
+{
+	struct widget_instance *child;
+
+	if (!widget)
+		return NULL;
+	if (widget->type == _ui_widget_type_column_list && widget->child)
+		return widget;
+	for (child = widget->child; child; child = child->next)
+	{
+		struct widget_instance *list = port_screen_list(child);
+
+		if (list)
+			return list;
+	}
+	return NULL;
+}
+
+short ui_widget_port_screen_rows(
+	long *tags,
+	short maximum)
+{
+	struct widget_instance *list = port_screen_list(widget_globals.active_widgets[0]);
+	struct widget_instance *row;
+	short count = 0;
+
+	for (row = list ? list->child : NULL; row && count < maximum; row = row->next)
+		tags[count++] = row->definition_tag_index;
+	return count;
+}
+
+short ui_widget_port_screen_row_focused(
+	void)
+{
+	struct widget_instance *list = port_screen_list(widget_globals.active_widgets[0]);
+	struct widget_instance *row;
+	short index = 0;
+
+	for (row = list ? list->child : NULL; row; row = row->next, index++)
+	{
+		if (row == list->focused_child)
+			return index;
+	}
+	return NONE;
+}
+
+void ui_widget_port_screen_row_focus(
+	short index)
+{
+	struct widget_instance *list = port_screen_list(widget_globals.active_widgets[0]);
+	struct widget_instance *row = list ? list->child : NULL;
+
+	for (; row && index > 0; index--)
+		row = row->next;
+	if (row && row != list->focused_child)
+		widget_instance_give_focus_directly(row, row);
+}
+
+/* port: whether the menus' own work for the main menu is due this frame
+(attract mode starting, an error to show), which the overlay's main menu
+leaves to the screen of widgets for a frame (menu_main.c) */
+boolean ui_widget_port_main_menu_work(
+	void)
+{
+	short index;
+
+	if (attract_mode_should_start() || widget_globals.deferred_dashboard_error_code != NONE)
+		return TRUE;
+	for (index = 0; index < MAXIMUM_NUMBER_OF_LOCAL_PLAYERS; index++)
+	{
+		if (widget_globals.deferred_errors[index].error_code != NONE)
+			return TRUE;
+	}
+	return FALSE;
+}
+
+boolean ui_widget_port_screen_press(
+	short button)
+{
+	struct widget_instance *widget = widget_globals.active_widgets[0];
+	struct event_record event;
+	boolean deleted = FALSE;
+
+	if (!widget)
+		return FALSE;
+	csmemset(&event, 0, sizeof(event));
+	event.type = _event_type_button;
+	event.controller_index = widget->local_player_index >= 0 ? widget->local_player_index : 0;
+	event.data.button.index = (byte)button;
+	event.data.button.value = 1;
+	widget_instance_process_one_event_recursive(widget, ui_widget_definition_get(widget->definition_tag_index),
+		&event, &deleted);
+	return TRUE;
 }
 #endif

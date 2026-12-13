@@ -66,6 +66,7 @@ OBJECTS.C
 #include "units/units.h"
 #include "halo_perf_log.h" /* port: console.perf_log */
 #include "units/bipeds.h" /* port: vehicle riding */
+#include "lua_sapp.h" /* port: the dedicated server's Lua scripts */
 /* port: object_bounds_cache.c's */
 void object_bounds_cache_update(long object_index, real_point3d const *center, real radius);
 /* port: port/linux/game/first_person_legs.c's */
@@ -3817,7 +3818,14 @@ long object_new(
 	struct object_placement_data *data)
 {
 	long object_index = NONE;
-	long definition_index = data->definition_index;
+	long definition_index;
+
+	/* port: the dedicated server's Lua scripts' EVENT_OBJECT_SPAWN
+	(port/linux/game/lua_sapp.c), which may refuse the object or give it
+	another tag; nothing in any other build */
+	if (!lua_sapp_object_new(&data->definition_index, data->owner_player_index, data->owner_object_index))
+		return NONE;
+	definition_index = data->definition_index;
 
 	match_assert_valid_real_point3d("c:\\halo\\SOURCE\\objects\\objects.c", 618, &data->position)
 	match_assert_valid_real_vector3d_axes2("c:\\halo\\SOURCE\\objects\\objects.c", 619, &data->forward, &data->up);

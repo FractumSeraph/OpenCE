@@ -97,6 +97,7 @@ this fork: the browser build's too, which hosts) */
 #include "../src/delta_moderation.h"
 
 #include "chat.h"
+#include "lua_sapp.h"
 #ifdef HALO_GAME_BROWSER
 #include "../src/ui_overlay.h"
 #include "lobby_screen.h"
@@ -816,6 +817,10 @@ static int host_line(int machine_index, int scope, char const *text, int length)
 
 	if (player == NONE)
 		return _delta_chat_refused_off;
+	/* the dedicated server's Lua scripts' EVENT_CHAT, and their commands (a
+	line beginning with a slash or a backslash, which nobody hears): lua_sapp.c */
+	if (!lua_sapp_chat(player, scope, text, length))
+		return _delta_chat_refused_none;
 	if (chat.host_filtering)
 		blocked = delta_chat_filter_check(&chat.host_filter, text, length, NULL, 0) > 0;
 	reason = delta_chat_host_decide(chat.host_mode, scope, teams, FALSE, blocked);
