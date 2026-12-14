@@ -1686,10 +1686,7 @@ static boolean object_test_point(
 		struct object_datum const *object = object_get(object_index);
 
 		if (object_index != ignore_object_index &&
-			!(object->object.flags & FLAG(_object_invisible_bit)) &&
-			/* port: skip Forge Phased objects unless specifically requested */
-			(!TEST_FLAG(object->object.flags, _object_forge_phased_bit) ||
-				TEST_FLAG(flags, _collision_test_forge_phased_objects_bit)))
+			!(object->object.flags & FLAG(_object_invisible_bit)))
 		{
 			long object_type = object->object.type;
 
@@ -1755,9 +1752,6 @@ static boolean object_test_vector(
 
 		if (object_index != ignore_object_index &&
 			!TEST_FLAG(object->object.flags, _object_invisible_bit) &&
-			/* port: skip Forge Phased objects unless specifically requested */
-			(!TEST_FLAG(object->object.flags, _object_forge_phased_bit) ||
-				TEST_FLAG(flags, _collision_test_forge_phased_objects_bit)) &&
 			TEST_FLAG(flags, object->object.type + _collision_test_objects_first_type_bit) &&
 			fast_vector_intersects_sphere(
 				point,
@@ -1865,8 +1859,6 @@ static void object_get_features_in_sphere(
 		if (object_index != ignore_object_index &&
 			!TEST_FLAG(object->object.flags, _object_invisible_bit) &&
 			!TEST_FLAG(object->object.flags, _object_no_collisions_bit) &&
-			/* port: Phased Forge objects are skipped even if another query bypassed no-collisions */
-			!TEST_FLAG(object->object.flags, _object_forge_phased_bit) &&
 			(!TEST_FLAG(object->object.damage_flags, _object_dead_bit) ||
 				object->object.type != _object_type_biped))
 		{

@@ -2240,8 +2240,7 @@ static void effect_update(
 		struct object_datum *parent;
 		long parent_object_index;
 
-		/* port: delete attached effects immediately when their parent object is being deleted */
-		if (!object || TEST_FLAG(object_header_get(effect->object_index)->flags, _object_header_being_deleted_bit))
+		if (!object)
 		{
 			effect_delete(effect_index);
 
