@@ -1743,12 +1743,10 @@ jobs:
           python -m pip install pytest
           python -m pytest -q tools/test_mcc_diagnostics.py tools/test_mcc_cache_format.py tools/test_mcc_tag_validation.py tools/test_mcc_geometry.py tools/test_mcc_projectiles.py
 
-      - name: Test the engine harness and initial loading
-        run: |
-          # (port, this fork: OpenCE's shader and material prepare tests went with
-          # its lighting port, which the fork leaves out)
-          python -m pytest -q tools/harness tools/test_loading_widescreen.py tools/test_loading_chant.py \
-            tools/test_mcc_load_network.py
+      # (port, this fork: no "Test the engine harness and initial loading" step
+      # here, OpenCE's: the fork's and ChupathingyCE's harness tests and the
+      # loading chant test need POSIX (strings.h, fmemopen, clock_gettime);
+      # the linux job runs them)
 
       - name: Test light storage
         run: |

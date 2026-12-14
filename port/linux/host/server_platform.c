@@ -589,6 +589,32 @@ void halo_virtual_gamepads_start(void)
 {
 }
 
+#ifdef HALO_WINDOWS
+#include "halo_keyboard.h"
+
+/* (OpenCE's chat IME, sdl_platform.c's on Windows: a server has no window
+and types no chat) */
+int platform_chat_ime_set(int show)
+{
+	(void)show;
+	return 0;
+}
+
+int platform_chat_ime_next(enum halo_chat_ime_action *action, char *text, int size)
+{
+	(void)action;
+	(void)text;
+	(void)size;
+	return 0;
+}
+
+void platform_chat_ime_preview(char *text, int size)
+{
+	if (text && size > 0)
+		text[0] = 0;
+}
+#endif
+
 int halo_linux_debug_camera_input(int *middle, int *up, int *down, float *wheel)
 {
 	*middle = *up = *down = 0;
