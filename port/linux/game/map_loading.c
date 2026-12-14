@@ -14,12 +14,10 @@ here could touch incomplete tags or dispatch a second map load.
 static int active, presenting;
 static DWORD last_frame;
 static float progress, conversion_end;
-static int shadow_phase;
 
 int map_loading_frame_due(void)
 {
-    /* Leave time for work after a swap that itself waited for vertical blank. */
-    return active && !presenting && (DWORD)(GetTickCount() - last_frame) >= (shadow_phase ? 8u : 50u);
+    return active && !presenting && (DWORD)(GetTickCount() - last_frame) >= 50;
 }
 
 static void present(float completed, int force)
@@ -38,7 +36,6 @@ int map_loading_begin(int skip_capture, int reserve_shadows)
     if (active || progress_bar_is_active() || !global_d3d_device ||
         config_server_mode_enabled() || config_boolean("debug.null_renderer")) return 0;
     active = 1;
-    shadow_phase = 0;
     progress = .001f;
     conversion_end = reserve_shadows ? .65f : 1.f;
     progress_bar_eachframe();
@@ -61,7 +58,6 @@ void map_loading_begin_shadows(void)
 {
     /* An already cached Xbox map can arrive without a copy screen. */
     if (!active && map_loading_begin(1, 0)) conversion_end = 0.f;
-    shadow_phase = active;
     map_loading_shadows(0.f);
 }
 
