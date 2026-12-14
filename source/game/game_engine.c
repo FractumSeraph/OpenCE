@@ -3610,7 +3610,6 @@ static boolean game_engine_force_team_spawns(
 
 	if (!game_engine_running() ||
 		!game_engine_has_teams() ||
-		forge_sidecar_uses_team_starts() || /* port: Forge starts already specify their teams and game types */
 		game_engine_get_type() == game_engine_ctf ||
 		!game_variant_options_get()->force_team_spawns ||
 		(player->team_index != _team_red && player->team_index != _team_blue))
@@ -3645,8 +3644,7 @@ static real default_starting_location_rate_function(
 	real rating = 1.0f;
 
 	if (game_engine_running() &&
-		(game_engine_test_flag(0) || forge_sidecar_uses_team_starts() || /* port: honour authored teams */
-			game_engine_force_team_spawns(player_index)) &&
+		(game_engine_test_flag(0) || game_engine_force_team_spawns(player_index)) &&
 		player->team_index != starting_location->team_index)
 	{
 		rating = 0.0f;
