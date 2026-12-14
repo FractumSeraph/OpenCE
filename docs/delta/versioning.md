@@ -97,8 +97,7 @@ and sends it the record of the older of that and
   and a newer one at once, run two hosts, one announcing each: a local
   table (`network.legacy_table`, below) sets a server's number.
 - **The next number is presumed additive.** Our client joins hosts of the
-  next network number (`DELTA_LEGACY_PRESUMED`, 1, past the one announced;
-  port, this fork: 2 since OpenCE 1.0.9, so 44 and 45 past the table's 43)
+  next network number (`DELTA_LEGACY_PRESUMED`, 1, past the one announced)
   from the day OpenCE raises it, before anything is followed. The built-in
   maximum is at least the built-in number plus one, and a signed table's
   row gets the same: a row that announces 30 joins up to at least 31,

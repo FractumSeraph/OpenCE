@@ -1745,8 +1745,10 @@ jobs:
 
       - name: Test the engine harness and initial loading
         run: |
+          # (port, this fork: OpenCE's shader and material prepare tests went with
+          # its lighting port, which the fork leaves out)
           python -m pytest -q tools/harness tools/test_loading_widescreen.py tools/test_loading_chant.py \
-            tools/test_shader_prepare.py tools/test_material_prepare.py tools/test_mcc_load_network.py
+            tools/test_mcc_load_network.py
 
       - name: Test light storage
         run: |

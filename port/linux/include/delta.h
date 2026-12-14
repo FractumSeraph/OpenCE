@@ -531,11 +531,8 @@ announce plus this, and never below the built-in maximum (delta.c). Such a host'
 raise is: what the client does not know it drops, and content it can't
 match (a map of another version) ends its join rather than playing on. A
 raise that changes an existing message is breaking: a release follows it
-(docs/delta/versioning.md, "The legacy number"). Port, this fork: 2 since
-OpenCE 1.0.9 (network 45): 44 and 45 both left 43's messages as they were
-(45's join features ride in the version word, which only a host of 45 reads),
-and the table's newest stays 43, whose rules this build plays. */
-#define DELTA_LEGACY_PRESUMED 2
+(docs/delta/versioning.md, "The legacy number"). */
+#define DELTA_LEGACY_PRESUMED 1
 
 /* the newest OpenCE network version whose rules this build plays as a
 client (DELTA_LEGACY_VERSIONS' newest row). A Delta

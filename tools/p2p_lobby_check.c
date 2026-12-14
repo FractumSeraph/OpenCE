@@ -821,7 +821,7 @@ static int burst_check(int live)
 	p2p_ed25519_public(seed, signing_key, x25519_secret);
 	p2p_x25519(x25519_public, x25519_secret, NULL);
 	p2p_set_hosting_public(1);
-	p2p_set_game_listing("Test game", "bloodgulch", "Slayer", 2, 0, 1, 0, 1);
+	p2p_set_game_listing("Test game", "bloodgulch", "Slayer", 2, 0, 1, 0, 1, network_version_advertised(0));
 	clock_now += 100000;
 	lobby_update(NULL, 3, 16);
 	lobby_update((const unsigned char *)"0123456789abcdef", 3, 16);

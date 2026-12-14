@@ -58,7 +58,13 @@ def test_limits_follow_the_table():
     # docs/delta.md "Following OpenCE": 39 on chupa-38a, played by 38's rules)
     presumed_announce = define(DELTA.read_text(encoding="utf-8"), "DELTA_LEGACY_PRESUMED")
     announce = define(limits, "HALO_PORT_NETWORK_VERSION")
-    assert announce in [number for number, _, _ in table] or newest < announce <= newest + presumed_announce, \
+    # (port, this fork: OpenCE's newest number is followed at once, its rules
+    # built in (network_rules.c, 44 and 45 played by 43's and 44's layouts)
+    # while the table's newest stays 43: any number past it up to the one
+    # before the built-in maximum, which leaves the presumed one past it)
+    maximum = define(limits, "HALO_PORT_NETWORK_VERSION_MAXIMUM")
+    assert announce in [number for number, _, _ in table] or newest < announce <= newest + presumed_announce or \
+        newest < announce <= maximum - presumed_announce, \
         "hosts must announce a version of the table, or one presumed additive past it"
     assert define(limits, "HALO_PORT_NETWORK_VERSION_MAXIMUM") >= newest, \
         "clients must join hosts up to the table's newest version, at least"
