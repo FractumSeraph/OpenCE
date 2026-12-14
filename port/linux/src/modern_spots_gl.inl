@@ -1,7 +1,5 @@
 /* Three independently projected sources. Static and moving fixture depths are
    kept separate so existing occlusion in the bake is never applied twice. */
-/* Keep crop lookup in the fixture loop. Drivers can specialize the flashlight
-   call with slot 2 and reject even an unreachable spot_crops[2] access. */
 static const char spot_shader[] =
 "uniform sampler2DArray spot_maps; uniform mat4 spot_frames[3],spot_camera,spot_projection;\n"
 "uniform vec4 spot_colors[3],spot_origins[3],spot_viewport; uniform int spot_mask,spot_soft,spot_flash_slots,spot_reversed;\n"
