@@ -3207,8 +3207,7 @@ are made again in the format it takes (what they held is lost, and a frame
 clears them before it draws) */
 static void hdr_read(void)
 {
-	const char *curve, *bloom;
-	float bloom_strength;
+	const char *curve;
 	double exposure;
 	BOOL wanted, supported = TRUE, active;
 	struct render_target_entry *entry;
@@ -3250,16 +3249,9 @@ static void hdr_read(void)
 #endif
 	active = wanted && supported && xgpu_post_prepare_hdr();
 	bloom_active = FALSE;
-	bloom = config_string("display.bloom");
-	if (!strcmp(bloom, "stronger"))
-		bloom_strength = 1.50f;
-	else if (!strcmp(bloom, "strong"))
-		bloom_strength = 1.25f;
-	else
-		bloom_strength = !strcmp(bloom, "default") ? 1.0f : 0.0f;
-	if (bloom_strength > 0.0f)
+	if (config_boolean("display.bloom"))
 	{
-		bloom_active = xgpu_post_prepare_bloom(active, bloom_strength);
+		bloom_active = xgpu_post_prepare_bloom(active);
 		xgpu_gl_state_invalidate();
 	}
 	/* (logged as it changes) */
