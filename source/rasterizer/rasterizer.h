@@ -15,6 +15,14 @@ header included in hcex build.
 
 /* ---------- constants */
 
+/* port: a view-space sprite in the world's transparent pass, projected at
+the weapon FOV. Bits 0-8 are the original rasterizer geometry flags. */
+enum
+{
+	_rasterizer_geometry_weapon_projection_bit = 9,
+	_rasterizer_geometry_first_person_legs_bit,
+};
+
 enum
 {
 	MAXIMUM_WINDOWS = 4,
@@ -50,10 +58,13 @@ enum
 	builds' larger particle pool (halo_port_capacity.h): the frame's particle
 	systems, contrails, glows and lightning draw from it too, and a Halo PC
 	map's busy frame asked for more than four per particle (coldsnap: 22672
-	vertices for one batch with 30488 in use). Never fewer than the Xbox's */
-	RASTERIZER_MAXIMUM_DYNAMIC_UNLIT_VERTICES = 8 * HALO_PORT_MAXIMUM_PARTICLES > 12288 ?
+	vertices for one batch with 30488 in use). Never fewer than the Xbox's.
+	(OpenCE's #900: and the glow particles' sprites, four each, beside them,
+	since both pools share this buffer; one more, as a request that would
+	fill it exactly is refused by _rasterizer_dynamic_vertices_new) */
+	RASTERIZER_MAXIMUM_DYNAMIC_UNLIT_VERTICES = (8 * HALO_PORT_MAXIMUM_PARTICLES > 12288 ?
 		8 * HALO_PORT_MAXIMUM_PARTICLES :
-		12288,
+		12288) + 4 * HALO_PORT_MAXIMUM_GLOW_PARTICLES + 1,
 #else
 	/* (3 x the 4096 of the Xbox's 1024 particles: a busy 16-player match
 	spent 8192 on sprites, the frame's particles drawn in several passes) */
@@ -950,6 +961,17 @@ boolean rasterizer_text_ink_span(
 /* port: visible ink metrics and a scoped fractional offset for aligned adornments. */
 void rasterizer_unicode_string_ink_bounds(rectangle2d const *bounds,
     wchar_t const *text, real_rectangle2d *ink);
+/* port: Windows chat's system-font glyphs share the regular text atlas */
+#ifdef HALO_WINDOWS
+struct rasterizer_chat_character
+{
+	word code;
+	short x;
+};
+short rasterizer_chat_character_width(long font_index, word character);
+void rasterizer_draw_chat_characters(long font_index, rectangle2d const *bounds,
+	struct rasterizer_chat_character const *characters, short count, real_argb_color const *color);
+#endif
 void rasterizer_draw_unicode_string_offset(rectangle2d const *bounds,
     wchar_t const *text, real offset_x, real offset_y);
 /* port: scoped local text scaling for compact keyboard keycaps. */

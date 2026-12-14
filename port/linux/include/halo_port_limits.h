@@ -135,7 +135,10 @@ riding choice has its own message: port/linux/NETCODE.md).
 Version 44: MCC package offers are automatic under Map Sharing, and a joiner
 may satisfy omitted base resources with its own validated local files (no
 message changed: 44 joins 43's hosts as they are).
-port (this fork): 44, OpenCE's newest, which its hosts announce (OpenCE's
+Version 45: hosts announce support for optional features in the join
+(OpenCE 1.0.9, build-567: UTF-8 chat and enemy vehicle entry; a plain 43,
+44 or 45 offers none, and plays as before).
+port (this fork): 45, OpenCE's newest, which its hosts announce (OpenCE's
 clients join only their own number), its join request 42's (40's pass and
 proof after the hardware id, then the version) and its votes 41's
 (network_votekick.c, network_map_vote.c), speaking the wire chupa-43a,
@@ -144,7 +147,7 @@ hosts announce 32. Delta clients (ChupathingyCE's 0.8.0e to 0.8.0h, this
 fork's) join a host whose wire plays with theirs (chupa-38a, from chupa-28a,
 delta.h) whatever number it announces, and are sent the record of the older
 of their HELLO's version and this one (network_server_message_handler.c). */
-#define HALO_PORT_NETWORK_VERSION 44
+#define HALO_PORT_NETWORK_VERSION 45
 /* ... the versions whose hosts a client joins: its own, and those that differ
 from it only in what the other machines leave out (a message a machine of
 the other version does not know it drops). Which are which is delta.h's
@@ -156,7 +159,7 @@ here, which the command repository reads). A host
 never checks a client's version: the client does (network_client_manager.c),
 so the range is the client's. */
 #define HALO_PORT_NETWORK_VERSION_MINIMUM 11
-#define HALO_PORT_NETWORK_VERSION_MAXIMUM 45
+#define HALO_PORT_NETWORK_VERSION_MAXIMUM 46
 /* ... the numbers in use (port/linux/src/delta.c): the three above, until a
 legacy table (docs/delta/versioning.md) widens them; code asks these, not the numbers */
 int delta_legacy_announce(void);
@@ -267,7 +270,7 @@ DELTA_ADVERTISED_FLAG) */
 A plain 43, 44 or 45 promises no extensions. */
 #define HALO_PORT_ADVERTISED_CAPABILITIES_FLAG 0x08
 #define HALO_PORT_JOIN_UTF8 0x4000
-#define HALO_PORT_CHAT_CAPABILITIES 0
+#define HALO_PORT_CHAT_CAPABILITIES HALO_PORT_JOIN_UTF8
 
 #define HALO_PORT_JOIN_ENEMY_ENTRY 0x8000
 #define HALO_PORT_VEHICLE_CAPABILITIES HALO_PORT_JOIN_ENEMY_ENTRY
@@ -275,14 +278,17 @@ A plain 43, 44 or 45 promises no extensions. */
 #define HALO_PORT_JOIN_FEATURES (HALO_PORT_CHAT_CAPABILITIES | HALO_PORT_VEHICLE_CAPABILITIES)
 #define HALO_PORT_JOIN_MASK (HALO_PORT_JOIN_UTF8 | HALO_PORT_JOIN_ENEMY_ENTRY)
 #define HALO_PORT_JOIN_VERSION(value) (((value) & ~HALO_PORT_JOIN_MASK) == 45 ? 45 : (value))
-/* (OpenCE's 45, as this build plays it: enemy vehicle entry, not UTF-8
-chat. A client of ours offers it (45 | 0x8000) only to a host whose
-advertisement carries the flag; to any other it says its host's number alone
-(network_rules_join_request_tail). Every host of ours sets the flag, so
-OpenCE's clients of 45 offer it their features; it masks off UTF-8 chat,
-which this build doesn't play. All of it goes through the
-OpenCE compatibility wire, source/networking/opence_wire.h;
-tools/test_opence_join_features.py and tools/test_opence_wire.py check it.) */
+/* (port, this fork: OpenCE's 45 as OpenCE 1.0.9 plays it, UTF-8 chat
+(network_chat.c) and enemy vehicle entry both. ChupathingyCE plays enemy
+vehicle entry alone (its HALO_PORT_CHAT_CAPABILITIES 0). A client of ours
+offers both (45 | 0x4000 | 0x8000) only to a host whose advertisement
+carries the flag; to any other it says its host's number alone. Every host
+of ours sets the flag, so OpenCE's clients of 45 offer it their features.
+The words go through ChupathingyCE's OpenCE compatibility wire,
+source/networking/opence_wire.h, written into and read from the join
+request's own version field (network_client_manager.c,
+network_server_message_handler.c); tools/test_opence_join_features.py and
+tools/test_opence_wire.py check it.) */
 
 /* a message header's 12-bit length allows messages of up to 0xFFF bytes,
 header included; the per-tick update of 128 players is 3,857 */

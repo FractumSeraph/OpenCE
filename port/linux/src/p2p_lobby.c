@@ -245,6 +245,9 @@ static struct
 	int flags;
 	/* a dedicated server hosts (p2p_set_hosting_dedicated) */
 	int dedicated;
+	/* the version the game's server advertises (p2p_set_game_listing's:
+	network_game_server_advertised_version, 0 until it says one) */
+	unsigned int version;
 	int player_count, maximum_player_count;
 	/* the counts the last publish was made with (a change publishes again) */
 	int published_player_count, published_maximum_player_count;
@@ -374,23 +377,17 @@ unsigned int network_version_advertised(int mcc)
 	if (chosen > 0 && chosen <= 0xFFFF && HALO_PORT_NETWORK_VERSION_PLAYS(chosen, 0))
 		version = (unsigned int)chosen;
 	if (mcc && !HALO_PORT_NETWORK_VERSION_PLAYS(version, 1))
-		version = HALO_PORT_NETWORK_VERSION;
+		version = HALO_PORT_NETWORK_VERSION_OLDEST_MCC;
 	return version;
 }
 
-/* whether a map is an MCC map's level: "mcc_maps", then a separator, in
-either case (as port/linux/game/mcc_cache.c's mcc_level_name has it) */
-static int listing_mcc_map(const char *map)
+/* the version the listing says: the game's server's, which it chooses by
+the level's path (the listing's map may be an MCC map's title: OpenCE's
+799a12478) and says 45 while a round needs one of OpenCE's join features,
+as OpenCE's hosts do; else the number advertised */
+static int listing_version(void)
 {
-	static const char prefix[] = "mcc_maps";
-	size_t index;
-
-	for (index = 0; index < sizeof(prefix) - 1; index++)
-	{
-		if ((map[index] >= 'A' && map[index] <= 'Z' ? map[index] + 'a' - 'A' : map[index]) != prefix[index])
-			return 0;
-	}
-	return map[index] == '\\' || map[index] == '/';
+	return lobby.version ? (int)lobby.version : (int)network_version_advertised(0);
 }
 
 /* the listing of the game hosted, signed: flags (_listing_closed for a
@@ -399,8 +396,9 @@ static int listing_make_token(unsigned char *bytes, int flags, const unsigned ch
 {
 	unsigned char *signed_part = bytes;
 	unsigned char data[sizeof(signature_label) - 1 + MAXIMUM_LISTING_SIZE];
-	/* (the version advertised: network.advertise_version's) */
-	int version = (int)network_version_advertised(listing_mcc_map(lobby.map));
+	/* (the version advertised: the game's server's, network.advertise_version's
+	unless a round needs one of OpenCE's 45 features: listing_version) */
+	int version = listing_version();
 	int size = 0;
 
 	if (lobby.has_password && !(flags & _listing_closed))
@@ -643,7 +641,7 @@ static void update_hosting(const unsigned char *token, int player_count, int max
 	}
 	if ((lobby.republish_wanted && (long)(p2p_now() - lobby.republish_time) >= 0) ||
 		elapsed(lobby.published_time, REPUBLISH_INTERVAL) ||
-		(int)network_version_advertised(listing_mcc_map(lobby.map)) != lobby.listing_version)
+		listing_version() != lobby.listing_version)
 	{
 		publish();
 	}
@@ -1335,7 +1333,7 @@ void p2p_set_game_kind(int kind)
 }
 
 void p2p_set_game_listing(const char *name, const char *map, const char *gametype, int engine_type, int kind,
-	int open, int in_progress, int has_teams)
+	int open, int in_progress, int has_teams, unsigned int version)
 {
 	char new_name[P2P_LISTING_NAME_SIZE + 1];
 	char new_map[P2P_LISTING_MAP_SIZE + 1];
@@ -1350,7 +1348,8 @@ void p2p_set_game_listing(const char *name, const char *map, const char *gametyp
 	/* (only the game's server writes these: unchanged, it need not wait for
 	the lock) */
 	if (!strcmp(new_name, lobby.name) && !strcmp(new_map, lobby.map) && !strcmp(new_gametype, lobby.gametype) &&
-		engine_type == lobby.engine_type && (kind & 0xFF) == lobby.kind && flags == lobby.flags)
+		engine_type == lobby.engine_type && (kind & 0xFF) == lobby.kind && flags == lobby.flags &&
+		version == lobby.version)
 	{
 		return;
 	}
@@ -1361,6 +1360,7 @@ void p2p_set_game_listing(const char *name, const char *map, const char *gametyp
 	lobby.engine_type = engine_type;
 	lobby.kind = kind & 0xFF;
 	lobby.flags = flags;
+	lobby.version = version;
 	if (lobby.listed)
 		republish_soon(0);
 	pthread_mutex_unlock(&p2p_lock);

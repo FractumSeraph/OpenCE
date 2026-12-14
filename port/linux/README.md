@@ -989,7 +989,7 @@ the setting for one start of the game. It has priority over the file.
 | `game.move_old_map_folders` | `"ask"` | `HALO_MOVE_OLD_MAP_FOLDERS` | The older folders of Halo PC maps (`maps/ce`, `md_maps`), which are still played from. `"ask"`: the game offers once to move them into `assets_halo/ce` and `assets_halo/md` (each folder moved whole, never copied; one that cannot be moved stays where it is). `"yes"`: moved without asking. `"no"`: left where they are. Android moves them unless this is `"no"`. |
 | `data.download_url` | `"https://halo.fractumseraph.net/assets/maps/"` | `HALO_DATA_DOWNLOAD_URL` | Desktop builds. Where the first start offers to download the `maps` folder from, when there is none: an `https://` folder holding its files and `maps.txt` (the files' names and sizes, a line each; the `assets/maps/` of `services/selfhost`). Empty: the game offers only an Xbox disc image. The same list's `mcc_shared/<set>/<name>` lines (with each file's SHA-256) are Halo MCC's shared files, which the game offers to download into `maps_mcc/_shared` when an MCC map needs them. |
 | `data.shared_files` | `true` | `HALO_DATA_SHARED_FILES` | Desktop builds. At each start, download in the background, without asking, the shared files maps need that aren't here yet, from the `data.download_url` site's list: Custom Edition's `bitmaps.map`, `sounds.map` and `loc.map` (`custom_maps/<name>`, into `maps_ce`), MCC's shared files (`mcc_shared/<set>/<name>`, into `maps_mcc/_shared/<set>`) and Halo PC's own `bitmaps.map` and `sounds.map` (`pc_shared/<name>`, into `maps_pc`, where Halo PC retail maps and HaloMD maps read their stock textures and sounds). Never maps, and never a file you have (another language's, say). The log says what came. `false`: these come only with the first start's download or when a map asks. |
-| `paths.logs` | `""` | `HALO_LOG_ROOT` | The logs folder (`debug.txt`, `halo.log`, `crashes/`, and `bans.txt` and `cheaters.txt` beside them). Empty: `logs/` in the save root when `paths.saves` is set (not on Android, the browser or the dedicated server), else in the data root. With it, the data root can be read-only (a dedicated server's maps mounted so). Refer to "Files and folders". |
+| `paths.logs` | `""` | `HALO_LOG_ROOT` | The logs folder (`debug.txt`, `halo.log`, `crashes/`, and `bans.txt`, `cheaters.txt` and `ops.txt` beside them). Empty: `logs/` in the save root when `paths.saves` is set (not on Android, the browser or the dedicated server), else in the data root. With it, the data root can be read-only (a dedicated server's maps mounted so). Refer to "Files and folders". |
 | `paths.custom_maps` | `""` | `HALO_CUSTOM_MAPS_ROOT` | The `custom_maps` folder (Custom Edition maps, with their `bitmaps.map`, `sounds.map` and `loc.map`). Empty: the one in the data root. OpenCE's setting. |
 | `paths.cache` | `""` | `HALO_CACHE_ROOT` | The cache folder. Empty: `cache/` in the save root. |
 | `game.mcc_campaigns` | `true` | `HALO_MCC_CAMPAIGNS` | Use explicit MCC campaign metadata for discovery, mission titles, authored ordering and progression. In co-op only the host chooses the next mission. Reopen the map list after changing this. |
@@ -1035,7 +1035,7 @@ the setting for one start of the game. It has priority over the file.
 | `network.share_presence` | `true` | `HALO_NET_SHARE_PRESENCE` | While you play a Delta game that has an invite, tell the game list which game about once a minute (`POST /v1/presence` with this copy's player key and the game's invite), so your Delta profile shows it. The site shows the game only to people the player allows and the invite only to those allowed to join. Nothing from the menus, never another player's key, never for a game whose host doesn't speak Delta. The profile's "Show when I'm playing" hides it too. Not on the consoles yet. |
 | `network.platform_limits` | `"on"` | `HALO_NET_PLATFORM_LIMITS` | `"on"`: Delta hosts keep a game to the players this platform takes (an original Xbox joins up to 32). `"off"`: this machine joins games of any size. |
 | `network.host_platform_limits` | `true` | `HALO_NET_HOST_PLATFORM_LIMITS` | `true`: a game this machine hosts keeps to the players its Delta machines' platforms take. `false`: their limits are ignored, for testing. |
-| `network.advertise_version` | `0` | `HALO_NET_ADVERTISE_VERSION` | When you host: the network version your game says it is of. `0`: the one this build announces (Delta's, 44). Builds from before OpenCE's version range join only a host of their own version: `43` lets OpenCE's Build 344 players join and turns away those of 44's builds from before the range; this build and later ones join either. An MCC map's game says 44 at least. |
+| `network.advertise_version` | `0` | `HALO_NET_ADVERTISE_VERSION` | When you host: the network version your game says it is of. `0`: the one this build announces (Delta's, 45, OpenCE 1.0.9's). Builds from before OpenCE's version range join only a host of their own version: `43` lets OpenCE's Build 344 players join and turns away those of 44's builds from before the range; `44` lets 44's builds join; this build and later ones join either. An MCC map's game says 44 at least. |
 | `network.public_lobby` | `true` | `HALO_NET_PUBLIC_LOBBY` | `true`: the server browser. Public games are listed, and Join Game > Server Browser shows them. `false`: no games are listed or shown. Refer to "Server browser". |
 | `network.doorbell` | `true` | `HALO_NET_DOORBELL` | `true`: with this copy linked to Delta, invites, friend requests and friends coming online show up right away. Internet play's connections to our own brokers (mqtt.chupathingy.org, doorbell.chupathingy.org in `brokers.txt`) also listen for a ring from the site; the ring carries nothing personal and only makes the copy ask the site sooner. `false`: friends are checked on the usual schedule only. Refer to docs/delta/link.md, "The doorbell". |
 | `network.ping_games` | `true` | `HALO_NET_PING_GAMES` | `true`: Online Games pings the listed games whose hosts answer pings, before joining (the host sees your public address, as when you join). `false`: no pings; only the estimated ones (`~85`). Refer to docs/delta/list.md, "Pings before joining". |
@@ -1164,6 +1164,8 @@ the setting for one start of the game. It has priority over the file.
 | `server.coop_bsp_switch` | `"majority"` | `HALO_SERVER_COOP_BSP_SWITCH` | A co-op loading zone: `"majority"`, it switches the level's part once more than half of the living players who are not away stand in zones to it (the others are told how many more must cross); `"anyone"`, the first player in one. A mission script's switch is not held, except one back while players still stand in the volume a script switched it for (NETCODE.md). |
 | `server.coop_bsp_switch_cooldown_seconds` | `15` | `HALO_SERVER_COOP_BSP_SWITCH_COOLDOWN_SECONDS` | The seconds after a loading zone switched the level's part before another may (`0` to `300`). Each switch is told, logged and a `coop_bsp_switch` event. |
 | `server.vehicle_riding_override_gametype` | `false` | `HALO_SERVER_VEHICLE_RIDING_OVERRIDE_GAMETYPE` | `true`: turns the gametype's override off on a dedicated server, so multiplayer uses the base setting, `network.vehicle_riding`; a map's own choice still wins. Counts from the next map. Ignored by a listen host. |
+| `server.enemy_vehicle_entry` | `false` | `HALO_SERVER_ENEMY_VEHICLE_ENTRY` | Allow players to enter empty seats in vehicles occupied by opponents when the dedicated server overrides the gametype. |
+| `server.enemy_vehicle_entry_override_gametype` | `false` | `HALO_SERVER_ENEMY_VEHICLE_ENTRY_OVERRIDE_GAMETYPE` | Use `server.enemy_vehicle_entry` in place of the gametype's ENEMY VEHICLE ENTRY rule in multiplayer. From the next map, enabling it disconnects players without support and requires version 45 with this rule. |
 | `server.map_vote` | `false` | `HALO_SERVER_MAP_VOTE` | `true`: as the lobby opens after a game, the players vote for the next game among `server.map_vote_choices` entries of the rotation at random, on a screen of their lobby; the rotation goes on after the winner. |
 | `server.map_vote_choices` | `4` | `HALO_SERVER_MAP_VOTE_CHOICES` | The entries a map vote offers (`2` to `8`). |
 | `server.map_vote_seconds` | `20` | `HALO_SERVER_MAP_VOTE_SECONDS` | How long a map vote runs (`5` to `120`); it ends sooner once every player has voted. |
@@ -1383,9 +1385,8 @@ Steam is asked once a run, without signing in, so the name shows a moment
 after the map is shown, and not at all offline or in the web build (Steam
 does not answer a web page's requests).
 
-All map families use network version 44 (camera mode 32745). Version 43
-(Build 344) plays with 44, except on an MCC
-map: refer to "Versions" in `NETCODE.md` and `network.advertise_version`. MCC content identity, sharing
+All map families use network version 45 (camera mode 32745). Version 43
+(Build 344) and 44 can join compatible games. MCC maps require at least 44: refer to "Versions" in `NETCODE.md` and `network.advertise_version`. MCC content identity, sharing
 consent and load-progress checks remain separate from the existing Xbox/CE paths;
 see [the network agreement](NETCODE.md#opence-network-agreement).
 
@@ -1858,9 +1859,19 @@ cinematics (above the letterbox's bars) and while a level's scripts hide
 the HUD; in split screen, the one view a cinematic shows has the line any
 of its players types. The touch controls hide in a cinematic, so their D-pad Up opens
 nothing then; a keyboard's or a controller's does. A new
-game starts with no lines. A line has 63 characters at most, letters,
-numbers and punctuation but `|` only (ASCII; `|` becomes `?`). `debug.txt`
-gets every line.
+game starts with no lines. A line holds up to 63 bytes of UTF-8, or 21
+three-byte Chinese characters. The game leaves `|` and control characters
+out of typed text. `debug.txt` gets every line. Hosts send older players
+ASCII, using short emoticons for common emoji and a question mark for
+other non-ASCII characters. When the host only supports ASCII, the sender
+sees a notice and everyone gets the ASCII version. Commands starting with
+`!` must use ASCII on these hosts.
+
+In a game in progress the host announces when another player finishes
+loading or leaves, including after a disconnect. Players already present
+at the start of a round enter together without join notices. With chat
+hidden, joins are silent and departures use the usual HUD quit message.
+Important host notices, such as the message of the day, still appear in red.
 
 Streamer mode (refer to "Streamer mode") hides offensive words in the
 chat's lines and players' names as it does in all the text the game draws:
@@ -2367,7 +2378,8 @@ Only machines with the invite can find the game:
   left of the screen: F1 votes yes, F2 no, or with a controller the D-pad's
   left and right (only while the vote runs: then they do nothing else; the
   box shows the keys of what you last used). `!yes` and `!no` in the chat do
-  the same. Players can also vote to end the game: say `!endgame` in the
+  the same. A dedicated server's OPs cannot be voted out, and have chat
+  commands of their own (`docs/dedicated_server.md`, "OPs"). Players can also vote to end the game: say `!endgame` in the
   chat (`network.vote_end_game`). `votekick <player name>` in the developer console does
   the same. The host also gets **Kick** and **Ban** in this menu: these do
   the same as the `kick` and `ban` commands (click **Ban** two times). The

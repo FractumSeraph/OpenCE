@@ -724,6 +724,7 @@ port/unix/src/unix_host.c                                           platform/uni
 port/windows/pgo/halo_profile_runtime.c                             platform/windows  windows-pgo
 
 # port/windows/src
+port/windows/src/win32_chat_font.c                                  platform/windows  windows         win32
 port/windows/src/win32_crash.c                                      platform/windows  windows         win32
 port/windows/src/win32_files.c                                      platform/windows  windows         win32
 port/windows/src/win32_mbedtls.c                                    platform/windows  windows         win32 tls

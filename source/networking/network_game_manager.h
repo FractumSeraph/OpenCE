@@ -65,6 +65,8 @@ enum
 	decision; a client plays by it, never by its own gametype
 	(source/networking/opence_wire.h, OPENCE_WIRE_RULES) */
 	_network_game_cooperative_enemy_vehicle_entry_bit = 4,
+	/* (OpenCE's name of the same bit, which its network_coop.c and tests use) */
+	_network_game_enemy_vehicle_entry_bit = 4,
 };
 
 struct network_game
@@ -72,7 +74,7 @@ struct network_game
 	wchar_t name[16];
 	struct network_game_map map;
 	struct game_variant variant;
-	/* port: the game's switches (_network_game_cooperative_*_bit), in a byte the
+	/* port: the game's switches, in a byte the
 	Xbox's game left as padding, which builds before them send as 0 */
 	byte cooperative_flags;
 	char minimum_players;

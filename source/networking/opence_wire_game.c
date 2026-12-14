@@ -47,6 +47,11 @@ void opence_wire_host_configure(int hosts_rules, int override, int value)
 	opence_wire_host.value = value != 0;
 }
 
+int opence_wire_host_hosts_rules(void)
+{
+	return opence_wire_host.hosts_rules;
+}
+
 int opence_wire_host_overrides(void)
 {
 	return opence_wire_host.override;
@@ -133,6 +138,12 @@ unsigned opence_wire_host_machine_features(long machine_index)
 {
 	return machine_index >= 0 && machine_index < HALO_PORT_MAXIMUM_NETWORK_MACHINES ?
 		opence_wire_host.machines[machine_index] : 0;
+}
+
+void opence_wire_host_machine_gone(long machine_index)
+{
+	if (machine_index >= 0 && machine_index < HALO_PORT_MAXIMUM_NETWORK_MACHINES)
+		opence_wire_host.machines[machine_index] = 0;
 }
 
 /* ---------- every machine's */

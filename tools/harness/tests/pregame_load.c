@@ -221,6 +221,14 @@ static void network_game_server_tell_late_joiner_of_quitters(struct network_game
 	(void)started;
 	(void)count;
 }
+/* (OpenCE's join and leave notices, network_game_server_player_presence: not this test's) */
+static void network_game_server_player_presence(struct network_game *game, struct network_player const *player,
+	boolean joined)
+{
+	(void)game;
+	(void)player;
+	(void)joined;
+}
 static void network_game_reset_for_next_round(struct network_game *game, boolean client)
 {
 	(void)game;

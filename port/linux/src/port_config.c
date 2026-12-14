@@ -2114,10 +2114,9 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "network.advertise_version", _config_integer, "0", "HALO_NET_ADVERTISE_VERSION", _environment_value,
 		_platform_all | _platform_server,
 		"When you host: the network version your game says it is of. 0: the one\n"
-		"this build announces. Builds from before OpenCE's version range join only\n"
-		"a host of their own version: an older one this build plays with (43) lets\n"
-		"that version's players join, and turns away those of this version; this\n"
-		"build and later ones join either. An MCC map's game says 44 at least." },
+		"this build announces (45). Choose 43 or 44 for older builds that join\n"
+		"only a host of their own version; players of 45 join either. An MCC\n"
+		"map's game says 44 at least." },
 	{ "network.host_public", _config_boolean, "true", "HALO_NET_HOST_PUBLIC", _environment_value, _platform_all,
 		"New internet games you host start as PUBLIC. false starts them as\n"
 		"PRIVATE." },
@@ -3072,6 +3071,14 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"True: on a dedicated server, turns the gametype's riding override\n"
 		"off, so multiplayer uses network.vehicle_riding. A map's own choice\n"
 		"still wins. Changes count from the next map." },
+	{ "server.enemy_vehicle_entry", _config_boolean, "false", "HALO_SERVER_ENEMY_VEHICLE_ENTRY",
+		_environment_value, _platform_server,
+		"Allow players to enter empty seats in vehicles occupied by opponents\n"
+		"when server.enemy_vehicle_entry_override_gametype is true." },
+	{ "server.enemy_vehicle_entry_override_gametype", _config_boolean, "false",
+		"HALO_SERVER_ENEMY_VEHICLE_ENTRY_OVERRIDE_GAMETYPE", _environment_value, _platform_server,
+		"Use server.enemy_vehicle_entry in place of the gametype's ENEMY\n"
+		"VEHICLE ENTRY rule in multiplayer. Changes count from the next map." },
 	{ "server.map_vote", _config_boolean, "false", "HALO_SERVER_MAP_VOTE", _environment_value, _platform_server,
 		"As the lobby opens after a game, the players vote for the next among\n"
 		"server.map_vote_choices entries of the rotation picked at random (not\n"
@@ -3110,9 +3117,9 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Custom Edition maps and their bitmaps.map, sounds.map and loc.map\n"
 		"(game.custom_edition); empty for none (OpenCE's setting)." },
 	{ "paths.logs", _config_string, "\"\"", "HALO_LOG_ROOT", _environment_value, _platform_desktop | _platform_server,
-		"Where logs, crash reports, bans.txt and cheaters.txt go; empty for\n"
-		"logs/ beside maps, or in paths.saves when that is set (bans.txt and\n"
-		"cheaters.txt then in the data folder). Lets the data folder be\n"
+		"Where logs, crash reports, bans.txt, cheaters.txt and ops.txt go; empty\n"
+		"for logs/ beside maps, or in paths.saves when that is set (bans.txt,\n"
+		"cheaters.txt and ops.txt then in the data folder). Lets the data folder be\n"
 		"read-only (a dedicated server's maps mounted so)." },
 	{ "paths.cache", _config_string, "\"\"", "HALO_CACHE_ROOT", _environment_value, _platform_desktop | _platform_server,
 		"Where Fractum Halo keeps its cache. Leave it empty for cache/ in the\n"

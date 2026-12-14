@@ -129,6 +129,8 @@ place of the gametype's flag, from the next round) */
 void opence_wire_host_configure(int hosts_rules, int override, int value);
 /* ... the override and its value in use */
 int opence_wire_host_overrides(void);
+/* (port, this fork) whether a host configuration was made (opence_wire_host_configure's hosts_rules) */
+int opence_wire_host_hosts_rules(void);
 int opence_wire_host_override_value(void);
 /* the round decision of enemy vehicle entry a host makes for a round of
 variant (as the round starts; in the lobby, for the next one): off on a
@@ -161,6 +163,8 @@ rule ("version too old"), and when not, its features kept by its index */
 int opence_wire_host_admission_refused(long machine_index, int local);
 /* a joined machine's features (0 for none, or a machine of no index) */
 unsigned opence_wire_host_machine_features(long machine_index);
+/* (port, this fork) a machine gone: its join features forgotten, for the next machine at its index */
+void opence_wire_host_machine_gone(long machine_index);
 
 /* whether an optional rule is on for the round being played: a network
 multiplayer game (host or client), by the host's round decision

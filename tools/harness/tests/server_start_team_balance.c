@@ -81,6 +81,9 @@ static void network_event(char const *text, ...) { (void)text; }
 static int halo_server_mode(void) { return 0; }
 static void server_director_loading_started(void) { }
 static int mcc_ui_network_map_pending(struct network_game_server *s) { (void)s; return 0; }
+/* (ChupathingyCE's OpenCE compatibility wire decides the round's rule: nobody dropped here) */
+static boolean network_game_server_opence_round_start(struct network_game_server *server) { (void)server; return FALSE; }
+static void network_game_server_check_enemy_entry(struct network_game_server *s) { (void)s; }
 static void network_game_port_vehicle_riding_start(struct network_game *game) { (void)game; }
 static void mcc_load_network_start(struct network_game *game) { (void)game; }
 

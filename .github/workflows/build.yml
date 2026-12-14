@@ -1659,7 +1659,7 @@ jobs:
     # The runner image has LLVM, Python, MSYS2 (the movies' FFmpeg builds
     # under its shell) and Visual Studio's x86 libraries and Windows SDK.
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -1742,6 +1742,11 @@ jobs:
         run: |
           python -m pip install pytest
           python -m pytest -q tools/test_mcc_diagnostics.py tools/test_mcc_cache_format.py tools/test_mcc_tag_validation.py tools/test_mcc_geometry.py tools/test_mcc_projectiles.py
+
+      - name: Test the engine harness and initial loading
+        run: |
+          python -m pytest -q tools/harness tools/test_loading_widescreen.py tools/test_loading_chant.py \
+            tools/test_shader_prepare.py tools/test_material_prepare.py tools/test_mcc_load_network.py
 
       - name: Test light storage
         run: |

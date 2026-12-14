@@ -22,6 +22,7 @@ symbols in this file:
 #include "effects/particles.h"
 #include "game/players.h"
 #include "interface/first_person_weapons.h"
+#include "physics/point_physics.h" /* port: identify particles that collide with the world */
 #include "render.h"
 #include "render_cameras_internal.h"
 #include "render_particles.h"
@@ -59,14 +60,16 @@ struct rendered_particle_datum
 	short particle_index;
 	short definition_index;
 	short cluster_index;
-	boolean attached_to_first_person_weapon;
+	byte sprite_flags; /* port: weapon projection and depth are independent */
 	byte pad;
 };
 
+/* (port: drawn with the first-person weapon's projection) */
+#define RENDERED_PARTICLE_FIRST_PERSON(rendered) \
+	(((rendered)->sprite_flags & FLAG(_build_sprites_first_person_bit)) != 0)
+
 typedef char rendered_particle_size_assert[
 	sizeof(struct rendered_particle_datum) == 8 ? 1 : -1];
-
-/* ---------- prototypes */
 
 /* ---------- globals */
 
@@ -127,13 +130,38 @@ static int __cdecl compare_rendered_particles(
 		result = left->cluster_index - right->cluster_index;
 		if (!result)
 		{
-			result =
-				left->attached_to_first_person_weapon -
-				right->attached_to_first_person_weapon;
+			result = left->sprite_flags - right->sprite_flags;
 		}
 	}
 
 	return result;
+}
+
+/* port: a detached particle can keep its weapon FOV but use world depth.
+An attached charge still follows its marker through the weapon pass. */
+static byte render_particle_sprite_flags(
+	struct particle_datum const *particle,
+	boolean owned_by_local_player,
+	boolean legs_drawn)
+{
+	byte flags = 0;
+
+	if (owned_by_local_player &&
+		(TEST_FLAG(particle->flags, _particle_datum_dont_draw_third_person_bit) ||
+		TEST_FLAG(particle->flags, _particle_datum_attached_to_local_player_bit)))
+	{
+		flags = FLAG(_build_sprites_first_person_bit);
+		if (legs_drawn && particle->object_index == NONE)
+		{
+			struct particle_definition const *definition = particle_definition_get(particle->definition_index);
+			struct point_physics_definition const *physics = definition->physics.index == NONE ? NULL :
+				point_physics_definition_get(definition->physics.index);
+
+			if (physics && TEST_FLAG(physics->flags, _point_physics_structure_collisions_bit))
+				flags |= FLAG(_build_sprites_world_depth_bit);
+		}
+	}
+	return flags;
 }
 
 /* port: the visible particles in compare_rendered_particles' order, by a
@@ -165,7 +193,7 @@ static void rendered_particles_sort(
 		for (index = 0; index < count; index++)
 		{
 			struct rendered_particle_datum const *particle = &from[index];
-			unsigned long key = pass == 0 ? (unsigned long)(particle->attached_to_first_person_weapon != 0) :
+			unsigned long key = pass == 0 ? (unsigned long)particle->sprite_flags :
 				pass < 3 ? (unsigned long)(word)(particle->cluster_index ^ 0x8000) >> (8 * (pass - 1)) :
 				(unsigned long)(word)(particle->definition_index ^ 0x8000) >> (8 * (pass - 3));
 
@@ -188,7 +216,7 @@ static void rendered_particles_sort(
 		for (index = 0; index < count; index++)
 		{
 			struct rendered_particle_datum const *particle = &from[index];
-			unsigned long key = pass == 0 ? (unsigned long)(particle->attached_to_first_person_weapon != 0) :
+			unsigned long key = pass == 0 ? (unsigned long)particle->sprite_flags :
 				pass < 3 ? (unsigned long)(word)(particle->cluster_index ^ 0x8000) >> (8 * (pass - 1)) :
 				(unsigned long)(word)(particle->definition_index ^ 0x8000) >> (8 * (pass - 3));
 
@@ -447,6 +475,9 @@ void render_particles(
 	if (render_particles_enabled)
 	{
 		short local_player_index = render.local_player_index;
+		/* port: only this view's own submitted legs can hide a casing. */
+		boolean legs_drawn = render.first_person_legs_unit_index != NONE && local_player_index != NONE &&
+			render.first_person_legs_unit_index == player_control_get_unit_index(local_player_index);
 		long particle_index;
 
 		if (local_player_index == NONE ||
@@ -487,18 +518,12 @@ void render_particles(
 					(short)particle->definition_index;
 				rendered_particle->cluster_index =
 					particle->location.cluster_index;
-				/* port: a charge stuck to the viewmodel is drawn with it.
-				One that also shows on the body was left on the world's
-				view, and the near plane cut it down. */
-				rendered_particle->attached_to_first_person_weapon =
-					owned_by_local_player &&
-					(TEST_FLAG(
-						particle->flags,
-						_particle_datum_dont_draw_third_person_bit) ||
-					TEST_FLAG(
-						particle->flags,
-						_particle_datum_attached_to_local_player_bit));
-				if (!rendered_particle->attached_to_first_person_weapon &&
+				/* port: a charge stuck to the viewmodel is drawn with it
+				(OpenCE's #853: and a detached casing at the world's depth
+				while the legs draw, render_particle_sprite_flags) */
+				rendered_particle->sprite_flags =
+					render_particle_sprite_flags(particle, owned_by_local_player, legs_drawn);
+				if (!RENDERED_PARTICLE_FIRST_PERSON(rendered_particle) &&
 					particle->object_index == NONE)
 				{
 					loose_particle_count++;
@@ -519,7 +544,7 @@ void render_particles(
 				short *current_sprite_group = NULL;
 				short previous_definition_index = NONE;
 				short previous_cluster_index = NONE;
-				boolean previous_attached_to_first_person_weapon = FALSE;
+				byte previous_sprite_flags = 0;
 
 				while (rendered_particle_count-- > 0)
 				{
@@ -527,8 +552,8 @@ void render_particles(
 							previous_definition_index &&
 						rendered_particle->cluster_index ==
 							previous_cluster_index &&
-						rendered_particle->attached_to_first_person_weapon ==
-							previous_attached_to_first_person_weapon)
+						rendered_particle->sprite_flags ==
+							previous_sprite_flags)
 					{
 						(*current_sprite_group)++;
 					}
@@ -544,8 +569,8 @@ void render_particles(
 							rendered_particle->definition_index;
 						previous_cluster_index =
 							rendered_particle->cluster_index;
-						previous_attached_to_first_person_weapon =
-							rendered_particle->attached_to_first_person_weapon;
+						previous_sprite_flags =
+							rendered_particle->sprite_flags;
 					}
 
 					rendered_particle++;
@@ -607,7 +632,7 @@ void render_particles(
 									(struct shader const *)&definition->shader,
 									&render_particles_run_positions[run_index]),
 								render_particles_depths,
-								rendered_particle->attached_to_first_person_weapon ? 0 : depth_count);
+								RENDERED_PARTICLE_FIRST_PERSON(rendered_particle) ? 0 : depth_count);
 						}
 					}
 					/* port: and the run built in parts, cut where the queue's groups
@@ -616,7 +641,7 @@ void render_particles(
 					part_count = render_particles_cut_run(
 						render_particles_run_keys,
 						particle_count,
-						rendered_particle->attached_to_first_person_weapon ? 0 : depth_count,
+						RENDERED_PARTICLE_FIRST_PERSON(rendered_particle) ? 0 : depth_count,
 						render_particles_maximum_part_count(
 							rasterizer_transparent_geometry_free_group_count(),
 							rasterizer_dynamic_vertex_buffer_free_count(),
@@ -641,9 +666,7 @@ void render_particles(
 							render_particles_part_ends[part_index] - order_index,
 							definition->bitmap.index,
 							&definition->shader,
-							rendered_particle->attached_to_first_person_weapon
-								? FLAG(_build_sprites_first_person_bit)
-								: 0);
+							rendered_particle->sprite_flags);
 
 						for (; order_index < render_particles_part_ends[part_index]; order_index++)
 						{
@@ -719,7 +742,7 @@ void render_particles(
 									one not drawn for a while: particles.c), only its
 									sprite is not built, so the game goes on the same */
 									if (thinning <= 1 ||
-										rendered_particle->attached_to_first_person_weapon ||
+										RENDERED_PARTICLE_FIRST_PERSON(rendered_particle) ||
 										particle->object_index != NONE ||
 										render_tuning_particle_kept(
 											rendered_particle[particle_run_index].particle_index,

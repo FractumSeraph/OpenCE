@@ -309,7 +309,6 @@ void mcc_share_game_handle_message(long machine_index, word const *message, word
 /* port: port/linux/game/mcc_cache.c's (a level of an MCC map) and
 port/linux/src/p2p_lobby.c's (the network version advertised) */
 boolean mcc_level_name(char const *name);
-unsigned int network_version_advertised(int mcc);
 #include "mcc_load_network.h" /* port: MCC send-only loading progress */
 #include "mcc_admission.h" /* port: MCC validation before players and precaching */
 #include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
@@ -2511,8 +2510,9 @@ static boolean network_game_server_handle_message_client_broadcast_game_search(
 				network_game_server_game_is_loading(server));
 			{
 				/* (the version advertised: network.advertise_version's, else the
-				one this host announces, p2p_lobby.c) */
-				unsigned int version = network_version_advertised(mcc_level_name(game->map.name));
+				one this host announces, p2p_lobby.c; 45 while a round needs one
+				of OpenCE's join features: network_server_manager.c) */
+				unsigned int version = network_game_server_advertised_version(server);
 
 				advertisement.reserved[HALO_PORT_ADVERTISED_VERSION_OFFSET] = (byte)(version & 0xFF);
 				advertisement.reserved[HALO_PORT_ADVERTISED_VERSION_OFFSET + 1] = (byte)(version >> 8);
@@ -2769,8 +2769,11 @@ static boolean network_game_server_handle_message_client_join_game_request(
 			{
 				struct network_game const *joined = network_game_server_get_game(server);
 				boolean mcc = joined && mcc_level_name(joined->map.name);
+				/* (the version word's number, its join features masked off: OpenCE 1.0.9,
+				network 45, opence_wire_join_word) */
+				unsigned int join_version = HALO_PORT_JOIN_VERSION(join_game_request.network_version);
 
-				if (!HALO_PORT_NETWORK_VERSION_PLAYS(join_game_request.network_version, mcc))
+				if (!HALO_PORT_NETWORK_VERSION_PLAYS(join_version, mcc))
 				{
 					/* (port, this fork: told so, as OpenCE's clients are by the
 					advertisement, rather than left to time out) */
@@ -2779,8 +2782,8 @@ static boolean network_game_server_handle_message_client_join_game_request(
 
 					network_event("join requires OpenCE network version %u to %u (client %u)",
 						mcc ? HALO_PORT_NETWORK_VERSION_OLDEST_MCC : HALO_PORT_NETWORK_VERSION_OLDEST,
-						HALO_PORT_NETWORK_VERSION, join_game_request.network_version);
-					rejection.reason = join_game_request.network_version > HALO_PORT_NETWORK_VERSION ?
+						HALO_PORT_NETWORK_VERSION, join_version);
+					rejection.reason = join_version > HALO_PORT_NETWORK_VERSION ?
 						_rejection_code_version_too_new : _rejection_code_version_too_old;
 					reply = create_network_game_message(_message_server_machine_rejected, &rejection, sizeof(rejection));
 					if (reply)
@@ -2841,15 +2844,23 @@ static boolean network_game_server_handle_message_client_join_game_request(
 					on a PC refused machines. port: a dedicated server's word
 					filter refuses one whose player's name it keeps out,
 					network_chat.c) */
-					boolean name_refused = network_chat_name_blocked(machine_name, MAXIMUM_MACHINE_NAME_LENGTH);
+					boolean refused = network_chat_name_blocked(machine_name, MAXIMUM_MACHINE_NAME_LENGTH);
 
-					if (name_refused)
+					if (refused)
 					{
 						network_event("refusing a machine @%s: its name has words the server's filter keeps out",
 							transport_address_to_string(&source_address));
 						network_game_server_refuse_with(_rejection_code_name_refused);
 					}
-					if (!name_refused && network_game_server_accept_client_machine_into_game(server, server_client_machine))
+					/* port: the features its join word offers (OpenCE's 45: UTF-8
+					chat, enemy vehicle entry), read from the request's own
+					version field, for the admission of OpenCE's optional rules:
+					a game that needs one refuses a machine that did not offer it
+					as "version too old", direct joins and late arrivals too
+					(ChupathingyCE's opence_wire.h, in
+					network_game_server_accept_client_machine_into_game) */
+					opence_wire_host_join_features((int)join_game_request.network_version);
+					if (!refused && network_game_server_accept_client_machine_into_game(server, server_client_machine))
 					{
 						struct message_server_machine_accepted acceptance;
 						struct network_message *reply;

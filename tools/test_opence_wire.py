@@ -2,11 +2,12 @@
 
 Its rules, built alone with network_rules.c: the join word a client of ours
 sends (OpenCE's 45 feature bits only to a host that advertises 0x08), how a
-host reads one (every host of ours advertises 0x08 and masks off UTF-8 chat,
-which this build doesn't play), admission for a round that needs a rule, the seat rule of
+host reads one (every host of ours advertises 0x08; this fork plays both of
+OpenCE 1.0.9's features, UTF-8 chat and enemy vehicle entry, where
+ChupathingyCE masks off UTF-8 chat), admission for a round that needs a rule, the seat rule of
 enemy vehicle entry, and the join request's bytes on the wire. A model of an
 OpenCE 45 host's reading (written from our spec, docs/opence-compat.md)
-checks that it takes our word as a 45 that plays enemy vehicle entry.
+checks that it takes our word as a 45 that plays both.
 
 Needs a C compiler; no game assets.
 """
@@ -54,8 +55,8 @@ int main(void)
 	int extra, index;
 
 	/* what this build plays */
-	CHECK(opence_wire_features_played() == 0x8000, "the features played are enemy vehicle entry alone");
-	CHECK(!(opence_wire_features_played() & 0x4000), "UTF-8 chat offered, but not played");
+	/* (port, this fork: UTF-8 chat too, network_chat.c, OpenCE's #834) */
+	CHECK(opence_wire_features_played() == 0xC000, "the features played are UTF-8 chat and enemy vehicle entry");
 
 	/* the client's word */
 	CHECK(opence_wire_join_word(44, 0, 0, 45) == 44, "no advertisement: the number alone");
@@ -65,8 +66,8 @@ int main(void)
 	for (version = 43; version <= 45; version++)
 	{
 		word = opence_wire_join_word(version, 1, 0x01 | 0x08, 45);
-		CHECK(word == 0x802D, "to a host with 0x08: 45 with enemy vehicle entry, whatever it advertised");
-		CHECK(their_host_takes(word, &features) && features == 0x8000, "their host takes our word");
+		CHECK(word == 0xC02D, "to a host with 0x08: 45 with both features, whatever it advertised");
+		CHECK(their_host_takes(word, &features) && features == 0xC000, "their host takes our word");
 	}
 	CHECK(opence_wire_join_word(44, 1, 0x08, 44) == 44, "a build that does not join 45 offers nothing");
 	CHECK(opence_wire_join_word(0xFFFF, 0, 0, 45) == 0xFFFF, "an unknown host: as before");
@@ -74,8 +75,8 @@ int main(void)
 	/* a host's reading */
 	CHECK(opence_wire_join_word_read(0x802D, 0, &features) == 0x802D && features == 0, "a host without 0x08 strips nothing");
 	CHECK(opence_wire_join_word_read(0x802D, 1, &features) == 45 && features == 0x8000, "45 with enemy vehicle entry");
-	CHECK(opence_wire_join_word_read(0xC02D, 1, &features) == 45 && features == 0x8000, "45 with both: UTF-8 chat masked off");
-	CHECK(opence_wire_join_word_read(0x402D, 1, &features) == 45 && features == 0, "45 with UTF-8 chat alone: no feature");
+	CHECK(opence_wire_join_word_read(0xC02D, 1, &features) == 45 && features == 0xC000, "45 with both");
+	CHECK(opence_wire_join_word_read(0x402D, 1, &features) == 45 && features == 0x4000, "45 with UTF-8 chat alone");
 	CHECK(opence_wire_join_word_taken(0x402D, 44, 1), "an OpenCE 45 client offering chat: taken by a host of 44");
 	CHECK(!opence_wire_admission_refused(0, features, 0), "and admitted while no rule is on");
 	CHECK(opence_wire_admission_refused(0x8000, features, 0), "chat alone, the rule on: refused");
@@ -111,23 +112,31 @@ int main(void)
 	CHECK(!opence_wire_enemy_seat_allowed(1, 0), "the rule on, a biped: stock");
 	CHECK(!opence_wire_enemy_seat_allowed(0, 1), "the rule off: stock");
 
-	/* the join request on the wire: the word at 234 of the 236 bytes past 0x70, big-endian */
+	/* the join request on the wire. Port, this fork: the request carries the
+	word in its own network_version field (network_client_manager.c, the last
+	field of the request, where OpenCE's is), so the built-in layouts' tail of
+	42 to 46 is 236 zeros with no word in it (ChupathingyCE puts the word at
+	the tail's 234, big-endian) */
 	for (version = 42; version <= 46; version++)
 	{
+		struct network_rules_layout layout;
+
+		network_rules_layout(version, &layout);
+		CHECK(layout.join_request_version_at < 0, "the fork's tail carries no word");
 		word = opence_wire_join_word(version, 1, 0x08, 45);
+		CHECK(word == 0xC02D, "the word for the request's own field");
 		extra = network_rules_join_request_tail_word(version, word, tail, (int)sizeof(tail));
 		CHECK(extra == 236, "the join request's length with a word");
-		CHECK(tail[234] == 0x80 && tail[235] == 0x2D, "the word on the wire");
-		for (index = 0; index < 234; index++)
+		for (index = 0; index < extra; index++)
 		{
 			if (tail[index])
 			{
-				CHECK(0, "the bytes before the word are zeros");
+				CHECK(0, "the tail's bytes are zeros");
 				break;
 			}
 		}
 		extra = network_rules_join_request_tail(version, tail, (int)sizeof(tail));
-		CHECK(extra == 236 && tail[234] == 0 && tail[235] == version, "the plain request as before");
+		CHECK(extra == 236, "the plain request as before");
 	}
 	extra = network_rules_join_request_tail_word(41, 0x802D, tail, (int)sizeof(tail));
 	CHECK(extra == 234, "a host of 41: no word");
@@ -141,16 +150,11 @@ int main(void)
 	}
 	CHECK(network_rules_join_request_tail_word(39, 0x802D, tail, (int)sizeof(tail)) == 0, "a host of 39: the Xbox's request");
 	CHECK(network_rules_join_request_tail_word(44, 0x802D, tail, 100) == -1, "no room");
-	/* the layout alone refuses bits, as before; the wire (every host of ours
-	reads them) takes the number off them */
+	/* (the host reads the request's own field, network_server_message_handler.c:
+	no word in the tail; every host of ours takes 45 with the bits, to a host of 44) */
 	network_rules_join_request_tail_word(44, 0x802D, tail, (int)sizeof(tail));
-	CHECK(network_rules_join_request_refused(44, tail, 236), "our hosts refuse a word with bits, as before");
-	CHECK(network_rules_join_request_word(44, tail, 236) == 0x802D, "the host reads the word back");
-	CHECK(network_rules_join_request_word(44, tail, 234) == -1, "a request of another length has none");
-	CHECK(network_rules_join_request_word(41, tail, 234) == -1, "a host of 41 reads none");
-	/* (every host of ours takes it: 45 with the bit, to a host of 44) */
-	CHECK(opence_wire_join_word_taken((unsigned)network_rules_join_request_word(44, tail, 236), 44, 1),
-		"a host of ours takes it");
+	CHECK(network_rules_join_request_word(44, tail, 236) == -1, "no word in the fork's tail");
+	CHECK(opence_wire_join_word_taken(0x802D, 44, 1), "a host of ours takes it");
 	CHECK(opence_wire_join_word_taken(45, 44, 1), "and a plain 45, refused later by the rule if it needs one");
 
 	printf("%d failures\n", failures);
@@ -217,8 +221,14 @@ def test_only_operators_turn_hosting_on():
         for path in (ROOT / folder).rglob("*.c"):
             if re.search(r"opence_wire_host_configure\(\s*(?!int)\S", path.read_text(encoding="latin-1")):
                 callers.append(str(path.relative_to(ROOT)))
+    # (port, this fork: and OpenCE's dedicated server, halo --server, from its
+    # config's server.enemy_vehicle_entry keys, network_game_server_opence_server_keys,
+    # only in halo_server_mode() and only while nothing else configured it)
     assert sorted(callers) == ["port/linux/game/network_test.c", "port/linux/host/dedicated.c",
-                               "port/linux/host/server_admin.c"], callers
+                               "port/linux/host/server_admin.c", "source/networking/network_server_manager.c"], callers
+    manager = read("source/networking/network_server_manager.c")
+    keys = re.search(r"static void network_game_server_opence_server_keys\(\s*void\)\n\{.*?\n\}", manager, re.S).group(0)
+    assert "halo_server_mode()" in keys and "opence_wire_host_hosts_rules()" in keys
     game = read("source/networking/opence_wire_game.c")
     rule = re.search(r"int opence_wire_host_round_rule\(.*?\n\}", game, re.S).group(0)
     assert "if (!opence_wire_host.hosts_rules)\n\t\treturn 0;" in rule
@@ -250,7 +260,11 @@ def test_seat_rule_is_wired():
 
 
 def test_client_word_goes_through_the_wire():
-    """the client's join request takes its word from the compatibility wire"""
+    """the client's join request takes its word from the compatibility wire
+    (port, this fork: into the request's own version field, as OpenCE's
+    clients send it; its built-in layouts have no tail for it)"""
     client = read("source/networking/network_client_manager.c")
-    assert re.search(r"opence_wire_join_word\(version, network_game_client_joined_flags_known,", client)
-    assert "network_rules_join_request_tail_word(version, word, tail," in client
+    send = client[client.index("static void network_game_client_send_join_request("):]
+    send = send[:send.index("\n}\n")]
+    assert re.search(r"join_game_request\.network_version = \(word\)opence_wire_join_word\(plain,\s*"
+                     r"network_game_client_joined_flags_known, network_game_client_joined_flags,", send)

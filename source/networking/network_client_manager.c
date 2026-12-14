@@ -2522,6 +2522,11 @@ boolean network_game_client_initiate_join_game(
 	/* port (this fork): the host's network version as it advertised it, in
 	every build (network_rules_of_version: the rules of 33 to 36 a client
 	plays by it; a Delta host of an older wire is taken as not known, below) */
+	/* (port, this fork: a Discord pass's retry, network_game_client_joining_with_link,
+	joins the same host again through a temporary game with no advertisement:
+	the first join's version, features, Delta and host kept, as OpenCE's keeps
+	its join version) */
+	if (!network_game_client_joining_with_link)
 	{
 		long advertised_index = game - client->available_games;
 
@@ -2530,12 +2535,16 @@ boolean network_game_client_initiate_join_game(
 			network_game_client_advertised_versions[advertised_index].version : 0xFFFF;
 	}
 #ifdef HALO_GAME_BROWSER
-	/* (network_game_client_join_address sets it again for its own) */
-	network_game_client_joining_by_address = FALSE;
+	/* (network_game_client_join_address sets it again for its own; a Discord
+	pass's retry keeps the first join's, for its password prompt) */
+	if (!network_game_client_joining_with_link)
+		network_game_client_joining_by_address = FALSE;
 #endif
 	/* port (this fork): the browser build's too (its Delta Peer,
 	port/web/src/web_delta_peer.c) */
 #if defined(HALO_GAME_BROWSER) || defined(HALO_CONSOLE_DELTA) || defined(HALO_BROWSER)
+	if (!network_game_client_joining_with_link)
+	{
 	{
 		long advertised_index = game - client->available_games;
 
@@ -2587,6 +2596,7 @@ boolean network_game_client_initiate_join_game(
 	reports, p2p.c) */
 	p2p_joining_host(network_game_client_joined_host);
 #endif
+	}
 #endif
 	/* port: a new join shows no Discord pass until its host asks for one */
 	if (!network_game_client_joining_with_link)
@@ -3665,6 +3675,24 @@ static void network_game_client_send_join_request(
 	before it takes only its own), else this build's */
 	join_game_request.network_version = version >= HALO_PORT_NETWORK_VERSION_OLDEST &&
 		version < HALO_PORT_NETWORK_VERSION ? (word)version : HALO_PORT_NETWORK_VERSION;
+	/* (port, this fork: and to a host of 43 to 45 that reads them, its
+	advertisement's flag 0x08 (this machine's own game: its own flags), 45
+	with the features of OpenCE's this build plays, UTF-8 chat and enemy
+	vehicle entry: ChupathingyCE's opence_wire.h word, in the request's own
+	version field, where OpenCE's hosts read it; a host without the flag
+	gets the number above alone. A Discord retry asks again with the
+	version of the first request, and the same flags) */
+	if (join_game_request.network_version >= OPENCE_WIRE_FEATURES_OLDEST_HOST)
+	{
+		word plain = join_game_request.network_version;
+
+		join_game_request.network_version = (word)opence_wire_join_word(plain,
+			network_game_client_joined_flags_known, network_game_client_joined_flags,
+			(unsigned int)delta_legacy_maximum());
+		if (join_game_request.network_version != plain)
+			network_event("the host reads OpenCE's join features: the version word offers them (0x%04X)",
+				join_game_request.network_version);
+	}
 	network_game_generate_local_machine_name(join_game_request.machine_name);
 	csmemcpy(
 		join_game_request.join_token,

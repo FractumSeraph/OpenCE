@@ -6320,7 +6320,9 @@ void game_engine_player_killed(
 			message,
 			killing_player_index);
 	}
-	else if (!team_change)
+	/* port: keep the HUD quit message when chat did not show the departure
+	(OpenCE's #854); a team change (the fork's) shows none */
+	else if (!team_change && !network_chat_shows_player_leave(dead_player))
 	{
 		struct data_iterator iterator;
 

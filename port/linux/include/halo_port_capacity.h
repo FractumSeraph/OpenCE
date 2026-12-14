@@ -23,15 +23,17 @@ that a console above its baseline raises) */
 
 The Xbox game state is 0x345000 bytes at 0x80061000 and ends where the tag
 cache begins (0x803A6000). Cache files are linked to that tag cache address,
-so the game state cannot grow in place. The native builds put a 16 MB game
+so the game state cannot grow in place. The native builds put a 22 MB game
 state above the tag cache (which ends at 0x819A6000), inside the Xbox memory
 window (0x80000000 up, port/linux/src/platform.h) and below everything
 the window hands out top-down (texture and sound caches, Direct3D resources).
 
-The CPU part holds about 17.2 MB of pools at the sizes below (the Xbox pools
+The CPU part holds about 20.9 MB of pools at the sizes below (the Xbox pools
 fill 3,165,260 of its 0x305000 bytes); the GPU part holds only the decal
 vertices, as on the Xbox. A change to a pool's size changes the game state's
-layout: saved games of builds before it no longer load. */
+layout: saved games of builds before it no longer load. What the pools leave
+is not all spare: an MCC map keeps its script threads and checkpoint data in
+the last 1.25 MB of the CPU part (mcc_checkpoint.c). */
 
 #ifdef HALO_XBOX_CONSOLE
 /* the console (port/xbox) keeps the Xbox's game state and pools: its 64 MB
@@ -133,14 +135,16 @@ indices are the console's */
 #else
 #define HALO_PORT_GAME_STATE_BASE_ADDRESS 0x81A00000 /* (0x80061000) */
 #ifdef HALO_64BIT
-/* (port, this fork) 1 MB more: a 64-bit build's pools, of 8-byte pointers,
-fill about 19.6 MB of the 32-bit builds' 0x13C0000, and an MCC map's
-script threads and checkpoint slot (mcc_script_threads.inl,
+/* (port, this fork) 3 MB more than the 32-bit builds' 0x15C0000: a 64-bit
+build's pools, of 8-byte pointers, filled about 19.6 MB before the glow
+pools grew (OpenCE's e3c171f95: 1.7 MB more on a 32-bit build, about
+2.1 MB on a 64-bit one, whose glow particles carry two 8-byte pointers),
+and an MCC map's script threads and checkpoint slot (mcc_script_threads.inl,
 mcc_checkpoint.c) need about 1.3 MB of the rest. A 64-bit build's saved
-games of the smaller size are refused (game_state.c), not misread */
-#define HALO_PORT_GAME_STATE_CPU_SIZE 0x14C0000 /* (0x305000) */
+games of another size are refused (game_state.c), not misread */
+#define HALO_PORT_GAME_STATE_CPU_SIZE 0x18C0000 /* (0x305000) */
 #else
-#define HALO_PORT_GAME_STATE_CPU_SIZE 0x13C0000 /* (0x305000) */
+#define HALO_PORT_GAME_STATE_CPU_SIZE 0x15C0000 /* (0x305000) */
 #endif
 #define HALO_PORT_GAME_STATE_GPU_SIZE 0x40000 /* (0x40000) */
 #define HALO_PORT_GAME_STATE_SIZE (HALO_PORT_GAME_STATE_CPU_SIZE+HALO_PORT_GAME_STATE_GPU_SIZE)
@@ -179,6 +183,12 @@ dropped, and a plasma bolt's light volume; a full pool draws the object
 without its widget */
 #define HALO_PORT_MAXIMUM_WIDGETS 2048 /* (64) */
 #define HALO_PORT_MAXIMUM_LIGHT_VOLUMES 2048 /* (256) */
+/* glows: on the stock maps only the energy sword's blade, two a sword, each
+with 64 particles made when it is first drawn and kept with it. The Xbox's 8
+glows and 512 particles held four blades. Allow one blade per player in a
+128-player game. Other objects with glows share both pools. */
+#define HALO_PORT_MAXIMUM_GLOWS 256 /* (8) */
+#define HALO_PORT_MAXIMUM_GLOW_PARTICLES 16384 /* (512) */
 
 /* ---------- effects, particles, lights and sounds */
 
@@ -193,6 +203,13 @@ without its widget */
 #define HALO_PORT_MAXIMUM_GAME_LOOPING_SOUNDS 4096 /* (1024) */
 
 #endif /* HALO_XBOX_CONSOLE */
+
+/* (port, this fork: the consoles and the console-limits builds keep the
+Xbox's glow pools, as they keep its game state) */
+#ifndef HALO_PORT_MAXIMUM_GLOWS
+#define HALO_PORT_MAXIMUM_GLOWS 8
+#define HALO_PORT_MAXIMUM_GLOW_PARTICLES 512
+#endif
 
 /* ---------- texture cache
 

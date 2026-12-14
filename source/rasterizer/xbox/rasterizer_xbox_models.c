@@ -1098,6 +1098,18 @@ static void set_environment_shader_pixel_shader(
 	return;
 }
 
+/* port: record the posed local body only on its depth-writing path.
+Camouflage queues transparent geometry and alpha-blended decals leave depth alone. */
+static void rasterizer_model_record_leg_depth(
+	boolean depth_write,
+	long triangle_count,
+	struct vertex_buffer const *vertex_buffer)
+{
+	if (depth_write && TEST_FLAG(local_parameters->geometry_flags, _rasterizer_geometry_first_person_legs_bit) &&
+		triangle_count > 0 && vertex_buffer && vertex_buffer->count > 0)
+		render.first_person_legs_unit_index = local_parameters->unique_identifier;
+}
+
 void rasterizer_model_draw_environment_shader(
 	struct shader *shader,
 	short shader_permutation_index,
@@ -1157,6 +1169,7 @@ void rasterizer_model_draw_environment_shader(
 		{
 			rd_set_depth_parts(_rd_depth_test_bit | _rd_depth_write_bit | _rd_depth_compare_bit,
 				TRUE, TRUE, _rd_compare_less_equal);
+			rasterizer_model_record_leg_depth(TRUE, triangle_count, vertex_buffer);
 		}
 
 		rd_set_z_bias(0);
@@ -1701,6 +1714,7 @@ void _rasterizer_model_draw(
 					rd_set_depth_parts(_rd_depth_test_bit | _rd_depth_write_bit | _rd_depth_compare_bit,
 						TRUE, !alpha_blended_decal, _rd_compare_less_equal);
 					rd_set_z_bias(alpha_blended_decal ? rasterizer_debug_options.zbias : 0);
+					rasterizer_model_record_leg_depth(!alpha_blended_decal, triangle_count, vertex_buffer);
 				}
 
 				rd_set_cull_parts(_rd_cull_mode_bit, _rd_cull_counterclockwise, 0);

@@ -27,7 +27,9 @@ quit message (messages.inc) and the code (under_test.inc).
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
 
+#include "../../../port/linux/include/halo_port_limits.h"
 #include "config.inc"
+typedef unsigned short word;
 
 struct network_player
 {
@@ -79,6 +81,16 @@ static struct network_game_server server;
 static struct network_game_server *server_pointer = &server;
 static struct network_connection connection;
 static unsigned long network_game_server_client_machine_addresses[MAXIMUM_NETWORK_MACHINE_COUNT];
+/* port: negotiated on admission, cleared when the machine leaves (this
+fork: ChupathingyCE's record, source/networking/opence_wire_game.c; its
+setter, the admission's, stands in as network_game_server_set_features) */
+static word network_game_server_features[MAXIMUM_NETWORK_MACHINE_COUNT];
+static void network_game_server_set_features(long index, word features)
+{
+	network_game_server_features[index] = features & HALO_PORT_JOIN_MASK;
+}
+static unsigned opence_wire_host_machine_features(long index) { return network_game_server_features[index]; }
+static void opence_wire_host_machine_gone(long index) { network_game_server_features[index] = 0; }
 static boolean network_game_server_map_pending[MAXIMUM_NETWORK_MACHINE_COUNT];
 /* (port, this fork: a machine's datagram port, its kick's rejection code,
 and the distributed netcode told of a machine gone) */
@@ -239,6 +251,9 @@ static boolean network_game_server_client_machine_is_local(
 }
 
 /* No MCC transfer is active in these legacy disconnection cases. */
+static long cleared_op_machine = NONE;
+static void server_commands_clear_machine(long machine_index) { cleared_op_machine = machine_index; }
+
 void mcc_share_game_peer_left(struct network_game_server_client_machine *client) { (void)client; }
 #include "under_test.inc"
 
@@ -306,6 +321,7 @@ static void machine_gone(void)
 {
 	CHECK(network_game_server_remove_client_machine_from_game(&server, &server.client_machines[GONE]),
 		"the machine was not removed");
+	CHECK(cleared_op_machine == GONE, "removed connection retained its operators");
 	downloading[GONE] = FALSE;
 }
 
@@ -332,7 +348,25 @@ int main(int argc, char **argv)
 	char const *name = argc > 1 ? argv[1] : "";
 
 	lobby();
-	if (!strcmp(name, "gone-while-held"))
+	if (!strcmp(name, "join-versions"))
+	{
+		word both = 45 | HALO_PORT_JOIN_UTF8 | HALO_PORT_JOIN_ENEMY_ENTRY;
+
+		CHECK(HALO_PORT_NETWORK_VERSION_ADVERTISED == 45, "default version");
+		CHECK(HALO_PORT_NETWORK_VERSION_PLAYS(43, FALSE) && !HALO_PORT_NETWORK_VERSION_PLAYS(43, TRUE),
+			"wrong MCC minimum");
+		CHECK(HALO_PORT_NETWORK_VERSION_PLAYS(44, TRUE), "44 cannot play MCC");
+		CHECK(HALO_PORT_NETWORK_VERSION_PLAYS(HALO_PORT_JOIN_VERSION(both), TRUE), "extended 45 refused");
+		CHECK(!HALO_PORT_NETWORK_VERSION_PLAYS(HALO_PORT_JOIN_VERSION(44 | HALO_PORT_JOIN_UTF8), FALSE),
+			"extended legacy version accepted");
+		CHECK(!HALO_PORT_NETWORK_VERSION_PLAYS(HALO_PORT_JOIN_VERSION(46), FALSE), "future version accepted");
+		network_game_server_set_features(GONE, 45 | HALO_PORT_JOIN_UTF8);
+		CHECK(network_game_server_supports(GONE, HALO_PORT_JOIN_UTF8), "missed chat support");
+		CHECK(!network_game_server_supports(GONE, HALO_PORT_JOIN_ENEMY_ENTRY), "inferred vehicle support");
+		network_game_server_set_features(GONE, 44);
+		CHECK(!network_game_server_supports(GONE, HALO_PORT_JOIN_MASK), "plain join kept previous features");
+	}
+	else if (!strcmp(name, "gone-while-held"))
 	{
 		/* it leaves while held, the game ends: its player is not put back */
 		start_while_downloading();
@@ -350,7 +384,9 @@ int main(int argc, char **argv)
 		/* it leaves while held, and another machine joins at its index before
 		the game ends: the new machine is not given the old one's player */
 		start_while_downloading();
+		network_game_server_set_features(GONE, 45 | HALO_PORT_JOIN_MASK);
 		machine_gone();
+		CHECK(!network_game_server_supports(GONE, HALO_PORT_JOIN_MASK), "features outlived the connection");
 		server.client_machines[GONE].connection = &connection;
 		server.client_machines[GONE].machine_index = GONE;
 		server.client_machines[GONE].flags = FLAG(_network_client_machine_connected_bit) |

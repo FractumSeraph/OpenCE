@@ -121,6 +121,11 @@ they are; crash reports still waiting there are sent from there.
 
 ## How the port operates
 
+In a multiplayer game, open chat with T or Y and type with a Windows input
+method. Confirm the candidate before pressing Enter to send. The chat HUD
+uses SimSun from the Windows Fonts folder for Chinese glyphs. If the font
+is unavailable or lacks a character, the Windows HUD shows `?` for it.
+
 The game is 32-bit code, as on Linux, because its data contains 32-bit
 pointers (the 64-bit build keeps that data in a 4 GB Xbox address space:
 see "64-bit" above). The clang target `i686-pc-windows-msvc` gives the ABI of MSVC:

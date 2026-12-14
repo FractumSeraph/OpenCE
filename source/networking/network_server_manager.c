@@ -479,6 +479,7 @@ symbols in this file:
 #include "mcc_workshop.h" /* port: an MCC map's Workshop item in the listing */
 #include "mcc_maps.h" /* port: its name in this machine's catalog, for the listing */
 #include "mcc_cache.h" /* port: mcc_level_name */
+#include "network_chat.h" /* port: port/linux/game/network_chat.c */
 #include "saved games/player_profile.h"
 #include "text/unicode.h"
 
@@ -517,9 +518,11 @@ symbols in this file:
 void map_torrents_playing(const char *level_name, unsigned long version, int hosting);
 /* port: internet play's Discord presence (port/linux/src/p2p.c), and the
 server browser's listing of a public game (p2p_lobby.c) */
+unsigned int network_version_advertised(int mcc);
 void p2p_set_game_player_counts(int count, int maximum);
 void p2p_set_game_listing(const char *name, const char *map, const char *gametype, int engine_type, int kind,
-	int open, int in_progress, int has_teams);
+	int open, int in_progress, int has_teams, unsigned int version);
+static void network_game_server_opence_server_keys(void);
 /* port: and the listed game's kind (version 37: an OpenCE game type and
 Hardcore, the game modes layer's) */
 void p2p_set_game_kind(int kind);
@@ -902,6 +905,7 @@ static struct network_player network_game_server_start_players[MAXIMUM_NETWORK_P
 a datagram is matched to without asking every connection for its address
 (network_game_server_get_client_machine_at_address) */
 static unsigned long network_game_server_client_machine_addresses[MAXIMUM_NETWORK_MACHINE_COUNT];
+/* port: negotiated on admission, cleared when the machine leaves */
 
 /* port: the port the last datagram of each joined client machine came from
 (0: none yet), which the host answers its per-tick datagrams at: a second
@@ -1156,6 +1160,27 @@ static void network_game_server_player_name_text(
 	for (index = 0; index < (long)NUMBEROF(player->name) && player->name[index] && index < size - 1; index++)
 		text[index] = player_name_character_ascii(player->name[index]);
 	text[index] = 0;
+}
+
+/* port: a machine's players can be on the roster while it is still loading.
+Only the host's live roster gives rise to a notice, never a client's copy. */
+void network_game_server_player_presence(
+	struct network_game *game,
+	struct network_player const *player,
+	boolean joined)
+{
+	struct network_game_server *server = global_network_game_server_get();
+	char name[NETWORK_GAME_SERVER_NAME_TEXT_SIZE];
+	char notice[64];
+
+	if (!server || game != &server->game || server->state != _network_game_server_state_ingame ||
+		network_game_is_splitscreen_local() || !VALID_INDEX((long)player->machine_index, MAXIMUM_NETWORK_MACHINE_COUNT) ||
+		!network_game_server_client_machine_is_loaded(server, &server->client_machines[(long)player->machine_index]))
+		return;
+
+	network_game_server_player_name_text(player, name, sizeof(name));
+	snprintf(notice, sizeof(notice), "%s %s the game", name, joined ? "joined" : "left");
+	network_chat_player_notice(notice, joined ? player->machine_index : NONE);
 }
 
 /* port: whether a player's name (in ASCII) begins with the text, in either
@@ -1583,6 +1608,31 @@ char const *network_game_server_machine_hardware_id(
 		network_game_server_hardware_ids[machine_index] : "";
 }
 
+/* port: the version the hosted game advertises, on the LAN and in its
+internet listing: network.advertise_version's (else the one this host
+announces) for its level, by the level's path (OpenCE's 799a12478: the
+listing's map may be an MCC map's title), and 45 while the game needs one
+of OpenCE's join features, as an OpenCE 45 host with enemy vehicle entry
+on does (ChupathingyCE's opence_wire_host_advertised_version) */
+unsigned int network_game_server_advertised_version(
+	struct network_game_server *server)
+{
+	network_game_server_opence_server_keys();
+	return opence_wire_host_advertised_version(
+		network_version_advertised(mcc_level_name(network_game_server_get_game(server)->map.name) ? 1 : 0));
+}
+
+/* port: whether a joined machine offered one of OpenCE's join features
+(UTF-8 chat, enemy vehicle entry: bits 14 and 15) in its join word: what
+ChupathingyCE's OpenCE compatibility wire kept of it as the machine was
+admitted (opence_wire_host_admission_refused), the features this build
+plays. (this fork: OpenCE's own per-machine record is not kept beside it) */
+boolean network_game_server_supports(long index, word feature)
+{
+	return index >= 0 && index < MAXIMUM_NETWORK_MACHINE_COUNT &&
+		(opence_wire_host_machine_features(index) & feature) != 0;
+}
+
 /* port: a joined client machine's IPv4 address (host byte order; 0 if
 none), for the distributed netcode's log of cheaters */
 unsigned long network_game_server_machine_address(
@@ -1791,6 +1841,8 @@ struct network_game_server *network_game_server_create(
 				server->client_machines[i].flags = 0;
 				network_game_server_client_machine_addresses[i] = 0;
 				network_game_server_forget_datagram_port(i);
+				/* (port: and the join features it offered, OpenCE's 45) */
+				opence_wire_host_machine_gone(i);
 				network_game_invalidate_machine(&server->game, i);
 			}
 
@@ -2337,7 +2389,7 @@ static void network_game_server_list(
 	/* port: (and its OpenCE gametype's kind: port/linux/game/game_modes.c) */
 	p2p_set_game_listing(name, map_label, gametype, game->variant.game_engine_index,
 		game_modes_kind(&game->variant, &game->variant_options), open, in_progress,
-		game->variant.universal_variant.teams);
+		game->variant.universal_variant.teams, network_game_server_advertised_version(server));
 	/* port: the map seeded for those joining (costs little when unchanged) */
 	map_torrents_playing(game->map.name, (unsigned long)game->map.version, 1);
 }
@@ -2822,13 +2874,38 @@ round's settings, cooperative_flags bit 4, fixed for the round. With it on,
 every joined machine but the host's own whose join did not offer the rule is
 dropped as "version too old" first; the start waits for them to go (2
 seconds at most), so none is sent the round's settings. Whether to wait */
+/* port (this fork): OpenCE's dedicated server (halo --server) hosts the
+rule by its own settings, server.enemy_vehicle_entry and
+server.enemy_vehicle_entry_override_gametype (port_config.c), read again
+each round as OpenCE's are, unless ChupathingyCE's dedicated server
+configured the wire first (port/linux/host/dedicated.c, its own settings) */
+int halo_server_mode(void);
+int config_boolean(const char *name);
+static void network_game_server_opence_server_keys(
+	void)
+{
+	static int owned = -1;
+
+	if (owned < 0)
+		owned = halo_server_mode() && !opence_wire_host_hosts_rules();
+	if (owned)
+	{
+		opence_wire_host_configure(1, config_boolean("server.enemy_vehicle_entry_override_gametype") != 0,
+			config_boolean("server.enemy_vehicle_entry") != 0);
+	}
+}
+
 static boolean network_game_server_opence_round_start(
 	struct network_game_server *server)
 {
 	static unsigned long waiting_since;
-	boolean on = (boolean)opence_wire_host_round_rule(&server->game.variant);
+	boolean on;
 	boolean dropping = FALSE;
 	long index;
+
+	/* (port, this fork: OpenCE's dedicated server's keys first) */
+	network_game_server_opence_server_keys();
+	on = (boolean)opence_wire_host_round_rule(&server->game.variant);
 
 	/* (co-op, a game of no engine, plays no rule) */
 	if (server->game.variant.game_engine_index == game_engine_none)
@@ -2892,6 +2969,10 @@ boolean network_game_server_start_network_game(
 
 		/* port: the riding decision for this game, made as it starts and sent with its settings (network_coop.c) */
 		network_game_port_vehicle_riding_start(&server->game);
+		/* (port, this fork: enemy vehicle entry is settled above, by
+		network_game_server_opence_round_start, ChupathingyCE's; OpenCE's
+		network_game_port_enemy_vehicle_entry_start and its check of the
+		lobby's machines, the same decision, are not called) */
 		/* the settings record goes out in pieces */
 		/* port: once the settings are out, the start is sent once: a machine
 		that missed it (its connection failed, and is closed) is dropped, and
@@ -3458,6 +3539,8 @@ address, real address or hardware id) */
 				network_game_server_client_machine_join_times[machine_index] = system_milliseconds();
 				/* (its time played for votes starts over) */
 				network_votekick_machine_joined(machine_index);
+				/* port: a new connection starts with no signed-in operators. */
+				server_commands_clear_machine(machine_index);
 				network_afk_machine_joined(machine_index);
 				/* (and its voice chat key) */
 				network_voice_machine_joined(machine_index);
@@ -3775,6 +3858,8 @@ boolean network_game_server_add_player_to_game(
 		success = network_game_add_player(&server->game, player);
 		if (success == TRUE)
 		{
+			/* port: an extra player on a machine already playing */
+			network_game_server_player_presence(&server->game, player, TRUE);
 			network_event(
 				"server added player from machine #%d at controller index #%d to the game",
 				player->machine_index,
@@ -4063,7 +4148,7 @@ static void network_game_server_refuse_late_joiner(
 	struct message_server_machine_rejected rejection = { reason };
 	struct network_message *message;
 
-	network_event("refusing machine #%d: no player of it can join the game", machine->machine_index);
+	network_event("refusing machine #%d: reason %d", machine->machine_index, reason);
 	message = create_network_game_message(_message_server_machine_rejected, &rejection, sizeof(rejection));
 	if (message)
 		network_game_server_send_message_to_client_machine(server, machine, message);
@@ -4719,6 +4804,9 @@ void network_game_server_late_joiner_loaded(
 	struct network_game_server *server,
 	struct network_game_server_client_machine *machine)
 {
+	/* port: announce the machine's players only on its first load completion */
+	boolean first_load = !network_game_server_client_machine_is_loaded(server, machine);
+
 	if (server->state == _network_game_server_state_ingame &&
 		!TEST_FLAG(machine->flags, _network_client_machine_started_late_bit))
 	{
@@ -4771,7 +4859,12 @@ void network_game_server_late_joiner_loaded(
 			struct network_player message_packet;
 			void *message;
 
-			if (!network_player_is_valid(player) || network_game_server_player_among(player, started, count))
+			if (!network_player_is_valid(player))
+				continue;
+			/* port: this machine's own players joined when its load completed */
+			if (first_load && player->machine_index == machine->machine_index)
+				network_game_server_player_presence(&server->game, player, TRUE);
+			if (network_game_server_player_among(player, started, count))
 				continue;
 			message_packet = *player;
 			message = create_network_game_message(_message_server_add_player_ingame, &message_packet,
@@ -4849,9 +4942,14 @@ boolean network_game_server_remove_player_from_game(
 
 	if (machine->machine_index == player->machine_index)
 	{
+		/* port: the roster entry may be invalidated by the removal. */
+		long controller_index = player->controller_index;
+
 		success = network_game_remove_player(&server->game, player);
 		if (success == TRUE)
 		{
+			/* port: a replacement on the same controller must sign in again. */
+			server_commands_player_left(machine->machine_index, controller_index);
 			network_event(
 				"server removed player from machine #%d at controller index #%d from the game",
 				player->machine_index,
@@ -5863,6 +5961,8 @@ boolean network_game_server_remove_client_machine_from_game(
 				(network_game_server_reset_to_pregame), they were the players
 				of a machine that had gone, which nothing took out */
 				network_game_server_discard_held_players(client->machine_index);
+				/* port: sign out every operator on this connection. */
+				server_commands_clear_machine(client->machine_index);
 				if (VALID_INDEX(client->machine_index, MAXIMUM_NETWORK_MACHINE_COUNT))
 					network_game_server_map_pending[client->machine_index] = FALSE;
 			}
@@ -5873,6 +5973,8 @@ boolean network_game_server_remove_client_machine_from_game(
 			server->client_machines[i].flags = 0;
 			network_game_server_client_machine_addresses[i] = 0;
 			network_game_server_forget_datagram_port(i);
+			/* (port: and the join features it offered, OpenCE's 45) */
+			opence_wire_host_machine_gone(i);
 			success = TRUE;
 			break;
 		}

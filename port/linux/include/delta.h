@@ -531,8 +531,11 @@ announce plus this, and never below the built-in maximum (delta.c). Such a host'
 raise is: what the client does not know it drops, and content it can't
 match (a map of another version) ends its join rather than playing on. A
 raise that changes an existing message is breaking: a release follows it
-(docs/delta/versioning.md, "The legacy number"). */
-#define DELTA_LEGACY_PRESUMED 1
+(docs/delta/versioning.md, "The legacy number"). Port, this fork: 2 since
+OpenCE 1.0.9 (network 45): 44 and 45 both left 43's messages as they were
+(45's join features ride in the version word, which only a host of 45 reads),
+and the table's newest stays 43, whose rules this build plays. */
+#define DELTA_LEGACY_PRESUMED 2
 
 /* the newest OpenCE network version whose rules this build plays as a
 client (DELTA_LEGACY_VERSIONS' newest row). A Delta
@@ -646,12 +649,13 @@ game is played by one number. */
 hosts with no table row for its wire: ChupathingyCE's, the last release's
 row's (chupa-41a's announce, 41), so that a new wire plays as the release
 before it did until a signed table says otherwise; a console's build
-without the list keeps HALO_PORT_NETWORK_VERSION. Port (this fork): 44, its
+without the list keeps HALO_PORT_NETWORK_VERSION. Port (this fork): 45, its
 HALO_PORT_NETWORK_VERSION, which its game plays natively and its hosts
 alone announce (a pin below 42 refused, HALO_PORT_HOST_NETWORK_VERSION_MINIMUM;
-44 changed no message from 43, whose wire chupa-43a it keeps); the live
-servers run with no row for chupa-43a */
-#define DELTA_BUILT_IN_HOSTING 44
+44 changed no message from 43, whose wire chupa-43a it keeps, and 45 only
+the join word's optional features, opence_wire.h); the live servers run with
+no row for chupa-43a */
+#define DELTA_BUILT_IN_HOSTING 45
 /* the newest version the table in use proves for hosting (its announce, or
 its hosting list's newest) */
 int delta_legacy_hosting_newest(void);

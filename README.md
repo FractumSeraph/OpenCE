@@ -93,7 +93,7 @@ working version. Nothing it sends over the network differs from theirs.
 | | This fork | OpenCE | ChupathingyCE |
 | --- | --- | --- | --- |
 | Platforms | Windows, Mac, Linux, FreeBSD, Android, browser, New 3DS, smartwatch | Windows, Linux, Android, browser (Mac in progress) | Windows, Mac, Linux, FreeBSD, Android (consoles in testing) |
-| Online play | Hosts announce OpenCE's newest network version (44); OpenCE and ChupathingyCE players join the same game | OpenCE players of its own version | ChupathingyCE players through its Delta network, and OpenCE players of version 39 |
+| Online play | Hosts announce OpenCE's newest network version (45); OpenCE and ChupathingyCE players join the same game | OpenCE players of its own version | ChupathingyCE players through its Delta network, and OpenCE players of version 39 |
 | Missing maps | From the players, ChupathingyCE's repositories, and the fork's BitTorrent archive; only approved maps are passed between players | From the players | From community repositories and maps.chupathingy.org (a signed index, a list of maps that crash games) |
 | Game types | OpenCE's SWAT, Infection, Gun Game and Hardcore, and ChupathingyCE's Bomb and Grifball | SWAT, Infection, Gun Game, Hardcore | SWAT and Hardcore (its own game modes), Bomb, Grifball |
 | Menus | The Xbox's, Chupathingy's and Halo PC's (`display.menus`) | Halo PC's | The Xbox's and Chupathingy's |
@@ -107,11 +107,12 @@ working version. Nothing it sends over the network differs from theirs.
 
 ### How the projects play together
 
-- **Hosting.** This fork's games announce network version 44, OpenCE's
-  newest, so OpenCE players join them, SWAT, Infection, Gun Game and
+- **Hosting.** This fork's games announce network version 45, OpenCE's
+  newest, so OpenCE players join them, with UTF-8 chat and enemy vehicle
+  entry as OpenCE 1.0.9 offers them, SWAT, Infection, Gun Game and
   Hardcore included. ChupathingyCE players join them through Delta, by the
   fork's wire `chupa-43a`, each sent the game settings of its own version.
-- **Joining.** This fork's builds join hosts of versions 11 to 45, in either
+- **Joining.** This fork's builds join hosts of versions 11 to 46, in either
   project's form, reading an older host's game settings as it sends them
   and a newer one's as ChupathingyCE's signed table lays them out
   ([docs/delta.md](docs/delta.md), "Layouts").
@@ -230,7 +231,7 @@ MCC resources from your own installed copy of Halo 1 in MCC.
 2. Subscribe to the Halo 1 Workshop maps or campaigns you want and let Steam finish downloading them.
 3. Start the game and open the MCC map or campaign selector.
 
-**Steam Discovery and Campaign Missions are enabled by default.** Existing configurations retain your previous choices. Find these settings under **Settings > Network Setup > Map Sharing > MCC Packages**.
+**Steam Discovery and Campaign Missions are enabled by default.** Existing configurations retain your previous choices. Find these settings under **Settings > Online > Map Sharing > MCC Packages** in Modern menus, or **Settings > Network Setup > Map Sharing > MCC Packages** in the other menu styles.
 
 The game reads installed Workshop packages directly. When a map needs MCC's shared base resources, it can also read them directly from your installed MCC copy. **You do not normally need to extract or copy those resources yourself.** Package-supplied resources take priority, and Steam does not need to stay open while you play.
 
@@ -245,10 +246,8 @@ steam = 'C:\Steam'
 
 Download MCC's shared files and Halo 1 Workshop maps directly in the game:
 
-1. Open **Settings > Network Setup > Steam Workshop**.
-
+1. Open **Settings > Online > Steam Workshop** in Modern menus, or **Settings > Network Setup > Steam Workshop** in the other menu styles.
 2. Sign in with a Steam account that owns **Halo: The Master Chief Collection** and **Halo: Combat Evolved Anniversary**, then complete Steam Guard approval if requested.
-
 3. Use **MCC File Status** to download the shared resources, then **Browse Workshop** to find and install Halo 1 maps or campaigns.
 
 When you join an MCC game while signed in, the game can install its Workshop package and missing shared resources directly from Steam. It checks the package against the host's copy; if it differs or the download fails, the existing host-download prompt remains available. See the [Steam Workshop guide](docs/steam_workshop.md).
@@ -289,9 +288,43 @@ These are MCC's resources, including its own `custom_edition` directory. Self-co
 
 ### Selecting a map
 
-Choose **MCC Singleplayer** or **MCC Multiplayer**, open the package and select a level.
+Choose **MCC Singleplayer** or **MCC Multiplayer** in the Level Select menu, open the package and select a level on the default PC menu. This is unfortunately not possible on the original Xbox menu.
 
-Campaign Missions uses the package's metadata for mission order and progression. Supported titles and previews appear automatically.
+Campaign Missions is on by default and uses the package's metadata for mission order and progression. Supported titles and previews appear automatically.
+
+## Custom Edition maps
+
+Copy your Custom Edition maps into `custom_maps`, together with `bitmaps.map`, `sounds.map` and `loc.map` from either your Custom Edition or MCC (halo1/maps/custom_edition) installation. Select them under **Custom Singleplayer** or **Custom Multiplayer**.
+
+The Gearbox multiplayer maps, such as Ice Fields and Death Island, can also be copied from your Custom Edition installation. They are not bundled with OpenCE. Maps that require OpenSauce are unsupported.
+
+See the [Custom Edition guide](docs/custom_edition_caches.md) for format support and limitations.
+
+## Playing online
+
+- **Supports up to 128 players** on up to 128 machines and up to 4 players on each device in split screen.
+
+- **Every platform plays together:** Windows, Linux, Android and the browser all support cross-play! On a local network, the native builds can play LAN. Browser players can play each other in rooms over WebRTC ([port/web/README.md](port/web/README.md)).
+
+- **Peer-to-peer internet hosting:** join through the server browser or an invite link. A host lists a game as public in the server browser, or keeps it private for players with the invite link. With the Discord integration, the host can also send the invite through Discord.
+
+- **Online co-op campaign:** with settings for friendly fire, player collisions and the number of enemies as a multiplier based on per player or static. 
+
+- **New gametypes:** SWAT, Infection, Gun Game and Hardcore (Slayer, CTF, Oddball and King), in Select Gametype's OPENCE bank; Edit Gametypes' OPENCE OPTIONS gives any gametype their rules ([port/linux/README.md](port/linux/README.md), "OpenCE gametypes").
+
+- **Voice & text chat:** push to talk (V) or an open microphone (can be changed in the menu's audio settings). Press T for text chat.
+
+- **Map sharing:** a player who does not have the game's Custom Edition map downloads it from the other players.
+
+- **Moderation:** the host can kick and ban players from the scoreboard menu or the `kick` and `ban` console commands. Players can vote to kick. 
+
+- **Scrollable Scoreboard:** the mouse wheel or PageUp / PageDown scrolls through list of players in large multiplayer lobbies. 
+
+- **A new netcode:** each machine moves its own player at once, and the host makes the decision for the game. Refer to [port/linux/NETCODE.md](port/linux/NETCODE.md).
+
+- **Official dedicated server hosting:** [Zenith Hosting](https://zenith.hosting/host/opence) is the official host for OpenCE Fleet. Get your own dedicated servers in one click, managed from one dashboard.
+
+[![Deploy with Zenith](https://cdn.zenith.hosting/buttons/deploy-with-zenith.svg)](https://zenith.hosting/host/opence)
 
 This fork's builds also download them from its site, beside the game's maps
 (`data.download_url`), when they aren't there. Choosing a map that needs them
@@ -313,12 +346,9 @@ are never sent: each player must provide matching local copies when required.
 A Workshop link opens Steam on desktop, with an explicit browser fallback.
 The game does not update manually installed or host-downloaded packages for you.
 
-Dedicated servers use the same sharing setting and can host MCC multiplayer
-maps and co-op campaigns. See the [dedicated-server guide](docs/dedicated_server.md#mcc-maps).
-MCC loading remains separate from Xbox and Custom Edition loading; see
-[MCC support and limits](docs/mcc_maps.md) for details.
+- **Custom Edition:** missing maps and required CE resource files can download from the game's players.
 
-## Mods
+- **MCC:** Android players signed in with Steam can download Workshop packages directly from Steam. Otherwise, the joining player is offered a download from the host. Workshop packages can also offer a link to their Steam page, with a browser fallback on desktop.
 
 Mods are folders of Halo PC tag files, as the Halo Editing Kit and Invader
 write them, in `mods/` next to `maps/`: texture, sound, text and model packs
@@ -727,8 +757,8 @@ before it is merged. For example, to check a build with such a change
 against a build without it:
 
 ```sh
-python tools/net_compare.py --a build/linux/halo --b <other checkout>/build/linux/halo \
-    --data <folder with maps/> --maps bloodgulch,beavercreek,hangemhigh --swap
+python configure.py --release
+ninja windows
 ```
 
 Each game prints PASS or FAIL. A FAIL names the first player, tick and

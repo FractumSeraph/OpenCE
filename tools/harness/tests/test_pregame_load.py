@@ -18,7 +18,8 @@ MANAGER = 'source/networking/network_server_manager.c'
 CASES = ['state-reset', 'late-joiner-reports', 'late-joiner-silent', 'timeout-off', 'timeout-setting',
          'countdown-not-over', 'host-never-dropped']
 FUNCTIONS = (
-    'network_game_server_client_machine_is_joined_to_game', 'network_game_server_machine_has_players',
+    'network_game_server_client_machine_is_joined_to_game', 'network_game_server_client_machine_is_loaded',
+    'network_game_server_machine_has_players',
     'network_game_server_machine_player_count', 'network_game_server_late_join_wait_milliseconds',
     'network_game_server_start_late_joiner', 'network_game_server_late_joiner_loaded',
     'network_game_server_reset_to_pregame', 'network_game_server_client_machine_is_precached',

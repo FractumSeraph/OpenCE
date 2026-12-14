@@ -3,11 +3,12 @@
 A host of 45 sets the advertisement's flag 0x08, and only to such a host does
 an OpenCE client of 45 set feature bits (14 for UTF-8 chat, 15 for enemy
 vehicle entry) in its join request's version word. This build plays enemy
-vehicle entry, not UTF-8 chat (the OpenCE compatibility wire,
+vehicle entry and (port, this fork) UTF-8 chat (the OpenCE compatibility wire,
 source/networking/opence_wire.h; tools/test_opence_wire.py tests it), so:
 
 - every host of ours sets the flag, through the wire alone (OpenCE's clients
-  of 45 then offer their features; UTF-8 chat is masked off);
+  of 45 then offer their features; ChupathingyCE masks UTF-8 chat off,
+  this fork plays it);
 - our join request carries the host's number alone to any host without the
   flag, which a host of 45 reads as a join with no features;
 - a host of 45 is played by 44's layout, built in, with no table.
@@ -51,7 +52,8 @@ int main(void)
 	unsigned char tail[512];
 	unsigned version;
 
-	CHECK(HALO_PORT_JOIN_FEATURES == HALO_PORT_JOIN_ENEMY_ENTRY, "this build offers a feature it does not play");
+	/* (port, this fork: both, UTF-8 chat too, OpenCE's #834) */
+	CHECK(HALO_PORT_JOIN_FEATURES == (HALO_PORT_JOIN_UTF8 | HALO_PORT_JOIN_ENEMY_ENTRY), "this build offers a feature it does not play");
 	CHECK((HALO_PORT_JOIN_MASK & 0xFF) == 0 && (HALO_PORT_JOIN_MASK & 45) == 0, "feature bits overlap the number");
 	CHECK(HALO_PORT_JOIN_VERSION(45 | HALO_PORT_JOIN_MASK) == 45, "an extended 45 is not 45");
 	CHECK(HALO_PORT_JOIN_VERSION(45 | HALO_PORT_JOIN_UTF8) == 45, "45 with chat is not 45");
@@ -70,10 +72,11 @@ int main(void)
 		CHECK(extra == 236, "the join request's length");
 		if (extra != 236)
 			continue;
+		/* (port, this fork: the word rides in the request's own
+		network_version field, not the tail, which is zeros) */
 		word = (unsigned)tail[234] << 8 | tail[235];
-		CHECK(word == version, "the join word is not the host's number");
-		CHECK(!(word & HALO_PORT_JOIN_MASK), "the join word offers a feature");
-		CHECK(HALO_PORT_JOIN_VERSION(word) == version, "a host of 45 reads another number");
+		CHECK(word == 0, "the fork's tail carries no word");
+		CHECK(HALO_PORT_JOIN_VERSION(version) == version, "a host of 45 reads another number");
 	}
 	CHECK(same_layout(45, 44), "45 is not 44's layout");
 	CHECK(same_layout(46, 44), "46 (presumed) is not 44's layout");
@@ -106,7 +109,11 @@ def code_files():
 # the OpenCE compatibility wire: the one place besides halo_port_limits.h
 # that names the flag and the feature bits
 COMPAT_WIRE = {"source/networking/opence_wire.c", "source/networking/opence_wire.h",
-               "source/networking/opence_wire_game.c"}
+               "source/networking/opence_wire_game.c",
+               # (port, this fork: OpenCE's UTF-8 chat (#834) asks whether a
+               # machine offered it, and the host's version check reads a
+               # word of 45 with bits as 45: OpenCE's, beside the wire)
+               "port/linux/game/network_chat.c", "source/networking/network_server_message_handler.c"}
 
 
 def test_only_the_wire_offers_the_features():
@@ -126,9 +133,10 @@ def test_only_the_wire_offers_the_features():
     sets = re.findall(r"reserved\[HALO_PORT_ADVERTISED_FLAGS_OFFSET\]\s*\|?=\s*([^;]+);", handler)
     assert sets, "no advertisement flags found"
     for value in sets:
-        # (the flag 0x08 only through the compatibility wire:
+        # (port, this fork: and the dedicated flag a server sets, OpenCE's
+        # halo --server and the browser's; the flag 0x08 only through the compatibility wire:
         # opence_wire_host_reads_features, always on)
-        assert re.fullmatch(r"\s*(HALO_PORT_ADVERTISED_(DISTRIBUTED|IN_PROGRESS)_FLAG|delta_peer_advertised_flags\(\)|"
+        assert re.fullmatch(r"\s*(HALO_PORT_ADVERTISED_(DISTRIBUTED|IN_PROGRESS|DEDICATED)_FLAG|delta_peer_advertised_flags\(\)|"
                             r"HALO_PORT_ADVERTISED_DISTRIBUTED_FLAG\s*\|\s*\(byte\)opence_wire_advertised_flags\("
                             r"opence_wire_host_reads_features\(\)\))\s*", value), value
     peer = (ROOT / "port/linux/src/delta_peer_game.c").read_text(encoding="latin-1")
