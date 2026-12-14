@@ -60,6 +60,11 @@ enum
 	decision for the running game, made as it starts (network_coop.c's
 	network_game_port_vehicle_riding_start) */
 	_network_game_cooperative_vehicle_riding_bit = 3,
+	/* enemy vehicle entry is on for this round (OpenCE's 45): a player may
+	take an empty seat of a vehicle an opponent rides in. The host's round
+	decision; a client plays by it, never by its own gametype
+	(source/networking/opence_wire.h, OPENCE_WIRE_RULES) */
+	_network_game_cooperative_enemy_vehicle_entry_bit = 4,
 };
 
 struct network_game

@@ -459,7 +459,14 @@ parts, the ejection), which its game has natively from 42 on
 chupa-44b (ChupathingyCE's): their game modes layer (docs/modes.md), SWAT and
 Hardcore by OpenCE's version 35 rules; this fork plays OpenCE's own
 (game_modes.c) and keeps chupa-44b's row, as a mode game's host refuses
-chupa-43a machines with a notice. */
+chupa-43a machines with a notice.
+chupa-45a (ChupathingyCE's): their OpenCE compatibility wire
+(source/networking/opence_wire.h, docs/opence-compat.md): a client offers
+OpenCE 45's join features (enemy vehicle entry, 45 | 0x8000) to a host
+advertising the flag 0x08 and plays enemy vehicle entry when such a host
+turns it on for a round (cooperative_flags bit 4). This fork plays OpenCE's
+45 natively, as OpenCE's game (its hosts announce 45 and the flag, and take
+OpenCE's join features), and keeps chupa-45a's row. */
 #define DELTA_WIRE "chupa-43a"
 
 /* Wire compatibility ranges: the oldest wire each one plays the game with,
@@ -487,7 +494,8 @@ has shipped a newer wire. */
 	X("chupa-41a", "chupa-28a") /* the longer join request to hosts of 40 on; the game's messages as chupa-39a's */ \
 	X("chupa-43a", "chupa-28a") /* chupa-43a's facts, used only with a host of a version a table's layout gives them; the game's messages as chupa-41a's */ \
 	X("chupa-44a", "chupa-28a") /* OpenCE's 44 built in (43's layout), MCC games at the newest proven number, 103 declined; the game's messages as chupa-43a's */ \
-	X("chupa-44b", "chupa-28a") /* the game modes layer (SWAT, Hardcore): a mode game refuses older wires with a notice; the game's messages as chupa-44a's */
+	X("chupa-44b", "chupa-28a") /* the game modes layer (SWAT, Hardcore): a mode game refuses older wires with a notice; the game's messages as chupa-44a's */ \
+	X("chupa-45a", "chupa-28a") /* the OpenCE compatibility wire: OpenCE's join features offered to their hosts that read them, enemy vehicle entry played when their host turns it on; our hosts turn it on for no one, so the game's messages as chupa-44b's */
 
 /* Each wire's newest OpenCE network version that every build of it plays by
 its own rules (DELTA_LEGACY_NEWEST when it was made): the most a signed
@@ -504,7 +512,8 @@ version's rules has a new wire. */
 	X("chupa-41a", 41) \
 	X("chupa-43a", 43) \
 	X("chupa-44a", 44) \
-	X("chupa-44b", 44)
+	X("chupa-44b", 44) \
+	X("chupa-45a", 44)
 
 /* the oldest network version a build that reads the tagged advertisement
 says in its HELLO: chupa-39a's row above, the first such wire. A host whose
