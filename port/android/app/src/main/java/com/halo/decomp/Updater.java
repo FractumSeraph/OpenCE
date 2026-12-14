@@ -63,9 +63,9 @@ final class Updater {
         if (BuildConfig.HALO_BUILD_NUMBER <= 0 || config == null || !autoUpdate(config))
             return;
         new Thread(() -> {
-            Release latest = latestRelease();
+            int latest = latestRelease();
 
-            if (latest != null && latest.build > BuildConfig.HALO_BUILD_NUMBER)
+            if (latest > BuildConfig.HALO_BUILD_NUMBER)
                 activity.runOnUiThread(() -> ask(activity, latest));
         }, "update check").start();
     }
@@ -177,47 +177,35 @@ final class Updater {
         return connection;
     }
 
-    private static final class Release {
-        final int build;
-        final String name;
-
-        Release(int build, String title) {
-            this.build = build;
-            name = title.matches("OpenCE [0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}[a-z]?")
-                ? title : "OpenCE build " + build;
-        }
-    }
-
-    private static Release latestRelease() {
+    /** the build number of GitHub's latest release, 0 if there is none */
+    private static int latestRelease() {
         try {
             HttpURLConnection connection = open("https://api.github.com/repos/" + REPOSITORY + "/releases/latest");
 
             connection.setRequestProperty("Accept", "application/vnd.github+json");
             try (InputStream stream = connection.getInputStream()) {
-                JSONObject release = new JSONObject(new String(readAll(stream), StandardCharsets.UTF_8));
-                String tag = release.optString("tag_name");
+                String tag = new JSONObject(new String(readAll(stream), StandardCharsets.UTF_8)).optString("tag_name");
 
-                if (!tag.matches("build-[1-9][0-9]*"))
-                    return null;
-                return new Release(Integer.parseInt(tag.substring(6)), release.optString("name"));
+                return tag.startsWith("build-") ? Integer.parseInt(tag.substring(6)) : 0;
             } finally {
                 connection.disconnect();
             }
         } catch (Exception e) {
             android.util.Log.i("halo", "update: could not check for a new version: " + e);
-            return null;
+            return 0;
         }
     }
 
     /* ---------- the player's answer */
 
-    private static void ask(Activity activity, Release latest) {
+    private static void ask(Activity activity, int latest) {
         if (activity.isFinishing())
             return;
         new AlertDialog.Builder(activity)
-            .setTitle("OpenCE Update Available")
-            .setMessage(latest.name + " is available.\nYou are running OpenCE " + BuildConfig.VERSION_NAME
-                + ".\n\nDo you want to update? Android will ask you to install the new version.")
+            .setTitle("Halo: new version")
+            .setMessage("A new version of Halo was detected (build " + latest + "; this is build "
+                + BuildConfig.HALO_BUILD_NUMBER + ").\n\nDo you want to update? The game will close and start "
+                + "the new version.")
             .setCancelable(false)
             .setPositiveButton("Yes", (dialog, which) -> update(activity, latest))
             .setNegativeButton("No", null)
@@ -227,7 +215,7 @@ final class Updater {
 
     private static void confirmNever(Activity activity) {
         new AlertDialog.Builder(activity)
-            .setTitle("OpenCE Updates")
+            .setTitle("Halo: new version")
             .setMessage("Stop asking about new versions?\n\nTo ask again, set auto = true in the [update] section "
                 + "of config.toml.")
             .setCancelable(false)
@@ -243,7 +231,7 @@ final class Updater {
 
     /* ---------- updating */
 
-    private static void update(Activity activity, Release latest) {
+    private static void update(Activity activity, int latest) {
         String asset = "halo-android-" + (BuildConfig.DEBUG ? "debug" : "release") + ".zip";
         File directory = new File(activity.getCacheDir(), UpdateProvider.DIRECTORY);
         LinearLayout layout = new LinearLayout(activity);
@@ -254,12 +242,12 @@ final class Updater {
 
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(padding, padding / 2, padding, 0);
-        status.setText("Downloading " + latest.name + "...");
+        status.setText("Downloading build " + latest + "...");
         bar.setMax(1000);
         layout.addView(status);
         layout.addView(bar);
         AlertDialog progress = new AlertDialog.Builder(activity)
-            .setTitle("OpenCE Update")
+            .setTitle("Halo: new version")
             .setView(layout)
             .setCancelable(false)
             .show();
@@ -270,10 +258,10 @@ final class Updater {
                 File zip = new File(directory, "update.zip");
                 File apk = new File(directory, UpdateProvider.APK);
 
-                download("https://github.com/" + REPOSITORY + "/releases/download/build-" + latest.build + "/" + asset, zip,
+                download("https://github.com/" + REPOSITORY + "/releases/download/build-" + latest + "/" + asset, zip,
                     (received, total) -> activity.runOnUiThread(() -> {
                         bar.setProgress(total > 0 ? (int) (received * 1000 / total) : 0);
-                        status.setText("Downloading " + latest.name + "... (" + (received >> 20) + " of "
+                        status.setText("Downloading build " + latest + "... (" + (received >> 20) + " of "
                             + (total >> 20) + " MB)");
                     }));
                 extractApk(zip, apk);
@@ -287,7 +275,7 @@ final class Updater {
                 activity.runOnUiThread(() -> {
                     progress.dismiss();
                     new AlertDialog.Builder(activity)
-                        .setTitle("OpenCE Update")
+                        .setTitle("Halo: new version")
                         .setMessage("The update failed:\n\n" + e.getMessage())
                         .setPositiveButton("OK", null)
                         .show();

@@ -808,13 +808,12 @@ see [the network agreement](NETCODE.md#opence-network-agreement).
 
 ## Updates
 
-The releases from GitHub Actions (refer to the main [README](../../README.md#getting-started))
+The builds from GitHub Actions (refer to the main [README](../../README.md#download))
 can update themselves. At start-up, the game asks GitHub for the latest
 release. The game does not wait for the answer. If the latest release is not
 newer, the game does nothing.
 
-If the latest release is newer, the game shows the available and installed
-versions and asks whether to update. Older releases may show a build number.
+If the latest release is newer, the game asks: "Do you want to update?"
 
 - Select "Yes" to update. The game downloads the release for this platform,
   replaces its files and starts the new version. The old files get the
