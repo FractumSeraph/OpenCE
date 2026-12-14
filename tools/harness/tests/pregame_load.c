@@ -196,6 +196,15 @@ static boolean network_game_server_client_machine_is_virtual(struct network_game
 	(void)machine;
 	return FALSE;
 }
+/* (every machine here speaks Delta, so it waits for its other players:
+network_server_message_handler.c's says which joined without it) */
+static boolean network_game_server_machine_without_delta(struct network_game_server *server,
+	struct network_game_server_client_machine *machine)
+{
+	(void)server;
+	(void)machine;
+	return FALSE;
+}
 static boolean network_game_server_player_among(struct network_player const *player, struct network_player *players,
 	long count)
 {

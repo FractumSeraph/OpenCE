@@ -31,6 +31,10 @@ static struct unit_definition definition;
 static boolean detached[OBJECT_COUNT], stowed[OBJECT_COUNT], readied[OBJECT_COUNT];
 
 static struct unit_datum *object_get(long index) { return &objects[index & 0xFFFF]; }
+/* (any object here has the unit's header: objects.h's object_try_and_get, no
+deleted ones) */
+#define object_datum unit_datum
+static struct unit_datum *object_try_and_get(long index) { return index == NONE ? NULL : object_get(index); }
 #define unit_get object_get
 static struct unit_definition *unit_definition_get(long index) { return &definition; }
 static struct animation_graph *animation_graph_definition_get(long index) { return &graph; }

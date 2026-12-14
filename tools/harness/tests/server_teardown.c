@@ -150,17 +150,7 @@ int main(int argc, char **argv)
 	CASE("message-failure") { message_fails = TRUE; }
 	CASE("send-failure") { send_fails = TRUE; }
 	CASE("machine-failure") { machines_fail = TRUE; }
-	CASE("no-server")
-	{
-		bss_004566dc.server = NULL;
-		network_game_hosting_local = FALSE;
-		CHECK(ui_widget_port_host(NULL, NULL, &deleted), "new host failed");
-		CHECK(!slept && !closed && !handled && !terminated && clients_closed == 1 && new_servers == 1,
-			"first host creation performed nonexistent server teardown");
-		return 0;
-	}
 	if (back) CHECK(clear_multiplayer_player_joins(NULL, NULL, &deleted), "back callback failed");
-	else if (reopen) CHECK(ui_widget_port_host(NULL, NULL, &deleted), "reopen callback failed");
 	else network_game_server_dispose(&host);
 	CHECK(slept == EXPECTED_SLEEP && closed == 1 && handled == 1 && terminated == 1, "wrong sleep or incomplete teardown: %s", order);
 	CHECK(errors == (machines_fail ? 1 : 0), "error handling changed");

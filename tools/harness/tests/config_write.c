@@ -24,6 +24,9 @@ static const struct config_setting config_settings[] =
 
 static struct config_value config_values[NUMBER_OF_CONFIG_SETTINGS];
 static pthread_mutex_t config_lock = PTHREAD_MUTEX_INITIALIZER;
+/* (ChupathingyCE's: config_lock let go, then the preset's kept log lines
+written; none are kept here) */
+static void config_unlock_and_say(void) { pthread_mutex_unlock(&config_lock); }
 static volatile unsigned long config_change_count;
 static int config_answer_only;
 /* (ChupathingyCE's [tuning]: a setting written by hand, and the presets

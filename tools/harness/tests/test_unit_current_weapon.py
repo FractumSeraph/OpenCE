@@ -38,6 +38,6 @@ def test_current_weapon(case):
 @pytest.mark.parametrize("case", ["taken", "dropped"])
 def test_negative_control(case):
     # without the parent check
-    fault = ("object_get(current_weapon_index)->object.parent_object_index!=unit_index", "FALSE")
+    fault = ("!current_weapon || current_weapon->object.parent_object_index!=unit_index", "FALSE")
     status, output = run(build("unit_current_weapon", generated(fault)), case)
     assert status == CHECK_FAILED, output

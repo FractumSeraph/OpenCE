@@ -148,10 +148,10 @@ int main(int argc, char **argv)
 }
 """
 
-# (the folder as a desktop player is told of it, assets_halo/ce, since
-# ChupathingyCE's 7dd84d2b9: game_assets.h's GAME_ASSETS_SHOWN_CE)
-MESSAGE = ("This map needs Halo Custom Edition's bitmaps.map, sounds.map and loc.map in assets_halo/ce. "
-           "Use the setup screen to import the Custom Edition installer.")
+# (ChupathingyCE's wording, halo_join_reasons.h: MAP_REASON_CE_RESOURCES and,
+# on a desktop, MAP_REASON_CE_RESOURCES_SETUP)
+MESSAGE = ("This map needs Custom Edition's bitmaps.map, sounds.map and loc.map. "
+           "Import them on the setup screen.")
 
 
 def rewrite(source, destination):

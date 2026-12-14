@@ -2790,7 +2790,7 @@ def test_frame_rate(program, directory, defaults, kind):
 
 
 def test_rows_frame_rate(program, directory, kind):
-	"""FRAME RATE (30 (XBOX), 60, 120, 144, DISPLAY, UNLIMITED) shows 30 for
+	"""FRAME RATE (30 (XBOX), 60, 120, 144, 165, 240, DISPLAY, UNLIMITED) shows 30 for
 	an older file's display.interpolation off while display.max_fps isn't
 	set; a pick writes display.max_fps alone, and smooth motion follows it.
 	Its DEFAULTS give DISPLAY, written where the older setting would show 30
@@ -2806,7 +2806,10 @@ def test_rows_frame_rate(program, directory, kind):
 	if kind == "console":
 		check(rows["display.max_fps"] == ("DISPLAY", 1, 1, 2), f"rows/frame: {rows}")
 		return
-	check(rows["display.max_fps"] == ("DISPLAY", 4, 4, 6), f"rows/frame: {rows}")
+	# (DISPLAY's place and the rows' count: this fork's 165 and 240 on desktop, Android's
+	# 30/60/120/DISPLAY/UNLIMITED, settings_rows.c's max_fps_choices)
+	shown, count = (3, 5) if kind == "android" else (6, 8)
+	check(rows["display.max_fps"] == ("DISPLAY", shown, shown, count), f"rows/frame: {rows}")
 	# (30 picked: display.max_fps 30 alone, the game's own frames)
 	_, output = case.run("rows", "choose", "display.max_fps", "0")
 	check(row_values(output)["display.max_fps"][:2] == ("30 (XBOX)", 0) and "\nmax_fps = 30" in case.text() and
@@ -2816,7 +2819,7 @@ def test_rows_frame_rate(program, directory, kind):
 	older = with_lines(text, {"display.interpolation": "false"})
 	case.path.write_text(older)
 	_, output = case.run("rows", "value", "display.max_fps")
-	check(row_values(output)["display.max_fps"] == ("30 (XBOX)", 0, 4, 6), f"rows/frame: older {output}")
+	check(row_values(output)["display.max_fps"] == ("30 (XBOX)", 0, shown, count), f"rows/frame: older {output}")
 	_, output = case.run("rows", "change", "display.max_fps", "1")
 	check(row_values(output)["display.max_fps"][:2] == ("60", 1) and "\nmax_fps = 60" in case.text() and
 		"\n# interpolation = true" in case.text() and interpolation_of(case) == 1 and pending(case)[0] == 0,
@@ -2825,19 +2828,19 @@ def test_rows_frame_rate(program, directory, kind):
 	# line commented out where it is)
 	for defaulted, accepted in (("1", "2"), ("0", "2")):
 		case.path.write_text(older)
-		_, output = case.run("rows", "page", f"display.max_fps:4:{defaulted}", "value", "display.max_fps")
-		check(f"display.max_fps.accept={accepted}" in output and row_values(output)["display.max_fps"][:2] == ("DISPLAY", 4)
+		_, output = case.run("rows", "page", f"display.max_fps:{shown}:{defaulted}", "value", "display.max_fps")
+		check(f"display.max_fps.accept={accepted}" in output and row_values(output)["display.max_fps"][:2] == ("DISPLAY", shown)
 			and not re.search(r"^(?:max_fps|interpolation) = ", case.text(), re.M) and interpolation_of(case) == 1,
 			f"rows/frame: defaults {defaulted} {output}")
 	# (DEFAULTS over a new file's 30: reset, as other rows are)
 	case.path.write_text(with_lines(text, {"display.max_fps": "30"}))
-	_, output = case.run("rows", "page", "display.max_fps:4:1", "value", "display.max_fps")
+	_, output = case.run("rows", "page", f"display.max_fps:{shown}:1", "value", "display.max_fps")
 	check("display.max_fps.accept=2" in output and not re.search(r"^max_fps = ", case.text(), re.M) and
 		interpolation_of(case) == 1, f"rows/frame: defaults {output}")
 	# (a number the row doesn't list, from an older version: shown as it is)
-	case.path.write_text(with_lines(text, {"display.max_fps": "165"}))
+	case.path.write_text(with_lines(text, {"display.max_fps": "90"}))
 	_, output = case.run("rows", "value", "display.max_fps")
-	check(row_values(output)["display.max_fps"][:2] == ("165", -1), f"rows/frame: 165 {output}")
+	check(row_values(output)["display.max_fps"][:2] == ("90", -1), f"rows/frame: 90 {output}")
 
 
 def vsync_lines(text):
@@ -3797,7 +3800,7 @@ def test_value_lists_agree(program, directory, kind):
 	widget_rows = []
 	for name, spec in [*port_settings.SCREENS.items(), *port_settings.CHUPATHINGY_ONLY.items()]:
 		widget_rows += [(name, row) for row in spec["rows"]]
-		widget_rows += [(f"{name}/{view}", row) for view, _, _, view_rows in spec.get("views", []) for row in view_rows]
+		widget_rows += [(f"{name}/{view}", row) for view, _, _, view_rows, *_ in spec.get("views", []) for row in view_rows]
 	for view, view_rows in (("mouse", port_settings.MOUSE_ROWS), ("gamepad", port_settings.GAMEPAD_ROWS),
 			("gyro", port_settings.GYRO_ROWS)):
 		widget_rows += [(f"controls_setup/{view}", row) for row in view_rows]

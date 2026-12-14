@@ -253,5 +253,6 @@ def test_a_screen_not_loaded_leaves_the_history(output):
 def test_every_screen_play_opens_gets_the_history():
     body = function(MENUS, "workshop_play_open")
     opens = len(re.findall(r"browser_screen_create_game\(\)|ui_widget_port_open_screen\(", body))
-    assert opens == 4
+    # (Create Game, the profile screen and the Xbox level select: the Gearbox menus' level select went with them)
+    assert opens == 3
     assert len(re.findall(r"workshop_play_history\(", body)) == opens

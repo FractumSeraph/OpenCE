@@ -42,6 +42,8 @@ SHIELD_COLORS = ["white", "black", "red", "blue", "gray", "yellow", "green", "pi
                  "orange", "teal", "sage", "brown", "tan", "maroon", "salmon"]
 SENSITIVITIES = [(f"{value:g}", f"{value:g}") for value in (0.1, 0.15, 0.25, 0.4, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4)]
 VOLUMES = [(str(step), f"{step / 10:g}") for step in range(11)]
+# (the voices' volume goes to 2, as settings_rows.c's VOICE VOLUME and network_voice.c take it)
+VOICE_VOLUMES = [(str(step), f"{step / 10:g}") for step in range(21)]
 # the platforms a row can be for (the menus' platform attribute,
 # port/linux/src/menu_files.c): this fork's browser build is "web"; the
 # consoles are ChupathingyCE's, packed by _layout's places as the others
@@ -457,7 +459,7 @@ SCREENS = {
                 ("VOICE CHAT:", "audio.voice_chat",
                  [("PUSH TO TALK", "push_to_talk"), ("OPEN MIC", "open_mic"), ("OFF", "off")],
                  "Talk in network games: while PUSH TO TALK is held\n(Controls), whenever you speak, or never.", None),
-                ("VOICE VOLUME:", "audio.voice_volume", VOLUMES, "The other players' voices.", None),
+                ("VOICE VOLUME:", "audio.voice_volume", VOICE_VOLUMES, "The other players' voices.", None),
             ]),
         ],
     },

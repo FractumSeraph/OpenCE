@@ -2,6 +2,7 @@
 long as a server's rotation (escaped as a TOML basic string) included, longer ones refused, and nothing written by a run
 that only answers its command line (halo --probe, --version)."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -35,8 +36,9 @@ def generated(fault=None, faulty_function=None):
         structure(source, "config_value"), structure(source, "config_text"),
         f"#define CONFIG_MAXIMUM_WRITTEN_STRING {constant(source, 'CONFIG_MAXIMUM_WRITTEN_STRING')}",
         f"#define CONFIG_WRITE_MAXIMUM_VALUE {constant(source, 'CONFIG_WRITE_MAXIMUM_VALUE')}",
-        enum_with(source, "CONFIG_INDEX_GUESSES = 64"),
-        "static long config_index_guesses[CONFIG_INDEX_GUESSES];",
+        # (its guesses' table as the source has it: ChupathingyCE's 2048 slots of an index plus one)
+        enum_with(source, "CONFIG_INDEX_GUESSES ="),
+        re.search(r"^static [^;(]*\bconfig_index_guesses\[CONFIG_INDEX_GUESSES\];", source, re.M).group(0),
     ]) + "\n"
     text = ""
     for name in NAMES:

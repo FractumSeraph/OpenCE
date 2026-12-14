@@ -396,6 +396,9 @@ static char const *const port_function_names[] =
 	"final del player profile",
 	"port pause end game",
 	/* (this fork's) */
+	/* (B on the controls screen: a key being set is left as it was, else
+	back; tools/port_settings.py's _controls_screen) */
+	"controls back handler",
 	"port mcc share download", "port mcc share workshop", "port mcc share browser", "port mcc share cancel",
 	"port mcc share closed", "port mcc downloads open", "port mcc downloads previous",
 	"port mcc downloads next", "port mcc downloads remove", "port steam init", "port steam close",

@@ -88,9 +88,10 @@ OPENCE_SERVER_LABEL = "Legacy server"
 def test_opence_server_label():
     text = HEADER.read_text()
     assert f'#define HOST_LABEL_OPENCE_SERVER "{OPENCE_SERVER_LABEL}"' in text
-    # (both PC lists show it from the header, never words of their own)
-    for path in (ROOT / "port" / "linux" / "game" / "browser_screen.c",
-                 ROOT / "port" / "linux" / "game" / "menu_functions.c"):
+    # (the PC list shows it from the header, never words of its own; the
+    # Gearbox server browser's, menu_functions.c, went with those menus:
+    # ChupathingyCE #2705)
+    for path in (ROOT / "port" / "linux" / "game" / "browser_screen.c",):
         source = path.read_text()
         assert "HOST_LABEL_OPENCE_SERVER" in source, path
         assert f'"{OPENCE_SERVER_LABEL}"' not in source, path

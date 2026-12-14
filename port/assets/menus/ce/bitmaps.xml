@@ -113,6 +113,9 @@
 	<bitmap name="main_menu/settings_select/player_setup/player_profile_edit/color_edit/header_profile_color">
 		<frame png="ce/shell/main_menu/settings_select/player_setup/player_profile_edit/color_edit/header_profile_color__0.png" width="512" height="64"/>
 	</bitmap>
+	<bitmap name="main_menu/settings_select/player_setup/player_profile_edit/controller_edit/header_profile_controller_setting">
+		<frame png="ce/shell/main_menu/settings_select/player_setup/player_profile_edit/controller_edit/header_profile_controller_setting__0.png" width="512" height="64"/>
+	</bitmap>
 	<bitmap name="main_menu/settings_select/player_setup/player_profile_edit/controls_setup/header_profile_controls_settings">
 		<frame png="ce/shell/main_menu/settings_select/player_setup/player_profile_edit/controls_setup/header_profile_controls_settings__0.png" width="512" height="64"/>
 	</bitmap>

@@ -58,7 +58,9 @@ def test_tabs_follow_the_pages():
     pages = re.findall(r'"(\w+)"', re.search(r"page_names\[NUMBER_OF_SETTINGS_PAGES\] =\s*\{(.*?)\};", rows, re.S)
         .group(1))
     # (ChupathingyCE's MODS page after GAME)
-    assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ABOUT"]
+    # (ChupathingyCE's ALL, before ABOUT, only where there is no setup screen: settings_rows.h's SETTINGS_ALL_IN_GUIDE)
+    assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ALL", "ABOUT"]
+    pages.remove("ALL")
     launcher = (SRC / "launcher.c").read_text()
     tabs = re.findall(r'"(\w+)"', re.search(r"tab_names\[NUMBER_OF_TABS\] =\s*\{(.*?)\};", launcher, re.S).group(1))
     assert tabs[:5] == pages[:5], tabs

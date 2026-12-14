@@ -20,20 +20,23 @@ PLATFORMS = {
     'xbox': ('#define HALO_XBOX_CONSOLE 1', 1000),
     'other-port': ('#define HALO_UNEXAMINED_PORT 1', 0),
 }
-CASES = [(platform, case) for platform in PLATFORMS for case in ('back', 'reopen')]
+# (this fork: no 'reopen' or 'no-server' since the Gearbox menus were retired,
+# ChupathingyCE #2705: their Create Game, ui_widget_port_host, disposed the old
+# server first; the Xbox's keeps it, network_game_start_new_server)
+CASES = [(platform, 'back') for platform in PLATFORMS]
 CASES += [('windows', case) for case in ('postgame', 'ingame', 'message-failure',
-                                       'send-failure', 'machine-failure', 'no-server')]
+                                       'send-failure', 'machine-failure')]
 CASES += [('xbox', case) for case in ('postgame', 'ingame')]
 GUARD = '#ifdef HALO_CONSOLE_SERVER_CLOSE_GRACE'
 CONTROLS = {
     'native-sleeps': (GUARD, '#if 1', 'windows', 'back'),
     'xbox-loses-grace': ('SleepEx(MILLISECONDS_PER_SECOND, FALSE);', ';', 'xbox', 'back'),
     'transport-not-terminated': ('transport_server_terminate();', ';', 'windows', 'back'),
-    'connections-not-closed': ('network_connection_delete(server->connection);', ';', 'windows', 'reopen'),
+    'connections-not-closed': ('network_connection_delete(server->connection);', ';', 'windows', 'back'),
     'server-state-not-cleared': ('csmemset(server, 0, sizeof(*server));', ';', 'windows', 'back'),
     'number-still-held': ('delta_legacy_hold(FALSE);', ';', 'windows', 'back'),
     'damage-tables-kept': ('network_damage_host_tables_free();', ';', 'windows', 'back'),
-    'late-joiners-kept': ('network_game_server_late_joiners_free();', ';', 'windows', 'reopen'),
+    'late-joiners-kept': ('network_game_server_late_joiners_free();', ';', 'windows', 'back'),
 }
 
 
@@ -47,8 +50,7 @@ def generated(platform, control=None):
     for name in ('dispose_global_network_game_server', 'dispose_global_network_game_client'):
         code += '\n' + function(globals_source, name)
     widgets = read('source/interface/ui_widget_event_handler_functions.c')
-    for name in ('clear_multiplayer_player_joins', 'ui_widget_port_host'):
-        code += '\n' + function(widgets, name)
+    code += '\n' + function(widgets, 'clear_multiplayer_player_joins')
     defines, sleep = PLATFORMS[platform]
     # The harness runs on Linux; each compiled variant selects its own target.
     config = '#undef __linux__\n#define xbox 1\n' + defines + f'\n#define EXPECTED_SLEEP {sleep}\n'

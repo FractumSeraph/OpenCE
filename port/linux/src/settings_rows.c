@@ -251,9 +251,16 @@ display's refresh rate, -1 no limit: port_config.c's config_interpolation) */
 /* (a console's: the Xbox's or the TV's, as its page of widgets has them) */
 static const char *const max_fps_choices[] = { "30", "0", NULL };
 static const char *const max_fps_names[] = { "30 (XBOX)", "DISPLAY", NULL };
+#elif defined(HALO_ANDROID)
+/* (this fork's: the rates Android's displays have, as tools/port_settings.py's
+FRAME RATE row there) */
+static const char *const max_fps_choices[] = { "30", "60", "120", "0", "-1", NULL };
+static const char *const max_fps_names[] = { "30 (XBOX)", "60", "120", "DISPLAY", "UNLIMITED", NULL };
 #else
-static const char *const max_fps_choices[] = { "30", "60", "120", "144", "0", "-1", NULL };
-static const char *const max_fps_names[] = { "30 (XBOX)", "60", "120", "144", "DISPLAY", "UNLIMITED", NULL };
+/* (this fork's 165 and 240 too, as tools/port_settings.py's FRAME RATE row) */
+static const char *const max_fps_choices[] = { "30", "60", "120", "144", "165", "240", "0", "-1", NULL };
+static const char *const max_fps_names[] = { "30 (XBOX)", "60", "120", "144", "165", "240", "DISPLAY", "UNLIMITED",
+	NULL };
 #endif
 static const char *const field_of_view_choices[] = { "60", "65", "70", "75", "80", "85", "90", "95", "100", "105",
 	"110", "120", NULL };
@@ -265,7 +272,8 @@ static const char *const vehicle_fov_names[] = { "SAME", "60", "65", "70", "75",
 	"110", "120", NULL };
 static const char *const viewmodel_fov_choices[] = { "0", "50", "55", "60", "65", "70", "75", "80", "85", "90", NULL };
 static const char *const viewmodel_fov_names[] = { "SAME", "50", "55", "60", "65", "70", "75", "80", "85", "90", NULL };
-static const char *const resolution_scaling_choices[] = { "native", "original", NULL };
+/* (this fork's 75% to 25% too, as port_config.c's value list and tools/port_settings.py's row) */
+static const char *const resolution_scaling_choices[] = { "native", "75%", "50%", "25%", "original", NULL };
 static const char *const shadow_resolution_choices[] = { "128", "256", "512", "1024", NULL };
 static const char *const anisotropic_choices[] = { "0", "2", "4", "8", "16", NULL };
 static const char *const anisotropic_names[] = { "OFF", "2X", "4X", "8X", "16X", NULL };
@@ -2164,6 +2172,8 @@ static const struct
 	{ "streamer.swearing", "this fork's: not on ALL yet" },
 	{ "streamer.insults", "this fork's: not on ALL yet" },
 	{ "data.shared_files", "this fork's: not on ALL yet" },
+	{ "display.dxt1_astc", "this fork's: not on ALL yet" },
+	{ "input.touch_aim_assist", "this fork's: not on ALL yet" },
 };
 
 #define NUMBER_OF_ALL_LEFT_OUT ((int)(sizeof(all_left_out) / sizeof(all_left_out[0])))

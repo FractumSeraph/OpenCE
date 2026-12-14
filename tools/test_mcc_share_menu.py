@@ -45,6 +45,10 @@ def test_prompt_focus_tracks_visible_actions(tmp_path, platform, screen):
     source = (GAME / "menu_functions.c").read_text()
     start = source.index(f'else if (!strcmp(name,"port mcc {screen} update")) {{')
     end = source.index('\n    else if' if screen == 'downloads' else '\n\telse if', start)
+    # (or the first preprocessor line after it: ChupathingyCE's next handlers are in an #ifdef)
+    directive = source.find('\n#', source.index('\n    }\n', start))
+    if directive != -1:
+        end = min(end, directive)
     body = source[start:end].replace('else if', 'if', 1)
     driver = r'''
 #include <assert.h>
