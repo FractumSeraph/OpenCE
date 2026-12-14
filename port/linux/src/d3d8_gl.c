@@ -4857,11 +4857,7 @@ static GLuint fragment_shader_get(struct nv2a_pixel_shader_key *key)
 #ifndef HALO_GLES
 	/* Map preparation and drawing must select the same filter, including
 	   when a failed shadow program falls back to ordinary lighting. */
-	if (key->modern_shadow == 1 || key->modern_shadow == 2 ||
-		key->modern_shadow == 3 || key->modern_shadow == 5)
-		key->shadow_filter = (unsigned char)modern_shadows_filter();
-	else
-		key->shadow_filter = 0;
+	key->hard_model_shadow = (key->modern_shadow == 3 || key->modern_shadow == 5) && modern_shadows_hard_enabled();
 #endif
 	for (index = 0; index < RECENT_FRAGMENT_COUNT; index++)
 	{
