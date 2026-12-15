@@ -1408,6 +1408,12 @@ If the latest release is newer, the game asks: "Do you want to update?"
   writes `auto = false` in the `[update]` section of `config.toml`. To get
   the questions again, set `auto = true`.
 
+This fork's release versions end in the release's run number,
+`<version>-fs.<run>` (for example `0.9.2c-fs.00439`). The fork's builds from
+0.9.1-fs.00240 to 0.9.2c-fs.00439 could not read those versions, so they
+never asked to update. If you have one of them, download and install a
+release after 0.9.2c-fs.00439 yourself once. From then on, the game asks again.
+
 ### Update channels
 
 `update.channel` picks the builds the game updates to: `"release"` (the

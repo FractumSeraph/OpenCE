@@ -556,6 +556,10 @@ select "Yes":
 3. Select "Update". Android replaces the app.
 4. Select "Open" to start the new version.
 
+The fork's apps from 0.9.1-fs.00240 to 0.9.2c-fs.00439 never asked to update
+(they could not read the fork's `-fs.<run>` versions). If you have one of
+them, install the APK of a release after 0.9.2c-fs.00439 yourself once. Then the app asks again.
+
 Each build updates to the same build of the new version: the guest build
 from `chupathingyce-android`, the native 64-bit build from
 `chupathingyce-android64`, the native 32-bit ARM build (watches) from
