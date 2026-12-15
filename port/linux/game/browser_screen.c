@@ -122,6 +122,9 @@ the right button is B.
 #include "../src/ui_overlay.h"
 #include "loading_screen.h"
 #include "lobby_screen.h"
+#ifdef HALO_GUIDE
+#include "halo_menu_screens.h"
+#endif
 #include "halo_ui_map_list.h"
 #include "halo_ui_pointer.h"
 #ifdef HALO_HOST_MAP_DOWNLOADS
@@ -2064,6 +2067,10 @@ static void wait_for_host(
 		browser_screen.connecting = FALSE;
 		browser_screen.active = FALSE;
 		ui_widgets_close_all();
+#ifdef HALO_GUIDE
+		/* (port, this fork: menu_screens_close_all) */
+		menu_screens_close_all();
+#endif
 		lobby_screen_joined_from_list();
 		ui_widget_load_by_name_or_tag(
 			"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",

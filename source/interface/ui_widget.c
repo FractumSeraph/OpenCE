@@ -12125,6 +12125,11 @@ void process_ui_widgets(
 		if (network_game_client_direct_join_lobby_take())
 		{
 			ui_widgets_close_all();
+#ifdef HALO_GUIDE
+			/* (port, this fork: and the overlay's screens, which would
+			stay over the pregame screen: menu_screens_close_all) */
+			menu_screens_close_all();
+#endif
 			if (!ui_widget_load_by_name_or_tag(
 				"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",
 				NONE, NULL, NONE, NONE, NONE, NONE))

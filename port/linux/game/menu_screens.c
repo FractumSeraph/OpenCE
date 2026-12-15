@@ -1645,6 +1645,18 @@ void menu_screens_close(
 	close_screen();
 }
 
+void menu_screens_close_all(
+	void)
+{
+	if (menu_screens.active || menu_screens.suspended)
+		platform_log("menus: the overlay's screens closed for the network game joined");
+	menu_screens.active = FALSE;
+	menu_screens.class = NULL;
+	menu_screens.return_count = 0;
+	menu_screens.suspended = NULL;
+	menu_screens.under_tag = NONE;
+}
+
 boolean menu_screens_open_class(
 	struct menu_screen_class const *class)
 {

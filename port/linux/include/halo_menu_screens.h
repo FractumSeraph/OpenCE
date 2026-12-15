@@ -57,6 +57,13 @@ struct menu_screen_class
 };
 
 void menu_screens_close(void);
+/* port, this fork: every screen of the table gone, and any screen of widgets
+one opened forgotten, for a network game joined by code (an invite, Direct
+IP, the game list, a link, the network tests) whose pregame screen opens
+under the overlay: a screen left up over it (QUIT, SETTINGS, opened before
+the join) takes the frames, the pregame screen asks for none of the
+machine's players, and a game in progress drops the playerless machine */
+void menu_screens_close_all(void);
 /* a screen of the table, or one not standing in for a widget (FIND GAME's),
 opened by code over the screen of widgets up, in either menu set; FALSE
 without the overlay */

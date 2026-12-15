@@ -66,6 +66,9 @@ invite (JOIN_REASON_PASSWORD_INVITE, network_game_client_rejected_by_game).
 #include "halo_join_reasons.h"
 #include "direct_join.h"
 #include "lobby_screen.h"
+#ifdef HALO_GUIDE
+#include "halo_menu_screens.h"
+#endif
 #include "../src/direct_address.h"
 #include "../src/log_address.h"
 
@@ -336,6 +339,10 @@ static void joined(void)
 	finish();
 	status_set(STATUS_JOINING);
 	ui_widgets_close_all();
+#ifdef HALO_GUIDE
+	/* (port, this fork: menu_screens_close_all) */
+	menu_screens_close_all();
+#endif
 	lobby_screen_joined_from_list();
 	ui_widget_load_by_name_or_tag(
 		"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",

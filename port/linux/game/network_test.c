@@ -158,6 +158,9 @@ network_test_update, which does nothing there */
 #include "networking/opence_wire.h"
 #include "game/game.h"
 #include "halo_port_features.h"
+#ifdef HALO_GUIDE
+#include "halo_menu_screens.h"
+#endif
 #include "ai_nav.h" /* port: port/linux/game/ai_nav.c (HALO_AI_NAV_TEST) */
 #include "game/game_engine.h"
 #include "game/game_modes.h" /* the game modes layer's built-ins (swat, hardcore, ...) */
@@ -3882,6 +3885,12 @@ void network_test_update(
 		{
 			network_test.joined = TRUE;
 			ui_widgets_close_all();
+#ifdef HALO_GUIDE
+			/* (port, this fork: and the overlay's, as a player's join closes
+			them: a scripted player's buttons on the main menu, bot:<seed>,
+			may have opened one, QUIT: menu_screens_close_all) */
+			menu_screens_close_all();
+#endif
 			ui_widget_load_by_name_or_tag(
 				"ui\\shell\\main_menu\\multiplayer_type_select\\connected\\pregame\\connected_pregame_screen",
 				NONE, NULL, NONE, NONE, NONE, NONE);
