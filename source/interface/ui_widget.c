@@ -12773,6 +12773,26 @@ short ui_widget_port_screen_rows(
 	return count;
 }
 
+/* port: where those rows are on the screen (640 by 480), as the list's
+definition places them (its rows' offsets, the list's own counted in when
+the rows were made); as many as ui_widget_port_screen_rows gives */
+short ui_widget_port_screen_row_places(
+	short *x,
+	short *y,
+	short maximum)
+{
+	struct widget_instance *list = port_screen_list(widget_globals.active_widgets[0]);
+	struct widget_instance *row;
+	short count = 0;
+
+	for (row = list ? list->child : NULL; row && count < maximum; row = row->next, count++)
+	{
+		x[count] = row->horizontal_offset;
+		y[count] = row->vertical_offset;
+	}
+	return count;
+}
+
 short ui_widget_port_screen_row_focused(
 	void)
 {

@@ -4,9 +4,11 @@ MENU_MAIN.C
 The Chupathingy menus' main menu on the overlay (issue #1935), drawn in
 place of chupathingy/main_menu.xml's widgets while display.menus_engine is
 "overlay". The same look: the Halo logo (with its duct tape when the Konami
-code put it on), the rows (CAMPAIGN, MULTIPLAYER, PROFILES, SETTINGS, DELTA
-with delta.menu_item, and QUIT) as the main menu's pictures, the row chosen
-lit, and the version under them.
+code put it on), the rows (CAMPAIGN, MULTIPLAYER, PROFILES, SETTINGS, MODS,
+DELTA with delta.menu_item, and QUIT) as the main menu's pictures, each where
+the main menu's list puts it (this fork's list has MODS and its rows 32
+apart: chupathingy/main_menu.xml), the row chosen lit, and the version under
+them.
 
 The main menu's screen of widgets stays up under it and still does the
 work: each button is handed to it as the controller pressed it, so a row
@@ -39,6 +41,7 @@ click is A, a right click B.
 #include <string.h>
 
 short ui_widget_port_screen_rows(long *tags, short maximum);
+short ui_widget_port_screen_row_places(short *x, short *y, short maximum);
 short ui_widget_port_screen_row_focused(void);
 void ui_widget_port_screen_row_focus(short index);
 boolean ui_widget_port_screen_press(short button);
@@ -55,10 +58,8 @@ enum
 	MAXIMUM_ROWS = 8,
 };
 
-/* the look: main_menu.xml's places (640 by 480) */
-#define ROWS_X 192.0f
-#define ROWS_Y 247.0f
-#define ROW_SPACING 36.0f
+/* the look: main_menu.xml's sizes (640 by 480; the rows' places are the
+list's own) */
 #define ROW_WIDTH 256.0f
 #define ROW_HEIGHT 33.0f
 #define LOGO_Y 28.0f
@@ -69,15 +70,16 @@ static struct
 {
 	char const *tag;
 	char const *bitmap;
-	float x_offset;
 } const row_looks[] =
 {
-	{ "pc\\chupathingy\\main_menu_campaign", "pc\\main_menu\\menu_load_campaign", 2.0f },
-	{ "pc\\chupathingy\\main_menu_multiplayer", "pc\\main_menu\\menu_multiplayer", 0.0f },
-	{ "pc\\chupathingy\\main_menu_profiles", "pc\\main_menu\\menu_profile", 0.0f },
-	{ "pc\\chupathingy\\main_menu_settings", "pc\\main_menu\\menu_settings", 0.0f },
-	{ "pc\\chupathingy\\main_menu_delta", "pc\\chupathingy\\main_menu\\menu_delta", 0.0f },
-	{ "pc\\chupathingy\\main_menu_quit", "pc\\main_menu\\menu_quit", 0.0f },
+	{ "pc\\chupathingy\\main_menu_campaign", "pc\\main_menu\\menu_load_campaign" },
+	{ "pc\\chupathingy\\main_menu_multiplayer", "pc\\main_menu\\menu_multiplayer" },
+	{ "pc\\chupathingy\\main_menu_profiles", "pc\\main_menu\\menu_profile" },
+	{ "pc\\chupathingy\\main_menu_settings", "pc\\main_menu\\menu_settings" },
+	/* (this fork's MODS, OpenCE's: ce/main_menu.mods.xml) */
+	{ "pc\\main_menu\\main_menu_item_mods", "pc\\main_menu\\menu_mods" },
+	{ "pc\\chupathingy\\main_menu_delta", "pc\\chupathingy\\main_menu\\menu_delta" },
+	{ "pc\\chupathingy\\main_menu_quit", "pc\\main_menu\\menu_quit" },
 };
 
 static struct
@@ -149,24 +151,26 @@ static boolean main_process(
 	return FALSE;
 }
 
+/* the row under a point of the screen (NONE: none), at the list's places */
 static short row_at(
 	short x,
-	short y,
-	short count)
+	short y)
 {
+	short xs[MAXIMUM_ROWS], ys[MAXIMUM_ROWS];
+	short count = ui_widget_port_screen_row_places(xs, ys, MAXIMUM_ROWS);
 	short row;
 
-	if (x < ROWS_X || x >= ROWS_X + ROW_WIDTH || y < ROWS_Y)
-		return NONE;
-	row = (short)((y - ROWS_Y) / ROW_SPACING);
-	return row < count && y < ROWS_Y + row * ROW_SPACING + ROW_HEIGHT ? row : NONE;
+	for (row = 0; row < count; row++)
+	{
+		if (x >= xs[row] && x < xs[row] + ROW_WIDTH && y >= ys[row] && y < ys[row] + ROW_HEIGHT)
+			return row;
+	}
+	return NONE;
 }
 
 static void main_pointer(
 	struct halo_ui_pointer const *pointer)
 {
-	long tags[MAXIMUM_ROWS];
-	short count = ui_widget_port_screen_rows(tags, MAXIMUM_ROWS);
 	short row;
 
 	if (pointer->right_clicks)
@@ -180,14 +184,14 @@ static void main_pointer(
 	{
 		menu_main.pointer_x = pointer->x;
 		menu_main.pointer_y = pointer->y;
-		row = row_at(pointer->x, pointer->y, count);
+		row = row_at(pointer->x, pointer->y);
 		if (row != NONE && row != ui_widget_port_screen_row_focused())
 		{
 			ui_widget_port_screen_row_focus(row);
 			ui_play_audio_feedback_sound(1);
 		}
 	}
-	if (pointer->left_clicks && (row = row_at(pointer->click_x, pointer->click_y, count)) != NONE)
+	if (pointer->left_clicks && (row = row_at(pointer->click_x, pointer->click_y)) != NONE)
 	{
 		ui_widget_port_screen_row_focus(row);
 		main_press(_gamepad_analog_button_a);
@@ -198,7 +202,9 @@ static void main_render(
 	void)
 {
 	long tags[MAXIMUM_ROWS];
+	short xs[MAXIMUM_ROWS], ys[MAXIMUM_ROWS];
 	short count = ui_widget_port_screen_rows(tags, MAXIMUM_ROWS);
+	short placed = ui_widget_port_screen_row_places(xs, ys, MAXIMUM_ROWS);
 	short focused = ui_widget_port_screen_row_focused();
 	short row;
 	int drop = 0;
@@ -211,7 +217,7 @@ static void main_render(
 		menu_picture_in_widget("pc\\chupathingy\\main_menu\\duct_tape", 0, 0.0f, LOGO_Y + drop, 640.0f,
 			LOGO_Y + drop + 256.0f, 0xFFFFFFFF);
 	}
-	for (row = 0; row < count; row++)
+	for (row = 0; row < count && row < placed; row++)
 	{
 		char const *name = tags[row] != NONE ? tag_get_name(tags[row]) : NULL;
 		short look;
@@ -220,7 +226,7 @@ static void main_render(
 		{
 			if (!_stricmp(name, row_looks[look].tag))
 			{
-				float x = ROWS_X + row_looks[look].x_offset, y = ROWS_Y + row * ROW_SPACING;
+				float x = xs[row], y = ys[row];
 
 				menu_picture_in_widget(row_looks[look].bitmap, row == focused ? 1 : 0, x, y, x + ROW_WIDTH, y + ROW_HEIGHT,
 					0xFFFFFFFF);
