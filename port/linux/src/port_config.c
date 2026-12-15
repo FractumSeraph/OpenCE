@@ -2221,7 +2221,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"support it, falling back to uncompressed transfers for older builds\n"
 		"or incompressible blocks. On-disk map files remain unchanged." },
 	{ "network.coop_public", _config_boolean, "false", "HALO_NET_COOP_PUBLIC", _environment_value, _platform_all,
-		"New online co-op games start as PUBLIC. false starts them as PRIVATE." },
+		"New online co-op games start as PUBLIC. false starts them as PRIVATE.\n"
+		"PUBLIC in a co-op game's GAME SETUP writes its choice here." },
 	{ "network.coop_team_wipe", _config_string, "\"auto\"", "HALO_NET_COOP_TEAM_WIPE", _environment_value,
 		_platform_all,
 		"When every co-op player dies: \"auto\" reverts the checkpoint in a\n"
