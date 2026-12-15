@@ -195,10 +195,14 @@ final class UpdateManifest {
     /**
      * the one version grammar (update_manifest.h's; the command repository's
      * signing.py and build.gradle have the same), the serial a valid time
-     * besides (serialValid)
+     * besides (serialValid). Port, this fork: a release's version has its
+     * run number after the letters, <version>-fs.<run> (tools/ci_build.py,
+     * 0.9.2c-fs.00439), group FORK; the label and the serial follow it.
      */
     static final java.util.regex.Pattern VERSION = java.util.regex.Pattern.compile(
-        "v?(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})([a-z]{0,15})(?:-(testing|nightly)\\.(\\d{12}))?");
+        "v?(\\d{1,9})\\.(\\d{1,9})\\.(\\d{1,9})([a-z]{0,15})(?:-fs\\.(\\d{1,9}))?(?:-(testing|nightly)\\.(\\d{12}))?");
+    /** VERSION's groups: the fork's run number, the channel's label, the serial */
+    private static final int FORK = 5, LABEL = 6, SERIAL = 7;
 
     /** a serial is the UTC time it was built: YYYYMMDDHHMM, 2026 to 2099 */
     static boolean serialValid(String serial) {
@@ -213,7 +217,7 @@ final class UpdateManifest {
     private static java.util.regex.Matcher version(String text) {
         java.util.regex.Matcher matcher = VERSION.matcher(text);
 
-        return matcher.matches() && (matcher.group(6) == null || serialValid(matcher.group(6))) ? matcher : null;
+        return matcher.matches() && (matcher.group(SERIAL) == null || serialValid(matcher.group(SERIAL))) ? matcher : null;
     }
 
     /**
@@ -231,7 +235,8 @@ final class UpdateManifest {
 
     /**
      * 1 when a is newer than b, -1 when older, 0 the same; null when either
-     * is not a version: by the numbers, the hotfix letters (none first), then
+     * is not a version: by the numbers, the hotfix letters (none first), the
+     * fork's run number (port: none first), then
      * a release before its test builds and nightlies, which are in the order
      * they were built (their serial), whatever their channel.
      */
@@ -249,12 +254,17 @@ final class UpdateManifest {
         int order = first.group(4).compareTo(second.group(4));
         if (order != 0)
             return order > 0 ? 1 : -1;
-        boolean firstPrerelease = first.group(5) != null, secondPrerelease = second.group(5) != null;
+        // (port, this fork: then the run number, none, an upstream build's, first)
+        long firstRun = first.group(FORK) != null ? Long.parseLong(first.group(FORK)) : 0,
+            secondRun = second.group(FORK) != null ? Long.parseLong(second.group(FORK)) : 0;
+        if (firstRun != secondRun)
+            return firstRun > secondRun ? 1 : -1;
+        boolean firstPrerelease = first.group(LABEL) != null, secondPrerelease = second.group(LABEL) != null;
         if (firstPrerelease != secondPrerelease)
             return firstPrerelease ? -1 : 1;
         if (!firstPrerelease)
             return 0;
-        order = Long.compare(Long.parseLong(first.group(6)), Long.parseLong(second.group(6)));
+        order = Long.compare(Long.parseLong(first.group(SERIAL)), Long.parseLong(second.group(SERIAL)));
         return order > 0 ? 1 : order < 0 ? -1 : 0;
     }
 
@@ -280,12 +290,12 @@ final class UpdateManifest {
         java.util.regex.Matcher time = made == null ? null
             : java.util.regex.Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}).*").matcher(made);
 
-        if (!release(release) || build == null || build.group(5) == null || time == null || !time.matches())
+        if (!release(release) || build == null || build.group(LABEL) == null || time == null || !time.matches())
             return true;
         String serial = time.group(1) + time.group(2) + time.group(3) + time.group(4) + time.group(5);
         if (!serialValid(serial))
             return true;
-        return Long.parseLong(serial) > Long.parseLong(build.group(6));
+        return Long.parseLong(serial) > Long.parseLong(build.group(SERIAL));
     }
 
     /**
@@ -303,7 +313,7 @@ final class UpdateManifest {
     static String label(String version) {
         java.util.regex.Matcher matcher = version(version);
 
-        return matcher != null ? matcher.group(5) : null;
+        return matcher != null ? matcher.group(LABEL) : null;
     }
 
     /* ---------- the list */

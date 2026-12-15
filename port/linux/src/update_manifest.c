@@ -637,11 +637,14 @@ int update_manifest_find_channel(const char *text, size_t length, const char *ch
 
 /* a version: [v]<major>.<minor>.<patch>, its hotfix letters (0.9.0d), and
 for a test build or a nightly -<label>.<serial> (0.9.1-testing.202611101530,
-the time it was built); 0 if it is not one */
+the time it was built); 0 if it is not one. Port, this fork: a release's
+version has its run number after the letters, <version>-fs.<run>
+(tools/ci_build.py, 0.9.2c-fs.00439), before any label */
 struct update_version
 {
 	unsigned long long numbers[3];
 	char letters[16];
+	unsigned long long fork;
 	char label[16];
 	unsigned long long serial;
 	int prerelease;
@@ -698,6 +701,13 @@ static int version_parse(const char *text, struct update_version *version)
 	memcpy(version->letters, text, length);
 	version->letters[length] = 0;
 	text += length;
+	/* (port, this fork: -fs.<run>, 1 to 9 digits) */
+	if (!strncmp(text, "-fs.", 4))
+	{
+		text += 4;
+		if (!version_number(&text, &version->fork, 9))
+			return 0;
+	}
 	if (!*text)
 		return 1;
 	if (*text++ != '-')
@@ -746,6 +756,9 @@ int update_version_compare(const char *a, const char *b, int *comparable)
 	order = strcmp(first.letters, second.letters);
 	if (order)
 		return order > 0 ? 1 : -1;
+	/* (port, this fork: then the run number, none, an upstream build's, first) */
+	if (first.fork != second.fork)
+		return first.fork > second.fork ? 1 : -1;
 	/* (a release is newer than any test build or nightly of its version;
 	those are in the order they were built, whatever their channel) */
 	if (first.prerelease != second.prerelease)

@@ -52,10 +52,15 @@ repository's tools/signing.py, UpdateManifest.java and build.gradle:
 	^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})([a-z]{0,15})(?:-(testing|nightly)\.(\d{12}))?$ A feed's list is
 signed by the prerelease key or a release key (update_signature.h), and is
 used only when its channel and its version's label are the feed's: a release
-is never offered from a feed.
+is never offered from a feed. Port, this fork: its releases' versions have
+their run number after the letters (tools/ci_build.py), <version>-fs.<run>
+(0.9.2c-fs.00439): (?:-fs\.(\d{1,9}))? before the label; the fork's builds
+from 0.9.1-fs.00240 to 0.9.2c-fs.00439 read none of their own versions, so
+never offered an update (fixed after fs.00439).
 
 Versions are in this order (update_version_compare): by their numbers, then
-their hotfix letters (none first, then a, b), then a release before none of
+their hotfix letters (none first, then a, b), then (port) the fork's run
+number (none first: 0.9.2c < 0.9.2c-fs.00434 < 0.9.2c-fs.00439), then a release before none of
 its test builds and nightlies, which are in the order they were built (by
 the serial, whichever channel they are on):
 

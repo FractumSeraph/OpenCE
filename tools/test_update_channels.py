@@ -147,6 +147,19 @@ ORDER = [
     ("0.9.0d-testing.202611100400", "0.9.0d", "older"),
     ("0.9.0d-testing.202611100400", "0.9.0c", "newer"),
     ("v0.9.1", "0.9.1", "same"),
+    # (port, this fork: a release's run number, -fs.<run> after the letters,
+    # tools/ci_build.py; none first. Builds 0.9.1-fs.00240 to 0.9.2c-fs.00439
+    # read none of these and never offered an update)
+    ("0.9.2c-fs.00439", "0.9.2c-fs.00434", "newer"),
+    ("0.9.2c-fs.00434", "0.9.2c-fs.00439", "older"),
+    ("0.9.2c-fs.00439", "0.9.2c-fs.00439", "same"),
+    ("v0.9.2c-fs.00439", "0.9.2c-fs.00439", "same"),
+    ("0.9.2c-fs.00439", "0.9.1-fs.00253", "newer"),
+    ("0.9.2c-fs.00439", "0.9.2c", "newer"),
+    ("0.9.2c-fs.00439", "0.9.2d", "older"),
+    ("0.9.2c-fs.00439", "0.9.2d-fs.00400", "older"),
+    ("0.9.2c-fs.00439", "0.9.2c-fs.00439-nightly.202612150000", "newer"),
+    ("0.9.2c-fs.00439-testing.202612150000", "0.9.2c-fs.00434", "newer"),
     ("0.10.0", "0.9.9", "newer"),
     ("999999999.0.0", "0.9.9", "newer"),
     # (what is not a version is never newer, nor older: one grammar, the
@@ -172,6 +185,11 @@ ORDER = [
     ("0.9", "0.8.0", "not versions"),
     ("1234567890.0.0", "0.9.0", "not versions"),
     ("0.9.1abcdefghijklmnop", "0.9.0", "not versions"),
+    ("0.9.2c-fs.", "0.9.0", "not versions"),
+    ("0.9.2c-fs.1234567890", "0.9.0", "not versions"),
+    ("0.9.2c-fs.x", "0.9.0", "not versions"),
+    ("0.9.2c-fsx.1", "0.9.0", "not versions"),
+    ("0.9.2c-testing.202612150000-fs.1", "0.9.0", "not versions"),
     ("", "0.9.0", "not versions"),
 ]
 
@@ -225,6 +243,10 @@ RELEASE_NEWER = [
     ("0.9.2a", "2026-11-20T18:00:00Z", "0.9.2", "newer"),
     ("0.9.2", V092_MADE, "0.9.2", "not newer"),
     ("0.9.2", V092_MADE, "0.9.2a", "not newer"),
+    # (port, this fork: its releases, by the run number)
+    ("0.9.2c-fs.00439", "2026-12-14T23:40:47Z", "0.9.2c-fs.00434", "newer"),
+    ("0.9.2c-fs.00434", "2026-12-14T03:00:00Z", "0.9.2c-fs.00439", "not newer"),
+    ("0.9.2c-fs.00439", "2026-12-14T23:40:47Z", "0.9.2c-fs.00439", "not newer"),
 ]
 
 
@@ -544,7 +566,10 @@ def test_grammar_is_the_same_everywhere():
     """C (update_manifest.c), Java (UpdateManifest.VERSION), gradle and
     tools/version.py share one grammar"""
     java_text = (ROOT / "port/android/app/src/main/java/com/halo/decomp/UpdateManifest.java").read_text()
-    assert '"v?(\\\\d{1,9})\\\\.(\\\\d{1,9})\\\\.(\\\\d{1,9})([a-z]{0,15})(?:-(testing|nightly)\\\\.(\\\\d{12}))?"' in java_text
+    # (port, this fork: and its releases' run number, -fs.<run>, which the
+    # prerelease patterns below need not read: the fork makes no test builds)
+    assert ('"v?(\\\\d{1,9})\\\\.(\\\\d{1,9})\\\\.(\\\\d{1,9})([a-z]{0,15})(?:-fs\\\\.(\\\\d{1,9}))?'
+            '(?:-(testing|nightly)\\\\.(\\\\d{12}))?"') in java_text
     gradle = (ROOT / "port/android/app/build.gradle").read_text()
     assert r"/^\d{1,9}\.\d{1,9}\.\d{1,9}[a-z]{0,15}-(testing|nightly)\.((\d{4})(\d{2})(\d{2})(\d{2})(\d{2}))$/" in gradle
     assert version_tool.PRERELEASE_VERSION.pattern == \
