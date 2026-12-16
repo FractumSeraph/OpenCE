@@ -168,3 +168,18 @@ def test_only_the_wire_offers_the_features():
     assert body, "delta_peer_advertised_flags not found"
     returns = re.findall(r"return ([^;]+);", body.group(1))
     assert returns and all(value.strip() in ("0", "HALO_PORT_ADVERTISED_DEDICATED_FLAG") for value in returns), returns
+
+
+def test_the_host_reads_the_lobby_word():
+    """port, this fork: the join request's version word is the request's own
+    network_version field, and the host checks its number from that field. A
+    host advertising 0x10 in its lobby (opence_wire_advertised_flags) gets
+    46's word with the lobby bit (0xE02E) from our clients and OpenCE's of
+    46: the host's number check reads it through opence_wire_join_word_read
+    (45 and its features), or it refuses its own clients as too new (the
+    browser smoke test's join, 2026-12-15)"""
+    handler = (ROOT / "source/networking/network_server_message_handler.c").read_text(encoding="latin-1")
+    check = re.search(r"unsigned int join_version\s*=\s*([^;]+);", handler)
+    assert check, "the host's join number check not found"
+    assert "opence_wire_join_word_read(" in check.group(1) and "join_game_request.network_version" in check.group(1), \
+        check.group(1)

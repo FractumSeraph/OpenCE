@@ -6529,8 +6529,8 @@ static wchar_t const *host_setup_help(short row)
 		return host_setup.opence_welcome ? L"Legacy players get one line about Chupathingy." :
 			L"Legacy players get no line from you.";
 	case _host_row_rules:
-		return L"Team switching, chat filter, aim assist and more.";
 		return L"Team switching, chat filter, aim assist, shields, names, follow camera,\n180 glitch, Legacy welcome, port.";
+	case _host_row_bots:
 		return L"Computer players. %a-button sets their skill and more.";
 	case _host_row_bot_count:
 		return L"Computer players. One leaves as each person joins.";

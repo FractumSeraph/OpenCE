@@ -2784,8 +2784,11 @@ static boolean network_game_server_handle_message_client_join_game_request(
 				struct network_game const *joined = network_game_server_get_game(server);
 				boolean mcc = joined && mcc_level_name(joined->map.name);
 				/* (the version word's number, its join features masked off: OpenCE 1.0.9,
-				network 45, opence_wire_join_word) */
-				unsigned int join_version = HALO_PORT_JOIN_VERSION(join_game_request.network_version);
+				network 45, opence_wire_join_word; and 46's word with the lobby bit,
+				which a client sends to a host advertising 0x10 in its lobby, read
+				as 45 with its features, as ChupathingyCE's hosts read it) */
+				unsigned int join_version = HALO_PORT_JOIN_VERSION(opence_wire_join_word_read(
+					(unsigned)join_game_request.network_version & 0xFFFF, opence_wire_host_takes_features(), NULL));
 
 				if (!HALO_PORT_NETWORK_VERSION_PLAYS(join_version, mcc))
 				{
