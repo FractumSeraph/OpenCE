@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from harness import CHECK_FAILED, build, function, mutated, read, run, structure
+from harness import CHECK_FAILED, build, function, mutated, read, run, structure, enum_with
 
 SIZES = ('P2P_KEY_SIZE', 'P2P_KEY_HASH_SIZE', 'P2P_TOKEN_SIZE', 'P2P_SEALED_TOKEN_SIZE', 'P2P_SIGNATURE_SIZE',
          'P2P_LISTING_NAME_SIZE', 'P2P_LISTING_MAP_SIZE', 'P2P_LISTING_GAMETYPE_SIZE')
@@ -41,8 +41,12 @@ def generated(fault=None):
     config += structure(source, 'queued') + '\n'
     # (ChupathingyCE's d98e604c2: both intake checks, as the game builds it)
     config += '#define P2P_LOBBY_INTAKE_CHECKS 3\n'
+    # (ChupathingyCE 0.9.3's listing stamp of 46: the map's format, and people and bots within the most players)
+    config += enum_with(headers, 'P2P_MAP_UNKNOWN = 0') + '\n'
+    config += f"#define P2P_LISTING_MAXIMUM_PLAYERS {size(headers, 'P2P_LISTING_MAXIMUM_PLAYERS')}\n"
     code = '\n'.join([structure(source, 'listing')] +
-                     [function(source, name) for name in ('sanitize', 'get_long', 'get_text', 'copy_utf8', 'listing_read',
+                     [function(source, name) for name in ('sanitize', 'get_long', 'get_text', 'copy_utf8',
+                                                          'p2p_listing_population_fits', 'listing_read',
                                                           'listing_current', 'version_joinable', 'queued_joinable',
                                                           'listing_wanted', 'p2p_lobby_slot_heard')])
     if fault:

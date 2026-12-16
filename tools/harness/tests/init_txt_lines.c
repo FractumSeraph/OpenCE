@@ -44,6 +44,12 @@ static void error(int priority, char const *format, ...)
 	(void)priority;
 }
 
+/* (OpenSauce maps' initc.txt, which ChupathingyCE 0.9.3 runs after init.txt:
+not what this test reads) */
+static void opensauce_initc_run(void)
+{
+}
+
 #include "under_test.inc"
 
 static void expect(char const *text, char const *const *expected, int expected_count)

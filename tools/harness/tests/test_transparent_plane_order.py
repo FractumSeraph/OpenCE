@@ -21,7 +21,8 @@ CONTROLS = {
     "not-adjacent-to-glass": (("for (phase = -1; phase <= 1; ++phase)", "for (phase = 1; phase >= -1; --phase)"), "unrelated"),
     "only-final-linked-part-bounded": (("steps == 1 ?", "TRUE ?"), "linked-union"),
     "skinning-ignored": (("group->node_matrix_count == 1", "TRUE"), "skinned"),
-    "compressed-byte-weight": (("(real)vertex->node_weight * (1.0f / 32767.0f)", "(real)(byte)vertex->node_weight * (1.0f / 255.0f)"), "compressed-skinning"),
+    "compressed-byte-weight": (("(real)vertex_data_read_short(&vertex->node_weight) * (1.0f / 32767.0f)",
+                                "(real)(byte)vertex_data_read_short(&vertex->node_weight) * (1.0f / 255.0f)"), "compressed-skinning"),
     "intersection-accepted": (("high <= epsilon && low < -epsilon", "low < -epsilon"), "intersect"),
     "sort-hook-removed": (("rasterizer_transparent_geometry_order_models(\n\t\ttransparent_geometry_group_sorted_indices, transparent_geometry_group_count);", "(void)0;"), "external-sort"),
 }
@@ -40,7 +41,8 @@ def generated(control=None):
                        ("source/models/model_definitions.h", "MAXIMUM_NODES_PER_MODEL"),
                        ("source/rasterizer/rasterizer.h", "RASTERIZER_MAXIMUM_TRANSPARENT_GEOMETRY_GROUPS")]:
         types += f"\n#define {name} {constant(read(path), name)}\n"
-    code = function(read("source/math/matrix_math.c"), "matrix4x3_transform_point")
+    # (ChupathingyCE 0.9.3: vertices read in the map's byte order, rasterizer_vertex_byte_order.h)
+    code = read("source/rasterizer/rasterizer_vertex_byte_order.h") + "\n" + function(read("source/math/matrix_math.c"), "matrix4x3_transform_point")
     for name in ["shader_is_water_decal", "shader_type_is_transparent", "shader_type_is_valid_for_model"]:
         code += "\n" + function(read("source/shaders/shaders.c"), name)
     for name in ["transparent_planar_glass", "transparent_model_world_bounds", "transparent_plane_model_order",
@@ -48,6 +50,9 @@ def generated(control=None):
         code += "\n" + function(raster, name)
     for name in ["rasterizer_sort_internal", "group_sorted_indices_cmpfn", "rasterizer_sort_external"]:
         code += "\n" + function(core, name)
+    # (the harness's real_point3d is a plain struct, without real_math.h's n[])
+    assert code.count("position.n)") == 1
+    code = code.replace("position.n)", "&position.x)")
     if control:
         before, after = CONTROLS[control][0]
         if control == "only-final-linked-part-bounded":

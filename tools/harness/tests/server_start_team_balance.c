@@ -158,6 +158,17 @@ static boolean network_game_server_send_message_to_client_machine(struct network
 	return TRUE;
 }
 
+/* (ChupathingyCE 0.9.3's dedicated server, which this test is not, and its
+load times' log) */
+static boolean dedicated_server_active(void)
+{
+	return FALSE;
+}
+
+static void network_game_server_load_times_start(void)
+{
+}
+
 #include "under_test.inc"
 
 /* a lobby of `count` players, one a machine (machine 0 is the dedicated

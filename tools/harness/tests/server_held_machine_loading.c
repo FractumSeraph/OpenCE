@@ -225,6 +225,21 @@ static boolean network_game_server_client_machine_is_virtual(
 	return FALSE;
 }
 
+/* (ChupathingyCE 0.9.3's dedicated server's load times: its log alone) */
+static void network_game_server_load_times_machine_loaded(struct network_game_server *server,
+	struct network_game_server_client_machine *machine, long still_loading)
+{
+	(void)server;
+	(void)machine;
+	(void)still_loading;
+}
+
+static void network_game_server_load_times_left_out(struct network_game_server *server, long machine_index)
+{
+	(void)server;
+	(void)machine_index;
+}
+
 #include "under_test.inc"
 
 /* the dedicated server's own machine 0, and the players' machines 1 and 2 */

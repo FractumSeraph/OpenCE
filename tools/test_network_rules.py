@@ -393,9 +393,9 @@ def test_join_paths_know_the_hosts_number():
             "\t\t\tnetwork_game_client_joined_version = (unsigned int)delta_legacy_announce();\n"
             "\t\t\tnetwork_game_client_joined_home = TRUE;\n") in initiate
     # (and the features its own host reads, ChupathingyCE's opence_wire: the
-    # word the request carries, network 45)
+    # word the request carries, network 45; no lobby status at home, 0)
     assert ("\t\t\tnetwork_game_client_joined_flags_known = TRUE;\n"
-            "\t\t\tnetwork_game_client_joined_flags = (byte)opence_wire_advertised_flags(opence_wire_host_reads_features());\n"
+            "\t\t\tnetwork_game_client_joined_flags = (byte)opence_wire_advertised_flags(opence_wire_host_reads_features(), 0);\n"
             "\t\t}") in initiate
     assert "network_game_client_joined_home = FALSE;" in initiate
     # (and that number read again as the request goes out, since the host

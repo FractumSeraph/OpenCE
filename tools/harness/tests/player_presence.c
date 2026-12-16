@@ -153,6 +153,12 @@ static unsigned int network_game_client_joined_version = 0xFFFF;
 #define display_error_when_main_menu_loaded(code) ((void)0)
 static int halo_server_mode(void) { return 0; }
 static void server_director_machines_loaded(void) {}
+/* (ChupathingyCE 0.9.3's dedicated server's load times: its log alone) */
+static void network_game_server_load_times_done(struct network_game_server *server)
+{
+	(void)server;
+}
+
 #include "under_test.inc"
 
 int main(int argc, char **argv)

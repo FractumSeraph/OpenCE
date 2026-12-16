@@ -572,17 +572,39 @@ static void test_chat_rules(void)
 
 /* whether text is what OpenCE's chat shows as it is: printable ASCII but
 "|", with no space at either end, at most 63 characters */
+/* (OpenCE's chat text, UTF-8 since its version 45 and ChupathingyCE
+0.9.3's bridge: whole characters, no controls (C0, DEL, C1) and no '|') */
 static int opence_text(const char *text)
 {
+	const unsigned char *bytes = (const unsigned char *)text;
 	int length = (int)strlen(text);
-	int index;
+	int index = 0;
 
 	if (length < 1 || length > DELTA_CHAT_BRIDGE_TEXT_SIZE - 1 || text[0] == ' ' || text[length - 1] == ' ')
 		return 0;
-	for (index = 0; index < length; index++)
+	while (index < length)
 	{
-		if (text[index] < ' ' || text[index] > '~' || text[index] == '|')
+		delta_u32 code = bytes[index];
+		int more = code >= 0xF8 ? -1 : code >= 0xF0 ? 3 : code >= 0xE0 ? 2 : code >= 0xC0 ? 1 : code >= 0x80 ? -1 : 0;
+		int step;
+
+		if (more < 0 || index + more >= length + (more == 0))
 			return 0;
+		if (more)
+			code &= more == 1 ? 0x1F : more == 2 ? 0x0F : 0x07;
+		for (step = 1; step <= more; step++)
+		{
+			if ((bytes[index + step] & 0xC0) != 0x80)
+				return 0;
+			code = (code << 6) | (bytes[index + step] & 0x3F);
+		}
+		if ((more == 1 && code < 0x80) || (more == 2 && code < 0x800) || (more == 3 && code < 0x10000) ||
+			(code >= 0xD800 && code <= 0xDFFF) || code > 0x10FFFF || code < 0x20 || code == 0x7F ||
+			(code >= 0x80 && code < 0xA0) || code == '|')
+		{
+			return 0;
+		}
+		index += 1 + more;
 	}
 	return 1;
 }
@@ -698,7 +720,9 @@ static void test_chat_bridge_rules(void)
 	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_off, 1) == 0);
 	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_on, 0) == 0);
 	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_team, 0) == 0);
-	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_on, 1) == (DELTA_CHAT_BRIDGE_ALLOWED | DELTA_CHAT_BRIDGE_LINKS));
+	/* (and UTF-8 since ChupathingyCE 0.9.3: Delta chat is UTF-8, and so is OpenCE's from 45) */
+	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_on, 1) ==
+		(DELTA_CHAT_BRIDGE_ALLOWED | DELTA_CHAT_BRIDGE_LINKS | DELTA_CHAT_BRIDGE_UTF8));
 	CHECK(delta_chat_bridge_host_config(_delta_chat_mode_team, 1) & DELTA_CHAT_BRIDGE_ALLOWED);
 
 	CHECK(!delta_chat_bridge_client_allowed(0, DELTA_CHAT_BRIDGE_ALLOWED));
@@ -2633,7 +2657,8 @@ static void test_wire_table(void)
 
 	for (index = 0; index < DELTA_LEGACY_SIGNED_SIZE; index++)
 		bytes[index] = (unsigned char)(index * 13);
-	CHECK(DELTA_WIRE_TABLE_CHUNKS == 17);
+	/* (65: ChupathingyCE 0.9.3's legacy table of 64 KB, signed) */
+	CHECK(DELTA_WIRE_TABLE_CHUNKS == 65);
 	CHECK(DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_TABLE_SIZE + DELTA_WIRE_TABLE_CHUNK <= DELTA_WIRE_MAXIMUM_DATAGRAM);
 
 	/* every piece of the largest table, and back */
@@ -2667,23 +2692,27 @@ static void test_wire_table(void)
 	data[12 + 8] = 1;
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
 	data[12 + 8] = 0;
-	data[12 + 9] = 0x44;
+	data[12 + 10] = 0x10;
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
-	data[12 + 9] = 0;
+	data[12 + 10] = 0;
 	data[12 + 12] = 1;
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
 	data[12 + 12] = 0;
 	data[12 + 4] = (unsigned char)((DELTA_LEGACY_SIGNED_SIZE + 1) & 0xFF);
-	data[12 + 5] = (unsigned char)((DELTA_LEGACY_SIGNED_SIZE + 1) >> 8);
+	data[12 + 5] = (unsigned char)(((DELTA_LEGACY_SIGNED_SIZE + 1) >> 8) & 0xFF);
+	data[12 + 6] = (unsigned char)(((DELTA_LEGACY_SIGNED_SIZE + 1) >> 16) & 0xFF);
+	data[12 + 7] = (unsigned char)((DELTA_LEGACY_SIGNED_SIZE + 1) >> 24);
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
-	data[12 + 4] = data[12 + 5] = 0;
+	data[12 + 4] = data[12 + 5] = data[12 + 6] = data[12 + 7] = 0;
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
 	/* (a total of 0 with a length of 0: the fuzzer's find) */
 	data[12 + 12] = data[12 + 13] = 0;
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
 	data[12 + 13] = DELTA_WIRE_TABLE_CHUNK >> 8;
 	data[12 + 4] = (unsigned char)(DELTA_LEGACY_SIGNED_SIZE & 0xFF);
-	data[12 + 5] = (unsigned char)(DELTA_LEGACY_SIGNED_SIZE >> 8);
+	data[12 + 5] = (unsigned char)((DELTA_LEGACY_SIGNED_SIZE >> 8) & 0xFF);
+	data[12 + 6] = (unsigned char)((DELTA_LEGACY_SIGNED_SIZE >> 16) & 0xFF);
+	data[12 + 7] = (unsigned char)(DELTA_LEGACY_SIGNED_SIZE >> 24);
 	CHECK(delta_wire_read_table(data + 12, size - 12, &back));
 	memset(data + 12, 0, 4);
 	CHECK(!delta_wire_read_table(data + 12, size - 12, &back));
@@ -3770,7 +3799,8 @@ static void test_relay(void)
 	it on to client 2; client 3 still nothing */
 	make_table(&nodes[1], 9, DELTA_LEGACY_SIGNED_SIZE);
 	start = now;
-	run_frames(&now, start + 20000, 50, 4, joined);
+	/* (65 pieces since the 64 KB table: the host takes them, then sends them on) */
+	run_frames(&now, start + 80000, 50, 4, joined);
 	CHECK(nodes[0].table_serial == 9 && nodes[0].taken == 1 && nodes[0].pieces_in == DELTA_WIRE_TABLE_CHUNKS);
 	CHECK(nodes[0].table_size == DELTA_LEGACY_SIGNED_SIZE && table_valid(nodes[0].table, nodes[0].table_size));
 	CHECK(nodes[2].table_serial == 9 && nodes[2].taken == 1 && nodes[2].pieces_in == DELTA_WIRE_TABLE_CHUNKS);

@@ -552,7 +552,9 @@ def test_loader_presumes_the_next_version(keys, checker, tmp_path):
 
 
 @pytest.mark.parametrize("name,make", [
-    ("too large", lambda: document(padding="x" * delta_table.DOCUMENT_SIZE)),
+    # (past what the game reads, DELTA_LEGACY_DOCUMENT_SIZE: 64 KB since
+    # ChupathingyCE 0.9.3, while delta_table.py still publishes 16 KB at most)
+    ("too large", lambda: document(padding="x" * define(DELTA.read_text(encoding="utf-8"), "DELTA_LEGACY_DOCUMENT_SIZE"))),
     ("trailing", lambda: document() + b" x"),
     ("format 2", lambda: document(delta_legacy=2)),
     ("float", lambda: document().replace(b'"serial": 10', b'"serial": 10.0')),

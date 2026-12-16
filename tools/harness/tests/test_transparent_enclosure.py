@@ -42,7 +42,8 @@ def generated(control=None):
     types += "\n" + enum_with(read("source/models/model_definitions.h"), "MODELS_GROUP_TAG")
     types += "\n" + enum_with(read("port/linux/game/model_detail.h"), "_model_detail_rules_stock")
     types += "\n" + enum_with(read("port/linux/game/model_detail.c"), "MODEL_DETAIL_INTERIOR_CUTOFF_PIXELS")
-    code = read("source/rasterizer/rasterizer_transparent_enclosure.h")
+    # (ChupathingyCE 0.9.3: vertices read in the map's byte order, rasterizer_vertex_byte_order.h)
+    code = read("source/rasterizer/rasterizer_vertex_byte_order.h") + "\n" + read("source/rasterizer/rasterizer_transparent_enclosure.h")
     code += "\n" + function(raster, "rasterizer_transparent_geometry_is_enclosure")
     code += "\n" + function(read("port/linux/game/model_detail.c"), "model_detail_geometry_index")
     for name in ["model_geometry_fix_transparent_part_links", "models_fix_transparent_part_links", "render_model_parts"]:

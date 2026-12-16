@@ -30,7 +30,8 @@ CASES = ["crypto", "listing-signatures", "proof", "server-id", "key-file", "inst
 # the functions taken, in their files' order (each is defined before what calls it)
 SOURCES = {
     "port/linux/src/p2p.c": ["p2p_hex"],
-    "port/linux/src/p2p_lobby.c": ["sanitize", "get_long", "get_text", "copy_utf8", "listing_read", "listing_signed"],
+    "port/linux/src/p2p_lobby.c": ["sanitize", "get_long", "get_text", "copy_utf8", "p2p_listing_population_fits",
+                                   "listing_read", "listing_signed"],
     "port/linux/src/master_list.c": ["hex_digit", "master_url_allowed", "masters_file", "master_list_read_file", "master_keep",
                                      "master_list_read_defaults", "master_list_read", "master_list_read_json", "master_list_verify", "take_list"],
     "port/linux/src/server_master.c": ["hex_value", "seed_from_text", "key_file_path", "publisher_seed", "key_id_of",
@@ -120,7 +121,7 @@ NEGATIVE_CONTROLS = {
     "listing-trailing-taken": (("if (offset + P2P_SIGNATURE_SIZE != size)", "if (offset + P2P_SIGNATURE_SIZE > size)"),
                                "listing_read", "listing-bounds"),
     # (port, this fork: its listing_read checks the stamp's room first, then reads the kind)
-    "listing-kind-lost": (("listing->kind = bytes[offset];", "listing->kind = 0;"), "listing_read",
+    "listing-kind-lost": (("listing->kind = bytes[offset + STAMP_KIND];", "listing->kind = 0;"), "listing_read",
                           "listing-read"),
     "publish-signs-bare-path": (('snprintf(signed_path, sizeof(signed_path), "%s%s", base_path ? base_path : "", path);',
                                  'snprintf(signed_path, sizeof(signed_path), "%s", path);'), "publish_to",
@@ -282,6 +283,10 @@ def generated(fault=None, faulty_function=None):
     config += dedicated.group(0) + "\n"
     config += structure(read("port/linux/src/update.h"), "update_response") + "\n"
     config += structure(publisher, "master") + "\n" + state.group(0) + "\n"
+    # (ChupathingyCE 0.9.3's listing stamp of 46: the map's format, and people and bots within the most players)
+    public = read("port/linux/src/p2p.h")
+    config += enum_with(public, "P2P_MAP_UNKNOWN = 0") + "\n"
+    config += f"#define P2P_LISTING_MAXIMUM_PLAYERS {constant(public, 'P2P_LISTING_MAXIMUM_PLAYERS')}\n"
     config += enum_with(lobby, "LISTING_FORMAT = 1") + "\n" + label.group(0) + "\n" + structure(lobby, "listing") + "\n"
     text = ""
     for path, names in SOURCES.items():
