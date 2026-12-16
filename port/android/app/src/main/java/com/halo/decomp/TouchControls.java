@@ -49,6 +49,10 @@ import org.libsdl.app.SDLActivity;
  * only on a touchscreen. With input.touch_controls = "auto", the overlay
  * hides on controller input and returns on touch. Device gyro and rumble
  * can operate with the overlay hidden.
+ *
+ * Guide opens the Delta Guide, as a controller's Guide button does. Talk is
+ * push to talk, held, as a controller's d-pad right: it shows only while
+ * voice chat is push to talk (audio.voice_chat; the game says so).
  */
 public final class TouchControls extends View implements SensorEventListener, InputManager.InputDeviceListener {
     /** what a finger holds besides a control: the view swipe */
@@ -105,6 +109,8 @@ public final class TouchControls extends View implements SensorEventListener, In
     private static final int SCENE_MENUS = 2;
     private static final int SCENE_ON = 4;
     private static final int SCENE_OFF = 8;
+    /** voice chat is push to talk: Talk shows */
+    private static final int SCENE_TALK = 16;
 
     private static final String PREFERENCES = "touch-layout-v1";
     private static final String KEY_CONFIGURATION = "configuration";
@@ -158,6 +164,9 @@ public final class TouchControls extends View implements SensorEventListener, In
         new Kind(14, -1, 11, "Right", false),
         new Kind(-1, -1, -1, "Move", false),
         new Kind(-1, 5, 7, "RT", false),
+        // (the Guide button, and Talk: d-pad right, push to talk, named for what it does)
+        new Kind(5, -1, -1, "Guide", false),
+        new Kind(14, -1, -1, "Talk", false),
     };
 
     /** the game's controls (input_abstraction.c's _game_control_*), as the buttons name them */
@@ -262,7 +271,11 @@ public final class TouchControls extends View implements SensorEventListener, In
         public void run() {
             if (!deviceInputActive)
                 return;
+            int wasScene = scene;
             scene = nativeScene();
+            // (Talk comes and goes with push to talk)
+            if (((scene ^ wasScene) & SCENE_TALK) != 0)
+                invalidate();
             updateShowing();
             readBindings();
             updateRumble();
@@ -726,10 +739,20 @@ public final class TouchControls extends View implements SensorEventListener, In
         return NOTHING;
     }
 
+    /**
+     * whether a control is on screen: shown in the layout, and Talk only while voice chat is push
+     * to talk (in the layout editor, always, to place it)
+     */
+    private boolean drawn(int control) {
+        if (!layout.shown(control))
+            return false;
+        return layout.type(control) != TouchLayout.TALK || editing || (scene & SCENE_TALK) != 0;
+    }
+
     /** the control under a point (logical units), or NOTHING */
     private int hitControl(float x, float y) {
         for (int i = 0; i < layout.size(); i++) {
-            if (layout.shown(i) && layout.type(i) != TouchLayout.LEFT
+            if (drawn(i) && layout.type(i) != TouchLayout.LEFT
                     && inside(x, y, layout.x(i), layout.y(i), layout.radius(i)))
                 return i;
         }
@@ -1001,7 +1024,7 @@ public final class TouchControls extends View implements SensorEventListener, In
     }
 
     private String controlName(int type) {
-        return type == TouchLayout.LEFT ? "Move stick" : label(type);
+        return type == TouchLayout.LEFT ? "Move stick" : type == TouchLayout.TALK ? "Talk (push to talk)" : label(type);
     }
 
     // ---------- the layout, saved and in files
@@ -1202,7 +1225,7 @@ public final class TouchControls extends View implements SensorEventListener, In
 
     private String rowName(int control, boolean withHidden) {
         String name = controlName(layout.type(control));
-        if (control >= TouchLayout.BASE_COUNT)
+        if (layout.isCopy(control))
             name += " (copy)";
         if (withHidden && !layout.shown(control))
             name += " (hidden)";
@@ -1522,7 +1545,7 @@ public final class TouchControls extends View implements SensorEventListener, In
             if (layout.shown(TouchLayout.LEFT))
                 drawStick(canvas);
             for (int i = 0; i < layout.size(); i++) {
-                if (!layout.shown(i) || layout.type(i) == TouchLayout.LEFT)
+                if (!drawn(i) || layout.type(i) == TouchLayout.LEFT)
                     continue;
                 float textSize = 11 * Math.max(layout.sizeScale(i), layout.radius(i) / 36f);
                 circle(canvas, layout.x(i), layout.y(i), layout.radius(i), label(layout.type(i)),

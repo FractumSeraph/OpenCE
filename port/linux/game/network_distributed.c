@@ -109,6 +109,7 @@ void ce_replay_check_tick(void);
 #include "network_rules.h"
 #include "content_sha256.h"
 #include "../src/delta_chat_bridge.h"
+#include "networking/opence_wire.h"
 #ifdef HALO_GAME_BROWSER
 #include "../src/server_names.h"
 /* (delta_peer_game.c's: a machine's verified accounts, device and handles
@@ -1292,6 +1293,131 @@ boolean network_distributed_mcc_share_request(char const *level)
 {
 	(void)level;
 	return FALSE;
+}
+
+/* port: OpenCE's lobby kinds (below) carry the header's further bytes of
+the game's layout, as every distributed message does: OpenCE's 42 on (4
+bytes, the epoch). The layout in the lobby too, where game_connection says
+nothing yet: the host's by the number it announces, a client's by its
+host's. (ChupathingyCE's map sharing widens its messages with these too;
+this fork's map sharing is OpenCE's and doesn't: only the narrowing the
+lobby needs is here, file-local) */
+static void distributed_share_layout(
+	boolean hosting,
+	struct network_rules_layout *layout)
+{
+	network_rules_layout(hosting ? (unsigned int)delta_legacy_announce() : network_game_client_host_network_version(),
+		layout);
+}
+
+static int network_distributed_share_narrow(
+	boolean hosting,
+	void const *message,
+	int size,
+	void *out,
+	int room)
+{
+	struct network_rules_layout layout;
+	uint32_t epoch;
+
+	if (size < 0 || size > room)
+		return 0;
+	distributed_share_layout(hosting, &layout);
+	if (!layout.header_extra)
+	{
+		csmemcpy(out, message, (size_t)size);
+		return size;
+	}
+	return network_rules_header_strip((uint8_t const *)message, size, (uint8_t *)out, layout.header_extra,
+		layout.epoch_kind != 0, 0, 0, &epoch);
+}
+
+/* port: OpenCE's lobby kinds (108 to 112: network_rules.h's
+NETWORK_RULES_LOBBY_*), between a network game's rounds: the lobby's chat
+(chat.c, through the chat bridge) and version 46's lobby status
+(opence_wire_lobby.c). Each is one entry under a header of no tick and no
+checkpoint (the header's further bytes of the game's layout, the epoch 0),
+reliably over the sender's stream, as OpenCE's builds send them. A message
+of ours (its header's 8 bytes, then the entry) to the machine, or the host
+(NONE): the size sent, 0 for none */
+boolean network_distributed_between_rounds(
+	void)
+{
+	/* (the lobby shows over the main menu's scene, which runs as a game) */
+	return !game_in_progress() || main_menu_is_active();
+}
+
+int network_distributed_lobby_send(
+	long machine_index,
+	byte type,
+	void const *body,
+	int body_size)
+{
+	struct network_rules_layout layout;
+	byte message[sizeof(struct distributed_message_header) + NETWORK_RULES_LOBBY_ENTRY_LIMIT];
+	byte wide[sizeof(message) + NETWORK_RULES_HEADER_EXTRA_LIMIT];
+	int size = (int)sizeof(struct distributed_message_header) + body_size, wide_size;
+	word header = 0;
+
+	if (body_size < 0 || body_size > NETWORK_RULES_LOBBY_ENTRY_LIMIT || type < NETWORK_RULES_LOBBY_FIRST_KIND ||
+		type > NETWORK_RULES_LOBBY_LAST_KIND)
+	{
+		return 0;
+	}
+	distributed_share_layout(machine_index != NONE, &layout);
+	build_message_header(&header, (word)size, 2, 0);
+	csmemset(message, 0, sizeof(message));
+	csmemcpy(message, &header, sizeof(header));
+	message[2] = type;
+	message[3] = 1;
+	csmemcpy(message + sizeof(struct distributed_message_header), body, (size_t)body_size);
+	wide_size = network_rules_header_expand(message, size, wide, (int)sizeof(wide), layout.header_extra,
+		layout.epoch_kind != 0, 0);
+	if (!wide_size)
+		return 0;
+	if (machine_index == NONE)
+		network_distributed_client_send_reliably(wide, (word)wide_size);
+	else
+		network_distributed_server_send_to_machine_reliably(machine_index, wide, (word)wide_size);
+	return wide_size;
+}
+
+boolean network_distributed_lobby_message(
+	long machine_index,
+	void const *message,
+	word size,
+	boolean from_stream)
+{
+	byte narrow[sizeof(struct distributed_message_header) + NETWORK_RULES_LOBBY_ENTRY_LIMIT +
+		NETWORK_RULES_HEADER_EXTRA_LIMIT];
+	int narrow_size;
+	byte type;
+
+	if (size < sizeof(struct distributed_message_header))
+		return FALSE;
+	type = ((byte const *)message)[2];
+	if (type < NETWORK_RULES_LOBBY_FIRST_KIND || type > NETWORK_RULES_LOBBY_LAST_KIND)
+		return FALSE;
+	/* (a round's machine sends none: OpenCE's builds send them in the lobby
+	alone; a datagram could be anyone's, the streams alone) */
+	if (!network_distributed_between_rounds() || !from_stream)
+		return TRUE;
+	narrow_size = network_distributed_share_narrow(machine_index != NONE, message, size, narrow, (int)sizeof(narrow));
+	if (narrow_size < (int)sizeof(struct distributed_message_header) || narrow[2] != type || narrow[3] != 1)
+		return TRUE;
+	if (type <= NETWORK_RULES_LOBBY_CHAT_LAST_KIND)
+	{
+#ifdef HALO_PORT_CHAT
+		chat_bridge_lobby_message(machine_index, type, narrow + sizeof(struct distributed_message_header),
+			narrow_size - (int)sizeof(struct distributed_message_header));
+#endif
+	}
+	else
+	{
+		opence_wire_lobby_message(machine_index, type, narrow + sizeof(struct distributed_message_header),
+			narrow_size - (int)sizeof(struct distributed_message_header));
+	}
+	return TRUE;
 }
 
 /* where a message goes at the transport */

@@ -404,6 +404,8 @@ controller for player 1. With the default buttons of the profile:
 The names on the buttons follow the profile's "Button layout" (Settings >
 Gamepads): with "Swap triggers", the right trigger's button says "Grenade".
 The stick moves the player with every "Stick layout", southpaw too.
+| Guide | opens and closes the Delta Guide, as a controller's Guide button |
+| Talk | push to talk while held, as a controller's D-pad right; shown only while voice chat is push to talk (`audio.voice_chat`) |
 
 A finger that holds a button can also swipe to look, so you can fire and
 aim with one thumb ("Held buttons don't aim" in General turns this off).

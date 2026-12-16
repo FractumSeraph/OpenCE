@@ -324,6 +324,47 @@ dedicated server keeps waiting for a second player: it never needs this. */
 #define DEFAULT_START_ALONE "true"
 #endif
 
+/* the console builds (the original Xbox, the Xbox 360, the Wii U, the
+Switch, the other ports of console_build.py) and the Steam Link, whose
+defaults below stay as they were */
+#if defined(HALO_CONSOLE) || defined(HALO_CONSOLE_GL_LAYER) || defined(HALO_SWITCH_CONSOLE) || \
+	defined(HALO_WIIU_CONSOLE) || defined(HALO_XBOX_CONSOLE) || defined(HALO_XBOX360_CONSOLE) || \
+	defined(HALO_STEAMLINK)
+#define CONSOLE_DEFAULTS 1
+#endif
+
+/* Forge (game.forge) on by default on the computers since v0.9.3: FORGE in
+the Multiplayer menu. The consoles and the server keep it off */
+#if defined(CONSOLE_DEFAULTS) || defined(HALO_SERVER)
+#define DEFAULT_FORGE "false"
+#else
+#define DEFAULT_FORGE "true"
+#endif
+
+/* voice chat (audio.voice_chat): push to talk by default since v0.9.3, so
+that other players are heard and nothing is sent until the player holds the
+talk key. "off" also hears nobody. The consoles and the server keep it off */
+#if defined(CONSOLE_DEFAULTS) || defined(HALO_SERVER)
+#define DEFAULT_VOICE_CHAT "\"off\""
+#else
+#define DEFAULT_VOICE_CHAT "\"push_to_talk\""
+#endif
+
+/* the 64-bit computers' sharper textures since v0.9.3: anisotropic
+filtering at 16X and every model at full detail at any distance, which the
+Xbox had neither of. On an M-series Mac at 1920x1080 neither cost anything
+the frame times could show, on bgfx (Metal) or OpenGL, at b30's start or
+a10's first fight. The 32-bit builds, for older computers, Android, the
+consoles and the server keep the Xbox's (the Xbox preset sets them back,
+Performance as well) */
+#if defined(HALO_64BIT) && !defined(HALO_ANDROID) && !defined(HALO_SERVER) && !defined(CONSOLE_DEFAULTS)
+#define DEFAULT_ANISOTROPIC_FILTERING "16"
+#define DEFAULT_FULL_MODEL_DETAIL "true"
+#else
+#define DEFAULT_ANISOTROPIC_FILTERING "0"
+#define DEFAULT_FULL_MODEL_DETAIL "false"
+#endif
+
 /* What draws the Chupathingy menus' Video, Audio and Network Setup and
 Delta Privacy: the overlay where the build has it (the Guide's builds,
 menu_screens.c), the pages of widgets elsewhere (the consoles, which show
@@ -555,7 +596,7 @@ static const struct config_setting config_settings[] =
 		"the pixels. \"low\": one of each 3x3 block (4x4 at 1920x1080), one\n"
 		"and one. \"auto\" (the default): medium on an integrated GPU (an\n"
 		"APU), high on others. Live, drawing only." },
-	{ "display.glow", _config_string, "\"off\"", "HALO_GLOW", _environment_value, _platform_desktop,
+	{ "display.glow", _config_string, "\"off\"", "HALO_GLOW", _environment_value, _platform_all,
 		"A bloom (OpenGL and bgfx). \"off\" (the default) draws as the Xbox\n"
 		"does. \"on\": the lights, the self-lit surfaces, plasma and muzzle\n"
 		"flashes glow, seven levels wide (past white with display.hdr, from\n"
@@ -563,10 +604,10 @@ static const struct config_setting config_settings[] =
 		"retired in v0.9.3, added the sky's light streaked toward the sun\n"
 		"(OpenGL): a file that has it is asked once about \"on\" where it\n"
 		"drew them." },
-	{ "display.glow_intensity", _config_real, "0.45", "HALO_GLOW_INTENSITY", _environment_value, _platform_desktop,
+	{ "display.glow_intensity", _config_real, "0.45", "HALO_GLOW_INTENSITY", _environment_value, _platform_all,
 		"display.glow's strength, 0 to 4 (0.45, the default: subtle). Set here\n"
 		"only; display.lighting's \"max\" turns the glow on." },
-	{ "display.glow_threshold", _config_real, "0.6", "HALO_GLOW_THRESHOLD", _environment_value, _platform_desktop,
+	{ "display.glow_threshold", _config_real, "0.6", "HALO_GLOW_THRESHOLD", _environment_value, _platform_all,
 		"The brightness (linear, 1 is white) display.glow starts from." },
 	{ "display.lighting_unit_floor", _config_real, "0.8", "HALO_LIGHTING_UNIT_FLOOR", _environment_value,
 		_platform_desktop,
@@ -580,6 +621,27 @@ static const struct config_setting config_settings[] =
 		"rest), and its model shaders' normal and specular maps and its BSPs'\n"
 		"directional lightmaps (the bgfx renderer). Only maps that have them\n"
 		"change; false draws them without, for performance." },
+	{ "display.opensauce_weapon_forward", _config_real, "0.0", "HALO_OPENSAUCE_WEAPON_FORWARD", _environment_value,
+		_platform_all,
+		"On an OpenSauce map, move your weapon and arms forward (or back, below\n"
+		"0) by this many world units, -1 to 1, as OpenSauce's weapon position\n"
+		"did. Only how it looks changes. 0 leaves it where the map has it." },
+	{ "display.opensauce_weapon_right", _config_real, "0.0", "HALO_OPENSAUCE_WEAPON_RIGHT", _environment_value,
+		_platform_all,
+		"On an OpenSauce map, move your weapon and arms right (or left, below 0)\n"
+		"by this many world units, -1 to 1. Only how it looks changes." },
+	{ "display.opensauce_weapon_up", _config_real, "0.0", "HALO_OPENSAUCE_WEAPON_UP", _environment_value,
+		_platform_all,
+		"On an OpenSauce map, move your weapon and arms up (or down, below 0)\n"
+		"by this many world units, -1 to 1. Only how it looks changes." },
+	{ "display.opensauce_motion_blur", _config_boolean, "false", "HALO_OPENSAUCE_MOTION_BLUR", _environment_value,
+		_platform_all,
+		"On an OpenSauce map, blur the view as the camera moves, as OpenSauce's\n"
+		"motion blur did (the OpenGL and bgfx renderers). Off at first." },
+	{ "display.opensauce_motion_blur_amount", _config_real, "1.0", "HALO_OPENSAUCE_MOTION_BLUR_AMOUNT",
+		_environment_value, _platform_all,
+		"How strong display.opensauce_motion_blur is, 0 to 5. 1 is OpenSauce's\n"
+		"own." },
 	/* (the two display.opensauce_effects took the place of, until v0.9.3:
 	read while it isn't set, config_opensauce_effects) */
 	{ "display.opensauce_post_processing", _config_boolean, "true", "HALO_OPENSAUCE_POST_PROCESSING",
@@ -650,10 +712,10 @@ static const struct config_setting config_settings[] =
 		"them sharp (best with a higher display.shadow_resolution). The\n"
 		"rasterizer_shadows_convolution console global sets it until this\n"
 		"changes." },
-	{ "display.anisotropic_filtering", _config_integer, "0", "HALO_ANISOTROPIC_FILTERING", _environment_value,
-		_platform_all,
+	{ "display.anisotropic_filtering", _config_integer, DEFAULT_ANISOTROPIC_FILTERING, "HALO_ANISOTROPIC_FILTERING",
+		_environment_value, _platform_all,
 		"Sharper textures seen at an angle: 0, 2, 4, 8 or 16.\n"
-		"0 is off, as on the Xbox." },
+		"0 is off, as on the Xbox. 16 by default on the 64-bit computers." },
 	{ "display.dxt1_astc", _config_boolean, "true", "HALO_DXT1_ASTC", _environment_value, _platform_android,
 		"On a GPU without DXT textures (Mali), give it the DXT1 textures as ASTC,\n"
 		"which holds them nearly as they are in a quarter of the memory of the\n"
@@ -752,22 +814,6 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "display.duct_tape_logo", _config_boolean, "false", "HALO_DUCT_TAPE_LOGO", _environment_value, _platform_all,
 		"Tape over the main menu's logo, in the Chupathingy menus. A certain\n"
 		"code on the main menu changes it." },
-	{ "display.map_show_new_game", _config_string, "\"all\"", "HALO_MAP_SHOW_NEW_GAME", _environment_value,
-		_platform_all,
-		"Which maps New Game's multiplayer list shows: \"all\", \"xbox\", \"ce\",\n"
-		"\"md\" or \"mcc\". Show in the list changes it." },
-	{ "display.map_sort_new_game", _config_string, "\"default\"", "HALO_MAP_SORT_NEW_GAME", _environment_value,
-		_platform_all,
-		"The order of New Game's multiplayer list: \"default\", \"az\" or\n"
-		"\"recent\" (recently added first). Sort in the list changes it." },
-	{ "display.map_show_create_game", _config_string, "\"all\"", "HALO_MAP_SHOW_CREATE_GAME", _environment_value,
-		_platform_all,
-		"Which maps Create Game's map list shows: \"all\", \"xbox\", \"ce\",\n"
-		"\"md\" or \"mcc\". Show in the list changes it." },
-	{ "display.map_sort_create_game", _config_string, "\"default\"", "HALO_MAP_SORT_CREATE_GAME",
-		_environment_value, _platform_all,
-		"The order of Create Game's map list: \"default\", \"az\" or \"recent\"\n"
-		"(recently added first). Sort in the list changes it." },
 	{ "display.theme", _config_string, "\"blue\"", "HALO_THEME", _environment_value, _platform_all,
 		"The colors of the Delta Guide and the setup screen: \"blue\" (Halo\n"
 		"Blue), \"green\" (Dashboard Green), \"orange\" (Visor Orange),\n"
@@ -1071,9 +1117,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all,
 		"Draw Custom Edition and HaloMD maps to 2250, as Chimera does.\n"
 		"Off keeps 1024, as Halo PC did. The Xbox's maps keep theirs." },
-	{ "display.full_model_detail", _config_boolean, "false", "HALO_FULL_MODEL_DETAIL", _environment_value,
-		_platform_all,
-		"Draw every model at full detail at any distance." },
+	{ "display.full_model_detail", _config_boolean, DEFAULT_FULL_MODEL_DETAIL, "HALO_FULL_MODEL_DETAIL",
+		_environment_value, _platform_all,
+		"Draw every model at full detail at any distance. On by default on the\n"
+		"64-bit computers; the Xbox lowered the detail with distance." },
 	{ "display.per_pixel_lighting", _config_boolean, "false", "HALO_PER_PIXEL_LIGHTING", _environment_value,
 		_platform_all,
 		"Light models for each pixel instead of each vertex." },
@@ -1097,7 +1144,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"through each other. false: 24 bits, as the Xbox's. Taken up when the\n"
 		"game starts." },
 	{ "display.light_effects", _config_string, "\"auto\"", "HALO_LIGHT_EFFECTS", _environment_value,
-		_platform_desktop,
+		_platform_all,
 		"Light from projectiles, muzzle flashes, glowing emitters and held\n"
 		"weapons, with soft falloff, and blocked by walls. \"high\" is all of\n"
 		"it, \"low\" only the shots and muzzle flashes, \"off\" the game's own\n"
@@ -1457,11 +1504,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"\"linear\" resamples linearly." },
 #ifdef HALO_PORT_VOICE_AUDIO
 	/* ---- voice chat (port/linux/src/voice.c, port/linux/game/voice_game.c) */
-	{ "audio.voice_chat", _config_string, "\"off\"", "HALO_VOICE_CHAT", _environment_value, _platform_all,
-		"Voice chat: \"off\" (the default), \"push_to_talk\" (hold V, or the\n"
-		"D-pad right) or \"open_mic\" (talks while you speak). The microphone\n"
-		"opens only when you first talk. Voice goes through the game's host and\n"
-		"is never recorded." },
+	{ "audio.voice_chat", _config_string, DEFAULT_VOICE_CHAT, "HALO_VOICE_CHAT", _environment_value, _platform_all,
+		"Voice chat: \"push_to_talk\" (the default: hold V, or the D-pad\n"
+		"right), \"open_mic\" (talks while you speak) or \"off\" (you neither\n"
+		"talk nor hear anyone). The microphone opens only when you first talk.\n"
+		"Voice goes through the game's host and is never recorded." },
 	{ "audio.voice_channel", _config_string, "\"team\"", "HALO_VOICE_CHANNEL", _environment_value, _platform_all,
 		"The channel you talk on: \"party\", \"team\", \"proximity\" (players\n"
 		"near you, heard from where you are) or \"everyone\" (if the host\n"
@@ -1519,6 +1566,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all,
 		"How fast the view turns up and down with the mouse.\n"
 		"0 uses input.mouse_sensitivity." },
+	{ "input.controller_vibration", _config_boolean, "true", "HALO_CONTROLLER_VIBRATION", _environment_value,
+		_platform_all,
+		"Let the game shake the controller (and the phone, with the touch controls):\n"
+		"the weapons, explosions, hits, vehicles and the Delta Guide's buzz. With\n"
+		"false no rumble reaches the hardware. On by default." },
 	{ "input.invert_mouse", _config_boolean, "false", "HALO_MOUSE_INVERT", _environment_set_is_true, _platform_all,
 		"Moving the mouse forward looks down." },
 	{ "input.mouse_aim_assist", _config_boolean, "false", "HALO_MOUSE_AIM_ASSIST", _environment_value, _platform_all,
@@ -1786,7 +1838,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 #endif
 	{ "delta.hint_shown", _config_integer, "0", "HALO_DELTA_HINT_SHOWN", _environment_value, _platform_all,
 		"How many times the main menu has said how to open the Delta Guide\n"
-		"(it says so three times, then no more)." },
+		"(it says so once each time Chupathingy starts, while delta.menu_item\n"
+		"is off)." },
 	{ "delta.guide_background", _config_string, "\"auto\"", "HALO_DELTA_GUIDE_BACKGROUND", _environment_value,
 		_platform_all,
 		"What the Delta Guide draws behind its panel: \"plain\" (a dark\n"
@@ -1894,47 +1947,47 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"downloaded (OpenCE's setting)." },
 #if HALO_MCC
 #ifndef HALO_CONSOLE_NO_FORGE
-	{ "game.forge", _config_boolean, "false", "HALO_FORGE", _environment_value, _platform_desktop,
+	{ "game.forge", _config_boolean, DEFAULT_FORGE, "HALO_FORGE", _environment_value, _platform_all,
 		"Forge, the layout editor of the multiplayer maps and the campaign\n"
 		"missions (their AI characters): FORGE in the Multiplayer menu, and the\n"
-		"console's forge commands. Local games only.\n"
-		"FORGE in the Delta Guide's SETTINGS. See docs/forge.md." },
+		"console's forge commands. Local games only. On by default on the\n"
+		"computers. FORGE in the Delta Guide's SETTINGS. See docs/forge.md." },
 	/* (forge.h FORGE_BUILD_MAXIMUM_OBJECTS and _AI: a build with the console's
 	tables keeps the console's numbers) */
 #ifdef HALO_CONSOLE_LIMITS
-	{ "game.forge_objects", _config_integer, "256", "HALO_FORGE_OBJECTS", _environment_value, _platform_desktop,
+	{ "game.forge_objects", _config_integer, "256", "HALO_FORGE_OBJECTS", _environment_value, _platform_all,
 		"Forge: the most objects and markers a layout holds (64 to 256 on this\n"
 		"build). A layout of more places what fits. See docs/forge.md." },
-	{ "game.forge_ai", _config_integer, "32", "HALO_FORGE_AI", _environment_value, _platform_desktop,
+	{ "game.forge_ai", _config_integer, "32", "HALO_FORGE_AI", _environment_value, _platform_all,
 		"Forge: the most AI characters alive at once (8 to 32 on this build).\n"
 		"Past it, the rest wait for room. See docs/forge.md." },
 #else
-	{ "game.forge_objects", _config_integer, "512", "HALO_FORGE_OBJECTS", _environment_value, _platform_desktop,
+	{ "game.forge_objects", _config_integer, "512", "HALO_FORGE_OBJECTS", _environment_value, _platform_all,
 		"Forge: the most objects and markers a layout holds (64 to 512). A\n"
 		"layout of more places what fits. See docs/forge.md." },
-	{ "game.forge_ai", _config_integer, "128", "HALO_FORGE_AI", _environment_value, _platform_desktop,
+	{ "game.forge_ai", _config_integer, "128", "HALO_FORGE_AI", _environment_value, _platform_all,
 		"Forge: the most AI characters alive at once (8 to 128). Past it, the\n"
 		"rest wait for room. See docs/forge.md." },
 #endif
 	{ "game.forge_hold_to_delete", _config_string, "\"off\"", "HALO_FORGE_HOLD_TO_DELETE", _environment_value,
-		_platform_desktop,
+		_platform_all,
 		"How Forge's monitor deletes: \"off\" at a press of Y or the delete key,\n"
 		"\"controller\" when the controller's Y is held half a second (the key\n"
 		"still at a press), \"all\" when either is held. DELETE in the Forge\n"
 		"menu's OPTIONS. See docs/forge.md." },
 	{ "game.forge_grab_range", _config_string, "\"far\"", "HALO_FORGE_GRAB_RANGE", _environment_value,
-		_platform_desktop,
+		_platform_all,
 		"How far Forge's crosshair reaches to grab, copy or delete: \"near\"\n"
 		"(20 world units, about 60 m), \"medium\" (35 world units, about 105 m)\n"
 		"or \"far\" (60 world units, about 180 m: the default). GRAB RANGE in the\n"
 		"Forge menu's OPTIONS. See docs/forge.md." },
-	{ "game.forge_full_list", _config_boolean, "false", "HALO_FORGE_FULL_LIST", _environment_value, _platform_desktop,
+	{ "game.forge_full_list", _config_boolean, "false", "HALO_FORGE_FULL_LIST", _environment_value, _platform_all,
 		"Forge's full object list: the Forge menu lists every object the map's\n"
 		"tags have (DEVICES and BIPEDS too), and OTHER MAPS brings objects in\n"
 		"from the other maps in your maps folder (a Banshee on Blood Gulch).\n"
 		"FULL OBJECT LIST in the Forge menu's OPTIONS. See docs/forge.md." },
 	{ "game.forge_held_facing", _config_string, "\"keep\"", "HALO_FORGE_HELD_FACING", _environment_value,
-		_platform_desktop,
+		_platform_all,
 		"What Forge's monitor holds: \"keep\" keeps the facing it was grabbed\n"
 		"with (the default); \"view\" turns it with the camera until you turn it\n"
 		"by hand. HELD FACING in the Forge menu's OPTIONS. See docs/forge.md." },
@@ -4657,9 +4710,10 @@ kept for display.glow's retired values and never used; 15, the Chupathingy
 menus' settings pages on the overlay (display.menus_engine, v0.9.3), asked
 of the files with the Chupathingy menus only (config_find_new_defaults);
 16, the glow without the sun's light shafts, display.glow "shafts" retired
-(config_glow_shafts_pending, v0.9.3). A file answered for an earlier
-generation is asked about the later ones only */
-#define CONFIG_DEFAULTS_GENERATION 16
+(config_glow_shafts_pending, v0.9.3); 17, Forge, push to talk, anisotropic
+filtering and full model detail on the computers (v0.9.3). A file answered
+for an earlier generation is asked about the later ones only */
+#define CONFIG_DEFAULTS_GENERATION 17
 /* (generation 13's question: config_frame_rate_pending) */
 #define CONFIG_FRAME_RATE_GENERATION 13
 /* (generation 16's: config_glow_shafts_pending) */
@@ -5566,6 +5620,22 @@ static const struct
 	"widgets" keeps them) */
 	{ "display.menus_engine", "\"widgets\"", 0, "The new Video, Audio and Network pages", 15 },
 #endif
+#if !defined(CONSOLE_DEFAULTS) && !defined(HALO_SERVER) && !defined(HALO_CONSOLE_NO_FORGE)
+	/* Forge off, the default until 0.9.3 put FORGE in the computers'
+	Multiplayer menu (a file that names false keeps it off) */
+	{ "game.forge", "false", 0, "Forge in the Multiplayer menu", 17 },
+#endif
+#if !defined(CONSOLE_DEFAULTS) && !defined(HALO_SERVER) && defined(HALO_PORT_VOICE_AUDIO)
+	/* voice chat off, hearing nobody, the default until 0.9.3 made it push
+	to talk (a file that names "off" keeps it) */
+	{ "audio.voice_chat", "\"off\"", 0, "Voice chat: hear others, hold V or the D-pad right to talk", 17 },
+#endif
+#if defined(HALO_64BIT) && !defined(HALO_ANDROID) && !defined(HALO_SERVER) && !defined(CONSOLE_DEFAULTS)
+	/* the Xbox's texture sampling and model detail, the defaults until
+	0.9.3 (a file that names 0 or false keeps them) */
+	{ "display.anisotropic_filtering", "0", 0, "Sharper textures at an angle (16X anisotropic filtering)", 17 },
+	{ "display.full_model_detail", "false", 0, "Full model detail at any distance", 17 },
+#endif
 };
 
 #define NUMBER_OF_CONFIG_OLD_DEFAULTS (sizeof(config_old_defaults) / sizeof(config_old_defaults[0]))
@@ -5617,6 +5687,14 @@ static const struct
 	and its other words ("retail", "lan-party") leave the look's */
 	{ "display.look", "display.preset", OLD_DEFAULT_LOOK, 0 },
 	{ "tuning.preset", NULL, NULL, 0 },
+	/* the retired map lists' SHOW and SORT, which nothing reads since
+	v0.9.3: an older file's lines are taken out. (port, this fork:
+	ChupathingyCE retires the Workshop's MCC collections too; this fork's MCC
+	map list, OpenCE's, still reads game.mcc_collections, so it stays) */
+	{ "display.map_show_new_game", NULL, NULL, 0 },
+	{ "display.map_sort_new_game", NULL, NULL, 0 },
+	{ "display.map_show_create_game", NULL, NULL, 0 },
+	{ "display.map_sort_create_game", NULL, NULL, 0 },
 };
 
 #define NUMBER_OF_CONFIG_RENAMED (sizeof(config_renamed) / sizeof(config_renamed[0]))
@@ -7214,6 +7292,7 @@ static const struct
 	{ "display.particle_ticks", "particle_ticks", 0, 0, 0, "true", NULL },
 	{ "display.shadow_resolution", "shadows", 0, 0, 0, "128", NULL },
 	{ "display.anisotropic_filtering", "aniso", 0, 0, 0, "0", NULL },
+	{ "display.full_model_detail", "model_detail", 0, 0, 0, "false", NULL },
 	{ "display.anti_aliasing", "aa", 0, 0, 0, "off", NULL },
 	{ "display.per_pixel_lighting", "per_pixel", 0, 0, 0, "false", NULL },
 	{ "display.light_effects", "light_effects", 0, 0, 0, "off", NULL },
@@ -7404,6 +7483,8 @@ static const struct
 } config_look_knobs[] =
 {
 	{ "display.shadow_resolution", "shadows", { NULL, "128" } },
+	{ "display.anisotropic_filtering", "aniso", { NULL, "0" } },
+	{ "display.full_model_detail", "model_detail", { NULL, "false" } },
 	/* (the light effects, the doors and the rest: the lighting's level,
 	config_lighting_knobs) */
 	{ "display.lighting", "lighting", { NULL, "xbox" } },
@@ -7436,7 +7517,8 @@ is "xbox", config_look_knobs); Performance's own values for the light
 effects and per-pixel lighting come first, unless the player chose the
 level (config_tuning_apply). A setting a build has not, or that draws
 nothing there, is left out: the Light effects on the consoles, and the glow
-where there is no modern lighting (halo_port_features.h). The log says the
+where neither modern lighting (halo_port_features.h) nor Android's bgfx
+draws it. The log says the
 level and its settings at the start and at each map ("lighting: at=boot")
 and each change ("lighting: change"). */
 
@@ -7463,7 +7545,7 @@ static const struct
 #endif
 	{ "display.doors_block_light", "doors_block_light", { "false", NULL, NULL } },
 	{ "display.per_pixel_lighting", "per_pixel", { NULL, NULL, "true" } },
-#ifdef HALO_PORT_MODERN_LIGHTING
+#if defined(HALO_PORT_MODERN_LIGHTING) || defined(HALO_ANDROID)
 	{ "display.glow", "glow", { NULL, NULL, "on" } },
 #endif
 };

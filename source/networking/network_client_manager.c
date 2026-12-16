@@ -2575,7 +2575,7 @@ boolean network_game_client_initiate_join_game(
 			network_game_client_joined_home = TRUE;
 			/* (this host's own flags: the features it reads) */
 			network_game_client_joined_flags_known = TRUE;
-			network_game_client_joined_flags = (byte)opence_wire_advertised_flags(opence_wire_host_reads_features());
+			network_game_client_joined_flags = (byte)opence_wire_advertised_flags(opence_wire_host_reads_features(), 0);
 		}
 #endif
 	}
@@ -3755,6 +3755,10 @@ static void network_game_client_send_join_request(
 		the fork's built-in 42 and 43 layouts say no further bytes) */
 		short tail = (short)network_rules_join_request_tail_size(version, native);
 		int extra = native + tail;
+
+		/* (port: whether it offered OpenCE's lobby status, version 46:
+		this fork's word is the request's own version field) */
+		opence_wire_client_joined(join_game_request.network_version);
 
 		if (extra)
 		{

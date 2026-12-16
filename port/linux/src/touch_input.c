@@ -260,10 +260,15 @@ enum
 	/* input.touch_controls: "on" and "off" (neither for "auto") */
 	_touch_scene_on = 1 << 2,
 	_touch_scene_off = 1 << 3,
+	/* audio.voice_chat is "push_to_talk": the overlay shows Talk */
+	_touch_scene_talk = 1 << 4,
 };
 
 /* the touch controls' stick at port 0's last read, -1..1, y down */
 static float move_x, move_y;
+
+/* the overlay's Guide held, at the last read (touch_input_guide_held) */
+static int guide_held;
 
 /* input.touch_controls as _touch_scene_on, _touch_scene_off or 0 ("auto");
 none, or a value it does not know, is "on": a controller seen where there is
@@ -283,6 +288,10 @@ static int touch_controls_setting(void)
 			setting = 0;
 		else if (value && !strcmp(value, "off"))
 			setting = _touch_scene_off;
+		/* (Talk: held, as a controller's d-pad right, voice_game.c) */
+		value = config_string("audio.voice_chat");
+		if (value && !strcmp(value, "push_to_talk"))
+			setting |= _touch_scene_talk;
 	}
 	return setting;
 }
@@ -304,6 +313,11 @@ int touch_input_screen_buttons(void)
 	return setting == _touch_scene_on || !(devices & TOUCH_DEVICE_CONTROLLER);
 }
 #endif
+
+int touch_input_guide_held(void)
+{
+	return guide_held;
+}
 
 void touch_input_controls(XINPUT_GAMEPAD *pad, int menus)
 {
@@ -373,6 +387,9 @@ void touch_input_controls(XINPUT_GAMEPAD *pad, int menus)
 		if (state[6] & (1 << index))
 			pad->wButtons |= digital[index];
 	}
+	/* (SDL's Guide button, 5: not the game's, the Delta Guide's,
+	xinput_sdl.c's guide_asks) */
+	guide_held = (state[6] & (1 << 5)) != 0;
 	/* the shoulders are white and black, as a DualSense's L1 and R1 */
 	if (state[6] & (1 << 9))
 		pad->bAnalogButtons[XINPUT_GAMEPAD_WHITE] = 0xff;

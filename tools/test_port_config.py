@@ -60,6 +60,10 @@ DEFAULTS = {
 		"network.team_change": "off",
 		"lua.scripts": "true",
 		"display.menus_engine": "overlay",
+		"game.forge": "true",
+		"audio.voice_chat": "push_to_talk",
+		"display.anisotropic_filtering": "16",
+		"display.full_model_detail": "true",
 	},
 	"desktop32": {
 		"display.anti_aliasing": "off",
@@ -72,6 +76,10 @@ DEFAULTS = {
 		"display.follow_camera": "off",
 		"network.team_change": "off",
 		"display.menus_engine": "overlay",
+		# (game.forge: added below where this build has it)
+		"audio.voice_chat": "push_to_talk",
+		"display.anisotropic_filtering": "0",
+		"display.full_model_detail": "false",
 	},
 	"android": {
 		"display.anti_aliasing": "off",
@@ -84,6 +92,8 @@ DEFAULTS = {
 		"display.follow_camera": "off",
 		"network.team_change": "off",
 		"display.menus_engine": "overlay",
+		"game.forge": "true",
+		"audio.voice_chat": "push_to_talk",
 	},
 	"server": {
 		"display.anti_aliasing": "off",
@@ -106,8 +116,15 @@ DEFAULTS = {
 		"display.follow_camera": "off",
 		"network.team_change": "off",
 		"display.menus_engine": "widgets",
+		"display.anisotropic_filtering": "0",
+		"display.full_model_detail": "false",
 	},
 }
+
+# (desktop32 built on the Mac, __APPLE__ taken away and no __linux__, has no
+# HALO_MCC, which Forge's settings are under; on Linux it has them)
+if sys.platform.startswith("linux"):
+	DEFAULTS["desktop32"]["game.forge"] = "true"
 
 # the settings an existing file would see change, for each kind of build, with
 # the value the previous release had (the dedicated server is not asked: its
@@ -126,14 +143,20 @@ OLD = {
 	"network.team_change": "balanced",
 	"lua.scripts": "false",
 	"display.menus_engine": "widgets",
+	"game.forge": "false",
+	"audio.voice_chat": "off",
+	"display.anisotropic_filtering": "0",
+	"display.full_model_detail": "false",
 }
 CHANGED = {
-	"desktop": ["display.menus", "display.anti_aliasing", "display.shadow_resolution", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "lua.scripts", "display.renderer", "display.menus_engine"],
-	"desktop32": ["display.menus", "display.shadow_resolution", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "display.menus_engine"],
-	"android": ["display.menus", "display.shadow_resolution", "audio.buffer_frames", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "display.menus_engine"],
+	"desktop": ["display.menus", "display.anti_aliasing", "display.shadow_resolution", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "lua.scripts", "display.renderer", "display.menus_engine", "game.forge", "audio.voice_chat", "display.anisotropic_filtering", "display.full_model_detail"],
+	"desktop32": ["display.menus", "display.shadow_resolution", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "display.menus_engine", "audio.voice_chat"],
+	"android": ["display.menus", "display.shadow_resolution", "audio.buffer_frames", "network.tunnel_port", "game.start_with_one_player", "audio.hrtf", "display.player_names", "display.follow_camera", "network.team_change", "display.menus_engine", "audio.voice_chat", "game.forge"],
 	"server": [],
 	"console": ["display.menus", "display.shadow_resolution", "game.start_with_one_player", "display.follow_camera", "network.team_change"],
 }
+if sys.platform.startswith("linux"):
+	CHANGED["desktop32"].append("game.forge")
 # the changes of the second question (game.defaults_answered = 2), the
 # third (3), the fourth (4) and the latest (CONFIG_DEFAULTS_GENERATION): a
 # file answered for an earlier one is asked about the later ones only
@@ -141,7 +164,7 @@ SECOND = ["network.tunnel_port"]
 THIRD = ["game.start_with_one_player"]
 FOURTH = ["audio.hrtf"]
 LATEST = ["display.player_names", "display.follow_camera", "network.team_change", "lua.scripts", "display.renderer",
-	"display.menus_engine"]
+	"display.menus_engine", "game.forge", "audio.voice_chat", "display.anisotropic_filtering", "display.full_model_detail"]
 # (port, this fork: no sixth, ChupathingyCE's audio.resampling, which this
 # fork's mixer reads only for "linear"; the seventh, the original Xbox's 4:3
 # picture, is the Xbox's only, which asks nothing: test_xbox_follows_new_defaults)
@@ -152,8 +175,10 @@ LATEST = ["display.player_names", "display.follow_camera", "network.team_change"
 # test_steamlink_preset; the fourteenth went unused; the fifteenth, the
 # menus' settings pages on the overlay, the Guide's builds' only, and not a
 # file that names the Xbox menus: test_menus_engine_xbox_set; the sixteenth,
-# display.glow's retired "shafts", where OpenGL draws them: test_retired_values)
-GENERATION = "16"
+# display.glow's retired "shafts", where OpenGL draws them: test_retired_values; the seventeenth,
+# Forge, push to talk, anisotropic filtering and full model detail on the
+# computers, ChupathingyCE's v0.9.3)
+GENERATION = "17"
 NEW = {"display.menus": "chupathingy"}
 
 # the macros each kind of build is compiled with; the others are not macOS
@@ -1643,7 +1668,8 @@ def test_tuning(program, directory, defaults, kind):
 	check(knobs["preset"] == ("performance", "") and knobs["particles"] == ("512", "(hand)"), f"tuning/potato: {knobs}")
 	check(knobs["shadows"] == ("128", "(preset)"), f"tuning/potato: {knobs}")
 	check(lines[1].startswith("tuning: differs from the defaults: preset=performance ") and "particles=512(hand)" in lines[1]
-		and "aniso=" not in lines[1], f"tuning/potato: {lines[1]!r}")
+		and ("aniso=" in lines[1]) == (DEFAULTS[kind].get("display.anisotropic_filtering", "0") != "0"),
+		f"tuning/potato: {lines[1]!r}")
 	# (potato sets knobs here: nothing to own up to)
 	check(not any("changes nothing" in line for line in lines), f"tuning/potato: {lines}")
 	# (each potato knob this build has is at the preset's value but the one set by hand)
@@ -2238,10 +2264,11 @@ def test_rows_preset_accept(program, directory, kind):
 	case = case_with("performance", {"display.preset": '"performance"'})
 	_, output = case.run("rows", "value", "display.lighting")
 	enhanced = row_values(output)["display.lighting"][2]
-	# (CUSTOM where Performance turns the light effects off: not on Android
-	# and the consoles, which have none)
+	# (CUSTOM where Performance turns the light effects off: not on the
+	# consoles, which have none)
 	custom = row_values(output)["display.lighting"][0] == "CUSTOM"
-	check(custom == (kind in ("desktop", "desktop_glow", "desktop32", "steamlink")), f"accept/performance: {output}")
+	check(custom == (kind in ("desktop", "desktop_glow", "desktop32", "steamlink", "android")),
+		f"accept/performance: {output}")
 	_, output = case.run("rows", "choose", "display.lighting", str(enhanced))
 	check("choose=1" in output and row_values(output)["display.lighting"][0] == "ENHANCED", f"accept/enhanced: {output}")
 	check(file_values(case, "display.lighting")["display.lighting"] == '"enhanced"', f"accept/enhanced: {case.text()}")
@@ -3191,7 +3218,8 @@ def test_lighting(program, directory, defaults, kind):
 	if kind == "server":
 		check(not lines and "\n# lighting = " not in case.text(), f"lighting/server: {lines}")
 		return
-	effects = kind not in ("android", "console")
+	# (Android's: with bgfx, asked at run time, lighting_config.c)
+	effects = kind != "console"
 	check('\n# lighting = "enhanced"\n' in case.text(), "lighting: not in a new file")
 	check(values == {"display.lighting": "enhanced", "display.doors_block_light": "true",
 		"display.per_pixel_lighting": "false"}, f"lighting: {values}")

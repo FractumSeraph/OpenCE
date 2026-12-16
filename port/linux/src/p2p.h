@@ -257,6 +257,21 @@ one as it was): the game's server calls it as they change (calling it with
 the same again costs little) */
 void p2p_set_game_listing(const char *name, const char *map, const char *gametype, int engine_type, int kind,
 	int open, int in_progress, int has_teams, unsigned int version);
+/* the map's format in a listing (OpenCE's network version 46: its stamp's
+fourth byte), by its family: not said, an Xbox map, a Custom Edition map,
+an MCC map */
+enum
+{
+	P2P_MAP_UNKNOWN = 0,
+	P2P_MAP_XBOX = 1,
+	P2P_MAP_CE = 2,
+	P2P_MAP_MCC = 3
+};
+/* the hosted game's bots among the players p2p_set_game_player_counts says
+(-1: not known) and its map's format (P2P_MAP_*): its listing then counts
+people and bots apart, as OpenCE's browsers of 46 show them, when they fit
+(p2p_listing_population_fits). The game's server calls it as they change */
+void p2p_set_game_population(int bot_count, int map_format);
 /* the server browser: while on, the public games are gathered (asked for
 when turned on, and by p2p_lobby_refresh) */
 void p2p_lobby_browse(int on);
@@ -281,7 +296,13 @@ enum
 	shown from one of them: player_link.c) */
 	P2P_LISTING_MAXIMUM_MASTERS = 4,
 	P2P_LISTING_MASTER_KEY_ID_SIZE = 8,
+	/* the most players a listing that counts bots apart may say (OpenCE's
+	browsers of 46 turn away one with more) */
+	P2P_LISTING_MAXIMUM_PLAYERS = 128,
 };
+/* whether people and bots may be listed apart: both said, and together no
+more than the most players, which is 1 to P2P_LISTING_MAXIMUM_PLAYERS */
+int p2p_listing_population_fits(int people, int bots, int maximum);
 
 struct p2p_listing
 {
@@ -333,6 +354,12 @@ struct p2p_listing
 	char region[P2P_LISTING_REGION_SIZE + 1];
 	/* the network version its host plays (another's cannot be joined) */
 	unsigned short network_version;
+	/* the stamp's bots (OpenCE's version 46): player_count is then the
+	people alone; -1 when the listing does not say (player_count is
+	everyone) */
+	short bot_count;
+	/* the map's format (P2P_MAP_*), from the same stamp */
+	unsigned char map_format;
 	/* an OpenCE dedicated server's game, by its flags (OpenCE's 32 without
 	ChupathingyCE's 128: delta_compat_opence_server_listing): only a label in
 	the lists */

@@ -239,6 +239,7 @@ static void network_game_client_handle_distributed(
 	if (widened_size)
 		network_distributed_handle_message(NONE, widened, (word)widened_size);
 }
+boolean network_distributed_lobby_message(long machine_index, void const *message, word size, boolean from_stream);
 boolean network_distributed_mcc_share_message(long machine_index, void const *message, word size);
 
 /* ---------- constants */
@@ -367,7 +368,11 @@ struct message_server_postgame_keep_alive
 
 struct message_server_begin_game
 {
-	long unused;
+	/* port: the host's game time, its low 16 bits (in place of an unused
+	long). The message carries the first two bytes as a short, which on a
+	big-endian machine are a long's high half, so it is a short here */
+	short unused;
+	short pad;
 };
 
 struct message_server_graceful_game_exit_pregame
@@ -783,6 +788,13 @@ boolean network_game_client_handle_message(
 				address */
 				if (network_game_client_address_matches_server(client, source_address))
 				{
+					/* port: OpenCE's lobby kinds (108 to 112), between rounds:
+					its lobby chat and lobby status (network_distributed.h) */
+					if (network_distributed_lobby_message(NONE, message, message_size,
+						!network_connection_last_read_was_unreliable()))
+					{
+						break;
+					}
 #ifdef HALO_GAME_BROWSER
 					/* port: map sharing's (83 to 86), to a map fetch alone
 					(port/linux/game/map_share_client.c); anything else's
@@ -1762,7 +1774,7 @@ static boolean network_game_client_handle_message_server_begin_game(
 			short packet_type = _message_server_begin_game;
 			short packet_version = NETWORK_GAME_MESSAGE_VERSION;
 
-			/* (it decodes 16 bits of its long: the rest zero) */
+			/* (it decodes a short: the pad stays zero) */
 			csmemset(&begin_game, 0, sizeof(begin_game));
 			message_size -= sizeof(word);
 			if (decode_network_game_message(
@@ -1776,7 +1788,7 @@ static boolean network_game_client_handle_message_server_begin_game(
 				/* (a game in progress: the host's time, network_client_manager.c;
 				the message carries 16 bits of it: the rest from the first
 				game update, network_game_client_handle_game_update) */
-				network_game_client_late_join_time = (long)((unsigned long)begin_game.unused & 0xFFFF);
+				network_game_client_late_join_time = (long)(unsigned short)begin_game.unused;
 				/* port: or once the map is there, if it is being downloaded
 				(network_game_client_begin_game) */
 				result = network_game_client_begin_game(client);

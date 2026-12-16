@@ -1859,7 +1859,12 @@ long ui_map_list_lookup(
 
 	if (!map_name)
 		return NONE;
+#ifdef HALO_GUIDE
+	/* (a list not filled yet: a set's view may have no map, the campaign's) */
+	if (!ui_map_list_count_all())
+#else
 	if (!ui_map_list_count())
+#endif
 		ui_map_list_refresh(event_handler_functions.multiplayer_levels);
 	row = ui_map_list_find(map_name);
 	if (row == NONE && strncmp(missing, map_name, sizeof(missing) - 1))
@@ -2432,6 +2437,15 @@ static boolean disable_widget_if_no_xdemos(
 	struct event_record *event,
 	boolean *widget_deleted)
 {
+#ifdef HALO_GUIDE
+	/* port: the row is the Xbox's main menu's QUIT on the desktop (ui_widget.c) */
+	{
+		extern boolean ui_widget_main_quit_shown(void);
+
+		if (ui_widget_main_quit_shown())
+			return TRUE;
+	}
+#endif
 	if (!xbox_demos_available())
 	{
 		widget->disabled = TRUE;

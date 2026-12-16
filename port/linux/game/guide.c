@@ -616,6 +616,9 @@ static struct
 	short debug_party_step;
 	/* the main menu's note counted as shown (it is once drawn) */
 	boolean toast_counted;
+	/* the main menu's notes on how to open DELTA drawn since Chupathingy
+	started (hint_update) */
+	int hints_this_run;
 	/* (the retired Gearbox menus' note, put in line once a run) */
 	boolean menus_retired_queued;
 	/* the toast's item (an invite's ID, a handle) and its sender's initial */
@@ -1409,10 +1412,9 @@ static void setting_change(short setting, short direction)
 		neither counts until let go) */
 		if (!strcmp(settings_row_key(row), "delta.confirm_button"))
 			guide.held |= GUIDE_INPUT_A | GUIDE_INPUT_B;
-		/* (the menus' DELTA rows, and the Multiplayer menu's FORGE, are put in
-		as the menus load) */
-		if (!strcmp(settings_row_key(row), "delta.menu_item") || !strcmp(settings_row_key(row), "display.menus") ||
-			!strcmp(settings_row_key(row), "game.forge"))
+		/* (the menus' DELTA rows are put in as the menus load; the Multiplayer
+		menu's FORGE as it opens: ui_widget.c's online_games_refresh) */
+		if (!strcmp(settings_row_key(row), "delta.menu_item") || !strcmp(settings_row_key(row), "display.menus"))
 			message_set("Takes effect next time the menus load");
 	}
 }
@@ -4501,9 +4503,9 @@ static void clan_invite_news(void)
 
 /* the main menu reached (from anywhere else): with no DELTA row in the
 menus (delta.menu_item off), a note says how to open DELTA, the device
-used last's way (delta_hint_text), the first DELTA_HINT_TIMES times in the
-player's history (delta.hint_shown). It waits its turn behind any other
-toast */
+used last's way (delta_hint_text), the first DELTA_HINT_TIMES times each
+time Chupathingy starts (delta.hint_shown keeps the count of all). It waits
+its turn behind any other toast, and goes as DELTA opens */
 #define HINT_SETTLE 1500
 
 static void hint_update(boolean menu_open)
@@ -4547,7 +4549,7 @@ static void hint_update(boolean menu_open)
 			"You're on the Xbox menus now. MENU STYLE is in the Guide.", "");
 #endif
 	}
-	shown = (int)config_integer("delta.hint_shown");
+	shown = guide.hints_this_run;
 	if (delta_hint_due(shown, config_boolean("delta.menu_item")))
 	{
 		char key[DELTA_KEY_NAME_SIZE], title[64];
@@ -6549,9 +6551,10 @@ static void render_toast(void)
 			int shown = (int)config_integer("delta.hint_shown") + 1;
 
 			guide.toast_counted = TRUE;
+			guide.hints_this_run++;
 			snprintf(count, sizeof(count), "%d", shown);
 			config_write("delta.hint_shown", count);
-			platform_log("DELTA: the main menu's note, %d of %d", shown, DELTA_HINT_TIMES);
+			platform_log("DELTA: the main menu's note, %d of %d this run", guide.hints_this_run, DELTA_HINT_TIMES);
 		}
 		ui_style_text_faded(UI_TEXT_NAME, share, x + 12, y + 5, UI_ALIGN_LEFT, guide.toast_title);
 		ui_style_text_faded(UI_TEXT_STATUS, share, x + 12, y + 20, UI_ALIGN_LEFT, guide.toast_line);
@@ -6707,6 +6710,9 @@ void guide_open(void)
 	if (guide.follow_active)
 		follow_end(FALSE);
 	guide.open = TRUE;
+	/* (the main menu's note on how to open DELTA: done with) */
+	if (guide.toast_shown && guide.toast_kind == _toast_hint)
+		guide.toast_shown = FALSE;
 	/* (the playlists asked for again: FIND GAME as the site has it now; and
 	the map sets found again) */
 	match_has_refresh();

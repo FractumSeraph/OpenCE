@@ -795,6 +795,7 @@ void game_connection_set(short connection);
 this machine's, as its Y makes one) */
 boolean ui_online_games_start_network(void);
 boolean ui_widget_online_games_create_game(void);
+boolean ui_widget_online_games_create_game_from_list(void);
 
 static void utf8_name(unsigned short const *name, char *text, long size);
 
@@ -2891,7 +2892,7 @@ static void create_game(
 	void)
 {
 	join_first_player();
-	if (ui_widget_online_games_create_game())
+	if (ui_widget_online_games_create_game_from_list())
 		browser_screen.active = FALSE;
 	else
 		set_status("Could not create a game.");
@@ -5320,6 +5321,11 @@ the map's name over its family's color (a custom map's) */
 	DETAIL_LINE("Rules:", text);
 	/* (its machines by platform, as its Delta host counts them) */
 	snprintf(text, sizeof(text), "%d of %d", selected->players, selected->maximum_players);
+	if (selected->bots > 0)
+	{
+		snprintf(text + strlen(text), sizeof(text) - strlen(text), selected->bots == 1 ? ", 1 bot" : ", %d bots",
+			selected->bots);
+	}
 	{
 		char machines[96];
 

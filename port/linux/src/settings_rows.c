@@ -34,6 +34,10 @@ a preset of its own the same way (config_lighting_shown).
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(HALO_ANDROID) && defined(HALO_64BIT)
+/* (xinput_sdl.c's: a controller in use) */
+int platform_gamepad_in_use(void);
+#endif
 #ifdef HALO_LAUNCHER
 /* (sdl_platform.c's and dsound_sdl.c's: the desktop's) */
 int platform_display_resolutions(long *widths, long *heights, int maximum);
@@ -223,6 +227,12 @@ static const char *const button_look_choices[] = { "gem", "flat", NULL };
 static const char *const hud_buttons_choices[] = { "classic", "hd", NULL };
 #endif
 /* the reticle's size (display.reticle_scale), as Video Setup's View shows it */
+/* (OpenSauce's motion blur's amount: its slider's 0 to 5) */
+static const char *const opensauce_blur_choices[] = { "0.5", "1", "1.5", "2", "3", "4", "5", NULL };
+/* (OpenSauce's weapon position: a hundredth of a world unit at a time) */
+static const char *const opensauce_weapon_choices[] = { "-0.1", "-0.09", "-0.08", "-0.07", "-0.06", "-0.05",
+	"-0.04", "-0.03", "-0.02", "-0.01", "0", "0.01", "0.02", "0.03", "0.04", "0.05", "0.06", "0.07", "0.08", "0.09",
+	"0.1", NULL };
 static const char *const reticle_size_choices[] = { "0.5", "0.75", "1", "1.25", "1.5", "2", NULL };
 static const char *const reticle_size_names[] = { "50%", "75%", "100%", "125%", "150%", "200%", NULL };
 /* the crosshair's place (display.crosshair_position) */
@@ -266,6 +276,9 @@ static const char *const field_of_view_choices[] = { "60", "65", "70", "75", "80
 	"110", "120", NULL };
 static const char *const field_of_view_names[] = { "60", "65", "70 (XBOX)", "75", "80", "85", "90", "95", "100", "105",
 	"110", "120", NULL };
+/* (input.mouse_sensitivity: the setup screen's ALL steps, settings_all) */
+static const char *const mouse_sensitivity_choices[] = { "0.1", "0.15", "0.25", "0.4", "0.5", "0.75", "1", "1.25",
+	"1.5", "1.75", "2", "2.5", "3", "4", NULL };
 static const char *const vehicle_fov_choices[] = { "0", "60", "65", "70", "75", "80", "85", "90", "95", "100", "105",
 	"110", "120", NULL };
 static const char *const vehicle_fov_names[] = { "SAME", "60", "65", "70", "75", "80", "85", "90", "95", "100", "105",
@@ -402,6 +415,14 @@ static const struct settings_row settings_rows[] =
 	/* (OpenSauce's looks, drawn only on maps that carry them; a build
 	without the key leaves the row out) */
 	{ _in_guide, "OPENSAUCE EFFECTS", "display.opensauce_effects", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_guide, "MOTION BLUR", "display.opensauce_motion_blur", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_guide, "BLUR AMOUNT", "display.opensauce_motion_blur_amount", _kind_choices, opensauce_blur_choices, NULL,
+	  0, 0 },
+	{ _in_guide, "WEAPON FORWARD", "display.opensauce_weapon_forward", _kind_choices, opensauce_weapon_choices,
+	  NULL, 0, 0 },
+	{ _in_guide, "WEAPON RIGHT", "display.opensauce_weapon_right", _kind_choices, opensauce_weapon_choices, NULL,
+	  0, 0 },
+	{ _in_guide, "WEAPON UP", "display.opensauce_weapon_up", _kind_choices, opensauce_weapon_choices, NULL, 0, 0 },
 	{ _in_audio, "BUFFER SIZE", "audio.buffer_frames", _kind_choices, buffer_choices, NULL, 1, 0 },
 	{ _in_audio, "RESAMPLING", "audio.resampling", _kind_words, NULL, NULL, 0, 0 },
 
@@ -460,12 +481,16 @@ static const struct settings_row settings_rows[] =
 	/* (the Chupathingy menus' settings pages' rows that are in no group:
 	menu_screens.c lists them by key, as the Guide's pages do theirs) */
 	{ 0, "RESOLUTION", "display.resolution_limit", _kind_choices, resolution_limit_choices, resolution_limit_names, 0, 0 },
-	{ 0, "FRAME RATE", "display.max_fps", _kind_choices, max_fps_choices, max_fps_names, 0, 0 },
-	{ 0, "FIELD OF VIEW", "display.field_of_view", _kind_choices, field_of_view_choices, field_of_view_names, 0, 0 },
+	{ _in_guide, "FRAME RATE", "display.max_fps", _kind_choices, max_fps_choices, max_fps_names, 0, 0 },
+	{ _in_guide, "FIELD OF VIEW", "display.field_of_view", _kind_choices, field_of_view_choices, field_of_view_names, 0, 0 },
 	{ 0, "VEHICLE FOV", "display.vehicle_field_of_view", _kind_choices, vehicle_fov_choices, vehicle_fov_names, 0, 0 },
 	{ 0, "VIEWMODEL FOV", "display.viewmodel_field_of_view", _kind_choices, viewmodel_fov_choices, viewmodel_fov_names,
 	  0, 0 },
 	{ 0, "RETICLE FOLLOWS FOV", "display.reticle_scales_with_fov", _kind_toggle, NULL, NULL, 0, 0 },
+	/* (the Guide's GAME page's, for every menu set, as FRAME RATE and FIELD
+	OF VIEW are its DISPLAY page's: the Chupathingy menus' Controls Setup
+	has its own) */
+	{ _in_guide, "MOUSE SENSITIVITY", "input.mouse_sensitivity", _kind_choices, mouse_sensitivity_choices, NULL, 0, 0 },
 	{ 0, "RESOLUTION SCALING", "display.resolution_scaling", _kind_choices, resolution_scaling_choices, NULL, 0, 0 },
 	{ 0, "SHADOW RESOLUTION", "display.shadow_resolution", _kind_choices, shadow_resolution_choices, NULL, 0, 0 },
 	{ 0, "SOFT SHADOWS", "display.shadow_filtering", _kind_toggle, NULL, NULL, 0, 0 },
@@ -842,6 +867,12 @@ static int row_shown(int row)
 			return 0;
 	}
 #endif
+#if defined(HALO_ANDROID) && defined(HALO_64BIT)
+	/* (Forge: with a controller, xinput_sdl.c; the touch controls have none
+	of its buttons yet) */
+	if (!strcmp(settings_rows[row].key, "game.forge") && !platform_gamepad_in_use())
+		return 0;
+#endif
 #ifdef HALO_PORT_MODERN_LIGHTING
 	/* (ray tracing: parked until bgfx draws it, its settings in config.toml
 	alone) */
@@ -863,7 +894,7 @@ static struct
 {
 	int made;
 	unsigned long changes;
-	int workshop_offered, steam_link;
+	int workshop_offered, steam_link, gamepad;
 	unsigned char shown[NUMBER_OF_SETTINGS_ROWS];
 	short counts[NUMBER_OF_SETTINGS_GROUPS];
 	short rows[NUMBER_OF_SETTINGS_GROUPS][NUMBER_OF_SETTINGS_ROWS];
@@ -873,9 +904,15 @@ static void shown_rows_check(void)
 {
 	unsigned long changes = config_changes();
 	int steam_link = steam_link_action != NULL, row, group;
+#if defined(HALO_ANDROID) && defined(HALO_64BIT)
+	/* (FORGE's row: a controller in use) */
+	int gamepad = platform_gamepad_in_use();
+#else
+	int gamepad = 0;
+#endif
 
 	if (shown_rows.made && shown_rows.changes == changes && shown_rows.workshop_offered == workshop_offered &&
-		shown_rows.steam_link == steam_link)
+		shown_rows.steam_link == steam_link && shown_rows.gamepad == gamepad)
 	{
 		return;
 	}
@@ -883,6 +920,7 @@ static void shown_rows_check(void)
 	shown_rows.changes = changes;
 	shown_rows.workshop_offered = workshop_offered;
 	shown_rows.steam_link = steam_link;
+	shown_rows.gamepad = gamepad;
 	for (group = 0; group < NUMBER_OF_SETTINGS_GROUPS; group++)
 		shown_rows.counts[group] = 0;
 	for (row = 0; row < NUMBER_OF_SETTINGS_ROWS; row++)
@@ -940,6 +978,7 @@ static const char *const display_lines[] =
 {
 	"#MENUS", "display.menus", "display.menus_engine", "display.theme", "delta.guide_background",
 	"#BUTTONS", "input.button_style", "input.button_look", "input.hud_buttons",
+	"#VIEW", "display.field_of_view", "display.max_fps",
 	"#HUD", "display.reticle_scale", "display.crosshair_position", "display.latency_meter", "display.scoreboard_icons",
 	"#EFFECTS", "display.first_person_weapon", "display.camo_weapon_fix", "display.plasma_sparks", "display.ragdolls",
 	"display.developer_flames",
@@ -958,6 +997,7 @@ static const char *const sound_lines[] =
 static const char *const game_lines[] =
 {
 	"game.forge",
+	"#MOUSE", "input.mouse_sensitivity",
 	"#CAPTURE", "clips.enabled", "clips.seconds",
 	"#WORKSHOP", "game.workshop_steam", "paths.steam_downloads", "game.workshop_maps", "network.workshop_downloads",
 	"game.mcc_campaigns",
@@ -972,7 +1012,9 @@ folder, then OpenSauce's looks, which only its maps draw) */
 static const char *const mods_lines[] =
 {
 	"lua.scripts", "game.mods",
-	"#OPENSAUCE", "display.opensauce_effects",
+	"#OPENSAUCE", "display.opensauce_effects", "display.opensauce_motion_blur", "display.opensauce_motion_blur_amount",
+	"display.opensauce_weapon_forward", "display.opensauce_weapon_right",
+	"display.opensauce_weapon_up",
 	NULL
 };
 static const char *const guide_lines[] =
@@ -1872,6 +1914,7 @@ static const struct
 	{ "input.mouse_vertical_sensitivity", "VERTICAL SENSITIVITY", "Up and down with the mouse.",
 	  "0|0.1|0.15|0.25|0.4|0.5|0.75|1|1.25|1.5|1.75|2|2.5|3|4", "0=SAME", NULL },
 	{ "input.invert_mouse", "INVERT MOUSE", "Moving the mouse forward looks down.", NULL, NULL, NULL },
+	{ "input.controller_vibration", "CONTROLLER VIBRATION", "Let the game shake the controller.", NULL, NULL, NULL },
 	{ "input.mouse_aim_assist", "MOUSE AIM ASSIST", "Controller aim assist with the mouse.", NULL, NULL, NULL },
 	{ "input.mouse_zoom_sensitivity", "MOUSE ZOOM SPEED", "How fast the mouse turns while zoomed in.", "0.25:2:0.05",
 	  NULL, "%" },
@@ -1945,7 +1988,6 @@ static const struct
 	  "1024|2048|4096|8192|16384|32768", NULL, " MB" },
 	{ "game.workshop_file_limit_mb", "WORKSHOP FILE LIMIT", "The largest file in a Workshop item.",
 	  "1024|2048|4096|8192|16384", NULL, " MB" },
-	{ "game.mcc_collections", "MCC COLLECTIONS", "Group MCC packages into Workshop collections.", NULL, NULL, NULL },
 
 	/* ---- mpbots */
 	{ "mpbots.count", "BOTS", "Bots in split screen and system link games you host.", "0:15:1", "0=NONE", NULL },
@@ -2072,11 +2114,6 @@ static const struct
 	{ "display.metal_asked", "the game's own record" },
 	{ "game.defaults_answered", "the game's own record" },
 	{ "delta.hint_shown", "the game's own record" },
-	/* (set where they're used) */
-	{ "display.map_show_new_game", "the map list's SHOW sets it" },
-	{ "display.map_sort_new_game", "the map list's SORT sets it" },
-	{ "display.map_show_create_game", "the map list's SHOW sets it" },
-	{ "display.map_sort_create_game", "the map list's SORT sets it" },
 	{ "display.duct_tape_logo", "a main menu secret" },
 	/* (the Steam Link's performance mode: PRESET's) */
 	{ "display.performance_mode", "PRESET sets it" },

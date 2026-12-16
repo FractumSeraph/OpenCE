@@ -278,17 +278,27 @@ A plain 43, 44 or 45 promises no extensions. */
 #define HALO_PORT_JOIN_FEATURES (HALO_PORT_CHAT_CAPABILITIES | HALO_PORT_VEHICLE_CAPABILITIES)
 #define HALO_PORT_JOIN_MASK (HALO_PORT_JOIN_UTF8 | HALO_PORT_JOIN_ENEMY_ENTRY)
 #define HALO_PORT_JOIN_VERSION(value) (((value) & ~HALO_PORT_JOIN_MASK) == 45 ? 45 : (value))
-/* (port, this fork: OpenCE's 45 as OpenCE 1.0.9 plays it, UTF-8 chat
-(network_chat.c) and enemy vehicle entry both. ChupathingyCE plays enemy
-vehicle entry alone (its HALO_PORT_CHAT_CAPABILITIES 0). A client of ours
-offers both (45 | 0x4000 | 0x8000) only to a host whose advertisement
-carries the flag; to any other it says its host's number alone. Every host
-of ours sets the flag, so OpenCE's clients of 45 offer it their features.
-The words go through ChupathingyCE's OpenCE compatibility wire,
-source/networking/opence_wire.h, written into and read from the join
-request's own version field (network_client_manager.c,
-network_server_message_handler.c); tools/test_opence_join_features.py and
-tools/test_opence_wire.py check it.) */
+/* OpenCE's network version 46 (its hosts advertise 44, the number its
+browsers of 44 and 45 list): the advertisement's flag 0x10 says the host
+answers a roster preview before joining (messages 126 and 127) and reads
+bit 13 of the join word (lobby status, distributed messages 111 and 112).
+Its client of 46 sends 46 with bits 13 to 15 only to a host that sets 0x08
+and 0x10 (or 0x08 and advertises 46); to 0x08 alone it sends 45 with bits
+14 and 15, as a client of 45 does. No host of ours sets 0x10, so their
+clients of 46 join ours as clients of 45, and ours offer 45 to their hosts
+of 46, which take it. Delta never gives 0x10 or bit 13 a meaning of its own
+(tools/test_opence_join_features.py) */
+#define HALO_PORT_ADVERTISED_PREVIEW_FLAG 0x10
+#define HALO_PORT_JOIN_LOBBY 0x2000
+
+/* (OpenCE's 45, as this build plays it: enemy vehicle entry and UTF-8
+chat. A client of ours offers them (45 | 0xC000) only to a host whose
+advertisement carries the flag; to any other it says its host's number alone
+(network_rules_join_request_tail). Every host of ours sets the flag, so
+OpenCE's clients of 45 offer it their features, and those that offered UTF-8
+chat get the chat bridge's lines as UTF-8 (delta_chat_bridge.h). All of it goes through the
+OpenCE compatibility wire, source/networking/opence_wire.h;
+tools/test_opence_join_features.py and tools/test_opence_wire.py check it.) */
 
 /* a message header's 12-bit length allows messages of up to 0xFFF bytes,
 header included; the per-tick update of 128 players is 3,857 */
