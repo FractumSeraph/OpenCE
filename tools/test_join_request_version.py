@@ -106,8 +106,13 @@ def test_host_compares_the_version_it_decoded():
     (OpenCE's range, its own the newest), which is what the harness's reading
     checks against"""
     source = SERVER.read_text(encoding="utf-8")
-    # (the number in the version word, its join features masked off: network 45)
-    assert "unsigned int join_version = HALO_PORT_JOIN_VERSION(join_game_request.network_version);" in source
+    # (the number in the version word, its join features masked off: network 45;
+    # and 46's word with the lobby bit read as 45 with its features, as
+    # ChupathingyCE 0.9.3's hosts read it: opence_wire_join_word_read)
+    decoded = re.search(r"unsigned int join_version = HALO_PORT_JOIN_VERSION\((.*?)\);", source, re.S)
+    assert decoded, "the host's join_version"
+    assert "opence_wire_join_word_read(" in decoded.group(1)
+    assert "join_game_request.network_version" in decoded.group(1)
     assert "if (!HALO_PORT_NETWORK_VERSION_PLAYS(join_version, mcc))" in source
     assert "join requires OpenCE network version" in source
     assert "_network_game_packet_class_client_pregame))" in source

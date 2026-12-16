@@ -133,6 +133,14 @@ def checkpoint_tool(tmp_path_factory):
     funcs = "\n".join(function(native, name) for name in
                       ("game_state_save", "game_state_save_core", "game_state_image_hs_globals_valid",
                        "game_state_image_accept"))
+    # (ChupathingyCE 0.9.3: a saved game says where its game state lay, and one
+    # saved elsewhere is moved; the move itself is not this test's, only counted)
+    funcs = "\n".join(function(native, name) for name in
+                       ("game_state_header_set_base", "game_state_header_get_base")) + "\n" + (
+        "static int rebases;\n"
+        "static void game_state_image_rebase(byte *image,byte const *old_base) {(void)image;(void)old_base;rebases++;}\n"
+        "static void hs_runtime_port_rebase_stacks(void const *old_base,void const *new_base,long size)\n"
+        "{(void)old_base;(void)new_base;(void)size;rebases++;}\n") + funcs
     data_source = (ROOT / "source/memory/data.c").read_text()
     objects = (ROOT / "source/objects/objects.c").read_text()
     grenades = (ROOT / "port/linux/game/mcc_grenades.c").read_text()
@@ -177,7 +185,7 @@ static int real_grenades_restore(void const *in,uint32_t bytes);
 static int loaded=1, malformed=0, reject_handles=0, captures=0, restores=0, writes=0;
 static uint32_t payload_size=16;
 static unsigned char live[GAME_STATE_SIZE], saved[GAME_STATE_SIZE];
-static struct {void *base_address;long cpu_allocation_size;int saved_game_valid;} game_state_globals;
+static struct {void *base_address;long cpu_allocation_size;int saved_game_valid;void *header;} game_state_globals;
 enum {_game_state_allocation_data,_game_state_allocation_memory_pool,_game_state_allocation_lruv_cache};
 struct game_state_allocation {int kind;void *address;long maximum_count,element_size,size;};
 static struct game_state_allocation game_state_allocations[1];
@@ -364,6 +372,7 @@ int main(int argc,char **argv) {
     {struct object_header_datum *unit=object_header_data->data;
      memset(unit,0,sizeof(*unit));unit->identifier=1;unit->datum=(void *)(live+768);}
     game_state_globals.base_address=live;game_state_globals.cpu_allocation_size=used;
+    game_state_globals.header=live; /* (the header lies first, as in the game) */
     if(!strncmp(argv[1],"console_",8)) {
         if(!strcmp(argv[1],"console_capture") || !strcmp(argv[1],"console_core_capture")) {
             console_captured=0;

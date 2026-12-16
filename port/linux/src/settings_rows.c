@@ -1988,6 +1988,9 @@ static const struct
 	  "1024|2048|4096|8192|16384|32768", NULL, " MB" },
 	{ "game.workshop_file_limit_mb", "WORKSHOP FILE LIMIT", "The largest file in a Workshop item.",
 	  "1024|2048|4096|8192|16384", NULL, " MB" },
+	/* (port, this fork: ChupathingyCE retired MCC COLLECTIONS in v0.9.3; this
+	fork's MCC map list, OpenCE's, still reads it: mcc_maps.c) */
+	{ "game.mcc_collections", "MCC COLLECTIONS", "Group MCC packages into Workshop collections.", NULL, NULL, NULL },
 
 	/* ---- mpbots */
 	{ "mpbots.count", "BOTS", "Bots in split screen and system link games you host.", "0:15:1", "0=NONE", NULL },
