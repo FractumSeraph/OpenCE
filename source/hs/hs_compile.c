@@ -429,6 +429,7 @@ symbols in this file:
 extern boolean cache_file_tags_are_ce(void);
 /* (port/linux/game/stubbs_mode.c) */
 extern boolean stubbs_mode_active(void);
+extern boolean shadowrun_mode_active(void); /* port: port/linux/game/shadowrun_mode.c */
 extern boolean stubbs_mode_script_types_pending(void);
 #endif
 #include "mcc_script_parameters.h" /* port: port/linux/game/mcc_script_parameters.h */
@@ -2861,8 +2862,10 @@ boolean hs_compile_postprocess(
 	short resolved_type;
 	struct hs_script *script;
 #ifdef HALO_CUSTOM_EDITION
-	/* (and Stubbs the Zombie's, in Stubbs mode: port/linux/game/stubbs_mode.c) */
-	boolean drop_failed = cache_file_tags_are_ce() || stubbs_mode_active();
+	/* (and Stubbs the Zombie's, in Stubbs mode: port/linux/game/stubbs_mode.c;
+	port: and the Shadowrun prototype's, in its mode, whose scripts call its
+	own functions: port/linux/game/shadowrun_mode.c) */
+	boolean drop_failed = cache_file_tags_are_ce() || stubbs_mode_active() || shadowrun_mode_active();
 	long failed_count = 0;
 
 	/* port: Stubbs the Zombie's value types in Halo's numbering, in Stubbs

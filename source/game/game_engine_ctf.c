@@ -239,7 +239,7 @@ typedef char verify_ctf_globals_size[
 
 void ctf_state_message_update_warning(
 	long team_index);
-static long ctf_create_flag_object(
+long ctf_create_flag_object(
 	struct scenario_netgame_flag *flag);
 
 static void create_the_flag(
@@ -255,7 +255,7 @@ static void ctf_award_capture(
 static void ctf_flag_failure_sound(
 	long player_index);
 
-static long ctf_find_flag_carrier(
+long ctf_find_flag_carrier(
 	long weapon_index);
 
 static void ctf_sound_update_warning(
@@ -1007,7 +1007,11 @@ static wchar_t *ctf_get_score_header_string(
 	return buffer;
 }
 
-static boolean ctf_engine_display_score(
+/* port: CTF's messages on a game type's own two scores (the Shadowrun
+prototype's game type formats the same messages on its rounds won:
+game_engine_shadowrun.c) */
+boolean ctf_format_message_with_scores(
+	long const *scores,
 	long player_index,
 	long message,
 	long parameter2,
@@ -1037,8 +1041,8 @@ static boolean ctf_engine_display_score(
 			buffer,
 			buffer_size,
 			ustring_format_checked(string, "dd"),
-			ctf_globals.scores[_team_red],
-			ctf_globals.scores[_team_blue]);
+			scores[_team_red],
+			scores[_team_blue]);
 		break;
 
 	case _ctf_message_you_scored:
@@ -1055,8 +1059,8 @@ static boolean ctf_engine_display_score(
 			buffer,
 			buffer_size,
 			ustring_format_checked(string, "dd"),
-			ctf_globals.scores[team_index],
-			ctf_globals.scores[other_team_index]);
+			scores[team_index],
+			scores[other_team_index]);
 		break;
 
 	case _ctf_message_enemy_scored:
@@ -1073,8 +1077,8 @@ static boolean ctf_engine_display_score(
 			buffer,
 			buffer_size,
 			ustring_format_checked(string, "dd"),
-			ctf_globals.scores[team_index],
-			ctf_globals.scores[other_team_index]);
+			scores[team_index],
+			scores[other_team_index]);
 		break;
 
 	case _ctf_message_good_guys_scored:
@@ -1091,8 +1095,8 @@ static boolean ctf_engine_display_score(
 			buffer,
 			buffer_size,
 			ustring_format_checked(string, "dd"),
-			ctf_globals.scores[team_index],
-			ctf_globals.scores[other_team_index]);
+			scores[team_index],
+			scores[other_team_index]);
 		break;
 
 	case _ctf_message_you_have_the_flag:
@@ -1238,6 +1242,17 @@ static boolean ctf_engine_display_score(
 	return result;
 }
 
+static boolean ctf_engine_display_score(
+	long player_index,
+	long message,
+	long parameter2,
+	wchar_t *buffer,
+	long buffer_size)
+{
+	return ctf_format_message_with_scores(ctf_globals.scores, player_index, message, parameter2, buffer,
+		buffer_size);
+}
+
 static real ctf_engine_starting_location_rating(
 	long player_index,
 	struct player_starting_location const *starting_location)
@@ -1284,7 +1299,7 @@ static boolean ctf_test_flag(
 
 /* ---------- private code */
 
-static long ctf_create_flag_object(
+long ctf_create_flag_object(
 	struct scenario_netgame_flag *flag)
 {
 	struct object_placement_data placement_data;
@@ -1294,6 +1309,10 @@ static long ctf_create_flag_object(
 	object_placement_data_new(&placement_data, flag_definition_index, NONE);
 	placement_data.position = flag->position;
 	weapon_index = object_new(&placement_data);
+	/* port: a map whose globals have no flag (The Artifact played as an
+	arena) gets none, its callers' NONE, not a halt */
+	if (weapon_index == NONE)
+		return NONE;
 	object_set_automatic_deactivation(weapon_index, FALSE);
 	OutputDebugString("created a flag");
 
@@ -1505,7 +1524,7 @@ static void ctf_client_flag_failure_update(
 	return;
 }
 
-static long ctf_find_flag_carrier(
+long ctf_find_flag_carrier(
 	long weapon_index)
 {
 	struct data_iterator iterator;

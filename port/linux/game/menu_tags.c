@@ -37,6 +37,7 @@ network co-op game's campaign pause menu gets FRIENDLY FIRE too.
 */
 
 #include "cseries.h"
+#include "shadowrun_mode.h"
 #include "cseries_windows.h"
 #include "bitmaps/bitmap_group.h"
 #include "game/game.h"
@@ -2073,18 +2074,16 @@ static boolean pause_guide_offered(void)
 }
 
 /* whether a multiplayer game's pause menus have the host's MODERATION (the
-Moderation screen over them, moderation_screen.c: kick and ban): a game
-this machine hosts, in a build with the screen */
+Moderation screen over them, moderation_screen.c: kick and ban): a network
+game this machine hosts, in a build with the screen */
 static boolean pause_moderation_offered(boolean host)
 {
 #ifdef HALO_GAME_BROWSER
-	/* (not in a split screen game of this machine's players alone, where
-	it has no one to act on and its row is one too many for the small
-	pause screens) */
-	extern unsigned char pc_menu_split_players(void);
-	extern boolean moderation_screen_others_in_game(void);
+	/* (not in a local game, which no other machine joins: its others are
+	bots, and it has no one to act on) */
+	extern boolean network_game_is_splitscreen_local(void);
 
-	return host && (!pc_menu_split_players() || moderation_screen_others_in_game());
+	return host && !network_game_is_splitscreen_local();
 #else
 	(void)host;
 	return FALSE;
@@ -3664,7 +3663,7 @@ void menu_tags_loaded(
 		not added: they set ChupathingyCE's game modes layer, which this fork
 		leaves with none, playing OpenCE's game types, which the editor's
 		OPENCE OPTIONS sets: menu_functions.c) */
-		if (!game_map)
+		if (!game_map && !shadowrun_mode_active())
 			editor_rows_xbox();
 #endif
 		if (game_map && (pause_controls_offered() || (tag_loaded(UI_WIDGET_DEFINITION_TAG, SOLO_PAUSE_SCREEN) != NONE &&

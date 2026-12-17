@@ -29,6 +29,9 @@
 #include "units/units.h"
 #include "units/bipeds.h"
 #include "opensauce.h"
+#ifdef HALO_GAME_BROWSER
+#include "shadowrun_mode.h"
+#endif
 #include "units/unit_definitions.h"
 #include <string.h>
 #include "content_bytes.h"
@@ -45,9 +48,14 @@ its size the object type's 0x480; in this fork, after its riding fields, the
 datum BIPED_DATUM_SIZE: source/units/bipeds.h) */
 typedef char verify_biped_datum_size[sizeof(struct biped_datum) == BIPED_DATUM_SIZE ? 1 : -1];
 
-/* whether the extra types are an OpenSauce map's (opensauce_map.c) */
+/* whether the extra types are an OpenSauce map's (opensauce_map.c), or the
+ * Shadowrun prototype's third, its anti-magic grenade (its unit's 0x2E4 count,
+ * kept as OpenSauce's are: shadowrun_mode.c) */
 static boolean mcc_grenades_opensauce(void)
 {
+#ifdef HALO_GAME_BROWSER
+    if (shadowrun_mode_active()) return TRUE;
+#endif
 #ifdef HALO_CUSTOM_EDITION
     return !mcc_cache_tags_loaded() && opensauce_map_four_grenades();
 #else

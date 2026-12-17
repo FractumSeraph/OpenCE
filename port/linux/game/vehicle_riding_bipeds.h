@@ -81,6 +81,10 @@ struct biped_physics
 	real_vector3d new_velocity;
 	real landing_velocity;
 	real collision_velocity;
+	/* port: whether the ground it stands on after the tick has no material
+	(NONE: not decided this tick); the Shadowrun prototype's physics keeps
+	it (its 0x90 byte) and Shadowrun mode reads it (shadowrun_abilities.c) */
+	long no_material;
 	/* (vehicle_riding.c) the deck it rides and the frame velocity the
 	seed took off; the deck it is tracked to in the window and that deck's
 	velocity at its spot; what it ended supported by, and that support's

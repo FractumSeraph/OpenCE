@@ -150,6 +150,7 @@ DELTA counts what waits ("DELTA 2": invites and requests).
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "shadowrun_mode.h"
 
 int config_boolean(char const *name);
 long config_integer(char const *name);
@@ -551,6 +552,10 @@ static struct
 	boolean sidebar;
 	/* SETTINGS' page shown (settings_rows.h's SETTINGS_PAGE_*) */
 	short settings_page;
+	/* SETTINGS' chosen row as last seen, and its key: rows shown only at times
+	(Android's FORGE, with a controller) move the rows after them */
+	short settings_seen_row;
+	char settings_seen_key[64];
 	/* SETTINGS' scroll bar, as last drawn, for the mouse */
 	struct guide_scroll_bar settings_bar;
 	unsigned int held;
@@ -855,12 +860,13 @@ static boolean in_game(void)
 	return !main_menu_is_active() && game_in_progress();
 }
 
-/* whether SIGN IN goes anywhere: Delta Profile's Link Profile */
+/* whether SIGN IN goes anywhere: Delta Profile's Link Profile (none with
+Internet play off: the site isn't asked) */
 static short sign_in_section(void)
 {
 	short section, count;
 
-	if (!profile_screen_available())
+	if (!profile_screen_available() || !config_boolean("network.online"))
 		return NONE;
 	count = profile_screen_section_count();
 	for (section = 0; section < count; section++)
@@ -1755,15 +1761,36 @@ static short settings_line_kinds(struct settings_line const *lines, short count,
 	return at;
 }
 
+/* the chosen row followed by its key when the rows shown change under it (a
+controller plugged in): it stays on its page; gone, the page's first row */
+static void settings_follow_row(void)
+{
+	char text[16];
+	short row = guide.row[SOCIAL_SECTION_SETTINGS];
+
+	if (row >= 0 && row == guide.settings_seen_row && guide.settings_seen_key[0] &&
+		(row >= settings_rows() || strcmp(settings_row_name(row, text, sizeof(text)), guide.settings_seen_key)))
+	{
+		row = settings_row_named(guide.settings_seen_key);
+		guide.row[SOCIAL_SECTION_SETTINGS] = row;
+	}
+	guide.settings_seen_row = row;
+	guide.settings_seen_key[0] = 0;
+	if (row >= 0 && row < settings_rows())
+		snprintf(guide.settings_seen_key, sizeof(guide.settings_seen_key), "%s", settings_row_name(row, text, sizeof(text)));
+}
+
 /* the chosen row kept on the page shown: its first row when it isn't */
 static void settings_keep_on_page(void)
 {
 	struct settings_line lines[MAXIMUM_SETTINGS_LINES];
 	int kinds[MAXIMUM_SETTINGS_LINES];
-	short count = settings_lines(guide.settings_page, lines);
-	short at = settings_line_kinds(lines, count, kinds, guide.row[SOCIAL_SECTION_SETTINGS]);
+	short count, at, row;
 
-	short row = guide.row[SOCIAL_SECTION_SETTINGS];
+	settings_follow_row();
+	count = settings_lines(guide.settings_page, lines);
+	at = settings_line_kinds(lines, count, kinds, guide.row[SOCIAL_SECTION_SETTINGS]);
+	row = guide.row[SOCIAL_SECTION_SETTINGS];
 
 	if (at != NONE)
 		return;
@@ -1782,7 +1809,7 @@ static void settings_keep_on_page(void)
 /* another page (step -1 or 1, LT or RT; it wraps), on its first row */
 static void settings_page_go(short page)
 {
-	guide.settings_page = (short)((page + NUMBER_OF_SETTINGS_PAGES) % NUMBER_OF_SETTINGS_PAGES);
+	guide.settings_page = (short)((page + settings_page_count()) % settings_page_count());
 	guide.settings_first = 0;
 	guide.row[SOCIAL_SECTION_SETTINGS] = NONE;
 	settings_keep_on_page();
@@ -3046,6 +3073,45 @@ static void match_has_refresh(void)
 	browser_match_set_has(has);
 }
 
+/* a playlist's name without the site's note of the maps some of its games
+need, on a copy that has them: "Big Team (needs Custom Edition maps)" is Big
+Team with Custom Edition's maps here (match_has_refresh's "ce") */
+static void match_names_shown(struct social_match *match)
+{
+	static struct
+	{
+		char const *set;
+		char const *note;
+	} const notes[] =
+	{
+		{ "ce", " (needs Custom Edition maps)" },
+	};
+	short index, note;
+
+	for (index = 0; index < match->playlist_count && index < SOCIAL_MATCH_PLAYLISTS; index++)
+	{
+		char *name = match->playlists[index].name;
+		size_t length = strlen(name);
+
+		for (note = 0; note < (short)NUMBEROF(notes); note++)
+		{
+			size_t note_length = strlen(notes[note].note);
+			struct social_match_playlist set;
+
+			/* (social_match_playable: the set among this copy's) */
+			csmemset(&set, 0, sizeof(set));
+			set.need_count = 1;
+			social_copy_text(set.needs[0], sizeof(set.needs[0]), notes[note].set);
+			if (length > note_length && !strcmp(name + length - note_length, notes[note].note) &&
+				social_match_playable(&set, guide.match_has))
+			{
+				name[length - note_length] = 0;
+				break;
+			}
+		}
+	}
+}
+
 /* the players on this machine, as /v1/match's "players" says them (the
 site counts the party from its members, each machine its own players):
 one, until split-screen plays online */
@@ -3182,6 +3248,7 @@ static void match_update(void)
 		return;
 	}
 	guide.match_known = browser_match_get(&guide.match, &serial) != 0;
+	match_names_shown(&guide.match);
 	if (serial != guide.match_serial)
 	{
 		guide.match_serial = serial;
@@ -4517,7 +4584,9 @@ static void hint_update(boolean menu_open)
 	unsigned long now = system_milliseconds();
 	int shown;
 
-	if (!menu_open || !main_menu_is_active())
+	/* (port: none over the Shadowrun prototype's own main menu,
+	shadowrun_mode.c) */
+	if (!menu_open || !main_menu_is_active() || shadowrun_mode_active())
 	{
 		noted = FALSE;
 		since = 0;
@@ -5685,8 +5754,8 @@ static void render_settings(void)
 	/* (its pages, LT and RT) */
 	ui_style_tabs_buttons(UI_BUTTON_LEFT_TRIGGER, UI_BUTTON_RIGHT_TRIGGER);
 	ui_style_tabs(CONTENT_LEFT, CONTENT_RIGHT, BODY_Y, SETTINGS_PAGE_TABS_HEIGHT, settings_page_names(),
-		NUMBER_OF_SETTINGS_PAGES, guide.settings_page, "PGUP", "PGDN", starts, ends);
-	for (line = 0; line < NUMBER_OF_SETTINGS_PAGES; line++)
+		settings_page_count(), guide.settings_page, "PGUP", "PGDN", starts, ends);
+	for (line = 0; line < settings_page_count(); line++)
 		target_add(starts[line], BODY_Y, ends[line], BODY_Y + SETTINGS_PAGE_TABS_HEIGHT, _target_settings_page, line);
 	settings_keep_on_page();
 	chosen = guide.row[SOCIAL_SECTION_SETTINGS];
@@ -6173,7 +6242,14 @@ static void render_coming(void)
 	float center = (CONTENT_LEFT + CONTENT_RIGHT) * 0.5f, width = 140;
 	float y = (BODY_Y + BODY_BOTTOM) * 0.5f - 24;
 
-	if (friends_signed_in() || sign_in_section() == NONE)
+	if (friends_signed_in())
+		return;
+	if (!config_boolean("network.online") && profile_screen_available())
+	{
+		ui_style_text(UI_TEXT_LINE, center, y + 10, UI_ALIGN_CENTER, "Internet play is off.");
+		return;
+	}
+	if (sign_in_section() == NONE)
 		return;
 	if (guide.signing_in)
 	{

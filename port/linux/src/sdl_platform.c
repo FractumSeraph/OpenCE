@@ -438,8 +438,9 @@ says so in the log. Android asks too, in the same box */
 out at OpenGL) is asked about bgfx, unless bgfx has drawn with it already:
 a bgfx tester build (HALO_BGFX_TESTER), whose default bgfx was, leaves its
 shader cache (d3d8_bgfx.inl's bg_cache_start, cache/bgfx). That player has
-been on bgfx all along, so nothing changes and nothing is asked: the file
-follows bgfx. "Keep mine" writing OpenGL there would change their renderer */
+been on bgfx all along, so nothing is asked: the file follows bgfx's default
+(on Windows Direct3D 12 now, in place of the tester builds' Vulkan). "Keep
+mine" writing OpenGL there would change their renderer */
 static void new_defaults_renderer_unchanged(void)
 {
 	char path[1100];
@@ -572,6 +573,20 @@ static void data_check_maps(void)
 #ifdef HALO_METAL_ASK
 	metal_testing_offer(quiet);
 #endif
+	/* port: a game in its own folder (assets_<game>/maps, xbox_files.c's
+	platform_game_assets_game) chosen by game.pack_menus plays from its own
+	ui.map: Halo's Xbox maps are not needed */
+	{
+		const char *pack = config_string("game.pack_menus");
+		char game[64];
+
+		if (pack && pack[0] && platform_game_assets_present(pack, game, sizeof(game)))
+		{
+			platform_log("maps folder: game.pack_menus \"%s\" plays from assets_%s/maps: Halo's maps not needed",
+				pack, game);
+			return;
+		}
+	}
 	platform_maps_folder_check(&maps);
 	snprintf(where, sizeof(where),
 		"Put the Xbox maps from your Halo: Combat Evolved disc image in %s. "
@@ -5056,17 +5071,8 @@ graphics driver (or in OBS's hook of it) as the process went down, after
 "window closed". Nothing is drawn after this: the context is released and
 deleted and the window destroyed before the exit. bgfx's window is left to
 the process's end, as its device still draws into it. */
-void platform_exit_window_closed(void)
+void platform_release_window(void)
 {
-#if !defined(_WIN32) && !defined(HALO_ANDROID)
-	/* (a quit under way: the watchdog leaves it to finish) */
-	quit_watchdog_stand_down();
-#endif
-	platform_log("window closed");
-#ifdef HALO_BGFX
-	if (xgpu_bgfx)
-		xgpu_bgfx_closing();
-#endif
 #ifdef HALO_ANDROID
 	/* (port, this fork: the Android app's guest has no SDL_GL_DestroyContext
 	nor SDL_DestroyWindow, and its process goes as the activity does) */
@@ -5090,6 +5096,20 @@ void platform_exit_window_closed(void)
 		SDL_DestroyWindow(platform_window);
 		platform_window = NULL;
 	}
+}
+
+void platform_exit_window_closed(void)
+{
+#if !defined(_WIN32) && !defined(HALO_ANDROID)
+	/* (a quit under way: the watchdog leaves it to finish) */
+	quit_watchdog_stand_down();
+#endif
+	platform_log("window closed");
+#ifdef HALO_BGFX
+	if (xgpu_bgfx)
+		xgpu_bgfx_closing();
+#endif
+	platform_release_window();
 	exit(EXIT_SUCCESS);
 }
 
@@ -5783,8 +5803,9 @@ static void platform_show_pending_message(void)
 }
 
 /* a bgfx start that did not get going (d3d8_bgfx.inl's bg_initialize): that
-start draws with the next renderer (on Windows Direct3D 11 in Vulkan's
-place, then bgfx's OpenGL, then OpenGL), and the one that did not get going
+start draws with the next renderer (on Windows the next of Direct3D 12,
+Vulkan and Direct3D 11, bgfx_backend_order.h; then bgfx's OpenGL, then
+OpenGL), and the one that did not get going
 stays left out at later starts. Once the game's window is up the player is
 asked whether to switch to what draws now for good (display.renderer), or
 to try the other again at the next start (xgpu_bgfx_try_again). Escape, or

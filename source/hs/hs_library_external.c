@@ -173,6 +173,15 @@ boolean hs_not(
 void hs_print(
 	char const *message)
 {
+	/* (port: in Shadowrun mode, its campaign's prints logged too, so a
+	test can follow The Artifact) */
+	{
+		boolean shadowrun_mode_active(void);
+		void shadowrun_mode_log(char const *format, ...);
+
+		if (shadowrun_mode_active())
+			shadowrun_mode_log("script print: %s", message);
+	}
 	/* port: printed through "%s". January passes the text as the format
 	(0x4b8970 +0x0c pushes it as terminal_printf's format), so a '%' in it,
 	from a scenario script or typed at the console, read arguments that

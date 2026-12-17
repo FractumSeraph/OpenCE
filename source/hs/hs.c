@@ -18349,6 +18349,8 @@ static boolean hs_expression_changes_no_game(
 	return TRUE;
 }
 
+boolean shadowrun_mode_active(void); /* port: port/linux/game/shadowrun_mode.c */
+
 static boolean hs_compile_and_evaluate_command(
 	char const *expression);
 
@@ -18438,6 +18440,60 @@ static boolean hs_compile_and_evaluate_command(
 				length--;
 			name[length] = 0;
 			return network_votekick_player_named(name);
+		}
+	}
+	/* port: the Shadowrun prototype's commands, only in Shadowrun mode
+	(port/linux/game/shadowrun_mode.c); elsewhere they are unknown, as before */
+	if (shadowrun_mode_active())
+	{
+		/* port: the Shadowrun prototype's game_difficulty_set_ratio <r> and
+		game_difficulty_get_ratio (its 2005 build's: shadowrun_abilities.c) */
+		{
+			char const *text = hs_host_player_command(expression, "game_difficulty_set_ratio");
+			boolean shadowrun_abilities_difficulty_command(char const *command, char const *arguments);
+
+			if (text)
+				return shadowrun_abilities_difficulty_command("game_difficulty_set_ratio", text);
+			if (hs_host_player_command(expression, "game_difficulty_get_ratio"))
+				return shadowrun_abilities_difficulty_command("game_difficulty_get_ratio", NULL);
+		}
+		/* port: the Shadowrun prototype's unused content: "shadowrun_spawn
+		<tag path>|list" and "shadowrun_recording <name>|list [object]"
+		(port/linux/game/shadowrun_abilities.c) */
+		{
+			char const *text = hs_host_player_command(expression, "shadowrun_spawn");
+			boolean shadowrun_abilities_spawn_command(char const *arguments);
+			boolean shadowrun_abilities_recording_command(char const *arguments);
+
+			if (text && shadowrun_abilities_spawn_command(text))
+				return TRUE;
+			text = hs_host_player_command(expression, "shadowrun_recording");
+			if (text && shadowrun_abilities_recording_command(text))
+				return TRUE;
+		}
+		/* port: the Shadowrun prototype's "ai_drop_equipment_when_dead <ai>
+		<type>" (its 0xB0EE0: port/linux/game/shadowrun_abilities.c) */
+		{
+			char const *text = hs_host_player_command(expression, "ai_drop_equipment_when_dead");
+
+			if (text)
+			{
+				boolean shadowrun_abilities_drop_command(char const *arguments);
+
+				return shadowrun_abilities_drop_command(text);
+			}
+		}
+		/* port: the Shadowrun prototype's "cheats_loadout <n>" (its 0xAFFB0:
+		port/linux/game/shadowrun_abilities.c), no script's there */
+		{
+			char const *text = hs_host_player_command(expression, "cheats_loadout");
+
+			if (text)
+			{
+				boolean shadowrun_abilities_loadout_command(char const *arguments);
+
+				return shadowrun_abilities_loadout_command(text);
+			}
 		}
 	}
 #ifdef HALO_PORT_RAGDOLLS
