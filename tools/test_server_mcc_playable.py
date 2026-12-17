@@ -52,6 +52,10 @@ static short map_family_parse(char const *map, char *file, long size)
 }
 static char const *cache_files_map_directory(void) { return "/nonexistent/"; }
 static boolean file_is_multiplayer_map(char const *path) { (void)path; return FALSE; }
+/* (ChupathingyCE's Shadowrun mode: off here) */
+static boolean shadowrun_mode_active(void) { return FALSE; }
+static boolean shadowrun_layouts_map(char const *map) { (void)map; return FALSE; }
+static boolean cache_files_map_installed(char const *map) { (void)map; return FALSE; }
 @FUNCTION@
 #define CHECK(x) do { if (!(x)) { printf("line %d: %s\n", __LINE__, #x); return 1; } } while (0)
 int main(void)
