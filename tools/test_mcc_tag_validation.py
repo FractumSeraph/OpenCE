@@ -89,6 +89,9 @@ struct tag_reference { unsigned long group_tag; char *name; long name_length; lo
     allocator = directory / "allocator.c"
     allocator.write_text('''
 #include <stdlib.h>
+/* (ChupathingyCE's Shadowrun mode's tag lists, which tag_validate.c asks for: none here) */
+struct tag_schema_group;
+struct tag_schema_group const *const tag_schema_shadowrun_group_lists[] = {0};
 static void *allocations[100000];
 void *validation_malloc(size_t size) {
     unsigned i;
@@ -187,6 +190,7 @@ void error(short level,char const *text,...);
 #include "cseries.h"
 #include "tag_schema.h"
 struct tag_schema_group const *const tag_schema_group_lists[] = {NULL};
+struct tag_schema_group const *const tag_schema_shadowrun_group_lists[] = {NULL};
 struct tag_schema_group const tag_schema_custom_edition_groups[] = {{0, {0, 0}, NULL}};
 struct tag_schema_layout const tag_schema_xbox_layout = {"Xbox", tag_schema_group_lists, NULL, 0x1600000, 0};
 void tag_validate_report(char const *message) { (void)message; }

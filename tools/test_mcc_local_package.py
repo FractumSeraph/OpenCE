@@ -52,6 +52,10 @@ int steam_workshop_windows_roots(char paths[][STEAM_WORKSHOP_PATH_SIZE],int n) {
     # (ChupathingyCE's: d_file_name names d:\'s files, the save root's among
     # them, and a mode's own folder of the save drives)
     driver += "\nstatic char save_drive_folder[32];\n"
+    # (ChupathingyCE's games in assets_<game> folders, translate_game_assets:
+    # none here)
+    driver += ("static void translate_game_assets(const char *cursor, char *resolved, unsigned long size, const char **rest)\n"
+               "{ (void)cursor; (void)resolved; (void)size; (void)rest; }\n")
     driver += "\n".join(function(native, name) for name in
                          ("trim_separators", "names_match", "d_file_name", "log_file_name", "save_root_file_name",
                           "mcc_folder_prefix",
