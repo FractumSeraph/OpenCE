@@ -74,6 +74,16 @@ boolean spv3_mode_active(void) { return FALSE; }
 boolean spv3_mode_pack_present(char const *pack) { (void)pack; return FALSE; }
 boolean spv3_mode_map_path(char const *file, char *path, long size) { (void)file; (void)path; (void)size; return FALSE; }
 void spv3_mode_log(char const *format, ...) { (void)format; }
+/* (ChupathingyCE's games in folders of their own, assets_<game>/maps:
+platform_game_assets_game, xbox_files.c's, not in the harness: none here) */
+const char *platform_game_assets_game(int index, const char **pack) { (void)index; (void)pack; return NULL; }
+int platform_game_assets_present(const char *pack, char *game, unsigned long game_size)
+{
+    (void)pack;
+    (void)game;
+    (void)game_size;
+    return 0;
+}
 /* (SPV3's own ui.yelo open: HARNESS_SPV3_UI) */
 boolean spv3_mode_own_ui_open(char const *map_name) { return getenv("HARNESS_SPV3_UI") && !strcmp(map_name, "ui"); }
 /* (ChupathingyCE's map_kind.c: the map code asks the modes' hooks, which

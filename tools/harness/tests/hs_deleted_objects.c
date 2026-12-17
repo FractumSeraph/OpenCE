@@ -210,7 +210,7 @@ struct recorded_animation_definition
 {
 	tag_string name; short version, unit_control_data_version, length_in_ticks; struct tag_data event_stream;
 };
-struct animation_controller { long unused; };
+struct animation_controller { real_vector3d facing_vector, aiming_vector, looking_vector; };
 struct animation_thread
 {
 	long unit_index; short animation_index, version; long relative_ticks, ticks_left; unsigned long flags;
@@ -260,6 +260,9 @@ static void network_coop_note_unit_open(long unit_index, boolean open) { }
 static void network_coop_note_object_effect(long effect, long object_index, char const *marker) { }
 static long player_index_from_unit_index(long unit_index) { return NONE; }
 static boolean stubbs_mode_active(void) { return TRUE; }
+/* (ChupathingyCE's Shadowrun mode: off here) */
+static boolean shadowrun_mode_active(void) { return FALSE; }
+static boolean valid_real_normal3d(real_vector3d const *vector) { return TRUE; }
 /* the map: a recording, a starting profile, an encounter with a squad that
 names no actor variant (Stubbs mode gives one) */
 static struct recorded_animation_definition recording = { "recording", 1 };

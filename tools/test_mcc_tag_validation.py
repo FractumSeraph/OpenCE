@@ -54,11 +54,13 @@ typedef float real;
     (directory / "cache/physical_memory_map.h").write_text(
         "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n")
     # (ChupathingyCE's map_kind.h, which tag_validate.c asks the modes through:
-    # no mode's data here, and never Stubbs' tag layout, the Xbox's)
+    # no mode's data here, never Stubbs' tag layout, the Xbox's, and never
+    # Shadowrun mode's)
     (directory / "map_kind.h").write_text("""
 #ifndef TEST_MAP_KIND_H
 #define TEST_MAP_KIND_H
 #define MAP_KIND_STUBBS 0
+#define MAP_KIND_SHADOWRUN 0
 static inline boolean map_kind_owns_data(void const *address, long size)
 {
     (void)address;
