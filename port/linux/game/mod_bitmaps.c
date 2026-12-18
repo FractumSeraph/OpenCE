@@ -1731,7 +1731,7 @@ long mod_bitmaps_hires_file_at(
 			continue;
 		if (bitmap->cache_block_index != NONE)
 			return made->hires_file;
-#ifdef HALO_ANDROID
+#ifdef HALO_ANDROID_CE_TEXTURES
 		/* CE heap pixels have no Xbox cache block. */
 		if (android_ce_texture_resident(bitmap))
 			return made->hires_file;

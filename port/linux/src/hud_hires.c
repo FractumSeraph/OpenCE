@@ -841,7 +841,7 @@ long hud_hires_mod_file(const unsigned long *resource)
 {
 	const void *pixels = PLATFORM_PHYSICAL_TO_VIRTUAL(resource[1]);
 
-#ifdef HALO_ANDROID
+#ifdef HALO_ANDROID_CE_TEXTURES
 	unsigned long bytes;
 	const void *heap = android_ce_texture_pixels(resource, &bytes);
 
