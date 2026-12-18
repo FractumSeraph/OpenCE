@@ -137,6 +137,10 @@ symbols in this file:
 #include "cache_byte_swap.h"
 #include "tag_byte_swap.h"
 #endif
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+/* port: the console's swapped copies of a map's tags and BSPs */
+#include "map_swap_cache.h"
+#endif
 #include "scenario/scenario_definitions.h"
 #include "scenario/scenario.h"
 #include "sound/sound_manager.h"
@@ -236,6 +240,9 @@ version is which family: port/linux/game/content_map_header.h */
 /* port: Custom Edition's, or OpenSauce's larger one for a map read with its
 memory upgrades (port/linux/game/opensauce_maps.c) */
 #include "spv3_mode.h"
+#ifdef HALO_ARK
+#include "ark_mode.h" /* port: port/linux/game/ark_mode.c */
+#endif
 #include "opensauce.h"
 #include "ce_gearbox_maps.h" /* port: port/linux/game/ce_gearbox_maps.c */
 #include "opensauce_maps.h"
@@ -362,6 +369,80 @@ long const *cache_file_loaded_tag_count = &cache_file_no_tags;
 #endif
 /* port: the name the map loaded last was loaded by (scenario_tags_load) */
 static char cache_file_loaded_name[64];
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+/* port: the loaded map's parts as the console keeps their swapped copies
+(map_swap_cache.h): set as an Xbox map's tags load, with the setting on, and
+kept for its structure BSPs; map_name is empty for a map whose parts are not
+kept (any other kind, or a map whose file could not be found) */
+static struct map_swap_cache_part cache_file_swap_part;
+
+static unsigned long cache_file_swap_hash(unsigned long hash, void const *data, unsigned long size)
+{
+	byte const *bytes = (byte const *)data;
+	unsigned long index;
+
+	for (index = 0; index < size; index++)
+		hash = ((hash ^ bytes[index]) * 16777619UL) & 0xFFFFFFFFUL;
+	return hash;
+}
+
+/* what the map's parts are of: its header, and its file's size and last
+write time (a map put in its place has another), for every part */
+static void cache_file_swap_part_begin(
+	char const *map_name)
+{
+	char path[256];
+	WIN32_FILE_ATTRIBUTE_DATA data;
+	unsigned long hash = 2166136261UL;
+
+	csmemset(&cache_file_swap_part, 0, sizeof(cache_file_swap_part));
+	if (!map_swap_cache_enabled() ||
+		csstrlen(map_name) >= (long)sizeof(cache_file_swap_part.map_name) ||
+		!map_family_xbox_path(map_name, path, sizeof(path)) ||
+		!GetFileAttributesExA(path, GetFileExInfoStandard, &data))
+	{
+		return;
+	}
+	hash = cache_file_swap_hash(hash, &cache_file_globals.header, sizeof(cache_file_globals.header));
+	hash = cache_file_swap_hash(hash, &data.nFileSizeLow, sizeof(data.nFileSizeLow));
+	hash = cache_file_swap_hash(hash, &data.nFileSizeHigh, sizeof(data.nFileSizeHigh));
+	hash = cache_file_swap_hash(hash, &data.ftLastWriteTime, sizeof(data.ftLastWriteTime));
+	cache_file_swap_part.map_hash = hash;
+	cache_file_swap_part.map_size = data.nFileSizeLow;
+	cache_file_swap_part.swap_version = tag_byte_swap_version();
+	csstrcpy(cache_file_swap_part.map_name, map_name);
+}
+
+/* the part of the loaded map at offset (size bytes, read to address), or
+NULL when its parts are not kept. Its copy has as many bytes as the map's
+read writes, whole sectors (cache_file_read), so a load from the copy leaves
+the memory as the map's read and swap leave it */
+static struct map_swap_cache_part const *cache_file_swap_part_get(
+	unsigned long kind,
+	unsigned long file_offset,
+	unsigned long size,
+	unsigned long address)
+{
+	if (!cache_file_swap_part.map_name[0])
+		return NULL;
+	cache_file_swap_part.kind = kind;
+	cache_file_swap_part.file_offset = file_offset;
+	cache_file_swap_part.size = (size + 511UL) & ~511UL;
+	cache_file_swap_part.address = address;
+	return &cache_file_swap_part;
+}
+
+/* (a BSP's copy is read while the game plays on: the sound kept going, as
+the map's own read does) */
+static void cache_file_swap_read_idle(
+	void)
+{
+	if (system_milliseconds() - sound_render_time() > 33)
+	{
+		sound_idle();
+	}
+}
+#endif
 extern struct cache_file_tag_instance *global_tag_instances;
 
 /* port: whether a bsp's reference names a structure bsp tag of the map's
@@ -1844,7 +1925,7 @@ boolean cache_files_map_present(
 			return TRUE;
 		return mcc_cache_require(map_name, version);
 	}
-	family = map_family_parse(map_name, file, sizeof(file));
+	ARK(if (ark_mode_map_installed(map_name)) return TRUE;) family = map_family_parse(map_name, file, sizeof(file));
 	/* (a pack's Xbox map: its maps_<pack> folder's file, of the host's
 	fingerprint when the host says which) */
 #ifdef HALO_MAP_LIST
@@ -2123,7 +2204,7 @@ boolean cache_files_map_installed(
 		return FALSE;
 	if (mcc_level_name(map_name))
 		return mcc_cache_available(map_name);
-	family = map_family_parse(map_name, file, sizeof(file));
+	ARK(if (ark_mode_map_installed(map_name)) return TRUE;) family = map_family_parse(map_name, file, sizeof(file));
 #ifdef HALO_MAP_LIST
 	if (family == _map_family_pack)
 	{
@@ -2242,9 +2323,17 @@ long scenario_tags_load(
 #ifdef HALO_CUSTOM_EDITION
 	boolean halo_pc_verified;
 #endif
+#ifndef HALO_CONSOLE_NO_FORGE
+	/* (Shadowrun mode: Forge's hook and the import before the units' own tags) */
+	boolean shadowrun_tags_first = FALSE;
+#endif
 
 	stripped_scenario_name = tag_name_strip_path(scenario_name);
 	result = NONE;
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+	/* (none kept until an Xbox map's tags are read) */
+	cache_file_swap_part.map_name[0] = 0;
+#endif
 	/* port: the map being loaded, by its name (cache_file_loaded_map_name) */
 	csstrncpy(cache_file_loaded_name, stripped_scenario_name, sizeof(cache_file_loaded_name) - 1);
 	cache_file_loaded_name[sizeof(cache_file_loaded_name) - 1] = 0;
@@ -2661,20 +2750,71 @@ long scenario_tags_load(
 #endif
 		if (cache_file_header_verify(&cache_file_globals.header, scenario_name, TRUE))
 		{
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			struct map_swap_cache_part const *swap_part;
+			boolean swapped_copy = FALSE;
+			unsigned long swap_start = system_milliseconds();
+#endif
+
+#ifdef HALO_ARK
+			/* port: a Project Ark level (Halo 3's), made into the tag cache
+			from the player's own map as it loads - no level file, nothing
+			read from a cache file (port/linux/game/ark_mode.c) */
+			extern boolean cache_file_open_is_direct(void);
+			extern void cache_file_open_direct_header_set(struct cache_file_header const *header);
+
+			if (cache_file_open_is_direct())
+			{
+				char why[192];
+
+				csmemset(tag_cache_base_address, 0xCD, TAG_CACHE_SIZE);
+				if (!ark_mode_direct_make(stripped_scenario_name, tag_cache_base_address, (unsigned long)TAG_CACHE_SIZE,
+					&cache_file_globals.header, why, sizeof(why)))
+				{
+					error(_error_silent, "the Project Ark level '%s' could not be made: %s", scenario_name, why);
+					cache_file_close();
+
+					return NONE;
+				}
+				cache_file_open_direct_header_set(&cache_file_globals.header);
+				read_complete = TRUE;
+			}
+			else
+#endif
+			{
 			/* port: (as much as the map's build's tag cache is) */
 			csmemset(tag_cache_base_address, 0xCD, cache_file_tag_cache_size());
-			cache_file_read(
-				NONE,
-				cache_file_globals.header.tag_data_offset,
-				cache_file_globals.header.tag_data_size,
-				tag_cache_base_address,
-				&read_complete,
-				TRUE);
-			while (!read_complete)
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			/* port: the tags as an earlier load swapped them, when the console
+			kept them (map_swap_cache.h): read in place of the map's, and not
+			swapped again */
+			cache_file_swap_part_begin(stripped_scenario_name);
+			swap_part = cache_file_swap_part_get(MAP_SWAP_CACHE_TAGS,
+				(unsigned long)cache_file_globals.header.tag_data_offset,
+				(unsigned long)cache_file_globals.header.tag_data_size,
+				XBOX_ADDRESS(tag_cache_base_address));
+			swapped_copy = swap_part && map_swap_cache_read(swap_part, tag_cache_base_address, NULL);
+			if (swapped_copy)
 			{
-				SwitchToThread();
+				read_complete = TRUE;
 			}
-			CACHE_FILE_READ_SEEN();
+			else
+#endif
+			{
+				cache_file_read(
+					NONE,
+					cache_file_globals.header.tag_data_offset,
+					cache_file_globals.header.tag_data_size,
+					tag_cache_base_address,
+					&read_complete,
+					TRUE);
+				while (!read_complete)
+				{
+					SwitchToThread();
+				}
+				CACHE_FILE_READ_SEEN();
+			}
+			}
 
 			/* port: tags that did not all read, or whose header cannot be
 			trusted, are not loaded: the map is refused, as one whose header
@@ -2688,6 +2828,9 @@ long scenario_tags_load(
 			}
 #ifdef HALO_BIG_ENDIAN
 			/* port: the tag header and index in the console's byte order */
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			if (!swapped_copy)
+#endif
 			cache_file_tags_byte_swap(
 				tag_cache_base_address,
 				XBOX_ADDRESS(tag_cache_base_address),
@@ -2707,10 +2850,21 @@ long scenario_tags_load(
 			(port/console/game/tag_byte_swap.c, which checks every block it
 			follows against what was read), before the schema check reads
 			their counts */
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			if (!swapped_copy)
+#endif
 			tag_byte_swap_tags(
 				tag_cache_base_address,
 				XBOX_ADDRESS(tag_cache_base_address),
 				cache_file_globals.header.tag_data_size);
+#endif
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			/* (and kept for the next load, as swapped, before anything
+			else writes in them) */
+			if (!swapped_copy && swap_part && tag_byte_swap_last_complete())
+			{
+				map_swap_cache_write(swap_part, tag_cache_base_address, system_milliseconds() - swap_start);
+			}
 #endif
 #if defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
 			/* port: Stubbs the Zombie's tags in Halo's layouts, in Stubbs
@@ -2779,6 +2933,23 @@ long scenario_tags_load(
 			/* The two powerups' authored render spheres can be smaller than
 			 * their rigid meshes. Derive their bounds while tags are writable. */
 			models_fix_powerup_render_bounds();
+#ifndef HALO_CONSOLE_NO_FORGE
+			/* port: in Shadowrun mode, Forge's load hook and then the Shadowrun
+			import come first, before any unit adds tags of its own (the menus',
+			the high-res HUD's, mods'): the tags brought in then have the same
+			indices on every machine (the Xbox's too), as a network game names
+			tags by index. Forge's hook lets the last map's brought-in tags go,
+			so it runs before the import. Outside the mode the order is as it
+			was: both last (below) */
+			shadowrun_tags_first = shadowrun_content_tags_first();
+			if (shadowrun_tags_first)
+			{
+				extern void forge_ai_tags_loaded(char const *scenario_name);
+
+				forge_ai_tags_loaded(scenario_name);
+				shadowrun_content_tags_loaded(scenario_name);
+			}
+#endif
 			/* port: the menus' tags, added to the map's (port/linux/game/menu_tags.c) */
 			{
 				extern void menu_tags_loaded(char const *map_name);
@@ -2824,16 +2995,22 @@ long scenario_tags_load(
 				mods_tags_loaded(stripped_scenario_name);
 			}
 #ifndef HALO_CONSOLE_NO_FORGE
-			/* port: Forge's AI characters on a multiplayer map, brought in from
-			the player's own campaign maps, last (port/linux/game/forge_ai_tags.c) */
+			if (!shadowrun_tags_first)
 			{
-				extern void forge_ai_tags_loaded(char const *scenario_name);
+				/* port: Forge's AI characters on a multiplayer map, brought in from
+				the player's own campaign maps, last (port/linux/game/forge_ai_tags.c) */
+				{
+					extern void forge_ai_tags_loaded(char const *scenario_name);
 
-				forge_ai_tags_loaded(scenario_name);
+					forge_ai_tags_loaded(scenario_name);
+				}
+				/* port: the Shadowrun prototype's 2005 content on its 2004 maps,
+				brought in as Forge's are (port/linux/game/shadowrun_content.c) */
+				shadowrun_content_tags_loaded(scenario_name);
 			}
-			/* port: the Shadowrun prototype's 2005 content on its 2004 maps,
-			brought in as Forge's are (port/linux/game/shadowrun_content.c) */
-			shadowrun_content_tags_loaded(scenario_name);
+			/* port: the check of the map as it is played (HALO_SHADOWRUN_DUMP;
+			nothing outside Shadowrun mode) */
+			shadowrun_content_tags_dump(scenario_name);
 #endif
 			result = cache_file_globals.tag_header->scenario_tag_index;
 		}
@@ -2924,23 +3101,40 @@ boolean scenario_structure_bsp_load(
 		cache_file_tag_cache_size() - cache_file_globals.header.tag_data_size - CACHE_FILES_RESERVED_AFTER_TAGS);
 	{
 		boolean read_complete;
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+		/* port: the BSP as an earlier load swapped it, when the console kept
+		it (map_swap_cache.h): read in place of the map's, and not swapped
+		again */
+		struct map_swap_cache_part const *swap_part = cache_file_swap_part_get(MAP_SWAP_CACHE_STRUCTURE_BSP,
+			(unsigned long)reference->file_offset, (unsigned long)reference->file_size, reference->base_address);
+		unsigned long swap_start = system_milliseconds();
+		boolean swapped_copy = swap_part &&
+			map_swap_cache_read(swap_part, xbox_pointer(reference->base_address), cache_file_swap_read_idle);
 
-		cache_file_read(
-			NONE,
-			reference->file_offset,
-			reference->file_size,
-			xbox_pointer(reference->base_address),
-			&read_complete,
-			TRUE);
-		while (!read_complete)
+		if (swapped_copy)
 		{
-			SwitchToThread();
-			if (system_milliseconds() - sound_render_time() > 33)
-			{
-				sound_idle();
-			}
+			read_complete = TRUE;
 		}
-		CACHE_FILE_READ_SEEN();
+		else
+#endif
+		{
+			cache_file_read(
+				NONE,
+				reference->file_offset,
+				reference->file_size,
+				xbox_pointer(reference->base_address),
+				&read_complete,
+				TRUE);
+			while (!read_complete)
+			{
+				SwitchToThread();
+				if (system_milliseconds() - sound_render_time() > 33)
+				{
+					sound_idle();
+				}
+			}
+			CACHE_FILE_READ_SEEN();
+		}
 
 #ifdef HALO_CUSTOM_EDITION
 		/* port: a Custom Edition map's, only the one checked (the file
@@ -2959,7 +3153,11 @@ boolean scenario_structure_bsp_load(
 		structure_bsp_header = xbox_pointer(reference->base_address);
 #ifdef HALO_BIG_ENDIAN
 		/* port: its header and buffers in the console's byte order */
-		if (read_complete == TRUE)
+		if (read_complete == TRUE
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+			&& !swapped_copy
+#endif
+			)
 		{
 			if (cache_file_structure_bsp_byte_swap(
 				structure_bsp_header,
@@ -2971,6 +3169,13 @@ boolean scenario_structure_bsp_load(
 					structure_bsp_header->base_address,
 					reference->base_address,
 					reference->file_size);
+#ifdef HALO_CONSOLE_MAP_SWAP_CACHE
+				/* (and kept for the next load, as swapped) */
+				if (swap_part && tag_byte_swap_last_complete())
+				{
+					map_swap_cache_write(swap_part, structure_bsp_header, system_milliseconds() - swap_start);
+				}
+#endif
 			}
 		}
 #endif

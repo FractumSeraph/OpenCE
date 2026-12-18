@@ -211,9 +211,9 @@ SCREENS = {
         ],
         # (rows that open a nested list in the same screen: VIEWS)
         "views": [
-            # (ChupathingyCE's field of view, main.c: in and out of vehicles,
-            # the weapon's, and the reticle sized to it)
-            ("view", "VIEW", "The field of view, the weapon and the reticle.", [
+            # (the view's own rows, the field of view first: a page of their
+            # own, so that the main list and ADVANCED sit 24 apart)
+            ("view", "VIEW", "The field of view, the weapon, the reticle and the follow camera.", [
                 ("FIELD OF VIEW:", "display.field_of_view",
                  [(f"{value}" + (" (XBOX)" if value == 70 else ""), f"{value}")
                   for value in (60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 120)],
@@ -229,6 +229,9 @@ SCREENS = {
                  "Size the reticle to the field of view.", None),
                 ("WEAPON MODEL:", "display.first_person_weapon", ON_OFF,
                  "Draw your weapon and arms. Off hides them.", None),
+                ("FOLLOW CAMERA:", "display.follow_camera",
+                 [("OFF", "off"), ("LONG WAITS", "long_waits"), ("ALWAYS", "always")],
+                 "While dead, follow a player's view,\nif the host allows it.", None),
             ]),
             ("advanced", "ADVANCED", "Shadows, lighting and detail.", [
                 ("SHADOW RESOLUTION:", "display.shadow_resolution",
@@ -365,9 +368,7 @@ SCREENS = {
                  "Call the game clock aloud in multiplayer: the\nseconds left, a countdown, and each new minute.", None),
                 ("TIMER VOLUME:", "audio.timer_volume", VOLUMES,
                  "The talking timer's voice: 8 plays it as\nrecorded, 10 is 25% louder.", None),
-                ("FOLLOW CAMERA:", "display.follow_camera",
-                 [("OFF", "off"), ("LONG WAITS", "long_waits"), ("ALWAYS", "always")],
-                 "While dead, follow a player's view,\nif the host allows it.", None),
+                # (FOLLOW CAMERA: in VIEW since ChupathingyCE's 217c4f9eb)
                 ("RETICLE SIZE:", "display.reticle_scale", RETICLE_SIZES,
                  "The reticle's size. 100% is the Xbox's.", None),
                 # (ChupathingyCE's: the loading screen while joining, browser_screen.c)

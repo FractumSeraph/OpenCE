@@ -303,6 +303,7 @@ def build(cc, kind, directory, rows=False):
 	shutil.copy(ROOT / "port/linux/src/packaged_install.h", source)
 	shutil.copy(ROOT / "port/linux/src/config_template_repair.h", source)
 	shutil.copy(ROOT / "port/linux/include/halo_port_limits.h", source)
+	shutil.copy(ROOT / "port/linux/include/ark_hooks.h", source)
 	shutil.copy(ROOT / "port/linux/include/halo_port_capacity.h", source)
 	shutil.copy(ROOT / "port/linux/include/halo_port_features.h", source)
 	shutil.copy(ROOT / "port/linux/include/halo_console_memory.h", source)
@@ -853,7 +854,7 @@ def test_renamed_setting(program, directory, defaults, kind):
 		check(values["display.loading_screen"] == "true", f"renamed/{name}: loading_screen is {values}")
 		check(float(values["display.loading_screen_campaign_seconds"]) == campaign,
 			f"renamed/{name}: campaign is {values['display.loading_screen_campaign_seconds']}, not {campaign}")
-		check(float(values["display.loading_screen_multiplayer_seconds"]) == 0.0,
+		check(float(values["display.loading_screen_multiplayer_seconds"]) == 4.0,
 			f"renamed/{name}: multiplayer is {values['display.loading_screen_multiplayer_seconds']}")
 		check("unknown setting" not in output, f"renamed/{name}: the old name is reported: {output}")
 		text = case.text()
@@ -3922,6 +3923,12 @@ def test_value_lists_agree(program, directory, kind):
 		numbers = [int(value) for value in values]
 		check(min(numbers) == least and max(numbers) == cap,
 			f"value_lists/{kind}: {key} offers {values}, the build takes {least} to {cap}")
+	# (#2744: a --console-limits build holds 1024 particles at most,
+	# halo_port_capacity.h's HALO_PORT_MAXIMUM_PARTICLES)
+	if "-DHALO_CONSOLE_LIMITS" in DEFINES[kind]:
+		values = homes.get("display.particle_limit", {}).get("settings_rows.c's all")
+		check(bool(values) and max(int(value) for value in values) == 1024,
+			f"value_lists/{kind}: display.particle_limit offers {values}, the build takes 1024 at most")
 
 
 def test_all_table_keys():

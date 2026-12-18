@@ -74,6 +74,8 @@ frame a tick) nothing is behind.
 #include "units/units.h"
 #include "vehicle_riding.h"
 #include "units/unit_definitions.h"
+#include "objects/object_definitions.h"
+#include "models/model_definitions.h"
 #include "lua_scripting.h" /* (a pose a mod's Lua script set) */
 #include "ragdolls.h" /* (a dead body's ragdoll's pose: ragdolls.c) */
 
@@ -119,11 +121,13 @@ like robots.) */
 /* ... or, a node moving steadily (render_interpolation_object_node_matrices),
 further than it moved the tick before by this part of that move */
 #define NODE_STEADY_GROWTH 1.5f
-/* a first-person node's two rotations within about two degrees of half a
-turn apart (the quaternions' dot product): which way it turned cannot be
-told, and blending either way spins it through poses it never had, as the
-rocket launcher's barrels set back by half a turn after a shot */
-#define FIRST_PERSON_HALF_TURN_COSINE 0.02f
+/* ... a first-person node may move relative to the camera: no animation
+moves one this far in a tick (a melee swing moves one a good part of it);
+only a pose that is not a number, or not of this weapon, is further */
+#define FIRST_PERSON_SNAP_DISTANCE 4.0f
+/* ... and its rotation may turn in one tick (the cosine of half the angle,
+a turn of more than a third of a revolution being no swing but another pose) */
+#define FIRST_PERSON_SNAP_COSINE 0.5f
 /* a correction's difference left drawn after each tick (of 1) */
 #define CORRECTION_DECAY 0.6f
 /* ... and small enough to be none */
@@ -182,6 +186,11 @@ struct interpolated_object
 	/* ... the two snapshots' rotations, found when first blended */
 	struct interpolation_rotation *rotations;
 	boolean rotations_valid[2];
+	/* ... and a body's (a biped's), each node relative to its parent in the
+	two snapshots, with their rotations, found with the rotations
+	(render_interpolation_object_node_matrices) */
+	real_matrix4x3 *locals;
+	struct interpolation_rotation *local_rotations;
 #ifndef HALO_CONSOLE_NO_SMOOTH_FUNCTIONS
 	/* its outgoing functions (A to D: the glows, lights and shaders that
 	pulse with them) in the two snapshots, and the blend drawn this frame */
@@ -275,16 +284,15 @@ struct interpolated_camera
 struct interpolated_first_person
 {
 	long tick;
-	/* the weapon and animation graph the latest pose was of */
-	long weapon_index;
-	long animation_graph_index;
 	short node_count;
 	boolean has_previous;
-	/* the game cut to an animation since the latest pose was taken
-	(render_interpolation_first_person_cut) */
-	boolean cut;
-	real_matrix4x3 previous[MAXIMUM_INTERPOLATED_NODES];
-	real_matrix4x3 latest[MAXIMUM_INTERPOLATED_NODES];
+	/* the weapon and animation graph the latest pose belongs to */
+	long weapon_index;
+	long graph_index;
+	/* each node's pose relative to its parent (the root's to the camera) */
+	real_orientation previous[MAXIMUM_INTERPOLATED_NODES];
+	real_orientation latest[MAXIMUM_INTERPOLATED_NODES];
+	real_orientation blended[MAXIMUM_INTERPOLATED_NODES];
 };
 
 /* ---------- globals */
@@ -344,9 +352,19 @@ static boolean interpolation_cut_pending;
 static long interpolation_cut_tick = NONE;
 static long interpolation_frame;
 static boolean interpolation_rendering;
+/* the last biped definition's nodes' parents
+(interpolation_body_parents) */
+static long body_parents_definition = NONE;
+static short body_parents_count;
+static short body_parents[MAXIMUM_INTERPOLATED_NODES];
 /* a cut the game made since each local player's camera's last snapshot
 (render_interpolation_camera_cut) */
 static boolean camera_cuts_pending[MAXIMUM_LOCAL_PLAYERS];
+/* each local player's first-person animation started with no blend in the
+tick (render_interpolation_first_person_cut), and the tick its frames draw
+that tick's pose as it is */
+static boolean first_person_cuts_pending[MAXIMUM_LOCAL_PLAYERS];
+static long first_person_cut_ticks[MAXIMUM_LOCAL_PLAYERS];
 #ifdef HALO_PORT_RAGDOLLS
 /* between render_interpolation_frame_begin and _end, whether between ticks or
 not: a ragdoll is kept, and dead bodies may be drawn as their ragdolls lie */
@@ -537,6 +555,103 @@ static void matrix_blend_rotations(
 	result->up.k = lerp(a->up.k, b->up.k, t);
 }
 
+/* a node's place relative to its parent, between two: its direction and
+its distance blended apart, so a bone keeps its length as it turns (a
+straight line between the two would shorten it) */
+static void translation_blend(
+	real_point3d const *a,
+	real_point3d const *b,
+	real t,
+	real_point3d *result)
+{
+	real_vector3d from, to, direction;
+	real from_length, to_length, length;
+
+	from.i = a->x;
+	from.j = a->y;
+	from.k = a->z;
+	to.i = b->x;
+	to.j = b->y;
+	to.k = b->z;
+	from_length = vector_length(&from);
+	to_length = vector_length(&to);
+	if (!(from_length > 1e-4f && to_length > 1e-4f))
+	{
+		point_lerp(a, b, t, result);
+		return;
+	}
+	from.i /= from_length;
+	from.j /= from_length;
+	from.k /= from_length;
+	to.i /= to_length;
+	to.j /= to_length;
+	to.k /= to_length;
+	/* (turned near half round: no one way to turn it) */
+	if (!(from.i * to.i + from.j * to.j + from.k * to.k > -0.9f))
+	{
+		point_lerp(a, b, t, result);
+		return;
+	}
+	vector_nlerp(&from, &to, t, &direction);
+	length = lerp(from_length, to_length, t);
+	result->x = direction.i * length;
+	result->y = direction.j * length;
+	result->z = direction.k * length;
+}
+
+/* a node relative to its parent (FALSE: the parent is scaled or mirrored,
+or the node is: no rotation to blend) */
+static boolean matrix_from_parent(
+	real_matrix4x3 const *parent,
+	struct interpolation_rotation const *parent_rotation,
+	real_matrix4x3 const *node,
+	real_matrix4x3 *local,
+	struct interpolation_rotation *local_rotation)
+{
+	real_matrix4x3 inverse;
+
+	local_rotation->is_rotation = FALSE;
+	if (!parent_rotation->is_rotation)
+		return FALSE;
+	matrix4x3_inverse(parent, &inverse);
+	matrix4x3_multiply(&inverse, node, local);
+	rotation_from_matrix(local, local_rotation);
+	return local_rotation->is_rotation;
+}
+
+/* each node's parent in a body's model (NONE: none, or one not before it:
+blended on its own), the object's definition's; NULL for an object that is
+not a biped */
+static short const *interpolation_body_parents(
+	long object_index,
+	short node_count)
+{
+	struct object_datum *object = object_get(object_index);
+	struct object_definition *definition;
+	struct model const *model;
+	short node_index;
+
+	if (object->object.type != _object_type_biped)
+		return NULL;
+	if (body_parents_definition == object->definition_index && body_parents_count == node_count)
+		return body_parents;
+	definition = object_definition_get(object->definition_index);
+	if (!definition || definition->object.model.index == NONE)
+		return NULL;
+	model = model_definition_get(definition->object.model.index);
+	if (!model || model->nodes.count < node_count)
+		return NULL;
+	for (node_index = 0; node_index < node_count; node_index++)
+	{
+		short parent = TAG_BLOCK_GET_ELEMENT(&model->nodes, node_index, struct model_node)->parent_node_index;
+
+		body_parents[node_index] = parent >= 0 && parent < node_index ? parent : NONE;
+	}
+	body_parents_definition = object->definition_index;
+	body_parents_count = node_count;
+	return body_parents;
+}
+
 /* the vector's parts' sum, large enough to be a correction (so written that
 one not a number is none) */
 static boolean correction_significant(real_vector3d const *correction)
@@ -674,6 +789,23 @@ void render_interpolation_tick(void)
 			}
 			record->rotations = rotations;
 			{
+				real_matrix4x3 *locals = realloc(record->locals, 2 * node_count * sizeof(real_matrix4x3));
+
+				if (!locals)
+				{
+					record->object_index = NONE;
+					continue;
+				}
+				record->locals = locals;
+				rotations = realloc(record->local_rotations, 2 * node_count * sizeof(struct interpolation_rotation));
+				if (!rotations)
+				{
+					record->object_index = NONE;
+					continue;
+				}
+				record->local_rotations = rotations;
+			}
+			{
 				real *node_moves = realloc(record->node_moves, 2 * node_count * sizeof(real));
 
 				if (!node_moves)
@@ -756,7 +888,16 @@ void render_interpolation_reset(void)
 			interpolated_objects[index].object_index = NONE;
 	}
 	memset(interpolated_cameras, 0, sizeof(interpolated_cameras));
+	/* (another map's tags) */
+	body_parents_definition = NONE;
 	memset(camera_cuts_pending, 0, sizeof(camera_cuts_pending));
+	memset(first_person_cuts_pending, 0, sizeof(first_person_cuts_pending));
+	{
+		short local_player_index;
+
+		for (local_player_index = 0; local_player_index < MAXIMUM_LOCAL_PLAYERS; local_player_index++)
+			first_person_cut_ticks[local_player_index] = NONE;
+	}
 #ifndef HALO_CONSOLE_VIEW_INTERPOLATION
 	/* (the flashlights followed are the last map's, their lights' indices
 	another map's lights now) */
@@ -770,7 +911,6 @@ void render_interpolation_reset(void)
 	{
 		interpolated_first_person[index].node_count = 0;
 		interpolated_first_person[index].has_previous = FALSE;
-		interpolated_first_person[index].cut = FALSE;
 	}
 	interpolation_cut_pending = FALSE;
 	interpolation_cut_tick = NONE;
@@ -1033,11 +1173,15 @@ real_matrix4x3 *render_interpolation_object_node_matrices(long object_index)
 				record->rotations + (record->latest ^ 1) * record->node_capacity;
 			struct interpolation_rotation *latest_rotations =
 				record->rotations + record->latest * record->node_capacity;
+			short const *parents = interpolation_body_parents(record->object_index, record->node_count);
+			/* (each node drawn with a rotation, not a basis blended as is:
+			one its children can be put on) */
+			boolean blended_rotation[MAXIMUM_INTERPOLATED_NODES];
 			short snapshot;
 
 			/* (each snapshot's rotations found once, not every frame: its
 			nodes' positions may move with a correction, their rotations
-			never) */
+			never; a body's nodes relative to their parents the same) */
 			for (snapshot = 0; snapshot < 2; snapshot++)
 			{
 				if (!record->rotations_valid[snapshot])
@@ -1047,13 +1191,60 @@ real_matrix4x3 *render_interpolation_object_node_matrices(long object_index)
 
 					for (node_index = 0; node_index < record->node_count; node_index++)
 						rotation_from_matrix(&nodes[node_index], &rotations[node_index]);
+					if (parents)
+					{
+						real_matrix4x3 *locals = record->locals + snapshot * record->node_capacity;
+						struct interpolation_rotation *local_rotations =
+							record->local_rotations + snapshot * record->node_capacity;
+
+						for (node_index = 0; node_index < record->node_count; node_index++)
+						{
+							local_rotations[node_index].is_rotation = FALSE;
+							if (parents[node_index] != NONE)
+							{
+								matrix_from_parent(&nodes[parents[node_index]], &rotations[parents[node_index]],
+									&nodes[node_index], &locals[node_index], &local_rotations[node_index]);
+							}
+						}
+					}
 					record->rotations_valid[snapshot] = TRUE;
 				}
 			}
 			for (node_index = 0; node_index < record->node_count; node_index++)
 			{
+				short parent = parents ? parents[node_index] : NONE;
+
+				/* (a body's node, put on its parent as drawn: each bone keeps
+				its length, where its two ends blended on their own let it
+				shrink or stretch in a fast move, another player's melee:
+				#1845) */
+				if (parent != NONE && blended_rotation[parent])
+				{
+					short previous_snapshot = record->latest ^ 1;
+					real_matrix4x3 const *previous_local = record->locals + previous_snapshot * record->node_capacity + node_index;
+					real_matrix4x3 const *latest_local = record->locals + record->latest * record->node_capacity + node_index;
+					struct interpolation_rotation const *previous_local_rotation =
+						record->local_rotations + previous_snapshot * record->node_capacity + node_index;
+					struct interpolation_rotation const *latest_local_rotation =
+						record->local_rotations + record->latest * record->node_capacity + node_index;
+
+					if (previous_local_rotation->is_rotation && latest_local_rotation->is_rotation)
+					{
+						real_matrix4x3 local;
+
+						matrix_blend_rotations(previous_local, latest_local, previous_local_rotation,
+							latest_local_rotation, interpolation_fraction, &local);
+						translation_blend(&previous_local->position, &latest_local->position, interpolation_fraction,
+							&local.position);
+						matrix4x3_multiply(&blended[parent], &local, &blended[node_index]);
+						blended_rotation[node_index] = TRUE;
+						continue;
+					}
+				}
 				matrix_blend_rotations(&previous[node_index], &latest[node_index], &previous_rotations[node_index],
 					&latest_rotations[node_index], interpolation_fraction, &blended[node_index]);
+				blended_rotation[node_index] = previous_rotations[node_index].is_rotation &&
+					latest_rotations[node_index].is_rotation;
 			}
 		}
 		if (snap)
@@ -1637,6 +1828,16 @@ eyes, each with no transition still running. The camera is not blended
 across it, however near the two shots are: a cut to a shot a world unit
 away, or a quarter turn round, was drawn as a quick whip (the a10 opening
 has four). Taken by the local player's camera at its next snapshot. */
+/* a local player's first-person weapon cut to an animation with no blend
+(first_person_weapon_set_state: melee, ready, overheated): the frames of the
+tick it started in draw its pose as it is; another player's isn't touched */
+void render_interpolation_first_person_cut(
+	short local_player_index)
+{
+	if (local_player_index >= 0 && local_player_index < MAXIMUM_LOCAL_PLAYERS)
+		first_person_cuts_pending[local_player_index] = TRUE;
+}
+
 void render_interpolation_camera_cut(
 	short local_player_index)
 {
@@ -2284,110 +2485,109 @@ static struct observer_result const *render_interpolation_blended_camera(
 
 /* ---------- first-person weapon */
 
-/* the game started a local player's first-person animation without blending
-into it, in the tick being simulated (first_person_weapon_set_state: a melee,
-the weapon readied or overheated): the pose cuts to the animation's first
-frame, as on the Xbox. Blended, the shotgun's melee swept the gun and the arm
-across the view, from where they were held to where the swing begins. */
-void render_interpolation_first_person_cut(short local_player_index)
-{
-	if (local_player_index >= 0 && local_player_index < MAXIMUM_LOCAL_PLAYERS)
-		interpolated_first_person[local_player_index].cut = TRUE;
-}
-
-/* The first-person weapon and hands are posed in world space from the drawn
-camera each frame, from animation state that changes once a tick: blend the
-pose relative to the camera. */
-void render_interpolation_first_person(
+/* The first-person weapon and hands are posed from animation state that
+changes once a tick, each node relative to its parent (a rotation, a
+translation and a scale), and their matrices are built from the drawn camera
+each frame. The pose is blended node by node before the matrices are built,
+so each bone keeps its length: finished matrices blended one by one let a
+forearm shrink or stretch in a fast swing (#1845). A node that turned more
+than a third of a revolution, or jumped, in a tick is drawn as the tick has
+it, and the nodes below it follow it, not the whole pose held for the tick
+(a melee's left wrist turns about half round as the swing starts). */
+real_orientation const *render_interpolation_first_person_pose(
 	short local_player_index,
-	long weapon_index,
-	long animation_graph_index,
-	real_matrix4x3 *node_matrices,
+	real_orientation const *orientations,
 	short node_count,
-	struct render_camera const *camera)
+	long weapon_index,
+	long graph_index)
 {
 	struct interpolated_first_person *first_person;
-	real_matrix4x3 camera_matrix;
-	real_matrix4x3 inverse_camera;
-	struct interpolation_rotation previous_rotations[MAXIMUM_INTERPOLATED_NODES];
-	struct interpolation_rotation latest_rotations[MAXIMUM_INTERPOLATED_NODES];
 	short node_index;
 
 	if (!interpolation_rendering ||
 		local_player_index < 0 || local_player_index >= MAXIMUM_LOCAL_PLAYERS ||
 		node_count <= 0 || node_count > MAXIMUM_INTERPOLATED_NODES)
 	{
-		return;
+		return orientations;
 	}
 	first_person = &interpolated_first_person[local_player_index];
-	matrix4x3_from_point_and_vectors(&camera_matrix, &camera->position, &camera->forward, &camera->up);
-	matrix4x3_inverse(&camera_matrix, &inverse_camera);
-	if (first_person->tick != interpolation_tick ||
-		first_person->weapon_index != weapon_index ||
-		first_person->animation_graph_index != animation_graph_index ||
-		first_person->cut)
+	if (first_person->tick != interpolation_tick)
 	{
 		/* the pose drawn last, if that was at the end of the tick just
 		before: not one left from before the view was last away from first
-		person (zoomed, in a vehicle, dead, in a cinematic), seconds old, not
-		another weapon's or skeleton's (of as many nodes), and not one the
-		game cut from */
+		person (zoomed, in a vehicle, dead, in a cinematic), seconds old */
 		first_person->has_previous = first_person->tick == interpolation_tick - 1 &&
-			first_person->node_count == node_count &&
-			first_person->weapon_index == weapon_index &&
-			first_person->animation_graph_index == animation_graph_index &&
-			!first_person->cut;
-		first_person->cut = FALSE;
+			first_person->node_count == node_count;
 		memcpy(first_person->previous, first_person->latest, sizeof(first_person->previous));
 		first_person->tick = interpolation_tick;
-		first_person->weapon_index = weapon_index;
-		first_person->animation_graph_index = animation_graph_index;
+		if (first_person_cuts_pending[local_player_index])
+		{
+			first_person_cut_ticks[local_player_index] = interpolation_tick;
+			first_person_cuts_pending[local_player_index] = FALSE;
+		}
 	}
-	for (node_index = 0; node_index < node_count; node_index++)
-		matrix4x3_multiply(&inverse_camera, &node_matrices[node_index], &first_person->latest[node_index]);
+	memcpy(first_person->latest, orientations, sizeof(*orientations) * (size_t)node_count);
 	first_person->node_count = node_count;
-	if (!first_person->has_previous)
-		return;
-	/* a node's move is not limited: one weapon's own animations, a melee
-	or a reload, move as far in a tick as they were made to. Only a position
-	not a number (so written) snaps the pose. */
+	/* (another weapon or graph: the last pose was not this one's) */
+	if (first_person->weapon_index != weapon_index || first_person->graph_index != graph_index)
+		first_person->has_previous = FALSE;
+	first_person->weapon_index = weapon_index;
+	first_person->graph_index = graph_index;
+	/* (an animation the game cut to, a melee's start: the tick's pose as it
+	is, not blended from the last tick's through poses it never had, the gun
+	and arm swept across the view; the ticks after it blend again) */
+	if (!first_person->has_previous || first_person_cut_ticks[local_player_index] == interpolation_tick)
+		return orientations;
 	for (node_index = 0; node_index < node_count; node_index++)
 	{
-		real_matrix4x3 const *previous = &first_person->previous[node_index];
-		real_matrix4x3 const *latest = &first_person->latest[node_index];
+		real_orientation const *previous = &first_person->previous[node_index];
+		real_orientation const *latest = &first_person->latest[node_index];
+		real_orientation *blended = &first_person->blended[node_index];
+		real_quaternion to = latest->rotation;
+		real dot = previous->rotation.v.i * to.v.i + previous->rotation.v.j * to.v.j +
+			previous->rotation.v.k * to.v.k + previous->rotation.w * to.w;
+		real length;
 
-		if (!(distance_squared(&previous->position, &latest->position) <= REAL_MAX))
-			return;
-		rotation_from_matrix(previous, &previous_rotations[node_index]);
-		rotation_from_matrix(latest, &latest_rotations[node_index]);
-	}
-	for (node_index = 0; node_index < node_count; node_index++)
-	{
-		struct interpolation_rotation const *previous_rotation = &previous_rotations[node_index];
-		struct interpolation_rotation const *latest_rotation = &latest_rotations[node_index];
-		real_matrix4x3 blended;
-
-		if (previous_rotation->is_rotation && latest_rotation->is_rotation &&
-			fabs(previous_rotation->quaternion.i * latest_rotation->quaternion.i +
-				previous_rotation->quaternion.j * latest_rotation->quaternion.j +
-				previous_rotation->quaternion.k * latest_rotation->quaternion.k +
-				previous_rotation->quaternion.w * latest_rotation->quaternion.w) < FIRST_PERSON_HALF_TURN_COSINE)
+		/* (so written that a rotation or position not a number is drawn as
+		the tick has it) */
+		if (!(dot >= FIRST_PERSON_SNAP_COSINE || dot <= -FIRST_PERSON_SNAP_COSINE) ||
+			!(distance_squared(&previous->translation, &latest->translation) <=
+				FIRST_PERSON_SNAP_DISTANCE * FIRST_PERSON_SNAP_DISTANCE))
 		{
-			/* half a turn: this node snaps, the others still blend */
-			blended = first_person->latest[node_index];
+			*blended = *latest;
+			continue;
 		}
-		else
+		/* (a quaternion and its negative are the one rotation: the shorter
+		way round) */
+		if (dot < 0.0f)
 		{
-			matrix_blend_rotations(
-				&first_person->previous[node_index],
-				&first_person->latest[node_index],
-				previous_rotation,
-				latest_rotation,
-				interpolation_fraction,
-				&blended);
+			to.v.i = -to.v.i;
+			to.v.j = -to.v.j;
+			to.v.k = -to.v.k;
+			to.w = -to.w;
 		}
-		matrix4x3_multiply(&camera_matrix, &blended, &node_matrices[node_index]);
+		blended->rotation.v.i = lerp(previous->rotation.v.i, to.v.i, interpolation_fraction);
+		blended->rotation.v.j = lerp(previous->rotation.v.j, to.v.j, interpolation_fraction);
+		blended->rotation.v.k = lerp(previous->rotation.v.k, to.v.k, interpolation_fraction);
+		blended->rotation.w = lerp(previous->rotation.w, to.w, interpolation_fraction);
+		length = (real)sqrt(blended->rotation.v.i * blended->rotation.v.i +
+			blended->rotation.v.j * blended->rotation.v.j +
+			blended->rotation.v.k * blended->rotation.v.k +
+			blended->rotation.w * blended->rotation.w);
+		if (!(length > 1e-6f))
+		{
+			*blended = *latest;
+			continue;
+		}
+		blended->rotation.v.i /= length;
+		blended->rotation.v.j /= length;
+		blended->rotation.v.k /= length;
+		blended->rotation.w /= length;
+		translation_blend(&previous->translation, &latest->translation, interpolation_fraction,
+			&blended->translation);
+		blended->scale = lerp(previous->scale, latest->scale, interpolation_fraction);
 	}
+	return first_person->blended;
 }
 
 /* ---------- particles */

@@ -1110,6 +1110,10 @@ enum
 #else
 	NETWORK_GAME_SERVER_PLAYERLESS_MACHINE_TIMEOUT = 15 * MILLISECONDS_PER_SECOND,
 #endif
+	/* a machine just let into the lobby asks for its players as its
+	pregame screen opens: the start waits this long for them
+	(network_game_server_joiner_players_due) */
+	NETWORK_GAME_SERVER_JOINER_PLAYERS_WAIT = 5 * MILLISECONDS_PER_SECOND,
 	/* the connections of one address that have not joined yet a server
 	takes (network_game_server_add_new_client) */
 	MAXIMUM_WAITING_CONNECTIONS_PER_ADDRESS = 2,
@@ -2766,6 +2770,9 @@ boolean network_game_server_idle(
 				network_game_server_get_state(server, NULL) == _network_game_server_state_ingame
 					? network_game_server_accepts_late_joins(server)
 					: network_game_server_game_is_open(server),
+				/* port: (Shadowrun's game type) the rounds to win, its
+				variant's score being unused */
+				game_engine_shadowrun_rounds_to_win() > 0 ? (short)game_engine_shadowrun_rounds_to_win() :
 				(short)game->variant.universal_variant.score_to_win,
 				game->variant.universal_variant.teams == TRUE,
 				roster,
@@ -7630,6 +7637,37 @@ static boolean network_game_server_idle_postgame_tasks(
 	return success;
 }
 
+/* port: whether a machine let into the lobby moments ago has not asked for
+its players yet. The start goes to every machine in the game, so one that
+joined as the countdown ended loaded the game before its players were in,
+and sat in it with none (#837); a machine that adds none for longer (a map
+fetch, a server monitor) holds the start no more than the wait */
+static boolean network_game_server_joiner_players_due(
+	struct network_game_server *server)
+{
+	unsigned long now = system_milliseconds();
+	long i;
+
+	for (i = 0; i < MAXIMUM_NETWORK_MACHINE_COUNT; i++)
+	{
+		struct network_game_server_client_machine *machine = server->client_machines + i;
+		short machine_index = machine->machine_index;
+
+		if (network_game_server_client_machine_is_joined_to_game(server, machine) &&
+			VALID_INDEX(machine_index, MAXIMUM_NETWORK_MACHINE_COUNT) &&
+			!network_game_server_client_machine_is_local(server, machine) &&
+			!network_game_server_client_machine_is_virtual(machine) &&
+			!network_game_server_machine_has_players(server, machine_index) &&
+			!network_game_server_machine_has_waiting_players(server, machine_index) &&
+			now - network_game_server_client_machine_join_times[machine_index] <
+				(unsigned long)NETWORK_GAME_SERVER_JOINER_PLAYERS_WAIT)
+		{
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
 static boolean network_game_server_have_all_machines_have_precached(
 	struct network_game_server *server)
 {
@@ -7649,7 +7687,9 @@ static boolean network_game_server_have_all_machines_have_precached(
 			still downloading the map does not have it. Neither holds the
 			start. A download joins the game in progress once it is done. A
 			dedicated server's own machine has no player, and its map must be
-			loaded (port/linux/game/server_director.c) */
+			loaded (port/linux/game/server_director.c). One that just joined
+			holds the start for its players a moment:
+			network_game_server_joiner_players_due) */
 			if ((!network_game_server_machine_has_players(server, machine->machine_index) &&
 				!(halo_server_mode() && network_game_server_client_machine_is_local(server, machine))) ||
 				map_share_machine_needs_map(machine->machine_index))
@@ -7837,6 +7877,8 @@ static boolean network_game_server_idle_pregame_tasks(
 				network_game_server_have_all_machines_have_precached(server) &&
 				/* (port: and none still waits for its settings record) */
 				!network_game_server_settings_owed(server) &&
+				/* (port: nor for its players, having just joined) */
+				!network_game_server_joiner_players_due(server) &&
 				server->countdown_state.paused == FALSE)
 			{
 				/* (the game stays open: a machine may join it in progress,

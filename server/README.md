@@ -215,9 +215,10 @@ version sees a message saying which version each side is on.
 | [docs/windows.md](docs/windows.md) | The server on Windows: its downloads, quick start, the control panel, running without a window, and what differs from Linux. |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in the server, release by release. |
 
-In this folder: `src/` is compiled into the game: the dedicated server's
-director (`dedicated.c`), its commands (`server_commands.c`), the command
-line (`command_line.c`) and the game list's probe (`probe.c`); `platform/` is
+The dedicated server's own sources are in `port/linux/host/`, compiled into
+the game: its director (`dedicated.c`), its commands (`server_commands.c`),
+the command line (`command_line.c`) and the game list's probe (`probe.c`).
+In this folder: `platform/` is
 the server's own platform layer, with no window, input or sound, and its
 console, control API and web admin page; `webui/` that page's files;
 `tests/` the control API's tests; `docs/` the server's documents;

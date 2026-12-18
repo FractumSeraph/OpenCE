@@ -195,6 +195,7 @@ symbols in this file:
 a pack's Xbox maps, <file>@<pack>, are read from maps_<pack> */
 #include "halo_map_families.h"
 #include "halo_join_reasons.h"
+#include "shadowrun_mode.h" /* port: an alias's file, shadowrun_mode_map_file */
 #include "tag_files/files.h"
 #include "tag_files/tag_files.h"
 #include "scenario/scenario_definitions.h"
@@ -461,6 +462,30 @@ static short cached_map_files_find_map(
 /* ---------- globals */
 
 static struct cache_file_runtime_globals cache_file_globals;
+
+#ifdef HALO_ARK
+/* port: a Project Ark level (Halo 3's) is made in memory as it loads, from
+the player's own map read in place (port/linux/game/ark_mode.c): its slot holds the
+header the mode made, and no file of it - nothing is copied into the slot's
+cache file, nor read from it. Its reads are the mode's (the level's virtual
+file); its tags are made into the tag cache (cache_files.c) */
+#include "ark_mode.h"
+
+static boolean direct_slots[NUMBER_OF_CACHED_MAP_FILES];
+/* (a precache that took a direct level: over at once, nothing copied) */
+static boolean direct_precache;
+
+/* the slot no longer holds a direct level (another map is copied into it) */
+static void direct_slot_release(
+	short map_file_index)
+{
+	if (map_file_index < 0 || map_file_index >= NUMBER_OF_CACHED_MAP_FILES || !direct_slots[map_file_index])
+		return;
+	ark_mode_direct_unload(cached_map_file_get(map_file_index)->header.name);
+	direct_slots[map_file_index] = FALSE;
+	memset(&cached_map_file_get(map_file_index)->header, 0, sizeof(struct cache_file_header));
+}
+#endif
 
 #ifdef HALO_CUSTOM_EDITION
 /* port: the maps past the Xbox's (halo_map_families.h): Halo PC's Custom
@@ -1245,6 +1270,9 @@ boolean cache_files_map_loadable(
 		return FALSE;
 	}
 	map_family_parse(cache_map_name, header_file, sizeof(header_file));
+	/* (a map read from another's file, Shadowrun mode's carousel_r6: that
+	file's name in its header) */
+	shadowrun_mode_map_file(header_file, header_file, sizeof(header_file));
 	if (_stricmp(header.name, header_file) != 0 || strlen(cache_map_name) >= sizeof(header.name))
 	{
 		error(_error_silent, "map '%s' names itself '%s' in its header: refused", cache_map_name, header.name);
@@ -1304,6 +1332,7 @@ boolean cache_files_precache_map_begin(
 			char header_file[64];
 
 			map_family_parse(cache_map_name, header_file, sizeof(header_file));
+			shadowrun_mode_map_file(header_file, header_file, sizeof(header_file));
 			if (_stricmp(header.name, header_file) != 0 || strlen(cache_map_name) >= sizeof(header.name))
 			{
 				error(_error_silent, "map '%s' names itself '%s' in its header: refused", cache_map_name, header.name);
@@ -1331,6 +1360,38 @@ boolean cache_files_precache_map_begin(
 
 				return FALSE;
 			}
+#ifdef HALO_ARK
+			/* (a Project Ark level: its header in the slot, nothing copied) */
+			direct_slot_release(map_file_index);
+			if (ark_mode_direct_header(cache_map_name, &header))
+			{
+				SYSTEMTIME system_time;
+
+				map_file = cached_map_file_get(map_file_index);
+				memcpy(&map_file->header, &header, sizeof(struct cache_file_header));
+				/* (named in memory as the game names it - <file>@halo3 for a
+				menus' row - so that it is found by that name: its file is
+				never written, cached_map_file_name_family) */
+				if (strlen(cache_map_name) < sizeof(map_file->header.name))
+				{
+					memset(map_file->header.name, 0, sizeof(map_file->header.name));
+					strncpy(map_file->header.name, cache_map_name, sizeof(map_file->header.name) - 1);
+				}
+				GetSystemTime(&system_time);
+				SystemTimeToFileTime(&system_time, &map_file->last_modification_date);
+				direct_slots[map_file_index] = TRUE;
+				direct_precache = TRUE;
+				cache_file_globals.copy_in_progress = TRUE;
+				cache_file_globals.copying_to_map_file_index = map_file_index;
+				strncpy(cache_file_globals.copying_to_map_file_name, cache_map_name,
+					sizeof(cache_file_globals.copying_to_map_file_name) - 1);
+				cache_file_globals.copying_to_map_file_name[sizeof(cache_file_globals.copying_to_map_file_name) - 1] = 0;
+				platform_log("map cache: %s is a Project Ark level made as it loads (cache file %d: no file, no copy)",
+					cache_map_name, (int)map_file_index);
+
+				return TRUE;
+			}
+#endif
 			/* port: the slot names no map on its drive until the copy is
 			done. The copy writes the map's header last; one stopped before
 			that (cache_files_precache_map_end, when another map is asked
@@ -1447,6 +1508,16 @@ void cache_files_precache_map_end(
 		error(_error_silent, "cache file: no map was being precached; nothing to finish");
 		return;
 	}
+#ifdef HALO_ARK
+	/* (a direct level's: nothing was copied, its header is the slot's) */
+	if (direct_precache)
+	{
+		direct_precache = FALSE;
+		cache_file_globals.copy_in_progress = FALSE;
+		cache_file_globals.copying_to_map_file_index = NONE;
+		return;
+	}
+#endif
 	cache_copy_end();
 	texture_cache_return_memory();
 	cached_map_file_set_modification_date(cache_file_globals.copying_to_map_file_index);
@@ -1507,6 +1578,9 @@ void cache_files_precache_map_abandon(
 	{
 		struct cached_map_file *map_file = cached_map_file_get(map_file_index);
 
+#ifdef HALO_ARK
+		direct_slot_release(map_file_index);
+#endif
 		memset(&map_file->header, 0, sizeof(struct cache_file_header));
 		memset(&map_file->last_modification_date, 0, sizeof(FILETIME));
 	}
@@ -1521,6 +1595,10 @@ void cache_files_precache_map_queue_end(
 		"c:\\halo\\SOURCE\\cache\\cache_files_windows.c",
 		1022,
 		cache_file_globals.copy_in_progress);
+#ifdef HALO_ARK
+	if (direct_precache)
+		return;
+#endif
 	cache_copy_queue_end();
 
 	return;
@@ -1585,6 +1663,28 @@ void cache_file_close(
 
 	return;
 }
+
+#ifdef HALO_ARK
+/* (port, cache_files.c) whether the open map is a Project Ark level made as
+it loads: its tags are made, not read */
+boolean cache_file_open_is_direct(
+	void)
+{
+	return cache_file_globals.open_map_file_index >= 0 &&
+		cache_file_globals.open_map_file_index < NUMBER_OF_CACHED_MAP_FILES &&
+		direct_slots[cache_file_globals.open_map_file_index];
+}
+
+/* (port, cache_files.c) the open direct level's header, made whole by its
+make: its slot's too */
+void cache_file_open_direct_header_set(
+	struct cache_file_header const *header)
+{
+	if (cache_file_open_is_direct())
+		memcpy(&cached_map_file_get(cache_file_globals.open_map_file_index)->header, header,
+			sizeof(struct cache_file_header));
+}
+#endif
 
 boolean cache_file_open(
 	const char *scenario_name,
@@ -1778,6 +1878,14 @@ short cache_files_precache_map_status(
 		"c:\\halo\\SOURCE\\cache\\cache_files_windows.c",
 		984,
 		cache_file_globals.copy_in_progress);
+#ifdef HALO_ARK
+	if (direct_precache)
+	{
+		if (progress)
+			*progress = 1.0f;
+		return _cached_map_file_success;
+	}
+#endif
 	copy_status = cache_copy_get_status(progress);
 	switch (copy_status)
 	{
@@ -2229,6 +2337,23 @@ static void cache_file_windows_thread_proc(
 				break;
 			}
 
+#ifdef HALO_ARK
+			/* (a direct level's: from its virtual file, here, and done) */
+			if (cache_file_globals.open_map_file_index >= 0 &&
+				cache_file_globals.open_map_file_index < NUMBER_OF_CACHED_MAP_FILES &&
+				direct_slots[cache_file_globals.open_map_file_index])
+			{
+				boolean read;
+
+				best_request->running = TRUE;
+				read = ark_mode_direct_read((unsigned long)best_request->overlapped.Offset,
+					(unsigned long)best_request->size, best_request->buffer);
+				*(volatile boolean *)best_request->overlapped.hEvent = read ? TRUE : _cache_file_read_failed;
+				best_request->running = FALSE;
+				best_request->pending = FALSE;
+				continue;
+			}
+#endif
 			file = cached_map_file_get_handle(cache_file_globals.open_map_file_index);
 #ifdef HALO_CUSTOM_EDITION
 			/* (a Custom Edition map's indexed tag's pixels or samples: its
@@ -2332,6 +2457,12 @@ static void cache_file_get_map_path(
 		error(_error_silent, "map path for '%.64s' is too long", map_name);
 		path[0] = 0;
 	}
+#ifdef HALO_ARK
+	/* (Project Ark: a map of the game it plays, prepared to be made as it
+	loads: port/linux/game/ark_mode.c) */
+	else
+		ark_mode_map_path(map_name, path, MAXIMUM_MAP_PATH_LENGTH);
+#endif
 
 	return;
 }
@@ -2348,6 +2479,13 @@ static boolean cache_file_read_header_checked(
 	HANDLE file;
 
 	cache_file_get_map_path(map_name, path);
+#ifdef HALO_ARK
+	/* (a Project Ark level: its header made by the mode, read from no file) */
+	if (ark_mode_direct_header(map_name, header))
+	{
+		return TRUE;
+	}
+#endif
 	file = CreateFileA(
 		path,
 		GENERIC_READ,
@@ -2789,7 +2927,10 @@ static void cached_map_file_name_family(
 	OVERLAPPED overlapped;
 	volatile boolean completion_flag;
 
-	if (map_family_parse(map_name, NULL, 0) == _map_family_xbox || !map_file->header.name[0] ||
+	/* (and a map read from another's file, as it is asked for:
+	shadowrun_mode_map_file; its slot would be the other's) */
+	if ((map_family_parse(map_name, NULL, 0) == _map_family_xbox && !shadowrun_mode_map_file(map_name, NULL, 0)) ||
+		!map_file->header.name[0] ||
 		strlen(map_name) >= sizeof(map_file->header.name))
 	{
 		return;

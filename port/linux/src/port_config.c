@@ -954,7 +954,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"The shortest time the loading screen stays up for a campaign level\n"
 		"on this machine, in seconds, up to 30. Split screen co-op counts.\n"
 		"0 means no wait. A longer load shows for as long as it takes." },
-	{ "display.loading_screen_multiplayer_seconds", _config_real, "0.0", "HALO_LOADING_SCREEN_MULTIPLAYER_SECONDS",
+	{ "display.loading_screen_multiplayer_seconds", _config_real, "4.0", "HALO_LOADING_SCREEN_MULTIPLAYER_SECONDS",
 		_environment_value, _platform_all,
 		"The same for every other game, up to 5: split screen multiplayer,\n"
 		"system link, online and network co-op. The network waits while the\n"
@@ -1622,6 +1622,14 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"The touch controls' swipe aiming gets a controller's aim assist: the\n"
 		"aim slows over a target and follows a moving one. false: none, as a\n"
 		"mouse (the bullets' own autoaim stays)." },
+	/* USB controllers through SDL's HIDAPI drivers (sdl_platform.c); the
+	desktop's SDL reads them so already. Off by default, as SDL has it on
+	Android: Android asks each time a controller is plugged in, and the
+	game then holds it, away from other apps */
+	{ "input.raw_hid", _config_boolean, "false", "HALO_RAW_HID", _environment_set_is_true, _platform_android,
+		"USB controllers read by the game itself instead of through Android,\n"
+		"at the controller's own rate. Android asks each time a controller is\n"
+		"plugged in, and the game holds it while it runs. Read at start." },
 #ifdef HALO_PORT_GYRO_AIM
 	/* gyro aiming (port/linux/src/gyro_aim.c, xinput_sdl.c): the
 	controller's gyroscope, each local player from their own. Off by
@@ -1976,6 +1984,20 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the buy menu, \"2004\" or \"2005\" (with its race\n"
 		"page)." },
+	{ "shadowrun.version", _config_string, "\"complete\"", "HALO_SHADOWRUN_VERSION", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: which Shadowrun is played. \"complete\" (the\n"
+		"default): the three builds' content in one game, each clash played\n"
+		"as its most finished build has it. \"2004\", \"2005\" or \"r6\": that\n"
+		"build as it shipped (2004: the arenas' own tags; 2005 and r6: that\n"
+		"build's version of every tag). From the next map. A network game\n"
+		"plays the host's." },
+	{ "shadowrun.menus", _config_string, "\"r6\"", "HALO_SHADOWRUN_MENUS", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: whose menus (ui.map) are played, \"2004\", \"2005\"\n"
+		"or \"r6\" (RNA Yard R6's, the newest: the default). Where that build's\n"
+		"folder has no ui.map, the first that has one. Takes effect at the next\n"
+		"start." },
 	{ "shadowrun.campaign_loadout", _config_integer, "0", "HALO_SHADOWRUN_CAMPAIGN_LOADOUT", _environment_value,
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the loadout the 2005 campaign starts with, one of\n"
@@ -2006,6 +2028,16 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the enemies its maps have but never place: two\n"
 		"Ninjas in The Artifact, two teleporting marines in sp2's office." },
+	{ "shadowrun.campaign", _config_string, "\"artifact\"", "HALO_SHADOWRUN_CAMPAIGN", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: the level LOAD CAMPAIGN plays: \"artifact\" The\n"
+		"Artifact (the 2005 build's), \"sp2\" the 2004 build's mission on\n"
+		"Longest. Without that build's maps, the other." },
+	{ "shadowrun.ai_drops", _config_integer, "0", "HALO_SHADOWRUN_AI_DROPS", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: in a campaign, what every enemy drops when it\n"
+		"dies, as the 2005 build's ai_drop_equipment_when_dead does for one\n"
+		"encounter: 0 nothing, 7 a Teleport spell, 5 a health pack." },
 #if HALO_MCC
 #ifndef HALO_CONSOLE_NO_FORGE
 	{ "game.forge", _config_boolean, DEFAULT_FORGE, "HALO_FORGE", _environment_value, _platform_all,
@@ -4112,6 +4144,14 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"vertices where they are in memory. false copies every vertex for each\n"
 		"frame instead, as the other renderer does: slower, for comparing when\n"
 		"models look broken. Read when Fractum Halo starts." },
+	{ "console.map_swap_cache", _config_boolean, "false", NULL, _environment_value, _platform_xbox360,
+		"Load maps faster after the first time. The first time a map loads,\n"
+		"keep a copy of its tags in the console's byte order in cache\\maps on\n"
+		"the drive (about 8 MB for Blood Gulch, 20 to 30 MB for a campaign map),\n"
+		"and read that copy on later loads instead of converting the map again.\n"
+		"Your maps are never changed. A copy that no longer matches its map\n"
+		"or this build is not used. The cache folder is safe to delete. Read\n"
+		"as each map loads." },
 	{ "console.picture_frame", _config_integer, "0", NULL, _environment_value, _platform_console_gl,
 		"For comparing the renderers: the picture of this frame, and of the\n"
 		"frame three times as late, written beside the game as pictureN.raw\n"
@@ -7051,6 +7091,9 @@ static const struct
 	{ "shadowrun.wheel", { "2004", "2005", "2005-0", "2005-1", "2005-2", "2005-3", "2005-4", "2005-5", "map", "best",
 		NULL }, "\"2004\"" },
 	{ "shadowrun.buy_menu", { "2004", "2005", "map", "best", NULL }, "\"2005\"" },
+	{ "shadowrun.version", { "complete", "2004", "2005", "r6", NULL }, "\"complete\"" },
+	{ "shadowrun.menus", { "2004", "2005", "r6", NULL }, "\"r6\"" },
+	{ "shadowrun.campaign", { "artifact", "sp2", NULL }, "\"artifact\"" },
 	{ "display.match_timer", { "off", "remaining", "elapsed", NULL }, "\"off\"" },
 	{ "display.match_timer_position", { "top", "bottom_right", NULL }, "\"top\"" },
 	{ "display.online_games_view", { "all", "public", "chupathingy", "opence", NULL }, "\"public\"" },

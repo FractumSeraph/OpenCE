@@ -764,6 +764,7 @@ void audio_probe_update(unsigned char main_menu_loaded, float seconds);
 void team_change_update(void);
 #include "server_director.h" /* port: port/linux/game/server_director.c */
 void shadowrun_network_register(void);
+void shadowrun_network_frame(void);
 #endif
 #if HALO_MPBOTS
 /* port/linux/game/mpbots_lobby.c */
@@ -5054,6 +5055,7 @@ static boolean main_loop_iteration(
 			/* port: the Shadowrun game type's Delta Peer messages, once, in
 			Shadowrun mode only (port/linux/game/shadowrun_network.c) */
 			shadowrun_network_register();
+			shadowrun_network_frame();
 #endif
 #if HALO_MPBOTS
 			/* the multiplayer bots joining and leaving a split screen game's

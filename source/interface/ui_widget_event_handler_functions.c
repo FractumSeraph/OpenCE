@@ -1839,6 +1839,8 @@ struct event_handler_globals event_handler_functions =
 port/linux/game/stubbs_campaign.c) */
 boolean shadowrun_mode_active(void);
 char const *shadowrun_mode_campaign_level(void);
+char const *shadowrun_mode_campaign_row_level(long row);
+short shadowrun_mode_campaign_rows(void);
 
 static char *ui_single_player_level(
 	long level_index)
@@ -1849,7 +1851,7 @@ static char *ui_single_player_level(
 	/* port: the Shadowrun prototype's one campaign level, its menus'
 	build's (shadowrun_mode.c): The Artifact (2005), or sp2 (2004) */
 	if (shadowrun_mode_active())
-		return (char *)shadowrun_mode_campaign_level();
+		return (char *)shadowrun_mode_campaign_row_level(level_index);
 	return event_handler_functions.single_player_levels[level_index];
 }
 
@@ -4870,6 +4872,17 @@ static boolean solo_level_initialize_list_coop(
 	widget->parameters.list.list_items = single_player_level_data;
 	widget->parameters.list.number_of_items = 10;
 	widget->parameters.list.selected_index = PIN(player_ui_get_last_single_player_level_played(0), 0, 9);
+	/* port: the Shadowrun prototype's rows whose maps are there (above) */
+	if (shadowrun_mode_active())
+	{
+		short rows = shadowrun_mode_campaign_rows();
+		short row;
+
+		for (row = 0; row < rows; row++)
+			single_player_level_data[row].available = TRUE;
+		widget->parameters.list.number_of_items = rows;
+		widget->parameters.list.selected_index = PIN(widget->parameters.list.selected_index, 0, rows - 1);
+	}
 	return TRUE;
 }
 
@@ -6758,6 +6771,18 @@ static boolean solo_level_initialize_list_single_player(
 #endif
 	}
 #endif
+	/* port: the Shadowrun prototype's rows, only those whose maps are there
+	(its 2005 list names test maps no build has: shadowrun_mode.c), each
+	open */
+	if (shadowrun_mode_active())
+	{
+		short rows = shadowrun_mode_campaign_rows();
+
+		for (level_index = 0; level_index < rows; level_index++)
+			single_player_level_data[level_index].available = TRUE;
+		widget->parameters.list.number_of_items = rows;
+		widget->parameters.list.selected_index = PIN(widget->parameters.list.selected_index, 0, rows - 1);
+	}
 
 	if (persistant_game_data_info.valid == TRUE)
 	{

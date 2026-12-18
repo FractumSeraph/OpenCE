@@ -149,6 +149,7 @@ symbols in this file:
 #include "text/unicode.h"
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
 #include "controller_remap.h" /* port: port/linux/game/controller_remap_game.c */
+#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
 #ifdef HALO_MEDAL_ICONS
 #include "../../port/linux/game/medal_hud.h" /* port: display.medals */
 #endif
@@ -1935,6 +1936,9 @@ void hud_messaging_update(
 			line_height = font->leading_height +
 				font->descending_height +
 				font->ascending_height;
+			/* port: Shadowrun mode's HUD has its top left where these start:
+			under it (port/linux/game/shadowrun_mode.c) */
+			line_top = shadowrun_mode_hud_messages_top(line_top);
 		}
 		first_line_height = line_height;
 		datum = &hud_messaging_globals->message_data[render.local_player_index];

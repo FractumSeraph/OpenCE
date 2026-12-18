@@ -1281,6 +1281,14 @@ static const struct
 static int bindings[NUMBER_OF_HALO_KEYBOARD_ACTIONS][MAXIMUM_BINDINGS];
 static unsigned long bindings_read_at = (unsigned long)-1;
 static unsigned long keyboard_actions_held;
+/* the number keys 1 to 9 down with the actions (bit 0 for 1) */
+static unsigned long number_keys_held;
+/* B and the menus' back keys down with the actions (halo_keyboard_game_menu_keys) */
+static unsigned long game_menu_keys_held;
+/* the number keys 1 to 9 down with the actions (bit 0 for 1) */
+static unsigned long number_keys_held;
+/* B and the menus' back keys down with the actions (halo_keyboard_game_menu_keys) */
+static unsigned long game_menu_keys_held;
 /* the letter keys down while the menus have the keyboard (bit 0 A to bit 25
 Z: halo_keyboard_menu_letters) */
 static unsigned long menu_letters_held;
@@ -1528,6 +1536,25 @@ static BOOL forge_keys_wanted(void)
 #endif
 }
 
+/* a key the Shadowrun mode's item slots take from the stock actions: 1 is
+LB's slot and 2 RB's (shadowrun_buy_menu.c reads them), while the slot
+holds an item; 1 is also the stock switch weapon's, which then waits.
+Outside the mode, or with the slot empty, every key is the stock one's */
+static BOOL keyboard_key_taken_by_shadowrun(int code)
+{
+#if defined(HALO_MAP_LIST) && !defined(HALO_CONSOLE_NO_STUBBS)
+	extern boolean shadowrun_buy_menu_slot_key_taken(short slot);
+
+	if (code == SDL_SCANCODE_1)
+		return shadowrun_buy_menu_slot_key_taken(0) ? TRUE : FALSE;
+	if (code == SDL_SCANCODE_2)
+		return shadowrun_buy_menu_slot_key_taken(1) ? TRUE : FALSE;
+#else
+	(void)code;
+#endif
+	return FALSE;
+}
+
 /* the actions whose bindings are held (the game's, and the screenshot key's
 in the menus too) */
 static unsigned long keyboard_bound_actions(const struct platform_input_state *input)
@@ -1541,6 +1568,8 @@ static unsigned long keyboard_bound_actions(const struct platform_input_state *i
 	{
 		for (slot = 0; slot < MAXIMUM_BINDINGS; slot++)
 		{
+			if (keyboard_key_taken_by_shadowrun(bindings[action][slot]))
+				continue;
 			if (input_held(input, bindings[action][slot]))
 				held |= 1UL << action;
 		}
@@ -1578,8 +1607,25 @@ static void keyboard_screenshot(unsigned long held)
 
 /* in the game: the actions held, and the controller's Start and Back for
 the pause menu and the scoreboard */
-static void keyboard_controls(unsigned long held, XINPUT_GAMEPAD *pad)
+static void keyboard_controls(const struct platform_input_state *input, unsigned long held, XINPUT_GAMEPAD *pad)
 {
+	/* (ChupathingyCE's: the number keys and B and the back keys, for
+	Shadowrun mode's buy menu and item slots; this fork's debug camera,
+	OpenCE's, is not asked, as it does not say when it flies) */
+	BOOL camera_flying = FALSE;
+	int key;
+
+	number_keys_held = 0;
+	for (key = 0; key < 9; key++)
+	{
+		if (!camera_flying && input->keys[SDL_SCANCODE_1 + key])
+			number_keys_held |= 1UL << key;
+	}
+	game_menu_keys_held = 0;
+	if (!camera_flying && input->keys[SDL_SCANCODE_B])
+		game_menu_keys_held |= HALO_KEYBOARD_GAME_MENU_B;
+	if (!camera_flying && (input->keys[SDL_SCANCODE_ESCAPE] || input->keys[SDL_SCANCODE_BACKSPACE]))
+		game_menu_keys_held |= HALO_KEYBOARD_GAME_MENU_BACK;
 	if (held & (1UL << HALO_KEYBOARD_PAUSE))
 		pad->wButtons |= XINPUT_GAMEPAD_START;
 	if (held & (1UL << HALO_KEYBOARD_SCOREBOARD))
@@ -1663,6 +1709,16 @@ int halo_push_to_talk_held(void)
 			return 1;
 	}
 	return controller_remap_talk();
+}
+
+unsigned long halo_keyboard_number_keys(void)
+{
+	return number_keys_held;
+}
+
+unsigned long halo_keyboard_game_menu_keys(void)
+{
+	return game_menu_keys_held;
 }
 
 unsigned long halo_keyboard_menu_letters(void)
@@ -3849,6 +3905,8 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 		mouse_poll(&input);
 		wheel_update();
 		keyboard_actions_held = 0;
+		number_keys_held = 0;
+		game_menu_keys_held = 0;
 		forge_keys_held = 0;
 		menu_letters_held = 0;
 		keys_held_over_switch(&input);
@@ -3898,7 +3956,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 				menu_letters_held = menu_letters(&input);
 			}
 			else
-				keyboard_controls(held, &state->Gamepad);
+				keyboard_controls(&input, held, &state->Gamepad);
 		}
 		if (port_gamepad(gamepads, count, 0))
 			controller_remap_merge(&physical, &state->Gamepad);
