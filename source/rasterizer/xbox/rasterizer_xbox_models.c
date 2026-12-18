@@ -1730,7 +1730,9 @@ void _rasterizer_model_draw(
 					0,
 					1,
 					shader_model->model.base_map.index,
-					shader_permutation_index);
+					/* port: the flag's team applies only to the base map */
+					model_base_map_permutation(local_parameters->geometry_flags,
+						shader_model->model.base_map.index, shader_permutation_index));
 				rd_set_sampler_parts(0, MODELS_SAMPLER_PARTS, &models_wrap_linear);
 
 				rasterizer_set_texture(

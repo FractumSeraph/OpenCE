@@ -355,6 +355,11 @@ BOOL xgpu_mcc_texture_source(DWORD const *resource, struct xgpu_texture_descript
 /* an MCC texture a renderer could not make, and why: logged (the first few,
 then the count when the map's textures go: mcc_texture_bridge.c) */
 void xgpu_mcc_texture_failed(struct xgpu_texture_description const *description, char const *reason);
+#ifndef HALO_GLES
+/* (xbox_textures.c, OpenCE's: the MCC upload's decode buffer, kept across
+uploads until the frame ends or the map's textures go) */
+void xgpu_mcc_decode_dispose(void);
+#endif
 #if defined(HALO_MCC) && !HALO_MCC
 #define xgpu_mcc_texture_source(a0, a1, a2, a3, a4) ((void)sizeof(a0), (void)sizeof(a1), (void)sizeof(a2), (void)sizeof(a3), (void)sizeof(a4), (BOOL)0)
 #define xgpu_mcc_texture_failed(a0, a1) ((void)sizeof(a0), (void)sizeof(a1))

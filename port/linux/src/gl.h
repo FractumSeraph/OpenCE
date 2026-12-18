@@ -152,6 +152,7 @@ context has the extension, never required (gl_functions.c). On ES 3.0 and
 	X(glGetString) \
 	X(glGetIntegerv) \
 	X(glGetTexImage) \
+	X(glTexStorage2D) \
 	X(glCopyImageSubData) \
 	X(glGenerateMipmap) \
 	X(glGetError) \
@@ -409,6 +410,7 @@ pointers, sees the declarations without these aliases */
 #define glGetString halo_glGetString
 #define glGetIntegerv halo_glGetIntegerv
 #define glGetTexImage halo_glGetTexImage
+#define glTexStorage2D halo_glTexStorage2D
 #define glCopyImageSubData halo_glCopyImageSubData
 #define glGenerateMipmap halo_glGenerateMipmap
 #define glGetError halo_glGetError

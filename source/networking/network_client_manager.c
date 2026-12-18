@@ -383,11 +383,14 @@ symbols in this file:
 #include "main/main.h"
 #include "memory/data.h"
 #include "networking/network_client_manager.h"
+#include "network_lobby.h" /* port: port/linux/game/network_lobby.c */
+#include "network_map_vote.h" /* port: port/linux/game/network_map_vote.c */
 #include "mcc_load_network.h" /* port: bounded MCC conversion wait */
 #include "networking/network_client_message_handler.h"
 #include "networking/network_connection.h"
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"
+#include "network_preview.h" /* port: port/linux/game/network_preview.c */
 void network_game_client_reset_settings_staging(void); /* port: discard partial settings across connections */
 #include "mcc_cache.h" /* port: MCC-only origin-change admission guard */
 #include "mcc_identity.h" /* port: MCC content admission and local package resolution */
@@ -1118,6 +1121,9 @@ void network_game_client_dispose(
 		map_family_aliases_forget();
 #endif
 		network_game_client_reset_settings_staging(); /* port: discard partial old-host settings */
+		/* port: another host may start at the same vote round */
+		network_map_vote_reset();
+		network_lobby_reset();
 		mcc_identity_disconnect(); /* port: discard the MCC session's local binding */
 		if (client->connection)
 			network_connection_delete(client->connection);
@@ -1160,6 +1166,17 @@ long unstrip_player_index(
 	}
 
 	return result;
+}
+
+/* port: whether this machine's join offered version 46's lobby bit (bit 13)
+and is in the joined game's lobby: OpenCE's network_map_vote.c then reads
+the ballot's level names (port, this fork: the word ChupathingyCE's
+opence_wire_join_word chose, opence_wire_client_lobby_offered) */
+boolean network_game_client_lobby_status_enabled(void)
+{
+	struct network_game_client *client = global_network_game_client_get();
+
+	return client && client->state == _network_game_client_state_pregame && opence_wire_client_lobby_offered();
 }
 
 short network_game_client_get_state(
@@ -4395,6 +4412,22 @@ boolean network_game_client_advertised_game_in_progress(
 
 	return game_index >= 0 && game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES &&
 		(network_game_client_advertised_versions[game_index].flags & HALO_PORT_ADVERTISED_IN_PROGRESS_FLAG) != 0;
+}
+
+/* port: an in-progress game that offered the preview (OpenCE's server
+browser asks its host for the roster before joining). Port, this fork: its
+menus are ChupathingyCE's, which ask for none, and an advertisement keeps no
+source address, so no game is a preview's target; this machine's host
+still answers OpenCE's clients (network_preview_respond) */
+boolean network_game_client_preview_target(
+	struct network_game_client *client,
+	void const *advertisement,
+	struct network_preview_target *target)
+{
+	(void)client;
+	(void)advertisement;
+	(void)target;
+	return FALSE;
 }
 
 /* port: whether the advertised game's host is a dedicated server

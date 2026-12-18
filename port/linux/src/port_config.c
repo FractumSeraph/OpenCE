@@ -3228,11 +3228,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"VEHICLE ENTRY rule in multiplayer. Changes count from the next map." },
 	{ "server.map_vote", _config_boolean, "false", "HALO_SERVER_MAP_VOTE", _environment_value, _platform_server,
 		"As the lobby opens after a game, the players vote for the next among\n"
-		"server.map_vote_choices entries of the rotation picked at random (not\n"
-		"the one just played); the rotation goes on after the winner." },
+		"server.map_vote_choices distinct entries of the rotation picked at\n"
+		"random. Skip the last game when enough other entries are available." },
 	{ "server.map_vote_choices", _config_integer, "4", "HALO_SERVER_MAP_VOTE_CHOICES", _environment_value,
 		_platform_server,
-		"The entries a map vote offers (2 to 8)." },
+		"The entries a map vote offers (2 to 6)." },
 	{ "server.map_vote_seconds", _config_integer, "20", "HALO_SERVER_MAP_VOTE_SECONDS", _environment_value,
 		_platform_server,
 		"How long a map vote runs (5 to 120 seconds); it ends sooner once every\n"

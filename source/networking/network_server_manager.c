@@ -786,6 +786,8 @@ struct network_game_server
 	and drops any other that arrives meanwhile) */
 	struct network_player waiting_players[MAXIMUM_NETWORK_PLAYER_COUNT];
 	long waiting_player_count;
+	/* port: real clients can use the same machine indices in a network game */
+	boolean bot_players[MAXIMUM_NETWORK_PLAYER_COUNT];
 };
 
 /* the layout follows the session limits (port/linux/include/halo_port_limits.h) */
@@ -1189,6 +1191,11 @@ void network_game_server_player_presence(
 	struct network_game_server *server = global_network_game_server_get();
 	char name[NETWORK_GAME_SERVER_NAME_TEXT_SIZE];
 	char notice[64];
+
+	/* port: release the slot even when the lobby suppresses leave notices */
+	if (!joined && server && game == &server->game &&
+		VALID_INDEX((long)player->player_list_index, MAXIMUM_NETWORK_PLAYER_COUNT))
+		server->bot_players[(long)player->player_list_index] = FALSE;
 
 	if (!server || game != &server->game || server->state != _network_game_server_state_ingame ||
 		network_game_is_splitscreen_local() || !VALID_INDEX((long)player->machine_index, MAXIMUM_NETWORK_MACHINE_COUNT) ||
@@ -2392,6 +2399,14 @@ static int network_game_server_listing_bots(
 
 		if (!network_player_is_valid(player) || !VALID_INDEX(player->machine_index, MAXIMUM_NETWORK_MACHINE_COUNT))
 			continue;
+		/* (the lobby's bots, port/linux/game/bots.c's: OpenCE's record of
+		the players they took, since a client's machine may share a bot's
+		index) */
+		if (server->bot_players[index])
+		{
+			bots++;
+			continue;
+		}
 #if HALO_MPBOTS
 		{
 			int mpbots_machine_is_bot(long machine_index);
@@ -2500,7 +2515,7 @@ static void network_game_server_port_bots(
 
 		if (!network_player_is_valid(player))
 			continue;
-		if (bots_machine_is_bot(player->machine_index))
+		if (server->bot_players[slot] && bots_machine_is_bot(player->machine_index))
 			slot_of_bot[player->machine_index - BOTS_FIRST_MACHINE] = slot;
 		else if (VALID_INDEX(player->team_index, NUMBER_OF_MULTIPLAYER_TEAMS))
 		{
@@ -2551,6 +2566,7 @@ static void network_game_server_port_bots(
 			joining.player_list_index = NONE;
 			if (!network_game_add_player(&server->game, &joining))
 				break;
+			server->bot_players[(long)joining.player_list_index] = TRUE;
 			network_event("bots: bot %ld joined the lobby (team %ld)", bot_index + 1, team_index);
 			changed = TRUE;
 		}
@@ -7820,6 +7836,8 @@ static boolean network_game_server_idle_pregame_tasks(
 
 		/* send the lobby changes collected since the last settings update */
 		network_game_server_flush_game_data_pregame(server);
+		/* (port, this fork: OpenCE's lobby status, network_lobby_host_update,
+		not sent: ChupathingyCE's opence_wire_lobby_host_frame sends 46's) */
 
 		for (itr = 0; itr < MAXIMUM_NETWORK_MACHINE_COUNT; itr++)
 		{

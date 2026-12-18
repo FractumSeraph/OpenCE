@@ -240,6 +240,7 @@ port/linux/game/guide_record.c                                      delta       
 port/linux/game/guide_workshop.c                                    workshop          port-game
 port/linux/game/gun_game.c                                          modes             port-game
 port/linux/game/halt_screen.c                                       ui                port-game
+port/linux/game/headhunter.c                                        modes             port-game
 port/linux/game/hit_sound.c                                         audio             port-game
 port/linux/game/host_evidence.c                                     online-core       port-game
 port/linux/game/host_rules.c                                        online-core       port-game
@@ -380,8 +381,10 @@ port/linux/game/network_fairplay.c                                  online-core 
 port/linux/game/network_game_layout.c                               online-core       port-game
 port/linux/game/network_host_policy.c                               online-core       port-game
 port/linux/game/network_link.c                                      online-core       port-game
+port/linux/game/network_lobby.c                                     online-core       port-game
 port/linux/game/network_map_vote.c                                  online-core       port-game
 port/linux/game/network_objects.c                                   online-core       port-game
+port/linux/game/network_preview.c                                   online-core       port-game
 port/linux/game/network_recording.c                                 online-core       port-game
 port/linux/game/network_rules.c                                     online-core       port-game
 port/linux/game/network_test.c                                      debug-tools       port-game

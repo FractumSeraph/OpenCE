@@ -173,6 +173,7 @@ symbols in this file:
 
 #include "interface/progress_bar.h"
 #include "loading_widescreen.h" /* port: port/linux/src/loading_widescreen.c */
+#include "map_loading.h" /* port: port/linux/game/map_loading.c */
 #include "cache/cache_files.h"
 #include "cseries/errors.h" /* port: error, for the loading screen with no memory */
 /* The January object retains out-of-line copies of the D3D and D3DX inline

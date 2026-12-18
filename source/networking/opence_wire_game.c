@@ -320,6 +320,11 @@ void opence_wire_client_joined(unsigned word)
 	opence_wire_lobby.heard = 0;
 }
 
+int opence_wire_client_lobby_offered(void)
+{
+	return opence_wire_lobby.offered;
+}
+
 void opence_wire_lobby_message(long machine_index, int type, void const *entry, int size)
 {
 	unsigned long now = system_milliseconds();

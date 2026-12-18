@@ -1,8 +1,7 @@
 # Halo 1 MCC custom maps
 
 The companion MCC implementation adds an independent loader for modern Halo 1
-MCC version-13 caches and **MCC SINGLEPLAYER** / **MCC MULTIPLAYER** choices in the map
-menus. It is an experimental
+MCC version-13 caches and an **MCC** tab in the map menus. It is an experimental
 runtime adapter, with explicit format limits below. A successful menu
 probe or file audit is not proof that a map plays correctly.
 
@@ -316,23 +315,23 @@ A rescan restores selections by identity, and returns to the root if a package
 has disappeared. `_shared`, resources and empty/unsupported-only folders are not
 selectable packages.
 
-Folder grouping lives in `mcc_maps.c`. The existing MCC menu callbacks bind its
-rows to the shared widgets. MCC Back handlers on the enclosing screens and
-lists are needed because screens consume Back before their children; two
-MCC-only description widgets show folder and empty-category text. The common description update
-hides those widgets when leaving MCC. Xbox/CE lists, map identities, loading,
-resource selection, checkpoints and network messages are unchanged.
+`mcc_maps.c` groups maps into folders. The screen handles Back first, so
+both the screen and the list handle leaving a folder. The selection panel
+shows the folder title and instructions, or a message for an empty category.
 
-Open the map-kind chooser and select **MCC SINGLEPLAYER** for campaign
-maps or **MCC MULTIPLAYER** for multiplayer maps. The cache header's scenario
-type determines the category, independently of the filename; both lists
-read `mcc_maps` and its immediate package folders. New Game's campaign maps proceed to difficulty
-selection, and multiplayer maps can be explored alone. The network host
-map screen routes campaign maps to cooperative setup and multiplayer maps
-to gametypes. Split-screen multiplayer skips **MCC SINGLEPLAYER**, just as
-it skips the existing singleplayer categories. These
-are menu routes in the implementation; multiplayer interoperability and
-complete campaigns require gameplay testing.
+Select **MCC** in **Load Level** for campaign missions. In **Select Map**,
+hosts can switch between **Campaign** for co-op and **Multiplayer** for
+competitive games. Local split screen offers multiplayer maps only.
+The cache header's scenario type determines the category. Both lists
+read `mcc_maps` and its immediate package folders.
+
+Use the bumpers or Q and E to switch formats. In **Select Map**, use
+the triggers or Z and C to switch categories. Open a folder to browse
+its maps. The folder preview uses the first mission or map in the
+package's list for that category. It tries the large image, then the
+thumbnail, under the package's `assets` folder. If neither loads, the
+menu shows a question mark.
+
 Without campaign metadata enabled, each selected MCC campaign map remains an
 independent scenario. **Campaign Missions** under Settings > Network Setup >
 Map Sharing > MCC Packages (`game.mcc_campaigns`) is enabled by default to discover Workshop

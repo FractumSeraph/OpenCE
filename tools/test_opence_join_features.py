@@ -137,7 +137,12 @@ COMPAT_WIRE = {"source/networking/opence_wire.c", "source/networking/opence_wire
                # (port, this fork: OpenCE's UTF-8 chat (#834) asks whether a
                # machine offered it, and the host's version check reads a
                # word of 45 with bits as 45: OpenCE's, beside the wire)
-               "port/linux/game/network_chat.c", "source/networking/network_server_message_handler.c"}
+               "port/linux/game/network_chat.c", "source/networking/network_server_message_handler.c",
+               # (and OpenCE's 46, since 1.1.0: its ballot's level names ask
+               # whether a machine offered the lobby bit, and its own lobby
+               # status, left uncalled here, does the same; both only read
+               # what the wire kept, network_game_server_supports)
+               "port/linux/game/network_map_vote.c", "port/linux/game/network_lobby.c"}
 
 
 def test_only_the_wire_offers_the_features():
@@ -159,10 +164,12 @@ def test_only_the_wire_offers_the_features():
     for value in sets:
         # (port, this fork: and the dedicated flag a server sets, OpenCE's
         # halo --server and the browser's; the flag 0x08 only through the compatibility wire:
-        # opence_wire_host_reads_features, always on)
+        # opence_wire_host_reads_features, always on; and 0x10 with it, in a
+        # game under way too, since this build answers OpenCE 1.1.0's roster
+        # previews: network_preview.c)
         assert re.fullmatch(r"\s*(HALO_PORT_ADVERTISED_(DISTRIBUTED|IN_PROGRESS|DEDICATED)_FLAG|delta_peer_advertised_flags\(\)|"
                             r"HALO_PORT_ADVERTISED_DISTRIBUTED_FLAG\s*\|\s*\(byte\)opence_wire_advertised_flags\("
-                            r"opence_wire_host_reads_features\(\),\s*opence_wire_host_lobby_status\(\)\))\s*", value), value
+                            r"opence_wire_host_reads_features\(\),\s*opence_wire_host_reads_features\(\)\))\s*", value), value
     peer = (ROOT / "port/linux/src/delta_peer_game.c").read_text(encoding="latin-1")
     body = re.search(r"unsigned char delta_peer_advertised_flags\(void\)\s*\{(.*?)\n\}", peer, re.S)
     assert body, "delta_peer_advertised_flags not found"

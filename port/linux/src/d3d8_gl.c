@@ -31,6 +31,7 @@ through functions only that stand-in has) */
 #include "plasma_model_shader.h" /* the Light effects (port/linux/src/plasma_model_shader.c) */
 #include "plasma_occlusion.h"
 #include "xgpu.h"
+#include "hud_hires.h" /* (OpenCE's #918: a mod's high-res HUD pictures) */
 #include "xgpu_shader_keys.h"
 #include "mcc_environment_shader.h"
 #include "sdl_platform.h"
@@ -848,6 +849,13 @@ float halo_screen_pixel_scale(void)
 	return screen_scale[1];
 }
 
+/* menu lines align to the pixels left after the supersampled image is reduced */
+float halo_screen_line_scale(void)
+{
+	halo_screen_width();
+	return screen_scale[1] / screen_supersampling;
+}
+
 /* display.model_detail: the size a model is measured at to choose its
 level of detail (source/models/models.c).
 
@@ -907,8 +915,7 @@ float halo_model_detail_scale(int level)
 		return 1.0f;
 	if (model_detail == _model_detail_highest && level)
 		return 1.0e6f;
-	halo_screen_width();
-	display_scale = screen_scale[1] / screen_supersampling;
+	display_scale = halo_screen_line_scale();
 	return display_scale > 1.0f ? display_scale : 1.0f;
 }
 
@@ -5747,6 +5754,15 @@ static GLuint feedback_copy(struct xgpu_render_target *target)
 }
 #endif
 
+/* port (OpenCE's #918): a mod's high-res picture of a HUD bitmap is drawn
+only by the view's HUD draws (hud.c sets this around them) */
+static int drawing_mod_hud;
+
+void halo_mod_hud_draw(int active)
+{
+	drawing_mod_hud = active && config_boolean("display.high_res_hud");
+}
+
 static void bind_textures(struct nv2a_pixel_shader_key *key, float texture_scale[4][4])
 {
 	/* Bind only after resolving every stage, since texture uploads can
@@ -5817,6 +5833,23 @@ static void bind_textures(struct nv2a_pixel_shader_key *key, float texture_scale
 					(const D3DCOLOR *)PLATFORM_PHYSICAL_TO_VIRTUAL(device.palettes[stage]->Data) : NULL;
 
 				gl_texture = xgpu_texture_get((const DWORD *)texture, palette, &gl_target, &description);
+				/* (a HUD draw of a mod's bitmap with a high-res picture beside
+				its file: the picture, in the bitmap's layout, OpenCE's #918) */
+				if (drawing_mod_hud && gl_texture && gl_target == GL_TEXTURE_2D && description.format != D3DFMT_P8)
+				{
+					long picture = hud_hires_mod_file((const unsigned long *)texture);
+					GLuint replacement = picture >= 0 ? hud_hires_mod_texture(picture, description.width,
+						description.height, &description.levels) : 0;
+
+					if (replacement)
+					{
+						gl_texture = replacement;
+						description.hires = TRUE;
+						/* A PNG is already in display order, including CE meters. */
+						description.ce_meter_channels = FALSE;
+						description.hires_coverage = description.hires_point_threshold = FALSE;
+					}
+				}
 				/* port: a Halo PC map's linear bitmap is sampled as Halo PC samples every
 				texture, its coordinates 0 to 1 (the game's draws of its bitmaps give
 				them so: xbox_texture_cache.c's D3DCOMMON_PORT_PC_LAYOUT); the Xbox's own
@@ -11503,6 +11536,7 @@ void WINAPI D3DDevice_Present(CONST RECT *source_rectangle, CONST RECT *destinat
 		frame_pacing_wait();
 		visibility_read_batch();
 #endif
+		hud_hires_mod_end_frame();
 		xgpu_gl_state_invalidate();
 		memory_watch_begin_frame();
 		xgpu_texture_cache_begin_frame();

@@ -17,9 +17,11 @@ devices, for example the Pixel 9 Pro XL, and on Wear OS watches (refer to
 
 The Android build uses the platform layer of the Linux build
 (`port/linux/src`). Refer to [port/linux/README.md](../linux/README.md).
-Physical mice use the same control bindings. During play, F12 toggles mouse
-capture; captured mode hides Android's pointer and uses relative movement for
-continuous aiming, while releasing capture restores normal pointer behavior.
+Physical mice use the same control bindings. While playing, the mouse is
+captured: Android's pointer hides and its relative movement aims without
+stopping at the edge of the screen. In the menus and the scores after a game
+the capture is released, so the pointer shows again. F12 releases or
+captures it by hand.
 
 ## Importing MCC packages
 
@@ -374,7 +376,10 @@ on-screen keyboard instead, which the controller drives
 After a multiplayer game, the carnage report shows buttons in place of its
 prompt at the bottom: the host's CONTINUE goes on to the next game (PICK
 GAME), as A does, and LEAVE leaves the game, as B does (the host's LEAVE
-ends it for everyone). A client has LEAVE only. The buttons follow the touch
+ends it for everyone). A client has LEAVE only. In a network game whose
+text chat shows, CHAT, left of them, brings up Android's keyboard for a
+chat line to all the players (a tap above the keyboard or back cancels
+it, and no button is pressed while you type). The buttons follow the touch
 controls (`input.touch_controls`): while a controller is connected, or with
 `off`, the report shows the prompt as on the Xbox, and A and B act as before
 (`port/linux/game/touch_postgame.c`).
@@ -494,14 +499,14 @@ the paths. Refer to [port/linux/README.md](../linux/README.md#settings).
 Some video settings also apply on Android, with these notes; the first three
 have rows of their own in Video Setup:
 
-- `display.resolution_scaling` (`RESOLUTION` in the menus) is `"original"`
+- `display.resolution_scaling` (`RESOLUTION SCALING` in Display) is `"original"`
   (the default) for the Xbox's 640x480 scaled up, or `"native"` for the
   display's own resolution: sharper, but more work for the GPU, and the
   display must fit in the GPU's largest render target.
-- `display.max_fps` (`FRAME RATE LIMIT`) limits the frame rate while
+- `display.max_fps` (`FRAME RATE LIMIT` in Display) limits the frame rate while
   `display.vsync` is off: `0` (the default) is twice the display's refresh
   rate, `-1` no limit, or the most frames each second.
-- `display.show_fps` (`SHOW FRAMES`) draws the frame rate at the bottom right
+- `display.show_fps` (`SHOW FRAMES` in Graphics) draws the frame rate at the bottom right
   of a game, which is the quickest way to see what a device manages; the
   same setting on the other ports (`port/linux/README.md`).
 

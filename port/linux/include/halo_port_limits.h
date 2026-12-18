@@ -143,8 +143,12 @@ message changed: 44 joins 43's hosts as they are).
 Version 45: hosts announce support for optional features in the join
 (OpenCE 1.0.9, build-567: UTF-8 chat and enemy vehicle entry; a plain 43,
 44 or 45 offers none, and plays as before).
-port (this fork): 45, OpenCE's newest, which its hosts announce (OpenCE's
-clients join only their own number), its join request 42's (40's pass and
+Version 46: optional roster previews, lobby status, ballot level names and
+separate bot counts in signed browser listings (OpenCE 1.1.0, build-616,
+whose hosts announce 44).
+port (this fork): 45, the number its hosts announce (OpenCE's clients of 45
+join only their own number; those of 46 join it too), playing 46 beside it
+(HALO_PORT_NETWORK_VERSION_MAXIMUM, HALO_PORT_ADVERTISED_PREVIEW_FLAG), its join request 42's (40's pass and
 proof after the hardware id, then the version) and its votes 41's
 (network_votekick.c, network_map_vote.c), speaking the wire chupa-43a,
 its game settings record of 35's layout (OpenCE's game types); ChupathingyCE's
@@ -289,9 +293,14 @@ answers a roster preview before joining (messages 126 and 127) and reads
 bit 13 of the join word (lobby status, distributed messages 111 and 112).
 Its client of 46 sends 46 with bits 13 to 15 only to a host that sets 0x08
 and 0x10 (or 0x08 and advertises 46); to 0x08 alone it sends 45 with bits
-14 and 15, as a client of 45 does. No host of ours sets 0x10, so their
-clients of 46 join ours as clients of 45, and ours offer 45 to their hosts
-of 46, which take it. Delta never gives 0x10 or bit 13 a meaning of its own
+14 and 15, as a client of 45 does. Port, this fork, since OpenCE 1.1.0
+(build-616): every host of ours sets 0x10 beside 0x08
+(opence_wire_advertised_flags), answers the roster preview
+(port/linux/game/network_preview.c) and takes 46's word with bit 13, the
+lobby status ChupathingyCE's opence_wire plays; its clients send 46's word
+to a host that sets both. It still announces 45 (HALO_PORT_NETWORK_VERSION,
+which Delta announces), as OpenCE's 1.1.0 announces 44: a client of 45 lists
+and joins it. Delta never gives 0x10 or bit 13 a meaning of its own
 (tools/test_opence_join_features.py) */
 #define HALO_PORT_ADVERTISED_PREVIEW_FLAG 0x10
 #define HALO_PORT_JOIN_LOBBY 0x2000

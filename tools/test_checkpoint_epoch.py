@@ -78,6 +78,9 @@ static void error(int level,char const *fmt,...){(void)level;(void)fmt;}
 #define mcc_admission_handles_message(m,s) 0
 #define mcc_load_network_handles_message(m,s) 0
 #define network_map_vote_handles_message(m,s) 0
+#define network_lobby_handles_message(m,s) 0
+#define network_lobby_handle_message(m,p,s) ((void)0)
+#define network_chat_handles_lobby_message(m,s) 0
 #define network_host_policy_handle_message(m,p,s) ((void)0)
 #define network_voice_handle_message(m,p,s) ((void)0)
 #define map_share_handle_message(m,p,s,r) ((void)0)
@@ -89,6 +92,7 @@ static void error(int level,char const *fmt,...){(void)level;(void)fmt;}
 #define net_monitor_warning(warning, type, size) ((void)0)
 /* (ChupathingyCE's: when this client last heard its host, for the ping meter) */
 static struct {int heard; unsigned long time;} distributed_host_heard;
+#define network_chat_handle_lobby_message(m,p,s,r) ((void)0)
 '''
     import re
     # (ChupathingyCE's server monitor: the warnings the dispatch names; its

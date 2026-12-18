@@ -104,6 +104,7 @@ void developer_flames_render(void);
 #ifdef HALO_CONSOLE_PERFORMANCE_MODE
 #include "cutscene/cinematics.h"
 #endif
+#include "network_chat.h" /* port: port/linux/game/network_chat.c */
 
 /* ---------- constants */
 
@@ -658,6 +659,8 @@ static void render_nonplayer_frame(
 	case 1:
 		render_interface_begin(TRUE);
 		game_engine_nonplayer_post_rasterize();
+		/* port: a network game's text chat over its carnage report */
+		network_chat_draw_screen();
 		render_interface_end(TRUE);
 		break;
 
@@ -702,6 +705,8 @@ void render_frame_pregame(
 		render_interface_bounds(&window->rasterizer_camera.viewport_bounds, &bounds);
 		render_interface_begin(TRUE);
 		render_ui_widgets(0, &bounds);
+		/* port: a network game's text chat over its lobby's menus */
+		network_chat_draw_screen();
 		render_interface_end(TRUE);
 	}
 	bink_playback_render();
@@ -1102,6 +1107,8 @@ static void render_window(
 			are 320 wide) */
 			halo_screen_ui_offset_view(rasterizer_camera->viewport_bounds.x1 - rasterizer_camera->viewport_bounds.x0);
 			render_ui_widgets(local_player_index, &bounds);
+			/* port: a network game's text chat over its lobby's menus */
+			network_chat_draw_screen();
 			halo_screen_ui_offset(FALSE);
 #else
 			render_interface_begin(TRUE);
@@ -1112,6 +1119,7 @@ static void render_window(
 			halo_screen_ui_offset_view(bounds.x1 - bounds.x0);
 #endif
 			render_ui_widgets(local_player_index, &bounds);
+			network_chat_draw_screen();
 			render_interface_end(TRUE);
 #endif
 			if (rasterizer_target == _render_target_primary)

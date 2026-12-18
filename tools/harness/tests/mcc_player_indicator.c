@@ -67,6 +67,9 @@ static void interface_draw_bitmap(struct bitmap_data const *b, point2d const *po
 /* (ChupathingyCE's verified names, game_engine.c's: the game name here) */
 #define GAME_ENGINE_SHOWN_NAME_LENGTH 22
 #define game_engine_player_shown_name(player_index, name, size) ((void)(player_index), (void)(size), (name))
+/* (Headhunter's skulls carried after a name: none here) */
+#define headhunter_player_skulls(index) 0
+#define headhunter_name_with_skulls(skulls, name, size) ((void)(skulls), (void)(name), (void)(size))
 #include "under_test.inc"
 
 static void check_family(int is_mcc, unsigned short flags, real expected)

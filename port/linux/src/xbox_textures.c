@@ -700,12 +700,13 @@ static GLenum compressed_format(unsigned char kind)
 /* ---------- upload */
 
 /* debug.texture_dump_directory writes level 0 of every upload as a TGA, read back from GL */
-static void texture_dump(GLenum target, const struct xgpu_texture_description *description)
+static void texture_dump(GLenum target, const struct xgpu_texture_description *description, GLenum format)
 {
 #ifdef HALO_GLES
 	/* ES cannot read textures back */
 	(void)target;
 	(void)description;
+	(void)format;
 }
 #else
 	static unsigned long dump_index = 0;
@@ -722,7 +723,7 @@ static void texture_dump(GLenum target, const struct xgpu_texture_description *d
 	pixels = malloc(width * height * 4);
 	if (!pixels)
 		return;
-	glGetTexImage(GL_TEXTURE_2D, 0, GL_BGRA, GL_UNSIGNED_BYTE, pixels);
+	glGetTexImage(GL_TEXTURE_2D, 0, format, GL_UNSIGNED_BYTE, pixels);
 	snprintf(path, sizeof(path), "%s/tex%05lu_fmt%02x_%lux%lu.tga", directory, dump_index++,
 		(unsigned)description->format, width, height);
 	file = fopen(path, "wb");
@@ -1004,7 +1005,42 @@ static void upload(GLuint texture, GLenum target, const struct xgpu_texture_desc
 	}
 	free(converted);
 	free(astc);
-	texture_dump(target, description);
+	texture_dump(target, description, GL_BGRA);
+}
+
+#ifndef HALO_GLES
+/* The renderer uploads many textures in the same frame. GL has consumed
+the client pixels when it returns, so the next upload can reuse their pages. */
+static unsigned long *mcc_decode_buffer;
+static unsigned long mcc_decode_capacity;
+
+void xgpu_mcc_decode_dispose(void)
+{
+	if (!mcc_decode_buffer) return;
+	free(mcc_decode_buffer);
+	mcc_decode_buffer = NULL;
+	mcc_decode_capacity = 0;
+}
+#endif
+
+static unsigned long *mcc_decode_pixels(unsigned long count, unsigned long **temporary)
+{
+#ifndef HALO_GLES
+	/* (free before growing in the 32-bit address space, and keep at
+	most one 2048-square level until the next frame) */
+	if (count > mcc_decode_capacity) xgpu_mcc_decode_dispose();
+	if (count <= 2048UL * 2048)
+	{
+		if (!mcc_decode_buffer)
+		{
+			mcc_decode_buffer = malloc(count * sizeof(unsigned long));
+			if (mcc_decode_buffer) mcc_decode_capacity = count;
+		}
+		return mcc_decode_buffer;
+	}
+#endif
+	*temporary = malloc(count * sizeof(unsigned long));
+	return *temporary;
 }
 
 /* MCC bounded immutable upload. The original guest-memory uploader above
@@ -1018,7 +1054,11 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 	unsigned long face_size = xgpu_texture_face_size(description);
 	unsigned long largest = description->width * description->height * description->depth;
 	BOOL decode_compressed = FALSE;
-	unsigned long *converted;
+	GLenum pixel_format = GL_BGRA;
+#ifndef HALO_GLES
+	BOOL storage = FALSE;
+#endif
+	unsigned long *converted, *temporary = NULL;
 	unsigned long face, level;
 	GLenum gl_error;
 	GLint maximum;
@@ -1028,14 +1068,14 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 		description->width > 16384 || description->height > 16384 || description->depth > 512 ||
 		(description->depth > 1 && (description->width > 512 || description->height > 512)) ||
 		!description->levels || description->levels > 14 || !face_size || face_size > bytes / face_count ||
-		information.kind == _texel_unknown) return FALSE;
+		information.kind == _texel_unknown) goto failed;
 	glGetIntegerv(target == GL_TEXTURE_CUBE_MAP ? GL_MAX_CUBE_MAP_TEXTURE_SIZE :
 		target == GL_TEXTURE_3D ? GL_MAX_3D_TEXTURE_SIZE : GL_MAX_TEXTURE_SIZE, &maximum);
 	if (maximum <= 0 || description->width > (unsigned long)maximum ||
 		description->height > (unsigned long)maximum || description->depth > (unsigned long)maximum) {
 		platform_log("mcc textures: %lux%lux%lu exceeds this GPU's %d-texel limit",
 			description->width,description->height,description->depth,maximum);
-		return FALSE;
+		goto failed;
 	}
 	/* Account for this upload's errors independently of earlier rendering. */
 	gl_error = glGetError();
@@ -1051,15 +1091,29 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 	decode_compressed |= description->compressed &&
 		(target == GL_TEXTURE_3D || (description->width & 3) || (description->height & 3));
 #endif
-	converted = description->compressed && !decode_compressed ? NULL : malloc(largest * sizeof(unsigned long));
+	converted = description->compressed && !decode_compressed ? NULL : mcc_decode_pixels(largest, &temporary);
 	if (!converted && !(description->compressed && !decode_compressed))
 	{
 		platform_log("mcc textures: no memory to convert a %lux%lux%lu texture; it is not drawn",
 			description->width, description->height, description->depth);
-		return FALSE;
+		goto failed;
 	}
 	glBindTexture(target, texture);
 	xgpu_gl_state_invalidate();
+	/* The bridge owns a fresh texture for this whole mip chain. Allocate it
+	   once so the driver needn't redefine storage as each level arrives. */
+#ifndef HALO_GLES
+	/* (port: glTexStorage2D is OpenGL 4.2's, which macOS lacks: optional,
+	gl_functions.c) */
+	if (glTexStorage2D && target == GL_TEXTURE_2D && !description->compressed &&
+		description->levels <= 1 + floor_log2(description->width > description->height ?
+			description->width : description->height))
+	{
+		glTexStorage2D(target, description->levels, GL_RGBA8, description->width, description->height);
+		storage = TRUE;
+		pixel_format = GL_RGBA;
+	}
+#endif
 	/* WebGL has no texture swizzle; converted channels are ordered below. */
 #ifndef HALO_WEB
 	{
@@ -1069,11 +1123,15 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 		/* converted texels are BGRA in memory (32-bit ARGB words); ES takes
 		RGBA */
 		if (converted)
+#else
+		/* Store BGRA bytes unchanged. Swap red and blue when sampling
+		   instead of asking the driver to convert the entire image. */
+		if (storage)
+#endif
 		{
 			channels[0] = GL_BLUE;
 			channels[2] = GL_RED;
 		}
-#endif
 
 		glTexParameteri(target, GL_TEXTURE_SWIZZLE_R, channels[0]);
 		glTexParameteri(target, GL_TEXTURE_SWIZZLE_G, channels[1]);
@@ -1117,8 +1175,8 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 				{
 					platform_log("mcc textures: no memory to convert a %lux%lux%lu texture; it is not drawn",
 						description->width, description->height, description->depth);
-					free(converted);
-					return FALSE;
+					free(temporary);
+					goto failed;
 				}
 #ifdef HALO_WEB
 				/* Decoders produce ARGB words (BGRA bytes). Change only our
@@ -1133,6 +1191,11 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 					}
 				}
 #endif
+#ifndef HALO_GLES
+				if (storage)
+					glTexSubImage2D(target, (GLint)level, 0, 0, width, height, pixel_format, GL_UNSIGNED_BYTE, converted);
+				else
+#endif
 				if (target == GL_TEXTURE_3D)
 					glTexImage3D(image_target, (GLint)level, GL_RGBA8, width, height, depth, 0, GL_BGRA, GL_UNSIGNED_BYTE, converted);
 				else
@@ -1140,14 +1203,19 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 			}
 		}
 	}
-	free(converted);
+	free(temporary);
 	gl_error = glGetError();
 	if (gl_error != GL_NO_ERROR) {
 		platform_log("mcc textures: upload failed, GL error %lx", (unsigned long)gl_error);
-		return FALSE;
+		goto failed;
 	}
-	texture_dump(target, description);
+	texture_dump(target, description, pixel_format);
 	return TRUE;
+failed:
+#ifndef HALO_GLES
+	xgpu_mcc_decode_dispose();
+#endif
+	return FALSE;
 }
 
 /* ---------- cache */
@@ -1954,6 +2022,10 @@ void xgpu_texture_cache_begin_frame(void)
 	unsigned long changed = hud_hires_settings_changed();
 	Uint64 now;
 
+#ifndef HALO_GLES
+	/* (OpenCE's: the MCC decode buffer kept no longer than a frame) */
+	xgpu_mcc_decode_dispose();
+#endif
 	/* Refresh only map bitmaps belonging to the setting that changed. Keep
 	 * decoded replacement art and world textures; rebuild native pixels on
 	 * demand too, since an override may have skipped their first upload. */

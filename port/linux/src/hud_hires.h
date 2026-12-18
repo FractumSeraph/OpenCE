@@ -123,6 +123,11 @@ unsigned int hud_hires_png_texture(const void *png, unsigned long size, unsigned
 overlay's art of a bitmap it stands for: xgpu_texture_override); NULL for
 none, or a title made from the player's files */
 unsigned char *hud_hires_override_pixels(long asset, unsigned long *width, unsigned long *height);
+/* Mod pictures are selected only while binding HUD draws. The file index
+belongs to the current scan. A draw can borrow its texture until Present. */
+long hud_hires_mod_file(const unsigned long *resource);
+unsigned int hud_hires_mod_texture(long file, unsigned long width, unsigned long height, unsigned long *levels);
+void hud_hires_mod_end_frame(void);
 /* the HUD's textures for a map's bitmaps (port/linux/game/hud_hires_tags.c),
 decoded from their PNGs as it loads, on a thread of their own, so that they
 are only uploaded when first drawn; and, as it is unloaded, that stopped and

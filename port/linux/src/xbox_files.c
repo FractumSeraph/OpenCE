@@ -144,7 +144,7 @@ const char *platform_data_root(void)
 			}
 			else if (length > 0)
 			{
-				/* <repository>/build/linux/halo -> <repository>/assets */
+				/* <repository>/build/linux/opence -> <repository>/assets */
 				char *slash;
 				int level;
 

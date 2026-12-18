@@ -264,6 +264,9 @@ int opence_wire_host_lobby_status(void);
 void opence_wire_lobby_host_frame(void);
 /* (a client, joining) the join word it sends: whether it offered the lobby bit */
 void opence_wire_client_joined(unsigned word);
+/* whether the join opence_wire_client_joined saw offered the lobby bit
+(network_game_client_lobby_status_enabled) */
+int opence_wire_client_lobby_offered(void);
 void opence_wire_lobby_message(long machine_index, int type, void const *entry, int size);
 short opence_wire_lobby_ping(long machine_index);
 int opence_wire_lobby_enemies(int *percent, int *multiplier);

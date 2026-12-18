@@ -127,6 +127,7 @@ too) */
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_player.h" /* port: port/linux/game/stubbs_player.c */
 #include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
+#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "text/font_group.h"
 #include "text/text_group.h"
 #include "units/unit_definitions.h"
@@ -1249,7 +1250,8 @@ static void hud_draw_player_name(
 	real_point3d head_position;
 	real_point3d view_position;
 	real_point2d screen_position;
-	/* port: (the name the scoreboard shows: game_engine_player_shown_name) */
+	/* port: (the name the scoreboard shows: game_engine_player_shown_name),
+	with room for Headhunter's skulls after it */
 	wchar_t name[GAME_ENGINE_SHOWN_NAME_LENGTH];
 	wchar_t const *shown;
 	real_argb_color color;
@@ -1322,6 +1324,8 @@ static void hud_draw_player_name(
 			name[index] = shown[index];
 		name[NUMBEROF(player->name)] = 0;
 	}
+	/* port: Headhunter's skulls carried after it, "Guven (4)" */
+	headhunter_name_with_skulls(headhunter_player_skulls(player_index), name, NUMBEROF(name));
 	hud_player_name_color(ally, &color);
 	if (ally)
 	{
@@ -1606,6 +1610,7 @@ void hud_draw_screen(
 	director_perspective perspective = director_get_perspective(render.local_player_index);
 
 	rasterizer_hud_begin();
+	halo_mod_hud_draw(TRUE); /* port: only this view's HUD draws use mod pictures */
 	if (player_index != NONE)
 	{
 		struct player_datum *player = player_get(player_index);
@@ -1714,6 +1719,7 @@ void hud_draw_screen(
 		mcc_hud_view_end(); /* port: no frame choice leaks to another view */
 	}
 
+	halo_mod_hud_draw(FALSE); /* port: subsequent draws use their own textures */
 	rasterizer_hud_end();
 	if (temporary_hud)
 	{

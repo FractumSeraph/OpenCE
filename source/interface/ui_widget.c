@@ -13416,3 +13416,12 @@ boolean ui_widget_port_screen_press(
 	return TRUE;
 }
 #endif
+
+/* port: how far right the lobby's chat column reaches, beside the lobby's
+buttons (OpenCE's network_chat.c, chat between rounds). Port, this fork:
+OpenCE's lobby and ballot screens are left out for ChupathingyCE's menus, so
+there is no column: 0, and the chat between rounds draws as in a game */
+short ui_widget_lobby_chat_right(void)
+{
+	return 0;
+}

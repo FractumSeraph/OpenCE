@@ -93,9 +93,9 @@ working version. Nothing it sends over the network differs from theirs.
 | | This fork | OpenCE | ChupathingyCE |
 | --- | --- | --- | --- |
 | Platforms | Windows, Mac, Linux, FreeBSD, Android, browser, New 3DS, smartwatch | Windows, Linux, Android, browser (Mac in progress) | Windows, Mac, Linux, FreeBSD, Android (consoles in testing) |
-| Online play | Hosts announce OpenCE's newest network version (45); OpenCE and ChupathingyCE players join the same game | OpenCE players of its own version | ChupathingyCE players through its Delta network, and OpenCE players of version 39 |
+| Online play | OpenCE's newest network version, 46 (hosts announce 45 so that players of 45 and 46 all join); OpenCE and ChupathingyCE players join the same game | OpenCE players of its own version | ChupathingyCE players through its Delta network, and OpenCE players of version 39 |
 | Missing maps | From the players, ChupathingyCE's repositories, and the fork's BitTorrent archive; only approved maps are passed between players | From the players | From community repositories and maps.chupathingy.org (a signed index, a list of maps that crash games) |
-| Game types | OpenCE's SWAT, Infection, Gun Game and Hardcore, and ChupathingyCE's Bomb and Grifball | SWAT, Infection, Gun Game, Hardcore | SWAT and Hardcore (its own game modes), Bomb, Grifball |
+| Game types | OpenCE's SWAT, Infection, Gun Game, Headhunter and Hardcore, and ChupathingyCE's Bomb and Grifball | SWAT, Infection, Gun Game, Headhunter, Hardcore | SWAT and Hardcore (its own game modes), Bomb, Grifball |
 | Menus | The Xbox's, Chupathingy's and Halo PC's (`display.menus`) | Halo PC's | The Xbox's and Chupathingy's |
 | Sound | OpenCE's mixer, with ChupathingyCE's surround and headphone 3D | OpenCE's mixer | Its own mixer, at the Xbox's levels |
 | Voice chat | ChupathingyCE's on Windows, Mac, Linux and Android; OpenCE's in the browser | Its own | Its own |
@@ -107,10 +107,11 @@ working version. Nothing it sends over the network differs from theirs.
 
 ### How the projects play together
 
-- **Hosting.** This fork's games announce network version 45, OpenCE's
-  newest, so OpenCE players join them, with UTF-8 chat and enemy vehicle
-  entry as OpenCE 1.0.9 offers them, SWAT, Infection, Gun Game and
-  Hardcore included. ChupathingyCE players join them through Delta, by the
+- **Hosting.** This fork plays network version 46, OpenCE 1.1.0's. Its
+  games announce 45, as OpenCE's own hosts do, so OpenCE players of 45 and
+  46 join them, with UTF-8 chat and enemy vehicle entry, and for 46 the
+  roster preview before joining and the lobby status; SWAT, Infection, Gun
+  Game, Headhunter and Hardcore included, and chat at the carnage report. ChupathingyCE players join them through Delta, by the
   fork's wire `chupa-43a`, each sent the game settings of its own version.
 - **Joining.** This fork's builds join hosts of versions 11 to 46, in either
   project's form, reading an older host's game settings as it sends them
@@ -310,7 +311,7 @@ See the [Custom Edition guide](docs/custom_edition_caches.md) for format support
 
 - **Online co-op campaign:** with settings for friendly fire, player collisions and the number of enemies as a multiplier based on per player or static. 
 
-- **New gametypes:** SWAT, Infection, Gun Game and Hardcore (Slayer, CTF, Oddball and King), in Select Gametype's OPENCE bank; Edit Gametypes' OPENCE OPTIONS gives any gametype their rules ([port/linux/README.md](port/linux/README.md), "OpenCE gametypes").
+- **New gametypes:** SWAT, Infection, Gun Game, Headhunter and Hardcore (Slayer, CTF, Oddball and King), in Select Gametype's OPENCE bank; Edit Gametypes' OPENCE OPTIONS gives any gametype their rules ([port/linux/README.md](port/linux/README.md), "OpenCE gametypes").
 
 - **Voice & text chat:** push to talk (V) or an open microphone (can be changed in the menu's audio settings). Press T for text chat.
 

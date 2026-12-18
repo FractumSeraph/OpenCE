@@ -60,6 +60,14 @@ loader (ChupathingyCE's ce_*.c) in place of OpenCE's: the bitmaps' check
 and the channels' orders here, the HUD's placements walked by ce_hud.c, and
 everything stored in the game's structures as an Xbox address
 (XBOX_ADDRESS), for the 64-bit builds.
+
+A mod's 2D bitmap can have a high-res picture beside its file
+(tags\...\name.hires.png), drawn in place of its first bitmap with the
+high-res HUD on (display.high_res_hud), as the port's redraws of the map's
+HUD are (port/linux/src/hud_hires.c): in that bitmap's layout, a whole
+multiple of its size, so the game sizes and places the bitmap as before.
+Only HUD draws look up these pictures. The same bitmap can also be a
+world texture or a shadow caster.
 */
 
 /* ---------- headers */
@@ -81,6 +89,9 @@ everything stored in the game's structures as an Xbox address
 /* (port_mods.c, as the others mods.h names: a mod whose mod.toml says
 channel_order = "xbox") */
 int port_mods_file_xbox_channels(long file);
+#ifdef HALO_ANDROID
+#include "android_ce_texture_cache.h"
+#endif
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -93,6 +104,8 @@ char *tag_get_name(long tag_index);
 
 /* a bitmap tag's file: tags\<its name>.bitmap */
 #define TAG_FILE_EXTENSION ".bitmap"
+/* its high-res picture's, beside it */
+#define HIRES_FILE_EXTENSION ".hires.png"
 /* (bitmap_group.c's bitmap_group) */
 #define BITMAP_TAG_VERSION 7
 
@@ -273,6 +286,11 @@ struct mod_bitmap
 	real hud_scale;
 	/* the HUD's digits, drawn as the digits tag says (not scaled) */
 	boolean digits;
+	boolean flag_team_permutations;
+	/* its high-res picture's file (its index in the mods' files of the last
+	time they were found), or NONE */
+	long hires_file;
+	struct mod_bitmap *next_hires;
 };
 
 /* a HUD placement's scale before it was scaled for a mod's bitmap */
@@ -297,6 +315,9 @@ static struct
 	long override_count;
 	/* every bitmap made while the map is loaded */
 	struct mod_bitmap *bitmaps;
+	/* Only active replacements with pictures are searched during HUD draws. */
+	struct mod_bitmap *hires;
+	unsigned long hires_scan;
 	/* the HUD placements scaled for them, with their scales before */
 	struct hud_placement_scale *scales;
 	long scale_count;
@@ -859,6 +880,28 @@ refused:
 	mod_bitmap_free(bitmap);
 
 	return NULL;
+}
+
+/* only a single picture can be replaced without changing the meaning of
+a map's own permutations */
+static boolean bitmap_has_flag_team_layout(
+	struct mod_bitmap const *made,
+	struct bitmap_group const *map_group)
+{
+	long index;
+
+	if (map_group->bitmaps.count != 1 || made->group.bitmaps.count != 3 ||
+		!port_mods_file_flag_team_permutations(made->file))
+		return FALSE;
+	for (index = 0; index < 3; index++)
+	{
+		struct bitmap_data const *image = &made->bitmaps[index];
+
+		if (image->type != _bitmap_type_2d || image->width != made->bitmaps[0].width ||
+			image->height != made->bitmaps[0].height)
+			return FALSE;
+	}
+	return TRUE;
 }
 
 /* the override of the bitmap tag `tag_index` */
@@ -1464,6 +1507,29 @@ static long channel_orders_find(
 	return reordered_count;
 }
 
+/* A rescan can change only the pictures, leaving all the bitmaps resident. */
+static void hires_files_find(void)
+{
+	long index;
+
+	mod_bitmaps_globals.hires = NULL;
+	mod_bitmaps_globals.hires_scan = port_mods_scans();
+	for (index = 0; index < mod_bitmaps_globals.override_count; index++)
+	{
+		struct mod_bitmap *made = mod_bitmaps_globals.overrides[index].bitmap;
+
+		if (made && made->group.bitmaps.count && made->bitmaps[0].type == _bitmap_type_2d)
+		{
+			made->hires_file = port_mods_file_sibling(made->file, HIRES_FILE_EXTENSION);
+			if (made->hires_file != NONE)
+			{
+				made->next_hires = mod_bitmaps_globals.hires;
+				mod_bitmaps_globals.hires = made;
+			}
+		}
+	}
+}
+
 /* ---------- public code */
 
 long mod_bitmaps_update(
@@ -1505,14 +1571,9 @@ long mod_bitmaps_update(
 			unsigned long size;
 			unsigned long stamp[2];
 
-			/* (one made before from the file as it is: only where it is in the
-			mods' files changes) */
+			/* (the same file may have moved in the load order) */
 			if (port_mods_file_stamp(file, &size, stamp))
 				made = bitmap_kept(tag_index, port_mods_file_path(file), size, stamp);
-			if (made)
-				made->file = file;
-			if (made && made == override->bitmap)
-				continue;
 		}
 		if (file != NONE && !made)
 		{
@@ -1531,6 +1592,15 @@ long mod_bitmaps_update(
 				refused_count++;
 			}
 			made_now = made != NULL;
+		}
+		if (made)
+		{
+			/* (mods_reload can change just mod.toml) */
+			made->file = file;
+			made->flag_team_permutations = bitmap_has_flag_team_layout(made,
+				override->bitmap ? &override->map_group : definition);
+			if (made == override->bitmap)
+				continue;
 		}
 		/* (a bitmap whose file is gone or changed, read again or not, is the
 		map's until another is made: its pixels are read from its file) */
@@ -1580,6 +1650,7 @@ long mod_bitmaps_update(
 		loaded_count -= given_back;
 		refused_count += given_back;
 	}
+	hires_files_find();
 	for (tag_index = 0; tag_index < mod_bitmaps_globals.override_count; tag_index++)
 	{
 		if (mod_bitmaps_globals.overrides[tag_index].bitmap)
@@ -1643,6 +1714,32 @@ void mod_bitmaps_tags_unloaded(
 }
 
 /* (OpenCE) the map's bitmap group flags, before a mod replaced them */
+long mod_bitmaps_hires_file_at(
+	unsigned long address)
+{
+	struct mod_bitmap const *made;
+
+	if (!address || !mod_bitmaps_globals.hires || mod_bitmaps_globals.hires_scan != port_mods_scans())
+		return NONE;
+	for (made = mod_bitmaps_globals.hires; made; made = made->next_hires)
+	{
+		struct bitmap_data const *bitmap = made->bitmaps;
+
+		/* (port, this fork: base_address an Xbox address, XBOX_ADDRESS, as
+		the 64-bit builds store it; its pixels where the game reads them) */
+		if ((unsigned long)(uintptr_t)xbox_pointer(bitmap->base_address) != address)
+			continue;
+		if (bitmap->cache_block_index != NONE)
+			return made->hires_file;
+#ifdef HALO_ANDROID
+		/* CE heap pixels have no Xbox cache block. */
+		if (android_ce_texture_resident(bitmap))
+			return made->hires_file;
+#endif
+	}
+	return NONE;
+}
+
 unsigned short mod_bitmaps_map_flags(long tag_index)
 {
 	struct mod_bitmap_override const *override = override_get(tag_index);
@@ -1650,6 +1747,14 @@ unsigned short mod_bitmaps_map_flags(long tag_index)
 	if (override && override->bitmap && override->bitmap->tag_index == tag_index)
 		return override->map_group.flags;
 	return bitmap_group_get(tag_index)->flags;
+}
+
+boolean mod_bitmaps_have_flag_teams(long tag_index)
+{
+	struct mod_bitmap_override const *override = override_get(tag_index);
+
+	return override && override->bitmap && override->bitmap->tag_index == tag_index &&
+		override->bitmap->flag_team_permutations;
 }
 
 boolean mod_bitmaps_contain(

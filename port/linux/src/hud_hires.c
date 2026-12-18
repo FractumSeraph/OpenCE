@@ -28,6 +28,10 @@ zlib (port/third_party/zlib).
 #include "png_decode.h"
 #include "port_config.h"
 #include "title_tool.h"
+#include "port_mods.h"
+#ifdef HALO_ANDROID
+#include "../game/android_ce_texture_cache.h"
+#endif
 #include "xgpu.h"
 
 #include "zlib_prefixed.h"
@@ -46,6 +50,8 @@ map's decoded HUD pictures takes about 60 MB more at once) */
 
 /* the game's (port/linux/game/hud_hires_tags.c) */
 long hud_hires_asset_at(unsigned long address, long width, long height);
+/* (port/linux/game/mod_bitmaps.c) */
+long mod_bitmaps_hires_file_at(unsigned long address);
 long hud_hires_asset_stock_custom_edition(unsigned long address, long width, long height, long asset);
 
 /* (the HUD's, both sets of titles and the MCC maps' sheets: 84, 35, 35
@@ -581,50 +587,64 @@ static unsigned char *upscale_pixels(const unsigned char *bgra, unsigned long wi
 	unsigned long maximum)
 {
 	unsigned char *out;
-	unsigned long x, y, channel;
+	float weights[4][4];
+	long phase, ix, y;
 
 	if (!bgra || !width || !height || width > maximum || height > maximum)
 		return NULL;
 	out = malloc(width * height * 16 * 4);
 	if (!out)
 		return NULL;
-	for (y = 0; y < height * 4; y++)
+	/* At 4x, the offsets from a source centre repeat every four pixels.
+	 * The first output centre is 3/8 of a texel before the first source
+	 * centre, halfway through the group starting at source index -1. */
+	for (phase = 0; phase < 4; phase++)
+		upscale_weights((phase + 0.5f) * 0.25f, weights[phase]);
+	for (y = 0; y < (long)height * 4; y++)
 	{
-		float sy = (y + 0.5f) * 0.25f - 0.5f, wy[4];
-		long iy = (long)sy;
+		long iy = (y + 2) / 4 - 1;
+		const float *wy = weights[(y + 2) & 3];
 
-		if (sy < iy) iy--;
-		upscale_weights(sy - iy, wy);
-		for (x = 0; x < width * 4; x++)
+		/* Keep the same order of additions for each of the four pixels
+		 * sharing these 16 texels, so the last bit rounds the same way. */
+		for (ix = -1; ix < (long)width; ix++)
 		{
-			float sx = (x + 0.5f) * 0.25f - 0.5f, wx[4];
-			long ix = (long)sx;
+			float sums[4][4] = {{0}};
+			long row, column, channel;
 
-			if (sx < ix) ix--;
-			upscale_weights(sx - ix, wx);
-			for (channel = 0; channel < 4; channel++)
+			for (row = 0; row < 4; row++)
 			{
-				float value = 0.0f;
-				long row, column;
-				unsigned long source_channel = channel == 0 ? 2 : channel == 2 ? 0 : channel;
+				long py = iy + row - 1;
 
-				for (row = 0; row < 4; row++)
+				if (py < 0) py = 0;
+				if (py >= (long)height) py = height - 1;
+				for (column = 0; column < 4; column++)
 				{
-					long py = iy + row - 1;
+					long px = ix + column - 1;
+					const unsigned char *pixel;
 
-					if (py < 0) py = 0;
-					if (py >= (long)height) py = height - 1;
-					for (column = 0; column < 4; column++)
-					{
-						long px = ix + column - 1;
-
-						if (px < 0) px = 0;
-						if (px >= (long)width) px = width - 1;
-						value += bgra[(py * width + px) * 4 + source_channel] * wy[row] * wx[column];
-					}
+					if (px < 0) px = 0;
+					if (px >= (long)width) px = width - 1;
+					pixel = bgra + (py * width + px) * 4;
+					for (phase = 0; phase < 4; phase++)
+						for (channel = 0; channel < 4; channel++)
+							sums[phase][channel] += pixel[channel] * wy[row] * weights[phase][column];
 				}
-				out[(y * width * 4 + x) * 4 + channel] =
-					(unsigned char)(value < 0 ? 0 : value > 255 ? 255 : value + 0.5f);
+			}
+			for (phase = 0; phase < 4; phase++)
+			{
+				long x = ix * 4 + 2 + phase;
+
+				if (x < 0 || x >= (long)width * 4)
+					continue;
+				for (channel = 0; channel < 4; channel++)
+				{
+					float value = sums[phase][channel == 0 ? 2 : channel == 2 ? 0 : channel] + 0.5f;
+
+					value = value < 0 ? 0 : value;
+					value = value > 255 ? 255 : value;
+					out[(y * width * 4 + x) * 4 + channel] = (unsigned char)value;
+				}
 			}
 		}
 	}
@@ -660,6 +680,12 @@ static unsigned int png_pixels_texture(unsigned char *pixels, unsigned long widt
 
 	/* (no OpenGL: a null renderer's postgame scoreboard asks for its icons) */
 	if (!pixels || !xgpu_gl_ready())
+	{
+		free(pixels);
+		return 0;
+	}
+	texture = xgpu_texture_name_new();
+	if (!texture)
 	{
 		free(pixels);
 		return 0;
@@ -752,6 +778,11 @@ unsigned int hud_hires_upscale_texture(const unsigned char *bgra, unsigned long 
 
 	if (!xgpu_gl_ready())
 		return 0;
+#ifndef HALO_GLES
+	/* Let the desktop driver submit the scene while we enlarge a new
+	 * sheet. Otherwise the scene can wait for the HUD until Present. */
+	glFlush();
+#endif
 	pixels = kind == 4 ? upscale_pixels(bgra, width, height, 512) : hud_hires_upscale_pixels(bgra, width, height);
 	if (!pixels)
 		return 0;
@@ -780,6 +811,170 @@ unsigned char *hud_hires_override_pixels(long asset, unsigned long *width, unsig
 		return NULL;
 	return png_decode((const unsigned char *)hud_hires_embedded[asset].png, hud_hires_embedded[asset].png_size, width,
 		height);
+}
+
+/* ---------- mods' high-res pictures */
+
+/* A 1024-square RGBA sheet with mipmaps takes about 5.3 MiB. Bound the
+resident textures separately from the file and the decoder's scratch space. */
+#define MOD_TEXTURE_BUDGET (64UL << 20)
+#define MAXIMUM_MOD_PNG_SIZE (16UL << 20)
+#define MAXIMUM_MOD_PICTURES 256
+
+struct mod_picture
+{
+	unsigned long scan;
+	long file;
+	unsigned long size, width, height, bytes, levels;
+	unsigned int texture;
+	int used, mismatch_logged;
+};
+
+static struct mod_picture mod_pictures[MAXIMUM_MOD_PICTURES];
+static long mod_picture_count;
+static unsigned long mod_texture_bytes;
+static int mod_cache_full;
+
+long hud_hires_mod_file(const unsigned long *resource)
+{
+	const void *pixels = PLATFORM_PHYSICAL_TO_VIRTUAL(resource[1]);
+
+#ifdef HALO_ANDROID
+	unsigned long bytes;
+	const void *heap = android_ce_texture_pixels(resource, &bytes);
+
+	if (heap)
+		pixels = heap;
+#endif
+	return mod_bitmaps_hires_file_at((unsigned long)pixels);
+}
+
+/* A scan rebuilds the file table. Never use an old index against a new one,
+even if a reload happens between views of the same frame. */
+static struct mod_picture *mod_picture_get(long file)
+{
+	unsigned long scan = port_mods_scans();
+	struct mod_picture *picture;
+	unsigned long stamp[2];
+	unsigned char header[33];
+	unsigned long w, h;
+	long index;
+
+	for (index = 0; index < mod_picture_count; index++)
+	{
+		picture = &mod_pictures[index];
+		if (picture->scan == scan && picture->file == file)
+			return picture;
+	}
+	if (mod_picture_count == MAXIMUM_MOD_PICTURES)
+	{
+		mod_cache_full = 1;
+		return NULL;
+	}
+	picture = &mod_pictures[mod_picture_count++];
+	memset(picture, 0, sizeof(*picture));
+	picture->scan = scan;
+	picture->file = file;
+	if (!port_mods_file_stamp(file, &picture->size, stamp) ||
+		picture->size < sizeof(header) || picture->size > MAXIMUM_MOD_PNG_SIZE ||
+		!port_mods_file_read(file, 0, header, sizeof(header)) ||
+		!png_decode_ihdr(header, sizeof(header), &w, &h, NULL, NULL))
+	{
+		platform_log("mods: cannot read %s as a HUD picture", port_mods_file_path(file));
+		return picture;
+	}
+	picture->width = w;
+	picture->height = h;
+	/* The decoder bounds each side to 16384. Include every RGBA8 mip,
+	even the last rows or columns of a non-square texture. */
+	for (;;)
+	{
+		picture->bytes += w * h * 4;
+		if (w == 1 && h == 1)
+			break;
+		if (w > 1) w >>= 1;
+		if (h > 1) h >>= 1;
+	}
+	if (picture->bytes > MOD_TEXTURE_BUDGET)
+	{
+		platform_log("mods: %s exceeds the HUD picture budget", port_mods_file_path(file));
+		picture->bytes = 0;
+	}
+	return picture;
+}
+
+unsigned int hud_hires_mod_texture(long file, unsigned long width, unsigned long height, unsigned long *levels)
+{
+	struct mod_picture *picture;
+	unsigned char *png, *pixels = NULL;
+	unsigned long w, h;
+
+	if (file < 0 || !width || !height || !xgpu_gl_ready())
+		return 0;
+	picture = mod_picture_get(file);
+	if (!picture || !picture->bytes)
+		return 0;
+	/* Fit belongs to the bitmap and is checked even on a texture hit. */
+	if (picture->width % width || picture->height % height || picture->width / width < 2 ||
+		picture->width / width != picture->height / height)
+	{
+		if (!picture->mismatch_logged)
+			platform_log("mods: %s does not fit its %lux%lu bitmap", port_mods_file_path(file), width, height);
+		picture->mismatch_logged = 1;
+		return 0;
+	}
+	picture->used = 1;
+	if (!picture->texture)
+	{
+		if (picture->bytes > MOD_TEXTURE_BUDGET - mod_texture_bytes)
+		{
+			mod_cache_full = 1;
+			return 0;
+		}
+		png = malloc(picture->size);
+		if (png && port_mods_file_read(file, 0, png, picture->size) &&
+			png_decode_ihdr(png, picture->size, &w, &h, NULL, NULL) &&
+			w == picture->width && h == picture->height)
+			pixels = png_decode(png, picture->size, &w, &h);
+		free(png);
+		if (pixels)
+			picture->texture = png_pixels_texture(pixels, w, h, &picture->levels);
+		if (!picture->texture)
+		{
+			platform_log("mods: could not decode %s", port_mods_file_path(file));
+			picture->bytes = 0;
+			return 0;
+		}
+		mod_texture_bytes += picture->bytes;
+	}
+	*levels = picture->levels;
+	return picture->texture;
+}
+
+/* After Present all the frame's draws have been submitted. Under pressure
+keep the pictures used this frame and let excess draws use the bitmap. */
+void hud_hires_mod_end_frame(void)
+{
+	unsigned long scan = port_mods_scans();
+	long index;
+
+	for (index = mod_picture_count - 1; index >= 0; index--)
+	{
+		struct mod_picture *picture = &mod_pictures[index];
+
+		if (picture->scan != scan || (mod_cache_full && !picture->used))
+		{
+			if (picture->texture)
+			{
+				glDeleteTextures(1, &picture->texture);
+				mod_texture_bytes -= picture->bytes;
+			}
+			*picture = mod_pictures[--mod_picture_count];
+		}
+		else
+			picture->used = 0;
+	}
+	mod_cache_full = 0;
 }
 
 unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
@@ -826,14 +1021,16 @@ unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
 		/* (an MCC sheet's cells that stay the map's own) */
 		if (pixels && embedded->mcc && embedded->keep_count)
 			hud_hires_mcc_keep(asset, pixels, width, height);
+		if (!pixels)
+		{
+			platform_log("high-res hud: could not decode the texture for %s bitmap %d", embedded->tag, embedded->bitmap);
+			textures[asset].failed = 1;
+			return 0;
+		}
 		textures[asset].texture = png_pixels_texture(pixels, width, height, &textures[asset].levels);
 	}
 	if (!textures[asset].texture)
-	{
-		platform_log("high-res hud: could not decode the texture for %s bitmap %d", embedded->tag, embedded->bitmap);
-		textures[asset].failed = 1;
 		return 0;
-	}
 	*levels = textures[asset].levels;
 	return textures[asset].texture;
 }

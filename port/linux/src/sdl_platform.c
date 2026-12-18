@@ -4277,7 +4277,7 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 #ifndef HALO_ANDROID
 #ifndef HALO_GLES
 	/* the game's icon, which the desktop shows for the window (on Windows
-	also halo.exe's own, port/windows/halo.rc; a web page has its own) */
+	also OpenCE.exe's own, port/windows/halo.rc; a web page has its own) */
 	if (platform_window_icon_size)
 	{
 		SDL_Surface *icon = SDL_LoadPNG_IO(SDL_IOFromConstMem(platform_window_icon, platform_window_icon_size), true);
@@ -4434,6 +4434,16 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 #endif
 	(void)version;
 	platform_event_thread = SDL_GetCurrentThreadID();
+#ifdef HALO_WINDOWS
+	/* SDL caches the modes on first use. Asking Windows for them while
+	building the pause menu can stop a direct map load for half a second. */
+	if (!SDL_strcasecmp(config_string("display.menus"), "pc"))
+	{
+		SDL_DisplayID display = SDL_GetDisplayForWindow(platform_window);
+		if (display)
+			SDL_free(SDL_GetFullscreenDisplayModes(display, NULL));
+	}
+#endif
 	platform_log("OpenGL %s on %s", (const char *)glGetString(GL_VERSION), (const char *)glGetString(GL_RENDERER));
 #if !defined(HALO_ANDROID) && !defined(HALO_ANDROID32) && !defined(HALO_CONSOLE_GLES2)
 	{
@@ -5961,7 +5971,9 @@ void platform_request_quit(void)
 
 #if !defined(HALO_ANDROID) || defined(HALO_BROWSER)
 /* (under input_lock, on the event thread) the scoreboard's pointer on: the
-mouse freed, at the window's middle, and nothing held for the triggers */
+mouse freed, at the middle of the window's bottom edge (below the players'
+names, where a click picks no one), and nothing held for the triggers */
+#define SCOREBOARD_POINTER_START_HEIGHT 0.97f
 static void scoreboard_pointer_start(void)
 {
 	int width, height;
@@ -5973,9 +5985,9 @@ static void scoreboard_pointer_start(void)
 	input_state.mouse_dx = input_state.mouse_dy = 0.0f;
 	platform_mouse_capture(FALSE);
 	SDL_GetWindowSize(platform_window, &width, &height);
-	SDL_WarpMouseInWindow(platform_window, width * 0.5f, height * 0.5f);
+	SDL_WarpMouseInWindow(platform_window, width * 0.5f, height * SCOREBOARD_POINTER_START_HEIGHT);
 	scoreboard_pointer.x = width * 0.5f;
-	scoreboard_pointer.y = height * 0.5f;
+	scoreboard_pointer.y = height * SCOREBOARD_POINTER_START_HEIGHT;
 }
 
 /* ... off: the mouse the aim's again (unless freed: F12, or the menus) */
@@ -6816,16 +6828,26 @@ void platform_video_window_size(int *width, int *height)
 /* ---------- the menus' pointer (the touchscreen)
 
 While a menu is up, taps and drags go to the menus (touch_input.c,
-halo_ui_pointer_update in d3d8_gl.c). */
+halo_ui_pointer_update in d3d8_gl.c). A physical mouse is captured while
+playing, as on the desktop: Android's pointer hides and the mouse's relative
+movement aims without stopping at the edge of the screen. A menu frees it, so
+its pointer shows to click there; a release by F12 survives a trip through
+the menus. SDL takes the capture back itself when the app has the focus
+again (SDLActivity's onWindowFocusChanged). (OpenCE's #912) */
 void platform_ui_pointer_set_active(BOOL active)
 {
+	BOOL changed;
+
 	pthread_mutex_lock(&input_lock);
-	if ((active != FALSE) != (input_state.ui_pointer != FALSE))
+	changed = (active != FALSE) != (input_state.ui_pointer != FALSE);
+	if (changed)
 	{
 		input_state.ui_pointer = active;
 		touch_input_menu_set_active(active != FALSE);
 	}
 	pthread_mutex_unlock(&input_lock);
+	if (changed)
+		platform_mouse_capture(!active && !input_state.mouse_released);
 }
 
 BOOL platform_ui_pointer_read(struct platform_ui_pointer *pointer)

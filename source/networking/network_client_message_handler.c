@@ -202,6 +202,7 @@ symbols in this file:
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"
 #include "networking/network_game_protocol.h"
+#include "network_preview.h" /* port: port/linux/game/network_preview.c */
 #include "networking/network_messages.h"
 #ifdef HALO_GAME_BROWSER
 #include "networking/network_connection.h"
@@ -552,6 +553,13 @@ boolean network_game_client_handle_message(
 	if (GET_MESSAGE_FLAGS(*message))
 	{
 		network_event("client received client message with invalid flags");
+	}
+	/* port: only a solicited preview can update the menu, never game state */
+	else if (message_type == _message_type_packet && network_connection_last_read_was_unreliable() &&
+		((byte *)message)[message_size - 1] == _message_server_preview)
+	{
+		network_preview_receive(client, source_address, message, message_size);
+		return TRUE;
 	}
 	/* port: the host sends every message of the game over its connection,
 	only its advertisement and its answer to a ping in datagrams (and the

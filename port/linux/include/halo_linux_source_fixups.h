@@ -79,6 +79,9 @@ samples the fill order from alpha and the shape from red (hud_draw.c;
 port/linux/src/xbox_textures.c, nv2a_psh.c). OpenCE's, for ChupathingyCE's
 Custom Edition loader */
 void halo_custom_edition_hud_meter(int active);
+/* Scope mod pictures to this view's HUD draws (port/linux/src/d3d8_gl.c;
+OpenCE's #918) */
+void halo_mod_hud_draw(int active);
 /* the width of the screen the game draws, 480 lines tall: the device's or
 the display's shape, or 640 (port/linux/src/d3d8_gl.c) */
 long halo_screen_width(void);

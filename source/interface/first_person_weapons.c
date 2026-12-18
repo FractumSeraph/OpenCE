@@ -671,7 +671,9 @@ void first_person_weapon_draw(
 							&model_effect,
 							first_person_weapon->weapon_index,
 							0,
-							FLAG(_render_model_first_person_bit));
+							FLAG(_render_model_first_person_bit) |
+							/* port: only the held flag, never the hands */
+							model_flag_team_flags(weapon->definition_index, &weapon->object));
 					}
 
 					/* (port: the unseen fists' arms only for the punch:

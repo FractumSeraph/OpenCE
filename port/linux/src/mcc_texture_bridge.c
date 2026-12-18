@@ -234,6 +234,10 @@ void mcc_texture_bridge_dispose(void)
         platform_log("mcc textures: %lu textures of this map were not drawn (the first are named above)",
             mcc_texture_failures);
     mcc_texture_failures=0;
+#ifndef HALO_GLES
+    /* (OpenCE's: the decode buffers kept across textures, xbox_textures.c) */
+    xgpu_mcc_decode_dispose();
+#endif
     memset(mcc_gpu_hardware,0,sizeof(mcc_gpu_hardware));
     for (bucket=0;bucket<MCC_TEXTURE_BUCKETS;bucket++) {
         struct mcc_gpu_texture *entry=mcc_gpu_textures[bucket];

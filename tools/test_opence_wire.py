@@ -308,8 +308,11 @@ def test_every_host_reads_feature_bits():
     assert "opence_wire_host_needs_now(global_network_game_server_get()) != 0" in advertised
     assert "opence_wire_host_reads_features" not in advertised
     handler = read("source/networking/network_server_message_handler.c")
+    # (port, this fork, since OpenCE 1.1.0: 0x10 whenever 0x08, in a game
+    # under way too, as OpenCE's hosts of 46 set it: it answers their roster
+    # previews, port/linux/game/network_preview.c)
     assert re.search(r"HALO_PORT_ADVERTISED_DISTRIBUTED_FLAG\s*\|\s*\(byte\)opence_wire_advertised_flags\("
-                     r"opence_wire_host_reads_features\(\),\s*opence_wire_host_lobby_status\(\)\)", handler)
+                     r"opence_wire_host_reads_features\(\),\s*opence_wire_host_reads_features\(\)\)", handler)
 
 
 def test_only_operators_turn_hosting_on():

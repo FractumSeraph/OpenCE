@@ -260,6 +260,7 @@ symbols in this file:
 #include "networking/network_connection.h"
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"
+#include "network_preview.h" /* port: port/linux/game/network_preview.c */
 #include "mcc_identity.h" /* port: attach MCC content identity to host settings */
 #include "networking/network_game_protocol.h"
 #include "networking/network_messages.h"
@@ -312,6 +313,7 @@ boolean mcc_level_name(char const *name);
 #include "mcc_load_network.h" /* port: MCC send-only loading progress */
 #include "mcc_admission.h" /* port: MCC validation before players and precaching */
 #include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
+#include "network_lobby.h" /* port: port/linux/game/network_lobby.c */
 boolean network_map_vote_handles_message(word const *message, word size);
 void network_map_vote_handle_message(long machine_index, word const *message, word size, boolean from_stream);
 void map_share_handle_message(long machine_index, word const *message, word size, boolean from_stream);
@@ -2088,10 +2090,13 @@ boolean network_game_server_handle_client_message(
 					}
 				}
 				/* (in game, from a machine that has loaded it, as a datagram
-				is: else dropped) */
+				is, and at the carnage report its chat lines (OpenCE's
+				32c20b020): else dropped) */
 				if (network_game_server_client_machine_is_joined_to_game(server, machine) &&
-					network_game_server_get_state(server, NULL) == _network_game_server_state_ingame &&
-					network_game_server_client_machine_is_loaded(server, machine))
+					network_game_server_client_machine_is_loaded(server, machine) &&
+					(network_game_server_get_state(server, NULL) == _network_game_server_state_ingame ||
+						(network_game_server_get_state(server, NULL) == _network_game_server_state_postgame &&
+							network_chat_is_client_line(message, message_buffer_size, FALSE))))
 				{
 					long machine_index;
 
@@ -2203,6 +2208,13 @@ boolean network_game_server_handle_datagram(
 								network_event("failed to decode a message_client_broadcast_game_search packet");
 							}
 						}
+						break;
+
+					/* port: the menu's read-only, pre-join roster */
+					case _message_client_preview:
+						if (network_game_should_accept_remote_connections() && network_game_server_playing(server) &&
+							network_game_server_accepts_late_joins(server))
+							network_preview_respond(server, source_address, message, GET_MESSAGE_SIZE(*message));
 						break;
 
 					case _message_client_ping:
@@ -2531,9 +2543,13 @@ static boolean network_game_server_handle_message_client_broadcast_game_search(
 				advertisement.reserved[HALO_PORT_ADVERTISED_VERSION_OFFSET] = (byte)(version & 0xFF);
 				advertisement.reserved[HALO_PORT_ADVERTISED_VERSION_OFFSET + 1] = (byte)(version >> 8);
 			}
+			/* (port, this fork, of 46: 0x10 whenever it reads 46's word, in a
+			game under way too, as OpenCE 1.1.0's hosts set it: this host
+			answers roster previews, network_preview.c, and sends lobby status
+			between rounds, ChupathingyCE's opence_wire) */
 			advertisement.reserved[HALO_PORT_ADVERTISED_FLAGS_OFFSET] =
 				HALO_PORT_ADVERTISED_DISTRIBUTED_FLAG |
-				(byte)opence_wire_advertised_flags(opence_wire_host_reads_features(), opence_wire_host_lobby_status());
+				(byte)opence_wire_advertised_flags(opence_wire_host_reads_features(), opence_wire_host_reads_features());
 #ifdef HALO_GAME_BROWSER
 			/* (and a dedicated server's flag, version 39's, which released
 			Delta clients read as Delta's; the game's kind, 0; and while this

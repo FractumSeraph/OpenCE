@@ -60,6 +60,9 @@ boolean network_game_client_join_first_available_game(
 boolean network_game_client_has_local_player(
 	struct network_game_client *client,
 	short local_player_index);
+/* port: the lobby's status on this connection: its join offered version
+46's lobby bit (network_map_vote.c reads the ballot's level names) */
+boolean network_game_client_lobby_status_enabled(void);
 boolean network_game_client_split_teams(void);
 boolean network_game_client_set_team(
 	char team_index);
