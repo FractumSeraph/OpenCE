@@ -129,6 +129,7 @@ symbols in this file:
 #include "sightjack.h" /* port (this fork): port/linux/game/sightjack.c */
 #include "follow_camera.h" /* port: port/linux/game/follow_camera.c */
 #include "late_join.h" /* port: port/linux/game/late_join.c */
+#include "host_rules.h" /* port: port/linux/game/host_rules.c */
 #include "editor_flying_camera.h"
 #include "first_person_camera.h"
 #include "flying_camera.h"
@@ -814,7 +815,7 @@ static void director_choose_camera_game(
 		the level's first checkpoint, watches too */
 		boolean use_dead_camera = player->unit_index == NONE &&
 			(player->statistics.deaths > 0 || players_coop_waiting_to_start(player_index) ||
-				late_join_waiting(player_index) ||
+				late_join_waiting(player_index) || host_rules_host_spectates(player_index) ||
 				/* (OpenCE: a team switch's dead unit, with no death counted) */
 				(game_engine_running() && player->dead_unit_index != NONE));
 

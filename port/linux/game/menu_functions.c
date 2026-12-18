@@ -5917,8 +5917,9 @@ right choose another, Y or A edits it), and the host's rules of config.toml
 (network.team_change and its margin, network.chat_filter,
 network.block_mouse_aim_assist, network.shield_effects,
 network.allow_player_names, network.allow_follow_camera, network.air_turn_aim,
-network.opence_welcome, and the internet play port, network.tunnel_port, last),
-written as START GAME (A) opens the lobby.
+network.item_respawn, network.host_spectates, network.opence_welcome, and the
+internet play port, network.tunnel_port, last), written as START GAME (A)
+opens the lobby.
 The host's rules are a nested list, as the settings screens' are: HOST
 RULES opens it, with its own title, and B goes back out of it. B leaves them as they were.
 
@@ -5961,6 +5962,8 @@ static wchar_t const *const host_shield_effect_names[NUMBEROF(host_shield_effect
 {
 	L"STOCK", L"GLOW", L"LIGHT SHOW", L"OVERSHIELD", L"GLOW+OVERSHIELD", L"SHOW+OVERSHIELD", L"PLAYERS' OWN"
 };
+/* (network.item_respawn's seconds offered: 0, the default, the map's own) */
+static short const host_item_respawns[] = { 0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180 };
 /* the bots' words (mpbots.skill's, mpbots.teams' and mpbots.routes', as
 port_config.c has them), and the most of them (mpbots.count) */
 static char const *const host_bot_skills[] = { "easy", "normal", "heroic", "legendary" };
@@ -5991,6 +5994,8 @@ enum
 	_host_row_player_names,
 	_host_row_follow_camera,
 	_host_row_air_turn_aim,
+	_host_row_item_respawn,
+	_host_row_host_spectates,
 	_host_row_opence_welcome,
 	/* (the host's rules' last: the internet play port, which few need) */
 	_host_row_port,
@@ -6013,7 +6018,7 @@ static wchar_t const *const host_row_labels[NUMBER_OF_HOST_ROWS] =
 {
 	L"GAME NAME:", L"MAX PLAYERS:", L"PUBLIC LOBBY:", L"PASSWORD:", L"GAME TYPE:", L"TEAM SWITCHING:",
 	L"TEAM SWITCH MARGIN:", L"CHAT FILTER:", L"MOUSE AIM ASSIST:", L"SHIELD EFFECTS:", L"PLAYER NAMES:",
-	L"FOLLOW CAMERA:", L"180 GLITCH:", L"LEGACY WELCOME:", L"PORT:", L"BOTS:", L"SKILL:", L"TEAMS:", L"VEHICLES:",
+	L"FOLLOW CAMERA:", L"180 GLITCH:", L"ITEM RESPAWN:", L"HOST SPECTATES:", L"LEGACY WELCOME:", L"PORT:", L"BOTS:", L"SKILL:", L"TEAMS:", L"VEHICLES:",
 	L"ROUTES:", L"PUBLIC GAMES:", L"BOTS:", L"HOST RULES", L"START GAME",
 };
 
@@ -6047,6 +6052,8 @@ static struct
 	boolean player_names;
 	boolean follow_camera;
 	boolean air_turn_aim;
+	short item_respawn;
+	boolean host_spectates;
 	boolean opence_welcome;
 	long port;
 	/* the bots: mpbots.count, and the places of mpbots.skill, mpbots.teams
@@ -6077,7 +6084,7 @@ static struct
 	struct game_variant base_variant;
 	struct game_variant_options base_options;
 #endif
-} host_setup = { NULL, 0, 1, TRUE, FALSE, 0, FALSE, FALSE, FALSE, FALSE, 0, 0, 1, 0, TRUE, 0, FALSE };
+} host_setup = { NULL, 0, 1, TRUE, FALSE, 0, FALSE, FALSE, FALSE, 0, FALSE, FALSE, 0, 0, 1, 0, TRUE, 0, FALSE };
 
 long config_integer(char const *name);
 
@@ -6266,6 +6273,8 @@ static void host_setup_read(void)
 	host_setup.player_names = config_boolean("network.allow_player_names") != 0;
 	host_setup.follow_camera = config_boolean("network.allow_follow_camera") != 0;
 	host_setup.air_turn_aim = config_boolean("network.air_turn_aim") != 0;
+	host_setup.item_respawn = (short)PIN(config_integer("network.item_respawn"), 0, 600);
+	host_setup.host_spectates = config_boolean("network.host_spectates") != 0;
 	host_setup.opence_welcome = config_boolean("network.opence_welcome") != 0;
 	host_setup.port = PIN(config_integer("network.tunnel_port"), 0, 65535);
 	host_bots_read(FALSE);
@@ -6423,6 +6432,15 @@ static boolean host_setup_value(short row, wchar_t *text)
 	case _host_row_air_turn_aim:
 		ustrncpy(text, host_setup.air_turn_aim ? L"FIXED" : L"XBOX", ROW_TEXT_LENGTH - 1);
 		return TRUE;
+	case _host_row_item_respawn:
+		if (host_setup.item_respawn)
+			usnprintf(text, ROW_TEXT_LENGTH - 1, L"%d S", host_setup.item_respawn);
+		else
+			ustrncpy(text, L"MAP'S", ROW_TEXT_LENGTH - 1);
+		return TRUE;
+	case _host_row_host_spectates:
+		ustrncpy(text, host_setup.host_spectates ? L"ON" : L"OFF", ROW_TEXT_LENGTH - 1);
+		return TRUE;
 	case _host_row_opence_welcome:
 		ustrncpy(text, host_setup.opence_welcome ? L"ON" : L"OFF", ROW_TEXT_LENGTH - 1);
 		return TRUE;
@@ -6525,6 +6543,11 @@ static wchar_t const *host_setup_help(short row)
 	case _host_row_air_turn_aim:
 		return host_setup.air_turn_aim ? L"Shots after a mid-air turn go where players aim." :
 			L"Mid-air turn shots leave at an angle, as on the Xbox.";
+	case _host_row_item_respawn:
+		return host_setup.item_respawn ? L"Weapons and powerups respawn this often." :
+			L"Weapons and powerups respawn as the map sets.";
+	case _host_row_host_spectates:
+		return host_setup.host_spectates ? L"You watch and never spawn." : L"You play in your game.";
 	case _host_row_opence_welcome:
 		return host_setup.opence_welcome ? L"Legacy players get one line about Chupathingy." :
 			L"Legacy players get no line from you.";
@@ -6629,6 +6652,18 @@ static boolean host_setup_change(short row, short direction)
 	case _host_row_air_turn_aim:
 		host_setup.air_turn_aim = !host_setup.air_turn_aim;
 		return TRUE;
+	case _host_row_item_respawn:
+		/* (a value set by hand between the steps goes to the next) */
+		for (index = 0; index < NUMBEROF(host_item_respawns) - 1 && host_item_respawns[index] < host_setup.item_respawn;
+			index++)
+			;
+		if (host_item_respawns[index] != host_setup.item_respawn && direction > 0)
+			index--;
+		host_setup.item_respawn = host_item_respawns[host_step(index, NUMBEROF(host_item_respawns), direction)];
+		return TRUE;
+	case _host_row_host_spectates:
+		host_setup.host_spectates = !host_setup.host_spectates;
+		return TRUE;
 	case _host_row_opence_welcome:
 		host_setup.opence_welcome = !host_setup.opence_welcome;
 		return TRUE;
@@ -6720,6 +6755,9 @@ static boolean host_setup_start(struct widget_instance *widget, boolean *widget_
 	host_write("network.allow_player_names", host_setup.player_names ? "true" : "false");
 	host_write("network.allow_follow_camera", host_setup.follow_camera ? "true" : "false");
 	host_write("network.air_turn_aim", host_setup.air_turn_aim ? "true" : "false");
+	snprintf(text, sizeof(text), "%d", host_setup.item_respawn);
+	host_write("network.item_respawn", text);
+	host_write("network.host_spectates", host_setup.host_spectates ? "true" : "false");
 	host_write("network.opence_welcome", host_setup.opence_welcome ? "true" : "false");
 	snprintf(text, sizeof(text), "%ld", host_setup.port);
 	host_write("network.tunnel_port", text);
@@ -6786,6 +6824,10 @@ static void host_setup_defaults(void)
 	host_setup.follow_camera = config_default("network.allow_follow_camera", text, sizeof(text)) &&
 		!strcmp(text, "true");
 	host_setup.air_turn_aim = config_default("network.air_turn_aim", text, sizeof(text)) &&
+		!strcmp(text, "true");
+	host_setup.item_respawn = config_default("network.item_respawn", text, sizeof(text)) ?
+		(short)PIN(atoi(text), 0, 600) : 0;
+	host_setup.host_spectates = config_default("network.host_spectates", text, sizeof(text)) &&
 		!strcmp(text, "true");
 	host_setup.opence_welcome = config_default("network.opence_welcome", text, sizeof(text)) &&
 		!strcmp(text, "true");

@@ -920,6 +920,18 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"minute from \"5:00\" to \"1:00\", \" :30\", then \" :05 Remaining\" to \" :01\n"
 		"Remaining\", a line each second. Each player's own, in a network game\n"
 		"too." },
+	{ "display.death_camera", _config_string, "\"xbox\"", "HALO_DEATH_CAMERA", _environment_value, _platform_all,
+		"After you die in multiplayer: \"xbox\" (the default) moves the camera\n"
+		"on to other players after a while, as on the Xbox. \"body\" keeps it\n"
+		"on your body until you respawn." },
+	{ "display.auto_scoreboard", _config_string, "\"off\"", "HALO_AUTO_SCOREBOARD", _environment_value, _platform_all,
+		"Show the multiplayer scoreboard without holding its button: \"dead\"\n"
+		"while you wait to respawn, \"always\" all game long. \"off\" (the\n"
+		"default) shows it only while the button is held, as on the Xbox." },
+	{ "display.simple_colors", _config_boolean, "false", "HALO_SIMPLE_COLORS", _environment_value, _platform_all,
+		"In multiplayer games without teams, draw every other player red, so\n"
+		"you can tell them apart at a glance. Your own color and team games\n"
+		"stay as they are. Off by default." },
 	{ "display.scoreboard_team_layout", _config_string, "\"teams\"", "HALO_SCOREBOARD_TEAM_LAYOUT", _environment_value,
 		_platform_all | _platform_xbox,
 		"A team game's scoreboard. \"teams\" gives each team a column.\n"
@@ -1923,7 +1935,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "game.start_with_one_player", _config_boolean, DEFAULT_START_ALONE, "HALO_START_WITH_ONE_PLAYER", _environment_value,
 		_platform_all | _platform_xbox,
 		"Let a game you host start with only you. Others can join while it\n"
-		"is on. false waits for a second player, as on the Xbox." },
+		"is on. With two players or more, a team game still waits for a\n"
+		"player on each team. false waits for a second player, as on the Xbox." },
 	{ "game.unlock_all_levels", _config_boolean, "false", "HALO_UNLOCK_ALL_LEVELS", _environment_value, _platform_all | _platform_xbox,
 		"New profiles start with every campaign level unlocked." },
 	{ "game.language", _config_string, "\"\"", "HALO_LANGUAGE", _environment_value, _platform_all,
@@ -2499,6 +2512,13 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all,
 		"In games you host, players who join a game in progress watch until\n"
 		"the next game starts. Off spawns them at once, as Halo does." },
+	{ "network.item_respawn", _config_integer, "0", "HALO_NET_ITEM_RESPAWN", _environment_value, _platform_all,
+		"In games you host (and games you play alone), the seconds between\n"
+		"weapon and powerup respawns, from 1 to 600. 0 (the default) keeps\n"
+		"each map's own times, as on the Xbox." },
+	{ "network.host_spectates", _config_boolean, "false", "HALO_NET_HOST_SPECTATES", _environment_value, _platform_all,
+		"In network games you host, your players watch and never spawn: a\n"
+		"neutral host without a dedicated server. Off by default." },
 	{ "network.air_turn_aim", _config_boolean, "false", "HALO_NET_AIR_TURN_AIM", _environment_value,
 		_platform_all,
 		"In games you host (and games you play alone), a shot fired while\n"
@@ -2509,9 +2529,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "mpbots.count", _config_integer, "0", "HALO_MPBOTS_COUNT", _environment_value, _platform_all,
 		"Computer players (bots) in a split screen multiplayer game, or in a\n"
 		"system link game you host: 0 (the default) to 15 join its lobby with\n"
-		"the players, as far as the game has room. In a game you host, people\n"
-		"come first: the bots keep a slot free, and one leaves as each person\n"
-		"joins." },
+		"the players, as far as the game has room. In a game you host, the\n"
+		"bots fill the slots left, so 15 fills a 16 player game." },
 	{ "mpbots.public", _config_boolean, "false", "HALO_MPBOTS_PUBLIC", _environment_value, _platform_all,
 		"Bots in the public internet games you host too (the ones anyone may\n"
 		"join from the game list). false (the default) keeps them to split\n"
@@ -7087,6 +7106,8 @@ static const struct
 	{ "display.scoreboard_team_layout", { "teams", "score", NULL }, "\"teams\"" },
 	{ "display.scoreboard_platforms", { "auto", "on", "off", NULL }, "\"auto\"" },
 	{ "display.follow_camera", { "long_waits", "always", "off", NULL }, "\"off\"" },
+	{ "display.death_camera", { "xbox", "body", NULL }, "\"xbox\"" },
+	{ "display.auto_scoreboard", { "off", "dead", "always", NULL }, "\"off\"" },
 	{ "shadowrun.hud", { "2004", "2005", "map", "best", NULL }, "\"2005\"" },
 	{ "shadowrun.wheel", { "2004", "2005", "2005-0", "2005-1", "2005-2", "2005-3", "2005-4", "2005-5", "map", "best",
 		NULL }, "\"2004\"" },
