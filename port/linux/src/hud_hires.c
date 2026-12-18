@@ -51,7 +51,7 @@ map's decoded HUD pictures takes about 60 MB more at once) */
 /* the game's (port/linux/game/hud_hires_tags.c) */
 long hud_hires_asset_at(unsigned long address, long width, long height);
 /* (port/linux/game/mod_bitmaps.c) */
-long mod_bitmaps_hires_file_at(unsigned long address);
+long mod_bitmaps_hires_file_at(void const *pixels);
 long hud_hires_asset_stock_custom_edition(unsigned long address, long width, long height, long asset);
 
 /* (the HUD's, both sets of titles and the MCC maps' sheets: 84, 35, 35
@@ -848,7 +848,7 @@ long hud_hires_mod_file(const unsigned long *resource)
 	if (heap)
 		pixels = heap;
 #endif
-	return mod_bitmaps_hires_file_at((unsigned long)pixels);
+	return mod_bitmaps_hires_file_at(pixels);
 }
 
 /* A scan rebuilds the file table. Never use an old index against a new one,

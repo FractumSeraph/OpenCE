@@ -127,7 +127,7 @@ short mod_bitmaps_channel_order(struct bitmap_data const *bitmap);
 /* The map's bitmap flags before an active mod replaced them. */
 unsigned short mod_bitmaps_map_flags(long tag_index);
 /* The current picture of a resident first bitmap at a guest virtual address. */
-long mod_bitmaps_hires_file_at(unsigned long address);
+long mod_bitmaps_hires_file_at(void const *pixels);
 boolean mod_bitmaps_have_flag_teams(long tag_index);
 
 /* ---------- prototypes/MOD_STRINGS.C */

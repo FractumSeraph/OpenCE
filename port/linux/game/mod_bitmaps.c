@@ -1715,11 +1715,11 @@ void mod_bitmaps_tags_unloaded(
 
 /* (OpenCE) the map's bitmap group flags, before a mod replaced them */
 long mod_bitmaps_hires_file_at(
-	unsigned long address)
+	void const *pixels)
 {
 	struct mod_bitmap const *made;
 
-	if (!address || !mod_bitmaps_globals.hires || mod_bitmaps_globals.hires_scan != port_mods_scans())
+	if (!pixels || !mod_bitmaps_globals.hires || mod_bitmaps_globals.hires_scan != port_mods_scans())
 		return NONE;
 	for (made = mod_bitmaps_globals.hires; made; made = made->next_hires)
 	{
@@ -1727,7 +1727,7 @@ long mod_bitmaps_hires_file_at(
 
 		/* (port, this fork: base_address an Xbox address, XBOX_ADDRESS, as
 		the 64-bit builds store it; its pixels where the game reads them) */
-		if ((unsigned long)(uintptr_t)xbox_pointer(bitmap->base_address) != address)
+		if ((void const *)xbox_pointer(bitmap->base_address) != pixels)
 			continue;
 		if (bitmap->cache_block_index != NONE)
 			return made->hires_file;

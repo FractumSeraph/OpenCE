@@ -845,6 +845,21 @@ int port_mods_file_read(long file, unsigned long offset, void *buffer, unsigned 
 	return 0;
 }
 
+/* (no mods on a dedicated server: a mod's hi-res picture or flag team
+textures, OpenCE's #918 and #910, none) */
+long port_mods_file_sibling(long file, const char *extension)
+{
+	(void)file;
+	(void)extension;
+	return -1;
+}
+
+int port_mods_file_flag_team_permutations(long file)
+{
+	(void)file;
+	return 0;
+}
+
 long port_mods_file_order(long file)
 {
 	(void)file;
