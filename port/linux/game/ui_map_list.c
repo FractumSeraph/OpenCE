@@ -2626,6 +2626,19 @@ Yard", so that four rows read alike; those rows, the arena's own aside
 (carousel, which is R6's RNA Yard), are named here as the 2004 build named
 them, without a description (the menus' would be RNA Yard's). The maps'
 files are not changed: this list alone names them. */
+/* whether the wide texts are the same, as rows keep them (limit) */
+static boolean text_same(
+	wchar_t const *text0,
+	wchar_t const *text1,
+	long limit)
+{
+	long index;
+
+	for (index = 0; index < limit - 1 && text0[index] && text0[index] == text1[index]; index++)
+		;
+	return index == limit - 1 || text0[index] == text1[index];
+}
+
 static wchar_t const *const shadowrun_2004_names[XBOX_MAP_COUNT] =
 {
 	L"Beaver Creek", L"Sidewinder", L"Damnation", L"Rat Race", L"Prisoner", L"Hang 'Em High", L"Chill Out",
@@ -2666,15 +2679,13 @@ static void shadowrun_rows_named(
 		}
 		if (!shared)
 			continue;
-		name = text_pool_add(shadowrun_2004_names[entry->xbox_index], DISPLAY_NAME_LENGTH);
-		if (!name)
-			continue;
-		entry->display_name = name;
-		entry->lobby_name = name;
-		entry->pane_name = name;
-		entry->description = text_pool_add(L"", DESCRIPTION_LENGTH);
-		if (!entry->description)
-			entry->description = name;
+		/* (port, this fork: the entry keeps its names in arrays of its own,
+		not ChupathingyCE's text pool) */
+		name = shadowrun_2004_names[entry->xbox_index];
+		wide_copy(entry->display_name, DISPLAY_NAME_LENGTH, name);
+		wide_copy(entry->lobby_name, DISPLAY_NAME_LENGTH, name);
+		wide_copy(entry->pane_name, DISPLAY_NAME_LENGTH, name);
+		entry->description[0] = 0;
 		entry->own_name = TRUE;
 	}
 }

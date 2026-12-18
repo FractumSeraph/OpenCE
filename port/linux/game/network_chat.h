@@ -44,10 +44,6 @@ its own too, shown only where the chat is shown (display.text_chat), as the
 host's chat notices are: the game's announcements (Infection's, the
 multi-kills') */
 void network_chat_host_say(char const *text);
-/* (the host of a network game) such a notice to one player alone: among their
-machine's chat lines (a client's, as the host's replies to it are), or the
-host's own for its own player; a bot's to no one */
-void network_chat_host_say_to_player(long player_index, char const *text);
 /* an ASCII roster notice to everyone except the named machine (NONE for everyone) */
 void network_chat_player_notice(char const *text, long excluded_machine);
 struct player_datum;
@@ -68,27 +64,6 @@ player hears, above the motion sensor (with the touch controls, under the
 weapon's panel at the top left), and in the first local player's the one
 being typed */
 void network_chat_draw(short local_player_index);
-/* (render.c, over the carnage report and the lobby's menus, with the menus'
-offset) between a network game's rounds, where no view nor HUD is drawn: the
-lines, and the one being typed, over the screen at its bottom left (with
-the touch controls, while a line is typed, at its top left) */
-void network_chat_draw_screen(void);
-/* whether the lobby's chat took the wheel or a drag at the menu point */
-boolean network_chat_lobby_scroll(short x, short y, short steps);
-/* the machine hosting the lobby, or NONE until one is named */
-short network_chat_lobby_host_machine(void);
-/* (network_server_message_handler.c) a single line up from a client,
-in the lobby or on the round's stream at the carnage report */
-boolean network_chat_is_client_line(word const *message, word size, boolean lobby);
-/* (network_distributed.c) the text chat's messages in the lobby
-(_distributed_message_lobby_chat_*): whether a message is one, and handled,
-from a client's machine (the host) or the host (NONE: a client), over its
-connection's stream or not */
-/* (touch_postgame.c) whether the carnage report's CHAT is offered: a
-network game's, its chat shown and no line typed */
-boolean network_chat_touch_offered(void);
-boolean network_chat_handles_lobby_message(word const *message, word size);
-void network_chat_handle_lobby_message(long machine_index, word const *message, word size, boolean from_stream);
 /* (the host) the minutes a player (absolute index) is muted for everyone;
 0 for none */
 short network_chat_host_mute_minutes(short player_index);
@@ -105,5 +80,14 @@ boolean network_chat_host_mute_named(char const *name, short minutes, boolean mu
 in the lobby too; at most 12 characters, ended or not) is muted for everyone:
 their machine's voice goes no further */
 boolean network_chat_host_name_muted(wchar_t const *name);
+/* (the host of a network game) such a notice to one player alone: among their
+machine's chat lines (a client's, as the host's replies to it are), or the
+host's own for its own player; a bot's to no one (OpenCE's Headhunter) */
+void network_chat_host_say_to_player(long player_index, char const *text);
+/* (the host, OpenCE's #904) whether a message from a client's stream is one
+chat line of its own, which a host takes at the carnage report too, where it
+drops the round's other messages (lobby: the lobby's kind, which this fork
+takes through the chat bridge instead: never) */
+boolean network_chat_is_client_line(word const *message, word size, boolean lobby);
 
 #endif // __NETWORK_CHAT_H

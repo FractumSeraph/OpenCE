@@ -684,7 +684,9 @@ static unsigned int png_pixels_texture(unsigned char *pixels, unsigned long widt
 		free(pixels);
 		return 0;
 	}
-	texture = xgpu_texture_name_new();
+	/* (port, this fork: GL's own name, as mcc_texture_bridge.c's; OpenCE's
+	xgpu_texture_name_new pool is not here) */
+	glGenTextures(1, &texture);
 	if (!texture)
 	{
 		free(pixels);

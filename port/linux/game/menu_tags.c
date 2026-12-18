@@ -3680,9 +3680,7 @@ void menu_tags_loaded(
 			return;
 	}
 mcc_settings:
-	map_loading_pulse();
 	menus = halo_menus_load();
-	map_loading_pulse();
 	if (!menus)
 		return;
 	memset(&build, 0, sizeof(build));
@@ -3743,7 +3741,6 @@ mcc_settings:
 	}
 	/* (the PC version's strings in the language of the Custom Edition the
 	maps come from, its loc.map's, unless English is chosen) */
-	map_loading_pulse();
 	locale = menus_language_maps() && custom_edition_locale_open();
 	for (index = 0; index < menus->string_list_count && !build.failed; index++)
 	{
@@ -3985,10 +3982,7 @@ char const *pc_menus_root_name(
 		if (tag_loaded(UI_WIDGET_DEFINITION_TAG, name) != NONE)
 		{
 			extern boolean pc_menu_profile_edit_begin(void);
-			extern boolean ui_widget_port_wait_for_profiles(void);
 
-			if (!ui_widget_port_wait_for_profiles())
-				return menu_tags_main_menu_name();
 			pc_menu_profile_edit_begin();
 			return name;
 		}

@@ -20,6 +20,13 @@ the host's co-op extra enemies (network_preview.c's roster preview).
 #include "networking/network_server_manager.h"
 #include "network_distributed.h"
 #include "network_lobby.h"
+#include "network_rules.h"
+
+/* (port, this fork: OpenCE's lobby kinds are network_rules.h's, outside
+network_distributed.h's list, which the chat bridge and opence_wire read
+through network_distributed_lobby_message) */
+#define _distributed_message_lobby_status NETWORK_RULES_LOBBY_STATUS_KIND
+#define _distributed_message_lobby_reply NETWORK_RULES_LOBBY_REPLY_KIND
 #include "halo_map_families.h"
 #include "mcc_cache.h"
 #include "../src/p2p.h"

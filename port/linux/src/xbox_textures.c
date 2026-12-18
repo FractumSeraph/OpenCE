@@ -48,6 +48,19 @@ ES build's alone: the 64-bit Android build draws without HALO_GLES) */
 #define GL_COMPRESSED_RGBA_S3TC_DXT5_EXT 0x83f3
 #endif
 
+/* (OpenCE's: the most mip levels below a size, for glTexStorage2D) */
+static unsigned long texture_floor_log2(unsigned long value)
+{
+	unsigned long result = 0;
+
+	while (value > 1)
+	{
+		value >>= 1;
+		result++;
+	}
+	return result;
+}
+
 /* ---------- formats */
 
 enum texel_kind
@@ -1106,7 +1119,7 @@ BOOL xgpu_mcc_texture_upload(GLuint texture, GLenum target, const struct xgpu_te
 	/* (port: glTexStorage2D is OpenGL 4.2's, which macOS lacks: optional,
 	gl_functions.c) */
 	if (glTexStorage2D && target == GL_TEXTURE_2D && !description->compressed &&
-		description->levels <= 1 + floor_log2(description->width > description->height ?
+		description->levels <= 1 + texture_floor_log2(description->width > description->height ?
 			description->width : description->height))
 	{
 		glTexStorage2D(target, description->levels, GL_RGBA8, description->width, description->height);
