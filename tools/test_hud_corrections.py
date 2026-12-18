@@ -24,9 +24,11 @@ def run_c(tmp_path, code):
     source = tmp_path / 'style.c'
     binary = tmp_path / 'style.exe'
     source.write_text(code)
-    target = ['--target=i686-pc-windows-msvc'] if sys.platform == 'win32' else ['-m32']
+    # (SSE float math on i686, as the game's 32-bit builds: x87's wider
+    # intermediates round some upscaled bytes one higher than float32 does)
+    target = ['--target=i686-pc-windows-msvc'] if sys.platform == 'win32' else ['-m32', '-msse2', '-mfpmath=sse']
     result = subprocess.run([compiler, *target, '-std=gnu89', '-ffp-contract=off', '-O1', str(source), '-o', str(binary)],
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, timeout=300)
     assert result.returncode == 0, result.stderr
     subprocess.run([str(binary)], check=True, timeout=10, cwd=tmp_path)
 

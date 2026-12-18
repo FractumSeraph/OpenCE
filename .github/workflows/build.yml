@@ -456,7 +456,8 @@ jobs:
           # rules, built from linux64's units with the sanitizers
           python3 -m pytest -q -rs tools/test_join_request_version.py
           python3 tools/test_light_storage.py
-          python3 -m pytest -q tools/test_controller_buttons.py tools/test_controller_remap.py tools/test_controller_remap_context.py tools/test_dualsense.py tools/test_hud_button_style.py tools/test_hud_corrections.py
+          # (faulthandler: a test still running after 5 minutes prints its stack)
+          python3 -m pytest -q -o faulthandler_timeout=300 tools/test_controller_buttons.py tools/test_controller_remap.py tools/test_controller_remap_context.py tools/test_dualsense.py tools/test_hud_button_style.py tools/test_hud_corrections.py
           # (OpenCE's suites CI had left out, b886f538b: cinematic borders, the text
           # filter's terms, death and checkpoint timing; release heap and asserts)
           python3 -m pytest -q tools/test_cinematic_video_borders.py tools/test_text_filter_terms.py
