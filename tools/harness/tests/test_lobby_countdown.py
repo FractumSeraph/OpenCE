@@ -146,6 +146,8 @@ def generated(fault=None, faulty_function=None):
         if fault and name == faulty_function:
             code = mutated(code, *fault)
         text += code + "\n"
+    # (network_rules.c's: a game that may start alone waits for both teams once it has two players)
+    text += function(read("port/linux/game/network_rules.c"), "network_rules_lobby_needs_both_teams") + "\n"
     for name in FUNCTIONS:
         code = function(source, name)
         if fault and name == faulty_function:

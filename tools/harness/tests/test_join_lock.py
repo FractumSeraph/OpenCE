@@ -23,7 +23,8 @@ CONTROLS = {
 def generated(server, control=None):
     source = read('port/linux/game/host_rules.c')
     globals_ = re.search(r"^static struct\n\{.*?^\} host_rules;", source, re.M | re.S).group(0)
-    constants = re.search(r"^enum\n\{\n\t/\* a lock outlives.*?^\};", source, re.M | re.S).group(0)
+    # (the enum also holds ChupathingyCE's HOST_RULES_ITEM_RESPAWN_MOST, ahead of the lock's)
+    constants = re.search(r"^enum\n\{\n(?:\t[^\n]*\n)*?\t/\* a lock outlives.*?^\};", source, re.M | re.S).group(0)
     code = '\n'.join([constants, globals_] + [function(source, name) for name in (
         'host_rules_set_joins_locked', 'host_rules_joins_locked', 'host_rules_lock_has_players',
         'host_rules_lock_update')])

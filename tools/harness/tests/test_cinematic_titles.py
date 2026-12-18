@@ -36,7 +36,11 @@ def generated(fault=None):
                          (header, "cinematic_global_data")):
         config += structure(source, name) + "\n"
     # (ours shifts a title on a wide screen: that function too)
-    code = function(cinematics, "cinematic_title_edge_shift") + "\n" + function(cinematics, "cinematic_render")
+    # (ChupathingyCE's Stubbs mode times titles its own way: not on here)
+    code = ("static boolean stubbs_mode_active(void) { return FALSE; }\n" +
+            "\n".join(function(cinematics, name) for name in
+                      ("cinematic_title_fade_out_start", "cinematic_title_holding")) + "\n" +
+            function(cinematics, "cinematic_title_edge_shift") + "\n" + function(cinematics, "cinematic_render"))
     hud = read("port/linux/game/mcc_hud_draw.c")
     code = function(hud, "mcc_hud_title_bounds") + "\n" + function(hud, "mcc_hud_title_text") + "\n" + code
     if fault:
