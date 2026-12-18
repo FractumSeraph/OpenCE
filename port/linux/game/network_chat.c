@@ -2604,6 +2604,31 @@ static unsigned long chat_keyboard_buttons(unsigned long buttons)
 	return buttons & ~chat_keyboard.opening_buttons;
 }
 
+/* (OpenCE's #916) the votes' keys, F1 and F2, and the first controller's
+D-pad left and right while a vote it may vote in runs (network_vote_pad_open,
+which xinput_sdl.c keeps from the game meanwhile): yes or no, whether the chat
+is shown or not. A key or direction held before the host's first count, or
+through a menu, is no fresh press when the vote appears */
+static void chat_vote_input(
+	void)
+{
+	static unsigned long keys_held;
+	static unsigned long pad_held;
+	unsigned long keys = halo_keyboard_actions(0) & (FLAG(HALO_KEYBOARD_VOTE_YES) | FLAG(HALO_KEYBOARD_VOTE_NO));
+	unsigned long pad = halo_chat_pad_buttons_for_port(0) & (FLAG(HALO_CHAT_PAD_LEFT) | FLAG(HALO_CHAT_PAD_RIGHT));
+	unsigned long keys_pressed = keys & ~keys_held;
+	unsigned long pad_pressed = pad & ~pad_held;
+
+	keys_held = keys;
+	pad_held = pad;
+	if (!chat_network_game() || !game_in_progress() || chat_view_hidden() || chat_input.active || console_is_active())
+		return;
+	if (keys_pressed)
+		network_vote_choose(TEST_FLAG(keys_pressed, HALO_KEYBOARD_VOTE_YES));
+	else if (pad_pressed && network_vote_pad_open())
+		network_vote_choose(TEST_FLAG(pad_pressed, HALO_CHAT_PAD_LEFT));
+}
+
 void network_chat_update(
 	void)
 {
@@ -2659,30 +2684,8 @@ void network_chat_update(
 			chat_host_update_rates();
 		}
 	}
-	/* (the votes' keys, F1 and F2, and the first controller's D-pad left and
-	right while a vote it may vote in runs (network_vote_pad_open, which
-	xinput_sdl.c keeps from the game meanwhile): yes or no, whether the chat
-	is shown or not: network_votekick.c) */
-	/* (OpenCE's #916: a key or direction held before the vote, or through
-	a menu, is no fresh press: what is held is kept whatever the state) */
-	{
-		static unsigned long vote_keys_held;
-		static unsigned long vote_pad_held;
-		unsigned long vote_keys = halo_keyboard_actions(0) & (FLAG(HALO_KEYBOARD_VOTE_YES) | FLAG(HALO_KEYBOARD_VOTE_NO));
-		unsigned long vote_pad = halo_chat_pad_buttons_for_port(0) & (FLAG(HALO_CHAT_PAD_LEFT) | FLAG(HALO_CHAT_PAD_RIGHT));
-		unsigned long keys_pressed = vote_keys & ~vote_keys_held;
-		unsigned long pad_pressed = vote_pad & ~vote_pad_held;
-
-		vote_keys_held = vote_keys;
-		vote_pad_held = vote_pad;
-		if (chat_network_game() && game_in_progress() && !chat_view_hidden() && !chat_input.active && !console_is_active())
-		{
-			if (keys_pressed)
-				network_vote_choose(TEST_FLAG(keys_pressed, HALO_KEYBOARD_VOTE_YES));
-			else if (pad_pressed && network_vote_pad_open())
-				network_vote_choose(TEST_FLAG(pad_pressed, HALO_CHAT_PAD_LEFT));
-		}
-	}
+	/* (the votes' keys: chat_vote_input, network_votekick.c) */
+	chat_vote_input();
 	if (!chat_network_game() || !game_in_progress() || chat_speaker(TRUE) == NONE || !chat_shown() || chat_hidden() ||
 		(chat_input.active && chat_input.physical && !controller_remap_connected(chat_input.controller)))
 	{

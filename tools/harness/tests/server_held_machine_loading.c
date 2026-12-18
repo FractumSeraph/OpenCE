@@ -243,6 +243,14 @@ static void network_game_server_load_times_left_out(struct network_game_server *
 	(void)machine_index;
 }
 
+/* (ChupathingyCE's: a machine just let into the lobby holds the start for
+its players; none here) */
+static boolean network_game_server_joiner_players_due(struct network_game_server *server)
+{
+	(void)server;
+	return FALSE;
+}
+
 #include "under_test.inc"
 
 /* the dedicated server's own machine 0, and the players' machines 1 and 2 */

@@ -45,6 +45,9 @@ struct network_game_server
 	word state;
 	struct network_game game;
 	boolean sent_start_game_message;
+	/* (OpenCE's: the players the lobby's bots took, since a client's
+	machine may share a bot's machine index) */
+	boolean bot_players[MAXIMUM_NETWORK_PLAYER_COUNT];
 };
 
 /* the world the lobby asks */

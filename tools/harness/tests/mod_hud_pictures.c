@@ -28,6 +28,8 @@ static struct {
 static unsigned long scan, uploads, deletes, reads;
 static unsigned long port_mods_scans(void) { return scan; }
 #define PLATFORM_PHYSICAL_TO_VIRTUAL(data) ((void *)(data))
+/* (port, this fork: a bitmap's base address as the game reads it) */
+#define xbox_pointer(address) ((void *)(address))
 #define platform_log(...) ((void)0)
 #define xgpu_gl_ready() 1
 static int port_mods_file_stamp(long file, unsigned long *size, unsigned long *stamp)

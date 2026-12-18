@@ -17,7 +17,10 @@ static struct { long loadout; } options;
 static struct { struct { long weapon_set; } universal_variant; } global_variant;
 static boolean custom_edition, mcc;
 #define game_variant_options_get() (&options)
-static boolean custom_edition_cache_tags_loaded(void) { return custom_edition; }
+/* (port, this fork: a Custom Edition map's tags as ChupathingyCE's loader
+says them, CACHE_FILE_TAGS_ARE_CE; Shadowrun's own weapons off) */
+#define CACHE_FILE_TAGS_ARE_CE() (custom_edition)
+static boolean shadowrun_mode_active(void) { return FALSE; }
 static boolean mcc_cache_tags_loaded(void) { return mcc; }
 
 #include "under_test.inc"
