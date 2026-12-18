@@ -74,6 +74,9 @@ boolean mcc_level_name(char const *map_name) { return !strncmp(map_name, "mcc_ma
 boolean mcc_cache_available(char const *map_name) { return strstr(map_name, "\\aerowalk") != NULL; }
 /* (no map precached: the file is what counts) */
 boolean cache_files_precache_map_loaded(char const *map_name) { (void)map_name; return FALSE; }
+/* (ChupathingyCE's Project Ark hooks, ark_hooks.h: none without HALO_ARK) */
+#define ARK(...)
+#define ARK_ELSE(with_mode, without) (without)
 #include "installed.inc"
 int main(int argc, char **argv)
 {

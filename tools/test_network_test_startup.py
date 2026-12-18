@@ -18,7 +18,8 @@ def test_menu_readiness(tmp_path, omit_readiness):
     update = function((ROOT / "port/linux/game/network_test.c").read_text(), "network_test_update")
     # Extract the existing menu/intro gate, without the unrelated gameplay
     # scripting above it or the host/join implementation below it.
-    start = update.index("\tif (!main_menu_loaded")
+    # (OpenCE's carnage report chat test above it starts "if (!main_menu_loaded &&")
+    start = update.index("\tif (!main_menu_loaded ||")
     gate = update[start:update.index("\tswitch (network_test.mode)", start)]
     if omit_readiness:
         assert " || filesystem_check_thread_is_active()" in gate

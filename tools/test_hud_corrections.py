@@ -76,48 +76,10 @@ int main(void) {
     assert (tmp_path / 'output.bin').read_bytes() == expected
 
 
-def test_hud_texture_uses_reserved_name_before_upload(tmp_path):
-    src = (ROOT / 'port/linux/src/hud_hires.c').read_text()
-    run_c(tmp_path, r'''
-#include <assert.h>
-#include <stdlib.h>
-typedef unsigned int GLuint;
-static struct hud_hires_embedded { const char *png; unsigned long png_size; } hud_hires_embedded[2];
-static struct { int failed; GLuint texture; unsigned long levels; } textures[2];
-static unsigned name, bound, uploaded, mipmaps, invalidated, decodes;
-static int hud_hires_asset_count(void) { return 2; }
-static unsigned char *png_decode(const unsigned char *png, unsigned long size,
-                                 unsigned long *width, unsigned long *height) {
-    decodes++;
-    *width = 4;
-    *height = 2;
-    return size ? malloc(32) : NULL;
-}
-#define platform_log(...)
-static int xgpu_gl_ready(void) { return 1; }
-static GLuint xgpu_texture_name_new(void) { return name; }
-#define glBindTexture(target, texture) (bound = (texture))
-#define glPixelStorei(...)
-#define glTexParameteri(...)
-#define glTexImage2D(...) uploaded++
-#define glGenerateMipmap(...) mipmaps++
-#define xgpu_gl_state_invalidate() invalidated++
-''' + function(src, 'png_pixels_texture') + '\n' + function(src, 'hud_hires_override_texture') + r'''
-int main(void) {
-    unsigned long levels;
-    hud_hires_embedded[0].png_size = 1;
-    assert(!hud_hires_override_texture(0, &levels));
-    assert(!textures[0].failed);
-    assert(!bound && !uploaded && !mipmaps && !invalidated);
-    name = 19;
-    assert(hud_hires_override_texture(0, &levels) == name);
-    assert(hud_hires_override_texture(0, &levels) == name && decodes == 2);
-    assert(!hud_hires_override_texture(1, &levels) && textures[1].failed);
-    assert(!hud_hires_override_texture(1, &levels) && decodes == 3);
-    assert(bound == name && uploaded == 1 && mipmaps == 1 && invalidated == 1 && levels == 3);
-    return 0;
-}
-''')
+# (OpenCE's test_hud_texture_uses_reserved_name_before_upload left out: its
+# xgpu_texture_name_new, a name reserved before the upload, is not in this
+# fork's renderer; hud_hires.c names its textures with glGenTextures, and its
+# hud_hires_override_texture decodes ahead and keeps MCC sheets' cells)
 
 
 def test_supplied_sources_are_unchanged():
