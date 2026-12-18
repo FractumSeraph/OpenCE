@@ -66,6 +66,12 @@ int CloseHandle(HANDLE handle);
 """
 # (Win32 over POSIX: d:\ is HARNESS_ROOT, backslashes slashes)
 STUBS = r"""
+/* (ChupathingyCE's game files' other names, xbox_files.c's: none here) */
+const char *platform_game_assets_alias(int index, const char **pack, const char **title)
+{
+	(void)index; (void)pack; (void)title;
+	return 0;
+}
 #include <dirent.h>
 #include <sys/stat.h>
 #include "spv3_mode.h"

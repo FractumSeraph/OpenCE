@@ -57,7 +57,9 @@ unsigned int D3D__RenderState[256];
 /* (the OpenGL entry points: pointers the uploads call through, none here) */
 void *halo_glBindTexture, *halo_glCompressedTexImage2D, *halo_glCompressedTexImage3D, *halo_glDeleteTextures,
 	*halo_glGenTextures, *halo_glGetError, *halo_glGetIntegerv, *halo_glGetTexImage, *halo_glPixelStorei,
-	*halo_glTexImage2D, *halo_glTexImage3D, *halo_glTexParameteri;
+	*halo_glTexImage2D, *halo_glTexImage3D, *halo_glTexParameteri,
+	/* (OpenCE's MCC texture reuse: xgpu_mcc_texture_upload) */
+	*halo_glTexStorage2D, *halo_glTexSubImage2D;
 
 int config_boolean(const char *name)
 {

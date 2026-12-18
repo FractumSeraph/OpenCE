@@ -676,7 +676,7 @@ def test_config_has_each_section_once(tmp_path):
     # (the limits it includes, and theirs, as tools/test_port_config.py copies
     # them: port/linux/include's stdio.h and the like are the game's)
     for name in ("halo_port_limits.h", "halo_port_capacity.h", "halo_port_features.h", "halo_console_memory.h",
-                 "halo_console_features.h", "server_bots_hooks.h"):
+                 "halo_console_features.h", "server_bots_hooks.h", "ark_hooks.h"):
         shutil.copy(root / "port/linux/include" / name, stubs / name)
     (tmp_path / "main.c").write_text(CONFIG_PROGRAM)
     program = tmp_path / "config_program"
@@ -862,12 +862,14 @@ def riding_function(text, name):
 
 
 def riding_version_check(text):
-    assert re.search(r"#define HALO_PORT_NETWORK_VERSION 46\b", text["limits"])
+    # (port, this fork: its hosts announce 45 and play 46 beside it,
+    # HALO_PORT_NETWORK_VERSION_MAXIMUM)
+    assert re.search(r"#define HALO_PORT_NETWORK_VERSION 45\b", text["limits"])
 
 
 RIDING_CHECKS["version"] = riding_version_check
-RIDING_CONTROLS["version-lowered"] = ("limits", None, "#define HALO_PORT_NETWORK_VERSION 46",
-                                      "#define HALO_PORT_NETWORK_VERSION 45", "version")
+RIDING_CONTROLS["version-lowered"] = ("limits", None, "#define HALO_PORT_NETWORK_VERSION 45",
+                                      "#define HALO_PORT_NETWORK_VERSION 44", "version")
 
 RIDING_MCC_GUARD = "\tif (mcc_script_effects_host_movement())\n\t\treturn;\n"
 
