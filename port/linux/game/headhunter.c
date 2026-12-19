@@ -49,7 +49,7 @@ Everyone starts with an assault rifle and a pistol (game_modes.c).
 #include "objects/objects.h"
 #include "text/unicode.h"
 #include "units/units.h"
-#include "game/game_modes.h"
+#include "game_modes.h" /* port: port/linux/game/game_modes.c, OpenCE's layer */
 #include "chat.h"
 #include "headhunter.h"
 #include "network_distributed.h"
@@ -57,7 +57,7 @@ Everyone starts with an assault rifle and a pistol (game_modes.c).
 
 #include <stdio.h>
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 
 void platform_log(char const *format, ...);
 
@@ -113,8 +113,10 @@ boolean headhunter_enabled(
 {
 	struct game_variant const *variant = game_engine_get_variant();
 
+	/* (this fork: the gametype's options' mode, which game.c gives
+	ChupathingyCE's layer too; OpenCE's layer is in every build) */
 	return variant && variant->game_engine_index == game_engine_king &&
-		game_mode_active() == NETWORK_RULES_MODE_HEADHUNTER;
+		game_modes_variant_mode(variant, game_variant_options_get()) == _game_mode_headhunter;
 }
 
 char const *headhunter_hill_nav_point(
@@ -672,4 +674,4 @@ boolean headhunter_format_message(
 	return FALSE;
 }
 
-#endif /* HALO_GAME_BROWSER */
+#endif /* HALO_KING_EXTRAS */

@@ -9529,15 +9529,16 @@ static void game_engine_predict_resources(
 	object_definition_predict(list_index_to_weapon_definition_index(_weapon_list_frag_grenade));
 	object_definition_predict(list_index_to_weapon_definition_index(_weapon_list_plasma_grenade));
 
-	/* port: (and Infection's zombies' skull) */
+	/* port: (and Infection's zombies' skull, and Headhunter's skulls) */
 	if (global_variant.game_engine_index == game_engine_oddball ||
-		game_modes_variant_mode(&global_variant, game_variant_options_get()) == _game_mode_infection)
+		game_modes_variant_mode(&global_variant, game_variant_options_get()) == _game_mode_infection ||
+		headhunter_enabled())
 	{
 		object_definition_predict(list_index_to_weapon_definition_index(_weapon_list_ball));
 	}
 #ifdef HALO_GAME_BROWSER
-	/* port: Bomb's bomb is the ball, and Headhunter's skulls are */
-	if (global_variant.game_engine_index == game_engine_bomb || headhunter_enabled())
+	/* port: Bomb's bomb is the ball */
+	if (global_variant.game_engine_index == game_engine_bomb)
 		object_definition_predict(list_index_to_weapon_definition_index(_weapon_list_ball));
 #endif
 

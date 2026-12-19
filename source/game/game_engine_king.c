@@ -191,7 +191,7 @@ real global_default_animation_values[4];
 
 static struct king_globals king_globals = { 0 };
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 /* port: (a client) an OpenCE host's hills in play past the first, from the
 block of hills past its plain King state (its Multi-Hill King, its
 Headhunter's: opence_wire.h), each found here as the first is (find_hill).
@@ -389,7 +389,7 @@ static void king_engine_post_rasterize(
 	void)
 {
 	king_draw_hill(king_globals.hill_points, king_globals.hill_point_count);
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: and an OpenCE host's other hills (its Multi-Hill King, its
 	Headhunter's two) */
 	{
@@ -420,7 +420,7 @@ static void king_engine_player_killed_player(
 	long dead_player_index,
 	boolean friendly_fire)
 {
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's skulls: delivered by one killed on a hill, else
 	dropped where they fell (port/linux/game/headhunter.c) */
 	if (headhunter_enabled())
@@ -434,7 +434,7 @@ static void king_engine_player_killed_player(
 	return;
 }
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 /* port: no Headhunter skull is picked up as a weapon (the host decides
 pickups; a client's agrees, so it shows none held) */
 static boolean king_engine_allow_pick_up(
@@ -475,7 +475,7 @@ static void king_engine_game_starting(
 		game_engine_has_teams() ?
 			_multiplayer_sound_team_king :
 			_multiplayer_sound_king);
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: and Headhunter's word of what to do */
 	if (headhunter_enabled())
 		headhunter_game_starting();
@@ -490,7 +490,7 @@ static wchar_t *king_get_score_string(
 {
 	struct player_datum *player = player_get(player_index);
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's scores are skulls, a second of King's score each */
 	if (headhunter_enabled())
 		return headhunter_format_score(player->statistics.multiplayer_statistics.king_statistics.time_on_hill, buffer);
@@ -507,7 +507,7 @@ static wchar_t *king_get_team_score_string(
 	long team_index,
 	wchar_t *buffer)
 {
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	if (headhunter_enabled())
 		return headhunter_format_score(king_globals.score[team_index], buffer);
 #endif
@@ -531,7 +531,7 @@ static boolean king_engine_initialize_for_new_map(
 	/* port: (no Headhunter skulls carried or on the ground: headhunter.c;
 	no other hills of a host's) */
 	headhunter_initialize_for_new_map();
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	csmemset(&king_extra_hills, 0, sizeof(king_extra_hills));
 #endif
 	for (flag_index = 0; flag_index < scenario->netgame_flags.count; flag_index++)
@@ -670,7 +670,7 @@ static boolean king_engine_display_score(
 	/* port: (the name the scoreboard shows: game_engine_player_shown_name) */
 	wchar_t shown_name[GAME_ENGINE_SHOWN_NAME_LENGTH];
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's: on a hill, the player's place and skulls; nothing
 	of who else is on it */
 	if (headhunter_enabled() &&
@@ -767,7 +767,7 @@ static long king_get_score(
 	return king_globals.score[player->team_index];
 }
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 /* port: whether a player is on a hill in play, as king_engine_player_update
 found them this tick (Headhunter's deliveries: headhunter.c) */
 boolean game_engine_king_player_on_hill(
@@ -932,7 +932,7 @@ static wchar_t *king_get_score_header_string(
 	long string_list_index = tag_loaded('ustr', "ui\\multiplayer_game_text");
 	wchar_t const *string;
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's scores are skulls */
 	if (headhunter_enabled())
 		return headhunter_format_score_name(buffer);
@@ -1011,7 +1011,7 @@ static void king_engine_update(
 	{
 		console_printf(FALSE, "FAILED TO FIND HILL");
 	}
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: and an OpenCE host's other hills, each its goal after the first */
 	{
 		short hill_index;
@@ -1033,7 +1033,7 @@ static void king_engine_update(
 	}
 #endif
 	king_calculate_hill_state();
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's skulls (the host's: headhunter.c) */
 	if (headhunter_enabled())
 		headhunter_update();
@@ -1199,7 +1199,7 @@ static boolean player_inside_hill(
 
 			inside = king_point_inside_hill(position, king_globals.hill_point_count, king_globals.convex_hull,
 				king_globals.hill_top, king_globals.hill_bottom);
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 			/* port: or one of an OpenCE host's others */
 			{
 				long hill_index;
@@ -1382,7 +1382,7 @@ struct game_engine king_engine =
 	king_get_score_string,
 	king_get_score_header_string,
 	king_get_team_score_string,
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	king_engine_allow_pick_up,
 #else
 	NULL,
@@ -1474,7 +1474,7 @@ long game_engine_king_write_network_state(
 	if (size < (long)sizeof(king_globals))
 		return 0;
 	csmemcpy(buffer, &king_globals, sizeof(king_globals));
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: Headhunter's skulls carried, in the bytes of on_the_hill, which
 	no client reads (game_engine_king_read_network_state), as OpenCE's hosts
 	send them */
@@ -1484,7 +1484,7 @@ long game_engine_king_write_network_state(
 	return sizeof(king_globals);
 }
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 /* port: (a client) an OpenCE host's other hills, from its block past the
 plain state of plain_size bytes (none without one), each found by its id as
 the first is; a hill already found is kept */
@@ -1590,7 +1590,7 @@ boolean game_engine_king_read_network_state(
 	size = king_network_state_plain_size(buffer, size);
 	if (size == NONE)
 		return FALSE;
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	king_read_extra_hills(buffer, whole_size, size);
 #else
 	(void)whole_size;
@@ -1612,7 +1612,7 @@ boolean game_engine_king_read_network_state(
 		if (!first)
 			king_client_score_sounds(team_index, king_globals.score[team_index], state.score[team_index]);
 	}
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_KING_EXTRAS
 	/* port: and Headhunter's skulls carried (game_engine_king_write_network_state) */
 	if (headhunter_enabled())
 		headhunter_read_carried((byte const *)state.on_the_hill, NUMBEROF(state.on_the_hill));

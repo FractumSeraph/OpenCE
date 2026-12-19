@@ -2,10 +2,18 @@
 #ifndef HALO_HEADHUNTER_H
 #define HALO_HEADHUNTER_H
 
-#ifdef HALO_GAME_BROWSER
+/* (port, this fork: Headhunter and King's extras in every build with the
+game browser, and in the browser's own build too, which has none: its
+players play OpenCE hosts' and this fork's Headhunter) */
+#if defined(HALO_GAME_BROWSER) || defined(HALO_WEB)
+#define HALO_KING_EXTRAS 1
+#endif
+
+#ifdef HALO_KING_EXTRAS
 
 /* the game being played is Headhunter: the mode byte's 4 on the King engine
-(source/game/game_modes.c's game_mode_active) */
+(this fork: OpenCE's game modes layer's mode, port/linux/game/game_modes.c,
+which game.c also gives ChupathingyCE's) */
 boolean headhunter_enabled(void);
 /* a skull on the ground may be deleted (weapons.c's and objects.c's checks
 that a game's objective is not) */

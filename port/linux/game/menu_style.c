@@ -13,7 +13,7 @@ adds to the Xbox's screens themselves:
 #include "cseries.h"
 #include "game/game_engine.h"
 #include "saved games/playlist_profile.h"
-#include "game/game_modes.h"
+#include "game_modes.h" /* port: OpenCE's game modes layer (this fork plays gametypes' modes from their options) */
 #include "network_rules.h"
 
 #include <stdio.h>
@@ -59,7 +59,7 @@ void menu_style_gametype_rules(
 {
 	struct game_variant variant;
 	char lines[4][48];
-	byte modes[NETWORK_RULES_EXTENDED_OPTIONS_SIZE];
+	struct game_variant_options options;
 	long used, room, index;
 
 	if (!pc_menus_chupathingy() || profile_index == NONE || !text)
@@ -68,9 +68,9 @@ void menu_style_gametype_rules(
 	if (!playlist_profile_get(profile_index, &variant))
 		return;
 	/* (Headhunter's, King's mode byte 4: its score is skulls; Guven's
-	words) */
-	if (variant.game_engine_index == game_engine_king && playlist_profile_get_mode_options(profile_index, modes) &&
-		(game_mode_kind(&variant, modes) & 0x7F) == NETWORK_RULES_MODE_HEADHUNTER)
+	words. port, this fork: the mode is the gametype's options') */
+	if (variant.game_engine_index == game_engine_king && playlist_profile_get_options(profile_index, &options) &&
+		game_modes_variant_mode(&variant, &options) == _game_mode_headhunter)
 	{
 		if (variant.universal_variant.score_to_win > 0)
 			snprintf(lines[0], sizeof(lines[0]), "Skulls to win: %ld", (long)variant.universal_variant.score_to_win);
