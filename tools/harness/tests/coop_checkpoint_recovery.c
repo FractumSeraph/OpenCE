@@ -142,7 +142,7 @@ static int damage_replayed_events,kill_calls,damage_replaying_kill,damage_replay
 static long damage_replaying_killer=NONE;
 /* Narrow storage views for the real damage reset and report sender. The
    source controls queue consumption; serialization/delivery ends at capture. */
-static short damage_event_count,damage_report_count;
+static short damage_event_count,damage_report_count,damage_pending_count;
 static int damage_dealing_report,damage_sent_reports,hit_reports_sent;
 static long last_hit_target=NONE;
 static struct distributed_hit_report damage_reports[MAXIMUM_HIT_REPORTS_PER_TICK];
@@ -151,7 +151,14 @@ static struct {
     long throw_times[MAXIMUM_GRENADE_THROWS],driven_time;
     struct {long time;} stuck[MAXIMUM_STUCK_PROJECTILES];
     real hit_seconds;
+    /* (ChupathingyCE's hit report checks: the shots seen, the impact) */
+    long shot_times[64];
+    long impact_time;
+    short impact_object_count;
 } damage_players[MAXIMUM_TRACKED_PLAYERS];
+enum { MAXIMUM_SEEN_SHOTS = 64, MAXIMUM_TRACKED_PROJECTILES = 16 };
+static struct {long object_index;} damage_projectiles[MAXIMUM_TRACKED_PLAYERS][MAXIMUM_TRACKED_PROJECTILES];
+static struct {long burst_milliseconds;} damage_checks = { 1000 };
 static struct {long time;} damage_history[TARGET_HISTORY_TICKS];
 static struct {long time;short count;} damage_explosions[MAXIMUM_TRACKED_PLAYERS];
 static struct {long time;} damage_trails[MAXIMUM_TRACKED_PLAYERS][PLAYER_TRAIL_POINTS];
