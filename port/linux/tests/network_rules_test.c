@@ -420,12 +420,17 @@ static void test_extended_options(void)
 
 	/* the sanitize vectors */
 	memcpy(options, defaults, 16);
-	options[0] = 4; options[1] = 7; options[2] = 0; options[3] = 99; options[4] = 251; options[5] = 0;
+	/* (a mode past the last: ChupathingyCE's Headhunter, 4, is one) */
+	options[0] = NETWORK_RULES_NUMBER_OF_MODES; options[1] = 7; options[2] = 0; options[3] = 99; options[4] = 251; options[5] = 0;
 	options[6] = 0; options[7] = 9; options[8] = 3; options[9] = 0; options[10] = 1; options[15] = 0xFF;
 	network_rules_extended_options_sanitize(options);
 	CHECK(options[0] == 0 && options[1] == 1 && options[2] == 1 && options[3] == 0x96 && options[4] == 0xC8 &&
 		options[5] == 5 && options[6] == 0 && options[7] == 1 && options[8] == 0 && options[9] == 0 &&
 		options[10] == 0 && options[15] == 0);
+	memcpy(options, defaults, 16);
+	options[0] = NETWORK_RULES_MODE_HEADHUNTER;
+	network_rules_extended_options_sanitize(options);
+	CHECK(options[0] == NETWORK_RULES_MODE_HEADHUNTER);
 	memcpy(options, defaults, 16);
 	options[2] = 17; options[3] = 201; options[5] = 31; options[6] = 31;
 	network_rules_extended_options_sanitize(options);

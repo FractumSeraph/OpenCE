@@ -16,7 +16,8 @@ def generated(fault=None):
     hud = read('source/interface/hud_nav_points.c')
     # Only the decision to draw needs testing here, without a camera or renderer.
     draw = function(hud, 'hud_render_nav_point')
-    choice = re.search(r'\tif \((waypoint_type != _waypoint_off_screen .+)\)\n', draw).group(1)
+    # (ChupathingyCE's: none drawn in view only at the screen's edge)
+    choice = '!(' + re.search(r'\tif \((in_view_only && waypoint_type==_waypoint_off_screen)\)\n\t\treturn;', draw).group(1) + ')'
     world = '\n'.join([
         enum_with(hud, '_waypoint_on_screen,'), enum_with(engine, '_radar_motion_tracker = 0'),
         structure(engine, 'netgame_goal'),
@@ -44,10 +45,10 @@ def test_case(case):
     (('global_variant.universal_variant.goal_radar == _radar_nav_point_in_view) &&', 'FALSE) &&'), 'in_view'),
     (('global_variant.universal_variant.goal_radar == _radar_nav_point ||', 'FALSE ||'), 'nav_point'),
     (('||\n\t\t\tglobal_variant.universal_variant.goal_radar == _radar_nav_point_in_view)', '|| TRUE)'), 'no_nav_points'),
-    (('game_modes_mode() == _game_mode_headhunter', 'FALSE'), 'in_view'),
-    (('game_modes_mode() == _game_mode_headhunter', 'TRUE'), 'nav_point'),
-    ((' || !in_view_only', ''), 'drawn'),
-    (('waypoint_type != _waypoint_off_screen || ', ''), 'drawn'),
+    (('headhunter_enabled() ? "crown_blue"', 'FALSE ? "crown_blue"'), 'in_view'),
+    (('headhunter_enabled() ? "crown_blue"', 'TRUE ? "crown_blue"'), 'nav_point'),
+    (('in_view_only && waypoint_type==_waypoint_off_screen', 'waypoint_type==_waypoint_off_screen'), 'drawn'),
+    (('in_view_only && waypoint_type==_waypoint_off_screen', 'in_view_only'), 'drawn'),
 ])
 def test_negative_control(fault, case):
     status, output = run(build('headhunter_nav_points', generated(fault)), case)

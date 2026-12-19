@@ -109,13 +109,17 @@ def test_audited_and_no_address():
     logged, told or audited"""
     source = CONDUCT_C.read_text(encoding="utf-8")
     for action in ('"sv_warn"', '"sv_kick"', '"sv_ban"'):
-        assert re.search(r'server_audit\("server", (BETRAYAL|AFK)_ACTOR, SERVER_ROLE_OWNER, ' + action, source), action
-    assert source.count('"sv_warn"') == 2 and source.count('"sv_kick"') == 2
+        # (ChupathingyCE's kick, for team damage or betrayals, names its actor
+        # in a variable: actor)
+        assert re.search(r'server_audit\("server", (BETRAYAL_ACTOR|AFK_ACTOR|actor), SERVER_ROLE_OWNER, ' + action, source), action
+    # (warnings: betrayals, ChupathingyCE's team damage, AFK)
+    assert source.count('"sv_warn"') == 3 and source.count('"sv_kick"') == 2
     for call in re.findall(r"\n\t+(?:shown = )?(?:error|server_audit|tell)\(.*?\);\n", source, re.S):
         assert "address" not in call and "key" not in call, call
     # (a second automatic kick decided once, when the kick is: a retried drop
-    # is never taken for a second)
-    assert source.count("conduct_note_automatic_kick(") == 1
+    # is never taken for a second): once for betrayals, once for
+    # ChupathingyCE's team damage
+    assert source.count("conduct_note_automatic_kick(") == 2
     assert "CONDUCT_BAN_SECONDS" in function(source, "static boolean kick")
 
 

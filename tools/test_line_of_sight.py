@@ -64,7 +64,7 @@ def test_default_logs_and_enforced_refuses():
     assert 'damage_line_of_sight_enforced = config_boolean("network.hit_line_of_sight") != 0;' in source
     assert "line_of_sight_verdict(clear, damage_line_of_sight_enforced)" in source
     refuse = re.search(r"if \(verdict == _line_of_sight_refuse\)\s*\{\s*"
-                       r"damage_report_refused_line_of_sight = TRUE;\s*return FALSE;", source)
+                       r"damage_report_refused_line_of_sight = TRUE;\s*(?:return FALSE;|REPORT_REFUSED\(\"line_of_sight\"\);)", source)
     assert refuse
     # (refused only there: a logged hit goes on to be dealt. port (this fork): and in OpenCE's
     # check, which runs only when the setting enforces it)

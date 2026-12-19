@@ -2,7 +2,8 @@
 plasma_grenades): the grenades of each kind every player spawns with, 0 to 4, over the game's own count (the most a
 player carries with four players or fewer, two with five to eight, one with nine or more, then the map's starting
 equipment and the weapon set's), never more than a player carries; DEFAULT, or a value no build knows, keeps the
-game's own (game_engine.c's game_engine_postspawn_player_update)."""
+game's own (game_engine.c's game_engine_postspawn_player_update). Shadowrun mode's Slayer shop (ChupathingyCE's) takes
+them all away after."""
 import sys
 from pathlib import Path
 
@@ -18,7 +19,7 @@ FRAG = ('\t\t\tstarting_fragmentation_grenade_count = game_engine_starting_grena
         '\t\t\t\tfragmentation_grenade);\n')
 
 CASES = ['stock', 'counts', 'over_weapon_set', 'over_map', 'carry_limit', 'out_of_range', 'infinite',
-         'custom_loadout']
+         'custom_loadout', 'slayer_shop']
 
 
 def generated(fault=None):
@@ -64,6 +65,9 @@ def test_case(case):
                                FRAG + '\t\t/* port: a custom loadout\'s weapons')]),
     # (the stock counts changed: plasma grenades given where the game gives none)
     ('stock', [('\t\tlong starting_plasma_grenade_count = 0;', '\t\tlong starting_plasma_grenade_count = 1;')]),
+    # (Slayer's shop's loadout not given: the gametype's grenades kept)
+    ('slayer_shop', [('\t\t\tif (game_engine_shadowrun_slayer_shop())\n\t\t\t\tgame_engine_shadowrun_slayer_loadout(unit_index);\n',
+                      '')]),
 ])
 def test_negative_control(case, fault):
     status, output = run(build('starting_grenades', generated(fault)), case)

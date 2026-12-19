@@ -2,8 +2,9 @@
 HEADHUNTER_NAV_POINTS.C (test)
 
 The three goals here have nav indices 10 to 12. Check which goals the
-engine asks the HUD to draw, which may use a crown and which have an
-edge arrow. Scripted nav points keep their own settings.
+engine asks the HUD to draw, which may use a crown (Headhunter's,
+ChupathingyCE's headhunter_enabled) and which have an edge arrow. Scripted
+nav points keep their own settings.
 */
 
 #include "harness.h"
@@ -33,7 +34,8 @@ static int drawn_count;
 static char const *fallback[8];
 enum { _game_mode_none, _game_mode_headhunter };
 static short mode;
-static short game_modes_mode(void) { return mode; }
+/* (headhunter.c's: King of the Hill with the gametype's mode Headhunter) */
+static boolean headhunter_enabled(void) { return mode == _game_mode_headhunter; }
 
 static long local_player_get_player_index(short local_player_index){return local_player_index;}
 static struct player_datum *player_get(long player_index){return &players[player_index];}

@@ -12,12 +12,13 @@ def code(source=SOURCE):
         ("MCC_RESOURCE_METADATA_LIMIT", constant(source.replace("0x1000000u", "0x1000000"),
                                                  "MCC_RESOURCE_METADATA_LIMIT")),
         ("MCC_PACKAGE_BASE_SETS", constant(read("port/linux/game/mcc_package.h"), "MCC_PACKAGE_BASE_SETS"))))
-    under_test = "\n".join([structure(source, "mcc_resource_item"), structure(source, "mcc_resource_file"),
+    under_test = "\n".join([structure(source, "mcc_resource_file"),
                             structure(source, "mcc_resources"), structure(source, "mcc_resource_probe")] +
                            [function(source, name) for name in (
-                               # (port, this fork: its items sorted, and MCC's shared sets read for a
-                               # Workshop item's map, mcc_resource_read_from)
-                               "mcc_resource_compare", "mcc_resource_close", "mcc_resource_open",
+                               # (port, this fork: MCC's shared sets read for a Workshop item's map,
+                               # mcc_resource_read_from; its entries sorted and looked up by
+                               # content_resource_map.h's, ChupathingyCE's)
+                               "mcc_resource_close", "mcc_resource_open",
                                "mcc_resource_read_from", "mcc_resource_read",
                                "mcc_resource_check", "mcc_resource_equal", "mcc_resources_select_paths",
                                "mcc_resources_dispose")])
@@ -43,6 +44,6 @@ def test_negative_control_shared_file_by_position():
 def test_negative_control_decoder_read_whole():
     """A decoder's read held to the member's whole size is caught."""
     # (ChupathingyCE's fe769b351: the one member starting there, then its size checked)
-    status, _ = run(code(mutated(SOURCE, "(whole ? bytes!=found->size : bytes>found->size)", "bytes!=found->size")),
+    status, _ = run(code(mutated(SOURCE, "whole ? bytes!=found->size : bytes>found->size", "bytes!=found->size")),
                     "decoding")
     assert status != 0

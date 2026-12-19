@@ -81,6 +81,18 @@ static struct widget_instance *widget_instance_get_nth_child(struct widget_insta
 	return child;
 }
 
+/* (ChupathingyCE's Shadowrun mode, whose games being set up are named so:
+off here, no campaign level, and no text put over a line) */
+static boolean shadowrun_mode_active(void) { return FALSE; }
+static short main_get_solo_level_from_name(char const *name) { (void)name; return NONE; }
+static void ui_widget_port_text_override_set(struct widget_instance *box, wchar_t const *text)
+{
+	(void)box;
+	(void)text;
+	CHECK(0, "a line's text put over");
+}
+static void ui_widget_port_text_override_clear(struct widget_instance *box) { (void)box; }
+
 #include "under_test.inc"
 
 /* ---------- the fake screen */

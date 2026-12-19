@@ -4,8 +4,9 @@ CINEMATIC_TITLES.C (test)
 The real cinematic_render (cinematics.c) over a fake scenario with one title, as
 some Custom Edition maps show their name for the whole game: drawn in the game,
 not over a menu (the screen's overlays are drawn after the players' menus), and
-its time going on under one. test_cinematic_titles.py takes the structures, the
-slots' count (config.inc) and the code (under_test.inc).
+its time going on under one, its box reaching down to its last line's
+descenders. test_cinematic_titles.py takes the structures, the slots' count,
+the text styles (config.inc) and the code (under_test.inc).
 */
 
 #include <math.h>
@@ -100,6 +101,20 @@ static void draw_unicode_string_compute_bounds(rectangle2d const *bounds, wchar_
 	*cursor_bounds = *text_bounds;
 }
 static wchar_t const *drawn_string;
+/* the fonts (font_group.h's heights and style fonts): the HUD's (3) has no
+descenders but in the descenders case */
+static struct font_header
+{
+	short ascending_height;
+	short descending_height;
+	short leading_height;
+	struct { long index; } style_fonts[NUMBER_OF_TEXT_STYLES];
+} fonts[8];
+static struct font_header *font_definition_get(long font_index)
+{
+	CHECK(font_index >= 0 && font_index < (long)NUMBEROF(fonts), "font %ld read", font_index);
+	return &fonts[font_index];
+}
 #define rasterizer_draw_unicode_string(bounds, style, color, flags, string) (draws++, drawn_shadow = shadow, drawn_bounds = *(bounds), drawn_string = (string))
 
 #include "under_test.inc"
@@ -141,6 +156,13 @@ int main(int argc, char **argv)
 	const char *case_name = argc > 1 ? argv[1] : "";
 	struct cinematic_title const *slot = &globals_data.queued_titles[0];
 	long index;
+	long style;
+
+	for (index = 0; index < (long)NUMBEROF(fonts); index++)
+	{
+		for (style = 0; style < NUMBER_OF_TEXT_STYLES; style++)
+			fonts[index].style_fonts[style].index = NONE;
+	}
 
 	CASE("mcc-title-bounds")
 	{
@@ -255,6 +277,47 @@ int main(int argc, char **argv)
 		CHECK(slot->title_index == NONE, "the title's slot is still taken after its 10 ticks under a menu");
 		menu_up = FALSE;
 		CHECK(frame() == 0, "an ended title was drawn after the menu was gone");
+		return 0;
+	}
+	/* draw_string cuts the text at its box's bottom: the box reaches down
+	to the descenders of the last line that starts in it, no further (b40's
+	chapter titles: 19 rows, the HUD's font 17 above the baseline and 4
+	below), and is never made shorter */
+	CASE("descenders")
+	{
+		fonts[3].ascending_height = 17;
+		fonts[3].descending_height = 4;
+		queue_title(1000000.0f, 1.0f);
+		titles[0].bounds.y1 = 440 + 19;
+		frame();
+		CHECK(drawn_bounds.y0 == 440 && drawn_bounds.y1 == 440 + 21, "one line's box drawn to %d, not %d",
+			drawn_bounds.y1, 440 + 21);
+		CHECK(titles[0].bounds.y1 == 440 + 19, "the tag's bounds changed");
+		/* (two lines of 21 rows start in 40: the second's descenders, not a
+		third line's room) */
+		titles[0].bounds.y1 = 480;
+		frame();
+		CHECK(drawn_bounds.y1 == 440 + 17 + 21 + 4, "two lines' box drawn to %d, not %d", drawn_bounds.y1,
+			440 + 17 + 21 + 4);
+		titles[0].bounds.y1 = 470;
+		frame();
+		CHECK(drawn_bounds.y1 == 470, "a box already below the descenders drawn to %d", drawn_bounds.y1);
+		/* (a bold title's font: its own heights, 10 and 6 with 2 between
+		lines; the plain font's first line would not start in 12 rows) */
+		fonts[3].style_fonts[0].index = 5;
+		fonts[5].ascending_height = 10;
+		fonts[5].descending_height = 6;
+		fonts[5].leading_height = 2;
+		titles[0].style = 1;
+		titles[0].bounds.y1 = 440 + 12;
+		frame();
+		CHECK(drawn_bounds.y1 == 440 + 16, "a bold title's box drawn to %d, not %d", drawn_bounds.y1, 440 + 16);
+		/* (a font without descenders: the box as it is) */
+		titles[0].style = 0;
+		fonts[3].descending_height = 0;
+		titles[0].bounds.y1 = 440 + 19;
+		frame();
+		CHECK(drawn_bounds.y1 == 440 + 19, "a box without descenders drawn to %d", drawn_bounds.y1);
 		return 0;
 	}
 	fprintf(stderr, "unknown case: %s\n", case_name);

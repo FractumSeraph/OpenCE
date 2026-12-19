@@ -6,7 +6,7 @@
 /* game_engine.c's countdown of a time limit's end
 (game_engine_update_time_remaining): each local player's HUD messages get
 20:00, 15:00, 10:00, each minute from 5:00 to 1:00 and :30, then a line a second from :05, from the game time this
-machine has, as the player's setting says */
+machine has, as the player's setting says, on a Custom Edition or Halo PC map alone (ChupathingyCE's) */
 
 #define TICKS_PER_SECOND 30
 #define NUMBEROF(array) ((long)(sizeof(array) / sizeof((array)[0])))
@@ -36,8 +36,10 @@ static int people_count;
 static struct data_array *player_data;
 static struct game_variant_options options;
 static long now_ticks;
-/* (display.time_remaining's default: on) */
-static boolean infection, setting = TRUE, string_list_loaded = TRUE;
+/* (display.time_remaining's default: on; a Custom Edition map's tags, whose
+multiplayer_game_text has string 189) */
+static boolean infection, setting = TRUE, string_list_loaded = TRUE, ce_tags = TRUE;
+static long string_count = 200;
 static long infection_ticks;
 
 /* (each line printed: its local player, the game time and its text) */
@@ -100,9 +102,24 @@ static long string_list_loaded_named(const char *name)
 	CHECK(!strcmp(name, "ui\\multiplayer_game_text"), "%s looked up", name);
 	return string_list_loaded ? 7 : NONE;
 }
+#define CACHE_FILE_TAGS_ARE_CE() ce_tags
+static struct string_list
+{
+	struct
+	{
+		long count;
+	} strings;
+} string_list;
+static struct string_list *unicode_string_list_definition_get(long tag_index)
+{
+	CHECK(tag_index == 7, "string list %ld read", tag_index);
+	string_list.strings.count = string_count;
+	return &string_list;
+}
 static wchar_t *unicode_string_list_get_string(long tag_index, short string_index)
 {
 	CHECK(tag_index == 7 && string_index == 189, "string %d of %ld read", string_index, tag_index);
+	CHECK(string_index < string_count, "string %d of a list of %ld", string_index, string_count);
 	return L" Remaining";
 }
 static void data_iterator_new(struct data_iterator *iterator, struct data_array *data)
@@ -285,11 +302,28 @@ int main(int argc, char **argv)
 	}
 	CASE("no-strings")
 	{
-		/* without the text tag: the time alone */
+		/* without the text tag: Halo PC's words */
 		string_list_loaded = FALSE;
 		add(0);
 		play(1650, 1650 + 30, 1);
-		CHECK(line_count == 1 && !strcmp(lines[0].text, " :04"), "\"%s\"", line_count ? lines[0].text : "");
+		CHECK(line_count == 1 && !strcmp(lines[0].text, " :04 Remaining"), "\"%s\"", line_count ? lines[0].text : "");
+	}
+	CASE("short-list")
+	{
+		/* a map's list without string 189: Halo PC's words, string 189 not
+		read */
+		string_count = 189;
+		add(0);
+		play(1650, 1650 + 30, 1);
+		CHECK(line_count == 1 && !strcmp(lines[0].text, " :04 Remaining"), "\"%s\"", line_count ? lines[0].text : "");
+	}
+	CASE("xbox-map")
+	{
+		/* an Xbox map's tags (no time limit in the Xbox game): no lines */
+		ce_tags = FALSE;
+		add(0);
+		play(0, 1800, 1);
+		CHECK(line_count == 0, "%d lines on an Xbox map", line_count);
 	}
 
 	return 0;

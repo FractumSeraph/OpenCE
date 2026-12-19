@@ -245,6 +245,9 @@ static void network_game_server_load_times_left_out(struct network_game_server *
 
 /* (ChupathingyCE's: a machine just let into the lobby holds the start for
 its players; none here) */
+/* (port: Shadowrun mode's capacity line in the log, ChupathingyCE's: nothing
+here) */
+static void network_game_server_capacity_log(struct network_game_server *s) { (void)s; }
 static boolean network_game_server_joiner_players_due(struct network_game_server *server)
 {
 	(void)server;

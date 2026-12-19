@@ -19,16 +19,17 @@ FUNCTIONS = ["ce_bitmaps_header_valid", "ce_bitmaps_resource", "ce_picture_pixel
 CASES = ["custom_edition", "halo_pc", "bounds", "headers", "crafted"]
 # a fault in the code, the function it is in, and the case that must catch it
 NEGATIVE_CONTROLS = {
-    "any-size-by-path": (("resource != NONE && table->resources[resource].size == size", "resource != NONE"),
+    "any-size-by-path": (("resource != NONE && table->resources.entries[resource].size == size", "resource != NONE"),
                          "ce_picture_pixels", "halo_pc"),
-    "range-that-wraps": (("offset - pixels->offset <= pixels->size - size", "offset + size <= pixels->offset + pixels->size"),
-                         "ce_picture_pixels", "bounds"),
+    # (a resource's range: content_resource_map.h's content_resource_holds)
+    "range-that-wraps": (("offset - entry->offset <= entry->size - size", "offset + size <= entry->offset + entry->size"),
+                         "content_resource_map.h", "bounds"),
     "resource-past-file": (("resource->offset <= table->file_size && resource->size <= table->file_size - resource->offset",
                             "TRUE"), "ce_bitmaps_resource", "bounds"),
     "table-past-file": (("content_resource_header_within(header, file_size)", "TRUE"), "ce_bitmaps_header_valid",
                         "headers"),
-    "no-pixels-resource": (("offset >= pixels->offset && size <= pixels->size", "FALSE && size <= pixels->size"),
-                           "ce_picture_pixels", "custom_edition"),
+    "no-pixels-resource": (("offset >= entry->offset && size <= entry->size", "0 && size <= entry->size"),
+                           "content_resource_map.h", "custom_edition"),
 }
 
 
@@ -41,7 +42,11 @@ def generated(fault=None, faulty_function=None):
         if fault and name == faulty_function:
             code = mutated(code, *fault)
         text += code + "\n"
-    return tuple((Path(path).name, read(path)) for path in RESOURCE_HEADERS) + (("under_test.inc", text),)
+    headers = tuple((Path(path).name, read(path)) for path in RESOURCE_HEADERS)
+    if fault and faulty_function.endswith(".h"):
+        headers = tuple((name, mutated(header, *fault) if name == faulty_function else header)
+                        for name, header in headers)
+    return headers + (("under_test.inc", text),)
 
 
 @pytest.mark.parametrize("case", CASES)

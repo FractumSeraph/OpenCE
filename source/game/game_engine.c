@@ -10229,11 +10229,14 @@ long game_engine_remap_weapon(
 
 	/* (port: and the gravity rifle, a cut weapon, as the flamethrower,
 	which the Xbox's maps have unfinished: neither is a multiplayer weapon.
-	The Xbox's maps only: on a Halo PC map the flamethrower is one, and HaloMD
-	maps put weapons of their own in those slots, such as Halo 2's battle
-	rifle; MCC maps too, such as the Aerial pack's chaingun; and the Shadowrun
-	prototype's maps, whose slots hold its own, as R6's flechette pistol) */
-	if (!CACHE_FILE_TAGS_ARE_CE() && !mcc_cache_tags_loaded() && !shadowrun_mode_active() &&
+	Not on the Shadowrun prototype's maps, whose slots hold its own, as R6's
+	flechette pistol. Custom Edition and MCC maps can reuse these slots (on a
+	Halo PC map the flamethrower is one, HaloMD maps put weapons of their own
+	there, such as Halo 2's battle rifle, and MCC maps too, such as the Aerial
+	pack's chaingun): the map's choice is kept unless the weapon set restricts
+	it (OpenCE's #913; ChupathingyCE's #2965 keeps it always). Classic and
+	Covenant, among others, expect the Xbox replacement below) */
+	if (!shadowrun_mode_active() &&
 		(weapon_list_index == _weapon_list_flamethrower || weapon_list_index == _weapon_list_gravity_rifle))
 	{
 		long weapon_set = global_variant.universal_variant.weapon_set;

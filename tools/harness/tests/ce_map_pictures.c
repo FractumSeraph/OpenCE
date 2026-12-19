@@ -15,7 +15,8 @@ gives none. test_ce_map_pictures.py takes the code (under_test.inc).
 
 #define _stricmp strcasecmp
 
-/* (ChupathingyCE's resource map header and table) */
+/* (ChupathingyCE's resource map header and table, the table's entries and
+paths a content_resource_table) */
 #include "content_resource_map.h"
 #include "under_test.inc"
 
@@ -43,20 +44,20 @@ struct table_maker
 static void table_begin(struct table_maker *maker, unsigned long file_size)
 {
 	memset(maker, 0, sizeof(*maker));
-	maker->table.resources = maker->resources;
-	maker->table.paths = maker->paths;
+	maker->table.resources.entries = maker->resources;
+	maker->table.resources.paths = maker->paths;
 	maker->table.file_size = file_size;
 }
 
 static void table_add(struct table_maker *maker, char const *path, unsigned long size, unsigned long offset)
 {
-	struct content_resource_entry *resource = &maker->resources[maker->table.count++];
+	struct content_resource_entry *resource = &maker->resources[maker->table.resources.count++];
 
-	resource->path_offset = maker->table.paths_size;
+	resource->path_offset = maker->table.resources.paths_size;
 	resource->size = size;
 	resource->offset = offset;
-	strcpy(maker->paths + maker->table.paths_size, path);
-	maker->table.paths_size += (unsigned long)strlen(path) + 1;
+	strcpy(maker->paths + maker->table.resources.paths_size, path);
+	maker->table.resources.paths_size += (unsigned long)strlen(path) + 1;
 }
 
 /* a deterministic sequence for the crafted tables */
@@ -127,7 +128,7 @@ int main(int argc, char **argv)
 		CHECK(ce_picture_pixels(&maker.table, PICTURES_TAG, 0, 0xf0000 + 0x10000 - PICTURE_SIZE, PICTURE_SIZE, &found),
 			"the resource's last picture was refused");
 		/* (a path's offset past the paths) */
-		maker.resources[0].path_offset = maker.table.paths_size;
+		maker.resources[0].path_offset = maker.table.resources.paths_size;
 		CHECK(ce_bitmaps_resource(&maker.table, PIXELS) == NONE, "a path outside the paths was read");
 		return 0;
 	}

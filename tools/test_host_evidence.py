@@ -75,10 +75,11 @@ def test_refusals_counted():
     assert "host_evidence_note(machine_index, _host_evidence_clock);" in clock
     vehicles = function(OBJECTS_C.read_text(encoding="utf-8"), "void network_objects_apply_vehicle_predictions")
     assert vehicles.count("_host_evidence_vehicle);") == 4
-    reports = function(DAMAGE_C.read_text(encoding="utf-8"), "void network_damage_handle_reports")
+    # (ChupathingyCE's hit report checks count it where a report is handled)
+    reports = function(DAMAGE_C.read_text(encoding="utf-8"), "static boolean distributed_handle_report")
     # (a refusal for want of a line of sight is counted as that, the others
     # as hit reports)
-    assert re.search(r"host_evidence_note\(machine_index,\s*damage_report_refused_line_of_sight \? "
+    assert re.search(r"host_evidence_note\(machine_index,\s*damage_report_refused_line_of_sight \?\s*"
                      r"_host_evidence_line_of_sight : _host_evidence_hit_report\);", reports)
 
 

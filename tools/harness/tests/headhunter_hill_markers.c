@@ -2,8 +2,10 @@
 HEADHUNTER_HILL_MARKERS.C (test)
 
 A missing skull or a missing sprite in one view falls back to the
-crown. test_headhunter_hill_markers.py takes the name and arrow lookups
-from headhunter.c and hud_nav_points.c.
+crown. Headhunter is King of the Hill with the gametype's mode Headhunter
+(ChupathingyCE's headhunter_enabled). test_headhunter_hill_markers.py takes
+the name and arrow lookups from headhunter.c and hud_nav_points.c, and the
+game engines' kinds (game_engine.h).
 */
 
 #include "harness.h"
@@ -17,6 +19,8 @@ from headhunter.c and hud_nav_points.c.
 #endif
 
 enum { _game_mode_none, _game_mode_headhunter };
+
+#include "engines.inc"
 
 struct tag_block { long count; void *address; };
 struct hud_waypoint_arrow { char name[32]; short sequence_indices[3]; };
@@ -61,9 +65,26 @@ static struct hud_globals_definition *hud_globals;
 static int mode;
 static int errors;
 
-static int game_modes_mode(void)
+/* the gametype played: its kind (King of the Hill unless a case says), and
+its options' mode */
+struct game_variant { long game_engine_index; };
+struct game_variant_options { int unused; };
+static struct game_variant variant = { game_engine_king };
+static struct game_variant_options options;
+static boolean no_variant;
+
+static struct game_variant const *game_engine_get_variant(void)
 {
-	return mode;
+	return no_variant ? NULL : &variant;
+}
+static struct game_variant_options *game_variant_options_get(void)
+{
+	return &options;
+}
+static short game_modes_variant_mode(struct game_variant const *of, struct game_variant_options const *its_options)
+{
+	CHECK(of == &variant && its_options == &options, "another gametype's mode read");
+	return (short)mode;
 }
 
 static void error(int level, char const *text)
@@ -106,6 +127,17 @@ int main(int argc, char **argv)
 	{
 		world(stock, 4, _game_mode_none);
 		CHECK(!strcmp(headhunter_hill_nav_point(), "crown_blue"), "King's hills: %s", headhunter_hill_nav_point());
+	}
+	else CASE("not_king")
+	{
+		/* (the Headhunter mode of another kind of gametype, or none: not
+		Headhunter) */
+		world(stock, 4, _game_mode_headhunter);
+		variant.game_engine_index = game_engine_slayer;
+		CHECK(!strcmp(headhunter_hill_nav_point(), "crown_blue"), "Slayer's mode: %s", headhunter_hill_nav_point());
+		variant.game_engine_index = game_engine_king;
+		no_variant = TRUE;
+		CHECK(!strcmp(headhunter_hill_nav_point(), "crown_blue"), "no gametype: %s", headhunter_hill_nav_point());
 	}
 	else CASE("no_skull")
 	{

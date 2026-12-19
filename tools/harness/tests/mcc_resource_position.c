@@ -124,9 +124,11 @@ static unsigned char selected_byte(struct mcc_runtime *runtime)
 	return out[0];
 }
 
-/* a sounds.map's members: one named sound and one group of permutations */
+/* a sounds.map's members: one named sound and one group of permutations (its
+table ChupathingyCE's content_resource_table: path, size and offset, in the
+order of where they are) */
 static char names[] = "a\\sound__0__0\0b\\group__permutations";
-static struct mcc_resource_item items[] = {{0, 8, 16}, {14, 16, 24}};
+static struct content_resource_entry items[] = {{0, 8, 16}, {14, 16, 24}};
 
 static void open_fixture(struct mcc_resource_file *file, int own)
 {
@@ -137,9 +139,10 @@ static void open_fixture(struct mcc_resource_file *file, int own)
 	memset(file, 0, sizeof(*file));
 	file->stream = tmpfile();
 	CHECK(file->stream && fwrite(data, 1, sizeof(data), file->stream) == sizeof(data), "no fixture file");
-	file->names = names;
-	file->items = items;
-	file->count = 2;
+	file->table.paths = names;
+	file->table.paths_size = sizeof(names) - 1;
+	file->table.entries = items;
+	file->table.count = 2;
 	file->data_bytes = 40;
 	file->own = own;
 }

@@ -33,8 +33,9 @@ def test_remap(case):
 
 
 @pytest.mark.parametrize("case, fault", [
-    ("ce", ("CACHE_FILE_TAGS_ARE_CE()", "FALSE")),
-    ("mcc", ("mcc_cache_tags_loaded()", "FALSE")),
+    # (the map's own weapon kept on a Custom Edition or MCC map, OpenCE's #913)
+    ("ce", ("(CACHE_FILE_TAGS_ARE_CE() || mcc_cache_tags_loaded())", "(FALSE || mcc_cache_tags_loaded())")),
+    ("mcc", ("(CACHE_FILE_TAGS_ARE_CE() || mcc_cache_tags_loaded())", "(CACHE_FILE_TAGS_ARE_CE() || FALSE)")),
     ("ce", ("(weapon_set ==", "(weapon_set == _game_engine_weapons_classic || weapon_set ==")),
     ("mcc", ("(weapon_set ==", "(weapon_set == _game_engine_weapons_covenant || weapon_set ==")),
 ])

@@ -41,8 +41,8 @@ static struct { struct universal_variant universal_variant; } global_variant;
 static struct game_variant_options options;
 static struct player_datum player;
 static struct unit_datum unit;
-static boolean infinite, map_no_grenades, map_plasma_grenades;
-static int loadouts_given;
+static boolean infinite, map_no_grenades, map_plasma_grenades, slayer_shop;
+static int loadouts_given, shop_loadouts_given;
 
 static struct game_globals *scenario_get_game_globals(void) { return &globals; }
 static struct game_variant_options *game_variant_options_get(void) { return &options; }
@@ -64,6 +64,15 @@ static void handle_custom_starting_equipment(long unit_index, long *fragmentatio
 }
 static void mcc_player_postspawn_grenades(long unit_index, boolean none) { (void)unit_index; (void)none; }
 static void game_modes_postspawn(long player_index) { (void)player_index; }
+/* (Shadowrun mode's Slayer shop: its spawn's pistol and no grenades, as
+game_engine.c's game_engine_shadowrun_slayer_loadout gives) */
+static boolean game_engine_shadowrun_slayer_shop(void) { return slayer_shop; }
+static void game_engine_shadowrun_slayer_loadout(long unit_index)
+{
+	CHECK(unit_index == 7, "the shop's loadout for unit %ld", unit_index);
+	memset(unit.unit.grenade_counts, 0, sizeof(unit.unit.grenade_counts));
+	shop_loadouts_given++;
+}
 
 #include "under_test.inc"
 
@@ -135,6 +144,15 @@ int main(int argc, char **argv)
 		spawn(3, 4, COUNT(1), COUNT(1));
 		CHECK(loadouts_given == 1, "the loadout given");
 		CHECK(FRAGS == 1 && PLASMAS == 1, "with a custom loadout: %d frags, %d plasmas", FRAGS, PLASMAS);
+	} else CASE("slayer_shop") {
+		/* (Shadowrun mode's Slayer shop: grenades are bought, the gametype's
+		counts too taken away after they are given) */
+		spawn(3, 4, COUNT(2), COUNT(2));
+		CHECK(shop_loadouts_given == 0 && FRAGS == 2 && PLASMAS == 2, "no shop: %d frags, %d plasmas", FRAGS, PLASMAS);
+		slayer_shop = TRUE;
+		spawn(3, 4, COUNT(2), COUNT(2));
+		CHECK(shop_loadouts_given == 1, "the shop's loadout given %d times", shop_loadouts_given);
+		CHECK(FRAGS == 0 && PLASMAS == 0, "with the shop: %d frags, %d plasmas", FRAGS, PLASMAS);
 	} else {
 		CHECK(0, "unknown case %s", case_name);
 	}

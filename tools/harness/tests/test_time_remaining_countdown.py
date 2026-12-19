@@ -3,7 +3,8 @@ project's choice, though the Xbox game had no time limit): each local player's H
 "15:00 Remaining", "10:00 Remaining", each minute from "5:00 Remaining" to "1:00 Remaining" and " :30 Remaining", then " :05 Remaining" to " :01 Remaining", each when that much time is left to
 the tick, from the game time the machine has, so a client counts as the host does, also stepping several ticks at
 once, joining during the countdown or playing Infection's round. A line whose time had passed when the game was first
-seen is not shown. Nothing with the setting off, without a time limit, or once the game is over."""
+seen is not shown. Nothing with the setting off, without a time limit, once the game is over or on an Xbox map's tags
+(ChupathingyCE's: Custom Edition and Halo PC maps alone); Halo PC's " Remaining" where the map's list has no string 189."""
 import sys
 from pathlib import Path
 
@@ -13,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run
 
 CASES = ['counts-down', 'setting-off', 'no-time-limit', 'longer-game', 'long-game', 'client-steps', 'joined-late',
-         'game-over-early', 'next-game', 'infection', 'no-strings']
+         'game-over-early', 'next-game', 'infection', 'no-strings', 'short-list', 'xbox-map']
 
 
 def generated(fault=None):
@@ -68,6 +69,13 @@ def test_case(case):
     ('infection', ('infection_enabled() ? infection_remaining_ticks() :', '0 ? infection_remaining_ticks() :')),
     # (a line again for the same second, as a client stepping ticks would)
     ('client-steps', ('second < game_engine_time_remaining_second', 'second <= game_engine_time_remaining_second')),
+    # (an Xbox map's tags counted down too)
+    ('xbox-map', (' || !CACHE_FILE_TAGS_ARE_CE()', '')),
+    # (string 189 read from a list too short for it)
+    ('short-list', ('->strings.count > 189', '->strings.count >= 189')),
+    # (no words without the text tag)
+    ('no-strings', ('unicode_string_list_get_string(string_list_index, 189) : L" Remaining"',
+                    'unicode_string_list_get_string(string_list_index, 189) : L""')),
 ])
 def test_negative_control(case, fault):
     status, output = run(build('time_remaining_countdown', generated(fault)), case)
