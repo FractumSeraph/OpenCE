@@ -3,9 +3,10 @@
 #define HALO_HEADHUNTER_H
 
 /* (port, this fork: Headhunter and King's extras in every build with the
-game browser, and in the browser's own build too, which has none: its
-players play OpenCE hosts' and this fork's Headhunter) */
-#if defined(HALO_GAME_BROWSER) || defined(HALO_WEB)
+game browser, and in the browser builds too, which have none (this fork's,
+HALO_BROWSER, and OpenCE's, HALO_WEB): their players play OpenCE hosts' and
+this fork's Headhunter) */
+#if defined(HALO_GAME_BROWSER) || defined(HALO_BROWSER) || defined(HALO_WEB)
 #define HALO_KING_EXTRAS 1
 #endif
 
