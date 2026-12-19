@@ -173,6 +173,8 @@ enum
 	/* with the touch controls: the rows shown at once there, the one being
 	typed among them (a fifth would reach the tops of their Up and Fire) */
 	CHAT_LINES_SHOWN_ANDROID = 4,
+	/* ... and the fewest, where the HUD's messages take the rest's place */
+	CHAT_LINES_SHOWN_ANDROID_LEAST = 2,
 	/* a key's Ctrl (struct key_stroke's modifier_flags: menu_functions.c's) */
 	CHAT_KEY_MODIFIER_CONTROL_BIT = 1,
 	/* the host: its chat settings sent again this often (to a machine that
@@ -3364,6 +3366,43 @@ static void chat_keyboard_draw(
 	}
 }
 
+/* the map places its own messages. Keep the chat above a low feed or
+below a high one, leaving room for the controls unless the player is typing */
+static void chat_clear_of_hud_messages(
+	rectangle2d *column,
+	short *rows,
+	short line_height,
+	boolean typing)
+{
+	rectangle2d const *messages = hud_messaging_port_bounds();
+	long above, below, shift;
+
+	*rows = (short)MIN(*rows, MAX(0, (column->y1 - column->y0) / line_height));
+	if (!messages || messages->x0 >= column->x1 || messages->x1 <= column->x0 ||
+		messages->y1 <= column->y0 || messages->y0 >= column->y0 + *rows * line_height)
+		return;
+
+	above = (messages->y0 - column->y0) / line_height;
+	below = (column->y1 - messages->y1) / line_height;
+	if (above >= CHAT_LINES_SHOWN_ANDROID_LEAST || above >= below)
+	{
+		/* (if neither side fits even one row, keep the prompt in view) */
+		if (above > 0)
+			*rows = (short)above;
+		return;
+	}
+	if (below <= 0)
+		return;
+	shift = messages->y1 - column->y0;
+	if (!typing)
+	{
+		*rows = (short)MAX(*rows - (shift + line_height - 1) / line_height,
+			CHAT_LINES_SHOWN_ANDROID_LEAST);
+	}
+	*rows = (short)MIN(*rows, below);
+	column->y0 = messages->y1;
+}
+
 void network_chat_draw(
 	short local_player_index)
 {
@@ -3434,6 +3473,14 @@ void network_chat_draw(
 	}
 	right = (short)MIN(right, window.x1);
 	edge = chat_edge_clear_of_letterbox(edge, touch, view_height);
+	if (touch)
+	{
+		rectangle2d column;
+
+		set_rectangle2d(&column, left, edge, right, chat_edge_clear_of_letterbox(window.y1, FALSE, view_height));
+		chat_clear_of_hud_messages(&column, &rows, line_height, typing);
+		edge = column.y0;
+	}
 	/* (laid out at the font's size, the column as much wider; drawn scaled
 	about its corner where the lines start, the bottom left, or the top left
 	with the touch controls) */
