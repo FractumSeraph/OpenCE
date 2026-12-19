@@ -204,6 +204,8 @@ struct game_options;
 #include "cseries/cseries_windows.h"
 #include "halo_perf_log.h" /* port: console.perf_log */
 #include "game_modes.h" /* port: the game modes layer (docs/modes.md) */
+#include "../../port/linux/game/network_rules.h" /* port: the further options' bytes */
+#include <stddef.h>
 #include "lua_scripting.h" /* port: mods' Lua scripts (port/linux/game/lua_scripting.c) */
 #include "ragdolls.h" /* port: display.ragdolls (port/linux/game/ragdolls.c) */
 #include "opensauce_transforms.h" /* port: port/linux/game/opensauce_transforms.c */
@@ -212,6 +214,10 @@ struct game_options;
 #include "opensauce_scripts.h" /* port: port/linux/game/opensauce_scripts.c */
 #ifdef HALO_CONSOLE_LOAD_TIMING
 #include "map_load_timing.h" /* port: port/console/game/map_load_timing.c */
+#endif
+
+#ifdef HALO_GAME_BROWSER
+static void game_mode_options_from_variant_options(void);
 #endif
 
 /* network_game_globals.c's */
@@ -366,7 +372,11 @@ void game_initialize(
 	/* port: the Stubbs scripts' activation list, in the game state, in
 	Stubbs mode only (port/linux/game/stubbs_functions.c) */
 	if (stubbs_mode_active())
+	{
 		stubbs_functions_activation_initialize();
+		/* (and the knocked out: port/linux/game/stubbs_horde.c) */
+		stubbs_horde_knockout_initialize();
+	}
 
 	return;
 }
@@ -587,11 +597,39 @@ void game_set_game_variant(
 	further options (the game modes layer's) until they are */
 	game_variant_options_default(&game_variant_global, &game_variant_options_global);
 #ifdef HALO_GAME_BROWSER
-	game_mode_options_set(NULL);
+	game_mode_options_from_variant_options();
 #endif
 
 	return;
 }
+
+#ifdef HALO_GAME_BROWSER
+/* port, this fork: ChupathingyCE's game modes layer's further options, from
+the gametype's options (game_variant_options from its mode on: the same 16
+bytes, network_rules.h's NETWORK_RULES_OPTION_*). The layer plays only
+Headhunter here (ChupathingyCE's: port/linux/game/headhunter.c, one hill):
+SWAT, Infection, Gun Game and Hardcore are OpenCE's layer's
+(port/linux/game/game_modes.c), which the other would apply a second time,
+and the starting grenades are read from the gametype's options themselves */
+typedef char verify_game_mode_options_bytes[
+	offsetof(struct game_variant_options, starting_plasma_grenades) -
+	offsetof(struct game_variant_options, mode) == NETWORK_RULES_OPTION_PLASMA_GRENADES &&
+	sizeof(struct game_variant_options) - offsetof(struct game_variant_options, mode) == GAME_MODE_OPTIONS_SIZE ? 1 : -1];
+
+static void game_mode_options_from_variant_options(
+	void)
+{
+	byte further[GAME_MODE_OPTIONS_SIZE];
+
+	csmemcpy(further, &game_variant_options_global.mode, sizeof(further));
+	if (further[NETWORK_RULES_OPTION_MODE] != NETWORK_RULES_MODE_HEADHUNTER)
+		further[NETWORK_RULES_OPTION_MODE] = NETWORK_RULES_MODE_NONE;
+	further[NETWORK_RULES_OPTION_HARDCORE] = 0;
+	/* (this fork's FORCE TEAM SPAWNS, a byte ChupathingyCE leaves 0) */
+	further[NETWORK_RULES_OPTION_RESERVED_10] = 0;
+	game_mode_options_set(further);
+}
+#endif
 
 void game_set_game_variant_options(
 	struct game_variant_options const *options)
@@ -604,6 +642,9 @@ void game_set_game_variant_options(
 	}
 	else
 		game_variant_options_default(&game_variant_global, &game_variant_options_global);
+#ifdef HALO_GAME_BROWSER
+	game_mode_options_from_variant_options();
+#endif
 
 	return;
 }
@@ -618,12 +659,11 @@ void game_set_game_mode_options(
 	unsigned char const *options)
 {
 #ifdef HALO_GAME_BROWSER
-	/* port, this fork: ChupathingyCE's game modes layer is left with none:
-	this fork plays OpenCE's SWAT and Hardcore (port/linux/game/game_modes.c,
-	from the gametype's options, the form OpenCE's machines and theirs send),
-	which the layer would apply a second time */
+	/* port, this fork: the further options are the gametype's options' own
+	bytes (both machines send them there), so ChupathingyCE's game modes layer
+	takes them from those (game_mode_options_from_variant_options) */
 	(void)options;
-	game_mode_options_set(NULL);
+	game_mode_options_from_variant_options();
 	game_mode_variant_overrides(&game_variant_global);
 #else
 	(void)options;
@@ -821,7 +861,10 @@ void game_initialize_for_new_map(
 	objects_initialize_for_new_map();
 	/* port: (Stubbs mode only: port/linux/game/stubbs_functions.c) */
 	if (stubbs_mode_active())
+	{
 		stubbs_functions_activation_initialize_for_new_map();
+		stubbs_horde_knockout_initialize_for_new_map();
+	}
 	/* nothing of the distributed netcode's carried into the new game
 	(port/linux/game/network_distributed.c), before anything of the map
 	makes an object: a client makes the map's objects, and the game type's

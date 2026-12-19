@@ -4898,7 +4898,14 @@ boolean unit_throw_grenade_begin(
 void scripting_magic_melee_attack(
 	void)
 {
-	unit_melee_attack_begin(player_get(0)->unit_index, FALSE, 0);
+	long unit_index = player_get(0)->unit_index;
+
+	/* port: a script's (magic_melee_attack) while the player has no unit
+	(Stubbs's a10_plaza tutorial can call it then) does nothing, where it
+	halted the game; the retail game read past the objects there */
+	if (unit_index == NONE)
+		return;
+	unit_melee_attack_begin(unit_index, FALSE, 0);
 
 	return;
 }
@@ -9706,10 +9713,12 @@ void unit_cause_player_melee_damage(
 		if (melee_damage_effect_index==NONE)
 		{
 			melee_damage_effect_index = unit_definition->unit.melee_damage.index;
+#if defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
 			/* port: Stubbs's combo, each blow's own damage (Stubbs mode
 			only: port/linux/game/stubbs_player.c) */
 			if (stubbs_mode_active())
 				melee_damage_effect_index = stubbs_player_melee_damage(unit_index);
+#endif
 		}
 		/* port: a player with no weapon (a gametype's loadout of none), whose
 		biped has no blow of its own: unit_unarmed_melee_damage's, and its

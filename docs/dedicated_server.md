@@ -990,10 +990,8 @@ it uses the setting; a map's own choice still wins over both.
 
 Headhunter (`headhunter`, `team_headhunter`) plays on King of the Hill's
 rules: its `score_to_win` (`score`) is the skulls that win, 25 and 50 by
-default, and `multi_hill` (`hills`, 2 to 5) the hills in play at once, 2 by
-default, which move each minute to hills not in play where the map has
-others (`moving_hill`, on by default: `moving_hill=false` keeps them), the
-chat saying "Destination moved!"; players
+default, and its one hill moves each minute (`moving_hill`, on by default:
+`moving_hill=false` keeps it), the chat saying "Destination moved!"; players
 respawn after 5 seconds on either (`respawn`), with an assault rifle and a
 pistol (`loadout=custom`, `primary_weapon`, `secondary_weapon`; `loadout=category`
 gives the map's King of the Hill weapons), and one killed on a hill drops no skulls

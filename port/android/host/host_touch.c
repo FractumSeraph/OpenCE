@@ -12,7 +12,9 @@ button mapping, which names the buttons (host_touch_bindings), and how hard
 port 0 rumbles. The overlay also says whether the device has a touchscreen
 and a controller (host_touch_devices), for the game's own touchscreen
 buttons. It asks the activity for the system's gesture insets
-(host_gesture_insets). While the overlay's Options or its layout editor is
+(host_gesture_insets), and opens
+the map importer's file picker for the Guide's IMPORT MAPS
+(host_choose_map_files). While the overlay's Options or its layout editor is
 open, the game is told so (host_touch_overlay_open) and pauses as its pause
 menu does (ChupathingyCE's).
 
@@ -342,4 +344,38 @@ void host_gesture_insets(int *insets)
 		memcpy(logged, insets, sizeof(logged));
 		__android_log_print(ANDROID_LOG_INFO, HOST_LOG_TAG, "system gesture insets %d,%d,%d,%d", insets[0], insets[1], insets[2], insets[3]);
 	}
+}
+
+/* the map importer (HaloActivity.chooseMapFiles, which opens the system's
+file picker on the UI thread), for the Delta Guide's IMPORT MAPS, the way in
+with a controller; the method is found on the activity's own class, as in
+host_gesture_insets. 1 if it was asked, else 0 */
+int host_choose_map_files(void)
+{
+	JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+	jobject activity = (jobject)SDL_GetAndroidActivity();
+	int asked = 0;
+
+	if (env && activity)
+	{
+		jclass activity_class = (*env)->GetObjectClass(env, activity);
+		jmethodID method = activity_class ? (*env)->GetMethodID(env, activity_class, "chooseMapFiles", "()V") : NULL;
+
+		if (method)
+		{
+			(*env)->CallVoidMethod(env, activity, method);
+			asked = 1;
+		}
+		/* (a pending Java exception would break the thread's next JNI call) */
+		if ((*env)->ExceptionCheck(env))
+		{
+			(*env)->ExceptionClear(env);
+			asked = 0;
+		}
+		if (activity_class)
+			(*env)->DeleteLocalRef(env, activity_class);
+		(*env)->DeleteLocalRef(env, activity);
+	}
+	__android_log_print(ANDROID_LOG_INFO, HOST_LOG_TAG, "map import %s", asked ? "opened" : "did not open");
+	return asked;
 }

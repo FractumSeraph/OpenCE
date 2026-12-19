@@ -45,6 +45,10 @@ void platform_open_url(const char *url);
 until 0 (xbox_kernel.c) */
 void platform_log_durable(int on);
 
+/* from now on platform_log writes standard error alone, no log file (the
+dedicated server's --version, cmd and token: server_platform.c) */
+void platform_log_stderr_only(void);
+
 /* reports an SDK entry point the Linux port does not implement, once per
 name; the caller then behaves as a failing or empty call */
 void platform_unimplemented(const char *name);

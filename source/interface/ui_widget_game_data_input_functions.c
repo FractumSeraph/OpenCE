@@ -1457,6 +1457,17 @@ static void server_list_menu_update(
 						_multiplayer_game_text_string_unknown_game_type;
 					break;
 				}
+#ifdef HALO_MAP_LIST
+				/* port: a Shadowrun game, as its host's variant is named
+				(its kind in the advertisement: network_client_manager.c) */
+				if (server->engine_type == game_engine_shadowrun)
+				{
+					ruleset_text->parameters.text_box.string_list_index = ui_map_list_text_index(
+						server->oddball_variant == 1 ? _ui_map_list_text_shadowrun_assault :
+						server->oddball_variant == 2 ? _ui_map_list_text_shadowrun_reversed :
+						_ui_map_list_text_shadowrun_2004);
+				}
+#endif
 #if defined(HALO_MAP_LIST) && defined(HALO_GAME_BROWSER)
 				/* port: a network co-op game (a campaign level): co-op, as the
 				menus' map list names its game */
@@ -1488,6 +1499,31 @@ static void server_list_menu_update(
 
 				teams_text->parameters.text_box.string_list_index =
 					(server->has_teams == TRUE) ? 12 : 13;
+				/* port: (Shadowrun) a host's game that has no game type yet
+				(its host still setting it up: no co-op level either) shows
+				its map, rules, teams and score limit as being set up, not the
+				first stage's and the zeros it advertises until then (Punny's
+				v0.2 test report) */
+				if (shadowrun_mode_active())
+				{
+					boolean cooperative = main_get_solo_level_from_name(map_name) != NONE;
+					boolean unresolved = server->engine_type == game_engine_none && !cooperative;
+
+					ui_widget_port_text_override_clear(map_name_text);
+					/* (a co-op game's lines as the co-op code above leaves them) */
+					if (!cooperative)
+					{
+						teams_text->visible = !unresolved;
+						score_limit_text->visible = !unresolved;
+						score_limit_type_text->visible = !unresolved;
+					}
+					if (unresolved)
+					{
+						map_bitmap->animation.current_frame_index = 13;
+						ui_widget_port_text_override_set(map_name_text, L"Being set up");
+						ui_widget_port_text_override_set(ruleset_text, L"Being set up");
+					}
+				}
 
 				number_of_players_text->parameters.text_box.text = ui_widget_realloc(
 					number_of_players_text->parameters.text_box.text,
@@ -3050,7 +3086,10 @@ static void multiplayer_game_set_text_box_for_score_limit(
 			0xAC8);
 		if (widget->parameters.text_box.text)
 		{
-			usnprintf(widget->parameters.text_box.text, 7, L"%d", game->variant.universal_variant.score_to_win);
+			/* port: a Shadowrun game's rounds to win (its variant's score is
+			unused: game_engine_shadowrun.c) */
+			usnprintf(widget->parameters.text_box.text, 7, L"%d", game->variant.game_engine_index == game_engine_shadowrun ?
+				game_engine_shadowrun_listed_rounds_to_win() : game->variant.universal_variant.score_to_win);
 			widget->parameters.text_box.text[7] = 0;
 		}
 		return;

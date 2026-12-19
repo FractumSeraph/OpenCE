@@ -890,10 +890,7 @@ def generate_android_build(n: Writer, sln: Any) -> None:
     # the Custom Edition maps' torrents, likewise (maps.torrent_index)
     staged_map_torrents = assets_dir / "map_torrents.txt"
     n.build(outputs=staged_map_torrents, rule="android_copy", inputs=Path("port/assets/network/map_torrents.txt"))
-    # Include MCC's decoder notice in the APK as well as the release archive.
-    staged_bcdec_license = assets_dir / "bcdec-LICENSE.txt"
-    n.build(outputs=staged_bcdec_license, rule="android_copy", inputs=Path("port/third_party/bcdec/LICENSE"))
-    staged = [libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents, staged_bcdec_license]
+    staged = [libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents]
     # and the movies' FFmpeg's license (LGPL), when it is built in
     if getattr(sln, "with_ffmpeg", True):
         staged_ffmpeg_license = assets_dir / "FFmpeg-LICENSE.txt"
@@ -916,7 +913,7 @@ def generate_android_build(n: Writer, sln: Any) -> None:
         pool="console",
     )
     n.build(outputs=apk, rule="android_gradle",
-            inputs=[libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents, staged_bcdec_license,
+            inputs=[libmain, staged_sdl, staged_image, staged_brokers, staged_map_torrents,
                     timer, timer_notice],
             implicit=[SDL_DIR / SDL_ANDROID_MOUSE_LISTENER])
     n.build(outputs="android_apk", rule="phony", inputs=apk)

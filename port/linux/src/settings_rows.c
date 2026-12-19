@@ -330,6 +330,7 @@ static const char *const shadowrun_loadout_names[] = { "E3 DEMO", "GLIDER, VISIO
 static const char *const shadowrun_summon_choices[] = { "0", "1", NULL };
 static const char *const shadowrun_summon_names[] = { "ELEMENTAL", "SPIRIT BEAR", NULL };
 static const char *const shadowrun_tree_names[] = { "THROWN", "PLANTED", NULL };
+static const char *const shadowrun_weapon_slot_choices[] = { "1", "2", "3", "4", NULL };
 /* (the campaign LOAD CAMPAIGN plays, and what enemies drop in it) */
 static const char *const shadowrun_campaign_choices[] = { "artifact", "sp2", NULL };
 static const char *const shadowrun_campaign_names[] = { "THE ARTIFACT", "2004 MISSION", NULL };
@@ -507,8 +508,10 @@ static const struct settings_row settings_rows[] =
 		shadowrun_summon_names, 0, 0 },
 	{ _in_guide, "TREE OF LIFE", "shadowrun.tree_of_life", _kind_choices, shadowrun_summon_choices,
 		shadowrun_tree_names, 0, 0 },
+	{ _in_guide, "WEAPON SLOTS", "shadowrun.weapon_slots", _kind_choices, shadowrun_weapon_slot_choices, NULL, 0, 0 },
 	{ _in_guide, "DYNAMIC DIFFICULTY", "shadowrun.dynamic_difficulty", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_guide, "UNUSED ENEMIES", "shadowrun.unused_enemies", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_guide, "GUN MELEE", "shadowrun.gun_melee", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_guide, "CAMPAIGN", "shadowrun.campaign", _kind_choices, shadowrun_campaign_choices,
 		shadowrun_campaign_names, 0, 0 },
 	{ _in_guide, "AI DROPS", "shadowrun.ai_drops", _kind_choices, shadowrun_drop_choices, shadowrun_drop_names, 0, 0 },
@@ -1056,6 +1059,8 @@ static const char *const game_lines[] =
 	"game.forge",
 	"#MOUSE", "input.mouse_sensitivity",
 	"#CAPTURE", "clips.enabled", "clips.seconds",
+	/* (IMPORT MAPS: Android's, the Guide's own row, guide.c) */
+	"#MAPS", "@import_maps",
 	"#WORKSHOP", "game.workshop_steam", "paths.steam_downloads", "game.workshop_maps", "network.workshop_downloads",
 	"game.mcc_campaigns",
 #if HALO_MPBOTS
@@ -1094,9 +1099,9 @@ settings_page_count) */
 static const char *const shadowrun_lines[] =
 {
 	"shadowrun.version", "shadowrun.hud", "shadowrun.wheel", "shadowrun.buy_menu", "shadowrun.menus",
-	"shadowrun.objective_marker",
+	"shadowrun.objective_marker", "shadowrun.weapon_slots",
 	"shadowrun.campaign_loadout", "shadowrun.summon_elemental",
-	"shadowrun.tree_of_life", "shadowrun.dynamic_difficulty", "shadowrun.unused_enemies",
+	"shadowrun.tree_of_life", "shadowrun.dynamic_difficulty", "shadowrun.unused_enemies", "shadowrun.gun_melee",
 	/* (the campaign's level and drops, then the unused content's EXTRAS:
 	guide.c's own rows, shadowrun_abilities.c) */
 	"#CAMPAIGN", "shadowrun.campaign", "shadowrun.ai_drops",

@@ -232,7 +232,7 @@ static struct hud_nav_point_player_datum *nav_point_data;
 /* ---------- private code */
 
 /* port: find_nav_point's search, with no error for a nav point the map's
-HUD does not have (Headhunter's skull on the hills: port/linux/game/headhunter.c) */
+HUD does not have */
 short hud_nav_point_index(
 	char const *name)
 {
@@ -804,24 +804,26 @@ static void hud_nav_point_labels_draw(
 }
 #endif
 
-/* port: a named arrow can lack a sprite for just one view. Use the
-fallback's sprite, bounds and style together for that view only. */
-static struct hud_waypoint_arrow const *hud_nav_point_arrow(
+/* port: a nav point's arrow and its sprite for a view: the arrow's own, or,
+when it has none for that view, the fallback's (its sprite, bounds and
+style together); NULL for neither */
+static struct hud_waypoint_arrow *hud_nav_point_arrow(
 	short nav_index,
 	short waypoint_type,
 	char const *fallback_name,
 	struct bitmap_data const **bitmap,
 	real_rectangle2d const **clip)
 {
-	long bitmap_index = hud_globals->waypoint.arrow_bitmap.index;
+	long bitmap_group_index = hud_globals->waypoint.arrow_bitmap.index;
 
 	while (nav_index >= 0 && nav_index < hud_globals->waypoint.arrows.count)
 	{
-		struct hud_waypoint_arrow const *arrow = TAG_BLOCK_GET_ELEMENT(
+		struct hud_waypoint_arrow *arrow = TAG_BLOCK_GET_ELEMENT(
 			&hud_globals->waypoint.arrows, nav_index, struct hud_waypoint_arrow);
 
 		*bitmap = NULL;
-		hud_retrieve_bitmap_and_bounding_rect(bitmap_index, arrow->sequence_indices[waypoint_type], 0, bitmap, clip);
+		*clip = NULL;
+		hud_retrieve_bitmap_and_bounding_rect(bitmap_group_index, arrow->sequence_indices[waypoint_type], 0, bitmap, clip);
 		if (*bitmap && *clip)
 			return arrow;
 		if (!fallback_name)
@@ -832,11 +834,19 @@ static struct hud_waypoint_arrow const *hud_nav_point_arrow(
 	return NULL;
 }
 
-/* port: projection can turn an on-screen marker into an edge arrow.
-Choose the sprite after that decision, separately for each view. */
+void custom_render_nav_point(
+	short local_player_index,
+	real_point3d const *position,
+	short nav_index,
+	short waypoint_type)
+{
+	/* port: a goal's with an arrow in every view, its own alone */
+	hud_render_nav_point(local_player_index, position, nav_index, waypoint_type, FALSE, NULL);
+}
+
 void hud_render_nav_point(
 	short local_player_index,
-	real_point3d const *position_pointer,
+	real_point3d const *position,
 	short nav_index,
 	short waypoint_type,
 	boolean in_view_only,
@@ -844,122 +854,249 @@ void hud_render_nav_point(
 {
 	long return_eip = get_return_eip();
 	long stack_buffer[STACK_BUFFER_LENGTH];
-	real_point3d position;
+	struct hud_waypoint_arrow *arrow;
+	real_point3d view_point;
 	real distance;
-	real scale;
+	real arrow_scale;
 	real_point2d screen_position;
-	real a, b, ab, bx, ay;
+	real horizontal_radius;
+	real vertical_radius;
+	real vertical_component;
+	real horizontal_component;
+	real radius_product;
 	real theta;
+	/* port: an arrow at the screen's edge's turn, for a fallback arrow's own
+	rotation flag */
+	real edge_theta = 0.0f;
 
 	/* port: a HUD may have neither the requested arrow nor its fallback */
-	if (!hud_globals || nav_index == NONE || !VALID_INDEX(waypoint_type, NUMBER_OF_WAYPOINT_TYPES))
+	if (!hud_globals || nav_index == NONE || !VALID_INDEX(nav_index, hud_globals->waypoint.arrows.count) ||
+		!VALID_INDEX(waypoint_type, NUMBER_OF_WAYPOINT_TYPES))
+	{
 		return;
-	memset(stack_buffer, 0x62, sizeof(stack_buffer));
-	position = *position_pointer;
+	}
+	csmemset(stack_buffer, 0x62, sizeof(stack_buffer));
+
+	arrow = TAG_BLOCK_GET_ELEMENT(
+		&hud_globals->waypoint.arrows,
+		nav_index,
+		struct hud_waypoint_arrow);
+	view_point = *position;
 
 	{
+		long unit_index = local_player_get_player_index(local_player_index)==NONE ?
+			NONE :
+			player_get(local_player_get_player_index(local_player_index))->unit_index;
 		real_point3d cam_pos;
+		real delta_x;
+		real delta_y;
+		real delta_z;
 
-		unit_get_camera_position(local_player_get_player_index(local_player_index) == NONE ? NONE : player_get(local_player_get_player_index(local_player_index))->unit_index, &cam_pos);
-		distance = distance3d(&cam_pos, position_pointer);
+		unit_get_camera_position(unit_index, &cam_pos);
+
+		delta_x = position->x-cam_pos.x;
+		delta_y = position->y-cam_pos.y;
+		delta_z = position->z-cam_pos.z;
+		distance = square_root(
+			delta_x*delta_x + (delta_y*delta_y + delta_z*delta_z));
 	}
 
-	if (distance > 15.f)
+	if (distance>15.0f)
 	{
-		scale = 0.5f;
+		arrow_scale = 0.5f;
 	}
 	else
 	{
-		scale = (real)pow(1.f - distance / 15.f, 0.7) + 0.5f;
+		arrow_scale = (real)pow(
+			1.0f-distance*(1.0f/15.0f),
+			0.7) + 0.5f;
 	}
 #ifdef HALO_CUSTOM_EDITION
-	scale *= hud_bitmap_group_scale(hud_globals->waypoint.arrow_bitmap.index);
+	arrow_scale *= hud_bitmap_group_scale(hud_globals->waypoint.arrow_bitmap.index);
 #endif
 
-	matrix4x3_transform_point(&render.frustum.world_to_view, &position, &position);
-	if (waypoint_type == _waypoint_off_screen || !render_camera_view_to_screen(&render.camera, &render.frustum, &position, &screen_position))
+	matrix4x3_transform_point(
+		&render.frustum.world_to_view,
+		&view_point,
+		&view_point);
+
+	if (waypoint_type==_waypoint_off_screen ||
+		!render_camera_view_to_screen(
+			&render.camera,
+			&render.frustum,
+			&view_point,
+			&screen_position))
 	{
-		screen_position.x = position.x;
-		screen_position.y = -position.y;
+		screen_position.x = view_point.x;
+		screen_position.y = -view_point.y;
 		waypoint_type = _waypoint_off_screen;
 	}
 	else
 	{
-		screen_position.x -= render.camera.viewport_bounds.x0 + (render.camera.viewport_bounds.x1 - render.camera.viewport_bounds.x0) / 2;
-		screen_position.y -= render.camera.viewport_bounds.y0 + (render.camera.viewport_bounds.y1 - render.camera.viewport_bounds.y0) / 2;
+		screen_position.x -= (real)(
+			((render.camera.viewport_bounds.x1-render.camera.viewport_bounds.x0)/2) +
+			render.camera.viewport_bounds.x0);
+		screen_position.y -= (real)(
+			((render.camera.viewport_bounds.y1-render.camera.viewport_bounds.y0)/2) +
+			render.camera.viewport_bounds.y0);
 	}
 
-	a = ((render.camera.window_bounds.x1 - render.camera.window_bounds.x0) - (hud_globals->waypoint.right_offset + hud_globals->waypoint.left_offset)) / 2.f;
-	b = ((render.camera.window_bounds.y1 - render.camera.window_bounds.y0) - (hud_globals->waypoint.bottom_offset + hud_globals->waypoint.top_offset)) / 2.f;
-	ab = a * b;
-	bx = b * screen_position.x;
-	ay = a * screen_position.y;
-	theta = 0.f;
+	horizontal_radius =
+		((real)(render.camera.window_bounds.x1-render.camera.window_bounds.x0) -
+		(hud_globals->waypoint.right_offset+hud_globals->waypoint.left_offset))*0.5f;
+	vertical_radius =
+		((real)(render.camera.window_bounds.y1-render.camera.window_bounds.y0) -
+		(hud_globals->waypoint.bottom_offset+hud_globals->waypoint.top_offset))*0.5f;
+	radius_product = vertical_radius*horizontal_radius;
+	vertical_component = vertical_radius*screen_position.x;
+	horizontal_component = horizontal_radius*screen_position.y;
+	theta = 0.0f;
 
-	if (waypoint_type == _waypoint_off_screen || ab * ab <= bx * bx + ay * ay)
+	if (waypoint_type==_waypoint_off_screen ||
+		radius_product*radius_product <=
+		vertical_component*vertical_component + horizontal_component*horizontal_component)
 	{
-		real factor = square_root(ab * ab / (bx * bx + ay * ay));
+		real scale = square_root(
+			(radius_product*radius_product) /
+			(vertical_component*vertical_component + horizontal_component*horizontal_component));
 
-		screen_position.x *= factor;
-		screen_position.y *= factor;
 		waypoint_type = _waypoint_off_screen;
+		screen_position.x *= scale;
+		screen_position.y *= scale;
+
+		edge_theta = -arctangent(screen_position.x, screen_position.y);
+		if (!TEST_FLAG(arrow->flags, _hud_waypoint_dont_rotate_offscreen_bit))
+		{
+			theta = edge_theta;
+		}
 	}
 
-	match_assert("c:\\halo\\SOURCE\\interface\\hud_nav_points.c", 615, waypoint_type!=NONE);
-	/* port: in-view goals have no edge arrow */
-	if (waypoint_type != _waypoint_off_screen || !in_view_only)
+	screen_position.x += (real)(
+		(render.camera.viewport_bounds.x1-render.camera.viewport_bounds.x0)/2);
+	screen_position.y += (real)(
+		(render.camera.viewport_bounds.y1-render.camera.viewport_bounds.y0)/2);
+
+	match_assert(
+		"c:\\halo\\SOURCE\\interface\\hud_nav_points.c",
+		615,
+		waypoint_type!=NONE);
+
+	/* port: a goal in view only has no arrow at the screen's edge */
+	if (in_view_only && waypoint_type==_waypoint_off_screen)
+		return;
+
 	{
-		long bitmap_index = hud_globals->waypoint.arrow_bitmap.index;
+		long bitmap_group_index = hud_globals->waypoint.arrow_bitmap.index;
 		struct bitmap_data const *bitmap = NULL;
 		real_rectangle2d const *clip = NULL;
-		struct hud_waypoint_arrow const *arrow = hud_nav_point_arrow(
-			nav_index, waypoint_type, fallback_name, &bitmap, &clip);
 
-		if (arrow && _texture_cache_bitmap_get_hardware_format((struct bitmap_data *)bitmap, FALSE, TRUE))
+		/* port: with a fallback, the first of the arrow and it that has a
+		sprite for the view, at its own rotation */
+		if (fallback_name)
 		{
-			point2d corner;
-			byte alpha;
-			real_rgb_color rgb_temp;
+			struct hud_waypoint_arrow *chosen = hud_nav_point_arrow(nav_index, waypoint_type, fallback_name,
+				&bitmap, &clip);
 
-			/* port: the fallback arrow has its own rotation flag */
-			if (waypoint_type == _waypoint_off_screen && !TEST_FLAG(arrow->flags, _hud_waypoint_dont_rotate_offscreen_bit))
-				theta = -arctangent(screen_position.x, screen_position.y);
-			screen_position.x += (render.camera.viewport_bounds.x1 - render.camera.viewport_bounds.x0) / 2;
-			screen_position.y += (render.camera.viewport_bounds.y1 - render.camera.viewport_bounds.y0) / 2;
-			scale *= mcc_hud_bitmap_scale(bitmap_index); /* port: preserve MCC waypoint bitmap scaling. */
-			corner.x = (short)screen_position.x;
-			corner.y = (short)screen_position.y;
-			alpha = PIN(255 * fast_ftol_C(arrow->opacity), 0, 255);
-			pixel32_to_real_rgb_color(arrow->color, &rgb_temp);
-			rgb_temp.red *= PIN(1.f - arrow->fade, 0.f, 1.f);
-			rgb_temp.green *= PIN(1.f - arrow->fade, 0.f, 1.f);
-			rgb_temp.blue *= PIN(1.f - arrow->fade, 0.f, 1.f);
-			hud_draw_bitmap_direct(bitmap, _hud_anchor_center, &corner, clip, scale, theta, ((pixel32)alpha << 24) | real_rgb_color_to_pixel32(&rgb_temp), FALSE);
-
-			if (waypoint_type != _waypoint_off_screen)
+			if (!chosen)
+				return;
+			if (chosen != arrow)
 			{
-				struct hud_absolute_placement_definition placement;
-				struct number_hud_element_definition numbers;
-				real fractional_value;
+				arrow = chosen;
+				theta = waypoint_type==_waypoint_off_screen &&
+					!TEST_FLAG(arrow->flags, _hud_waypoint_dont_rotate_offscreen_bit) ? edge_theta : 0.0f;
+			}
+		}
+		else
+		{
+			hud_retrieve_bitmap_and_bounding_rect(
+				bitmap_group_index,
+				arrow->sequence_indices[waypoint_type],
+				0,
+				&bitmap,
+				&clip);
+		}
 
-				distance *= 3.048f;
-				memset(&placement, 0, sizeof(struct hud_absolute_placement_definition));
-				memset(&numbers, 0, sizeof(struct number_hud_element_definition));
+		if (bitmap && _texture_cache_bitmap_get_hardware_format(
+			(struct bitmap_data *)bitmap, FALSE, TRUE))
+		{
+			point2d point;
+			real_rgb_color rgb_temp;
+			byte alpha;
+			real fade;
+
+#ifndef HALO_CUSTOM_EDITION
+			arrow_scale *= mcc_hud_bitmap_scale(bitmap_group_index);
+#endif
+			/* port: (with Custom Edition's, the arrow's group scale is
+			hud_bitmap_group_scale's above, an MCC map's too: MCC's stock
+			arrows are twice the Xbox's with the 0.5 HUD scale. Its MCC scale
+			on top of that drew them at a quarter of their size) */
+			point.x = (short)(long)screen_position.x;
+			point.y = (short)(long)screen_position.y;
+			alpha = (byte)PIN(fast_ftol_C(arrow->opacity)*255, 0, 255);
+			pixel32_to_real_rgb_color(arrow->color, &rgb_temp);
+			fade = 1.0f-arrow->fade;
+			rgb_temp.red *= PIN(fade, 0.0f, 1.0f);
+			rgb_temp.green *= PIN(fade, 0.0f, 1.0f);
+			rgb_temp.blue *= PIN(fade, 0.0f, 1.0f);
+
+			hud_draw_bitmap_direct(
+				bitmap,
+				_hud_anchor_center,
+				&point,
+				clip,
+				arrow_scale,
+				theta,
+				((pixel32)alpha<<24) | real_rgb_color_to_pixel32(&rgb_temp),
+				FALSE);
+
+			if (waypoint_type!=_waypoint_off_screen)
+			{
+				struct number_hud_element_definition numbers;
+				struct hud_absolute_placement_definition placement;
+				real decimal_modulus;
+				real bitmap_extent;
+
+				distance *= 3.0480001f;
+				csmemset(&placement, 0, sizeof(placement));
+				csmemset(&numbers, 0, sizeof(numbers));
+
 				placement.corner = _hud_anchor_top_left;
-				numbers.colors.color = ((pixel32)alpha << 24) | real_rgb_color_to_pixel32(&rgb_temp);
-				numbers.colors.flash_color = ((pixel32)alpha << 24) | real_rgb_color_to_pixel32(&rgb_temp);
+				numbers.colors.color =
+					((pixel32)alpha<<24) | real_rgb_color_to_pixel32(&rgb_temp);
+				numbers.colors.flash_color =
+					((pixel32)alpha<<24) | real_rgb_color_to_pixel32(&rgb_temp);
 				numbers.digits = 3;
 				numbers.fractional_digits = 1;
-				numbers.number_flags = FLAG(_hud_number_show_all_leading_zeros_bit) | FLAG(_hud_number_show_trailing_m_bit);
+				numbers.number_flags =
+					FLAG(_hud_number_show_all_leading_zeros_bit) |
+					FLAG(_hud_number_show_trailing_m_bit);
 
-				numbers.placement.offset.x = corner.x + (bitmap->width * (clip->x1 - clip->x0) / 2.f) * scale * 0.33f;
-				numbers.placement.offset.y = corner.y + (bitmap->height * (clip->y1 - clip->y0) / 2.f) * scale * 0.66f;
-				numbers.placement.offset.x -= render.camera.window_bounds.x0 - render.camera.viewport_bounds.x0;
-				numbers.placement.offset.y -= render.camera.window_bounds.y0 - render.camera.viewport_bounds.y0;
+				bitmap_extent =
+					((clip->x1-clip->x0)*(real)bitmap->width)*0.5f;
+				numbers.placement.offset.x = (short)(long)(
+					bitmap_extent*arrow_scale*0.33000001f + (real)point.x);
+				bitmap_extent =
+					((clip->y1-clip->y0)*(real)bitmap->height)*0.5f;
+				numbers.placement.offset.y = (short)(long)(
+					bitmap_extent*arrow_scale*0.66000003f + (real)point.y);
+				numbers.placement.offset.x -= render.camera.window_bounds.x0;
+				numbers.placement.offset.x += render.camera.viewport_bounds.x0;
+				numbers.placement.offset.y -= render.camera.window_bounds.y0;
+				numbers.placement.offset.y += render.camera.viewport_bounds.y0;
+				/* port: a point on the screen beside the arrow, not an
+				element anchored to a corner: an MCC map's corner frame
+				(mcc_hud_anchor_point) would move it up and left */
+#if !defined(HALO_MCC) || HALO_MCC
+				numbers.placement.pad = MCC_HUD_NATIVE_FRAME;
+#endif
 
-				fractional_value = power(10.f, 4.f);
+				decimal_modulus = (real)pow(10.0, 4.0);
 				{
-					short decimal_value = (short)fast_ftol(fmod(fabs((real)(fractional_value * distance)), fractional_value));
+					short decimal_value = (short)fast_ftol(
+						(real)fmod(
+							fabs(decimal_modulus*distance),
+							decimal_modulus));
 
 #ifdef HALO_CUSTOM_EDITION
 					if (hud_nav_point_labels.holding)
@@ -978,33 +1115,25 @@ void hud_render_nav_point(
 					}
 					else
 #endif
-					hud_draw_numbers(local_player_index, &placement, &numbers,
-						fast_ftol_C(distance), decimal_value,
+					hud_draw_numbers(
+						local_player_index,
+						&placement,
+						&numbers,
+						(short)fast_ftol_C(distance),
+						decimal_value,
 						/* port (OpenCE's): as Halo PC draws it on a Custom
 						Edition map (hud_draw_numbers) */
-						FLAG(_hud_draw_halo_pc_waypoint_bit), 0, 0.f);
+						FLAG(_hud_draw_halo_pc_waypoint_bit),
+						0,
+						0.0f);
 				}
 			}
 		}
 	}
 
-	{
-		short corrupt_index = check_stack_buffer(stack_buffer);
-		match_vassert("c:\\halo\\SOURCE\\interface\\hud_nav_points.c", 675, return_eip == get_return_eip(), "corrupt return address!");
-		match_vassert("c:\\halo\\SOURCE\\interface\\hud_nav_points.c", 675, corrupt_index == NONE, csprintf(temporary, "corrupt stack at %d!", corrupt_index));
-	}
+	match_assert_stack_frame("c:\\halo\\SOURCE\\interface\\hud_nav_points.c", 675);
 
 	return;
-}
-
-/* port: scripted nav points keep their own arrow in every view */
-void custom_render_nav_point(
-	short local_player_index,
-	real_point3d const *position,
-	short nav_index,
-	short waypoint_type)
-{
-	hud_render_nav_point(local_player_index, position, nav_index, waypoint_type, FALSE, NULL);
 }
 
 void hud_render_nav_points(
@@ -1054,8 +1183,10 @@ void hud_render_nav_points(
 						nav_point->reference_index,
 						&position,
 						&radius);
-					/* port: where the frame draws the object, so the marker
-					does not step once a tick (render_interpolation.c) */
+					/* port: over the object as it is drawn between ticks, not
+					where the last tick left it (a step behind or ahead of a
+					moving ally or vehicle in most frames);
+					port/linux/game/render_interpolation.c */
 					render_interpolation_object_point(nav_point->reference_index, &position);
 				}
 				break;
@@ -1112,8 +1243,10 @@ void hud_render_nav_points(
 	}
 
 	game_engine_render_nav_points(local_player_index);
-	/* port: MCC campaign markers have separate state (mcc_campaign.c) */
-	mcc_campaign_render(local_player_index);
+	/* port: MCC campaign markers have separate state (mcc_campaign.c). */
+	{
+		mcc_campaign_render(local_player_index);
+	}
 
 	return;
 }

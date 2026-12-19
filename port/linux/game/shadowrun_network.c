@@ -43,6 +43,17 @@ there, goes without them (with no entries it finds and reads them). The options
 also come alone, as the whole datagram, once a second from a host's
 lobby, so a joining player has them before the map loads.
 
+The spells' scenery (Strangle's thorns, Tree of Life's trees: scenery,
+which the netcode does not send) comes in its own datagrams on the same
+message with the state, from the host's places for them
+(shadowrun_abilities.h): 'S', 'W', 1, the first place and the place after
+the last that it speaks for (u8 each), its count (u8), then each standing
+(SHADOWRUN_NETWORK_SCENERY_SIZE): its place (u8), definition (i32), x y z,
+its forward's i and j and its scale (f32 each). A client makes, moves,
+sizes and deletes its own copies to match, every place in the range not
+named having none; a reader that knows none of it finds no version 1 and
+passes it over, as it does the options alone.
+
 Request: version, count, then each (8 bytes): number (u16), the player's
 absolute index (u8), kind (u8: shadowrun_network.h), argument (i32: a
 buy menu item's index, a teammate's absolute index, a slot).
@@ -69,6 +80,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #ifdef HALO_GAME_BROWSER
 #include "../src/delta_wire.h"
 #include "../src/delta_peer.h"
+#include "shadowrun_console_link.h"
 #endif
 
 #include <string.h>
@@ -83,6 +95,8 @@ enum
 	SHADOWRUN_NETWORK_HEADER_SIZE = 21,
 	SHADOWRUN_NETWORK_ENTRY_SIZE = 42,
 	SHADOWRUN_NETWORK_REQUEST_SIZE = 8,
+	SHADOWRUN_NETWORK_SCENERY_HEADER_SIZE = 6,
+	SHADOWRUN_NETWORK_SCENERY_SIZE = 29,
 	/* (the most of either a datagram holds) */
 	SHADOWRUN_NETWORK_PAYLOAD = 1188,
 	SHADOWRUN_NETWORK_STATE_TICKS = 3,
@@ -192,6 +206,51 @@ static int shadowrun_network_write_entry(
 }
 
 #ifdef HALO_GAME_BROWSER
+
+/* (a real's bits, little endian) */
+static void putreal(byte *at, real value)
+{
+	unsigned int bits;
+
+	csmemcpy(&bits, &value, sizeof(bits));
+	put32(at, (long)bits);
+}
+
+static real getreal(byte const *at)
+{
+	unsigned int bits = (unsigned int)get32(at);
+	real value;
+
+	csmemcpy(&value, &bits, sizeof(value));
+	return value;
+}
+
+/* (the messages' ways: Delta Peer's, or the console link's. A client's
+requests go over Delta Peer where its host agreed to shadowrun, else over
+the link to a console host (shadowrun_console_link.c); a host's state goes
+over Delta Peer, or the link alone in the test of a console host) */
+static int shadowrun_network_carry_clients(
+	void)
+{
+	return shadowrun_network_console_host() ? shadowrun_console_link_clients() : delta_peer_game_shadowrun_clients();
+}
+
+static int shadowrun_network_carry_state(
+	byte const *bytes,
+	int size)
+{
+	return shadowrun_network_console_host() ? shadowrun_console_link_send_state(bytes, size) :
+		delta_peer_game_send_shadowrun_state(-1, bytes, size);
+}
+
+static int shadowrun_network_carry_request(
+	byte const *bytes,
+	int size)
+{
+	return delta_peer_game_shadowrun_ready() ? delta_peer_game_send_shadowrun_request(bytes, size) :
+		shadowrun_console_link_send_request(bytes, size);
+}
+
 /* after a state's entries: each entry's race, then the host's options */
 static int shadowrun_network_write_tails(
 	byte *at,
@@ -213,7 +272,7 @@ static void shadowrun_network_send_state(
 	int size, count = 0;
 	byte flags = 0;
 
-	if (!player_data || !delta_peer_game_shadowrun_clients())
+	if (!player_data || !shadowrun_network_carry_clients())
 		return;
 	game_engine_shadowrun_network_round(&round);
 	if (round.buy_phase) flags |= 0x01;
@@ -247,7 +306,7 @@ static void shadowrun_network_send_state(
 			each with the host's options after its entries) */
 			message[20] = (byte)count;
 			size += shadowrun_network_write_tails(message + size, races, count);
-			delta_peer_game_send_shadowrun_state(-1, message, size);
+			shadowrun_network_carry_state(message, size);
 			size = SHADOWRUN_NETWORK_HEADER_SIZE;
 			count = 0;
 		}
@@ -261,7 +320,95 @@ static void shadowrun_network_send_state(
 	}
 	message[20] = (byte)count;
 	size += shadowrun_network_write_tails(message + size, races, count);
-	delta_peer_game_send_shadowrun_state(-1, message, size);
+	shadowrun_network_carry_state(message, size);
+}
+
+/* the spells' scenery standing, by its places, as many datagrams as it
+takes, each speaking for its range of places */
+static void shadowrun_network_send_scenery(
+	void)
+{
+	byte message[SHADOWRUN_NETWORK_PAYLOAD];
+	long index = 0;
+
+	if (!shadowrun_network_carry_clients())
+		return;
+	while (index < MAXIMUM_SHADOWRUN_SPELL_SCENERY)
+	{
+		int size = SHADOWRUN_NETWORK_SCENERY_HEADER_SIZE;
+		long first = index, count = 0;
+
+		for (; index < MAXIMUM_SHADOWRUN_SPELL_SCENERY && size + SHADOWRUN_NETWORK_SCENERY_SIZE <= SHADOWRUN_NETWORK_PAYLOAD &&
+			count < 0xFF; index++)
+		{
+			struct shadowrun_spell_scenery scenery;
+			byte *at = message + size;
+
+			if (!shadowrun_abilities_spell_scenery(index, &scenery))
+				continue;
+			at[0] = (byte)index;
+			put32(at + 1, scenery.definition_index);
+			putreal(at + 5, scenery.position.x);
+			putreal(at + 9, scenery.position.y);
+			putreal(at + 13, scenery.position.z);
+			putreal(at + 17, scenery.forward_i);
+			putreal(at + 21, scenery.forward_j);
+			putreal(at + 25, scenery.scale);
+			size += SHADOWRUN_NETWORK_SCENERY_SIZE;
+			count++;
+		}
+		message[0] = 'S';
+		message[1] = 'W';
+		message[2] = 1;
+		message[3] = (byte)first;
+		message[4] = (byte)index;
+		message[5] = (byte)count;
+		shadowrun_network_carry_state(message, size);
+	}
+}
+
+/* (a client) the host's word on a range of the spells' scenery */
+static void shadowrun_network_client_scenery(
+	unsigned char const *bytes,
+	int size)
+{
+	boolean named[MAXIMUM_SHADOWRUN_SPELL_SCENERY];
+	long first, end, count, entry, index;
+
+	if (size < SHADOWRUN_NETWORK_SCENERY_HEADER_SIZE || bytes[2] != 1)
+		return;
+	first = bytes[3];
+	end = bytes[4];
+	count = bytes[5];
+	if (first >= end || end > MAXIMUM_SHADOWRUN_SPELL_SCENERY ||
+		size < SHADOWRUN_NETWORK_SCENERY_HEADER_SIZE + count * SHADOWRUN_NETWORK_SCENERY_SIZE)
+	{
+		return;
+	}
+	csmemset(named, 0, sizeof(named));
+	for (entry = 0; entry < count; entry++)
+	{
+		unsigned char const *at = bytes + SHADOWRUN_NETWORK_SCENERY_HEADER_SIZE + entry * SHADOWRUN_NETWORK_SCENERY_SIZE;
+		struct shadowrun_spell_scenery scenery;
+
+		index = at[0];
+		if (index < first || index >= end)
+			continue;
+		scenery.definition_index = get32(at + 1);
+		scenery.position.x = getreal(at + 5);
+		scenery.position.y = getreal(at + 9);
+		scenery.position.z = getreal(at + 13);
+		scenery.forward_i = getreal(at + 17);
+		scenery.forward_j = getreal(at + 21);
+		scenery.scale = getreal(at + 25);
+		named[index] = TRUE;
+		shadowrun_abilities_network_set_spell_scenery(index, &scenery);
+	}
+	for (index = first; index < end; index++)
+	{
+		if (!named[index])
+			shadowrun_abilities_network_set_spell_scenery(index, NULL);
+	}
 }
 
 /* a machine's requests: each of its own players' newer than the last
@@ -417,6 +564,13 @@ static void shadowrun_network_client_state(
 	long count, index;
 
 	(void)context;
+	/* (the spells' scenery) */
+	if (shadowrun_mode_active() && size >= 3 && bytes[0] == 'S' && bytes[1] == 'W')
+	{
+		if (network_game_distributed_client() && player_data)
+			shadowrun_network_client_scenery(bytes, size);
+		return;
+	}
 	/* (the host's options alone, from its lobby: shadowrun_mode.c) */
 	if (shadowrun_mode_active() && size >= 2 && bytes[0] == 'S' && bytes[1] == 'O')
 	{
@@ -559,13 +713,33 @@ static void shadowrun_network_send_requests(
 		return;
 	message[0] = SHADOWRUN_NETWORK_VERSION;
 	message[1] = (byte)count;
-	delta_peer_game_send_shadowrun_request(message, (int)(2 + count * SHADOWRUN_NETWORK_REQUEST_SIZE));
+	shadowrun_network_carry_request(message, (int)(2 + count * SHADOWRUN_NETWORK_REQUEST_SIZE));
 	shadowrun_network.last_send_time = game_time_get();
 }
 
 static struct delta_peer_shadowrun const shadowrun_network_handlers =
 {
 	NULL, shadowrun_network_client_state, shadowrun_network_host_request
+};
+
+static void shadowrun_network_link_state(
+	unsigned char const *bytes,
+	int size)
+{
+	shadowrun_network_client_state(NULL, bytes, size);
+}
+
+static void shadowrun_network_link_request(
+	int machine_index,
+	unsigned char const *bytes,
+	int size)
+{
+	shadowrun_network_host_request(NULL, machine_index, bytes, size);
+}
+
+static struct shadowrun_console_link_handlers const shadowrun_network_link_handlers =
+{
+	shadowrun_network_link_state, shadowrun_network_link_request
 };
 #endif
 
@@ -581,7 +755,66 @@ void shadowrun_network_register(
 		return;
 	registered = TRUE;
 	delta_peer_game_set_shadowrun(&shadowrun_network_handlers);
+	shadowrun_console_link_set(&shadowrun_network_link_handlers);
 	shadowrun_mode_log("network: its Delta Peer messages offered (shadowrun)");
+#endif
+}
+
+/* the test of a console host (debug.shadowrun_console_host): a desktop host
+in Shadowrun mode plays as a Shadowthingy XBE does, its state and options
+over the console link alone and no machine dropped for lacking Delta Peer's
+shadowrun. Run it with network.protocol "opence", so its game says nothing
+of Delta, as a console's */
+boolean shadowrun_network_console_host(
+	void)
+{
+#ifdef HALO_GAME_BROWSER
+	boolean config_boolean(char const *name);
+
+	return shadowrun_mode_active() && config_boolean("debug.shadowrun_console_host");
+#else
+	return FALSE;
+#endif
+}
+
+/* each frame, a client's: its host's address and its machine's index, while
+it is in a game whose host said nothing of Delta. Only in Shadowrun mode: a
+host in the mode that speaks no Delta is a console's, so the game type's
+messages go over the console link (shadowrun_console_link.c) */
+void shadowrun_network_console_link_client_frame(
+	boolean joined,
+	unsigned long host_address,
+	long machine_index)
+{
+#ifdef HALO_GAME_BROWSER
+	static boolean said;
+	boolean on = joined && shadowrun_mode_active();
+
+	shadowrun_console_link_client_frame(on, host_address, (int)machine_index);
+	if (on && !said && shadowrun_console_link_client_joined())
+		shadowrun_mode_log("network: the host speaks no Delta: the console link (port 5161) carries the game type");
+	said = on && shadowrun_console_link_client_joined();
+#else
+	(void)joined;
+	(void)host_address;
+	(void)machine_index;
+#endif
+}
+
+/* each frame, the host's in the test of a console host: its joined
+machines, by index, with each one's address */
+void shadowrun_network_console_link_host_frame(
+	unsigned char const *machine_indices,
+	unsigned long const *addresses,
+	int count)
+{
+#ifdef HALO_GAME_BROWSER
+	if (shadowrun_network_console_host())
+		shadowrun_console_link_host_frame(machine_indices, addresses, count);
+#else
+	(void)machine_indices;
+	(void)addresses;
+	(void)count;
 #endif
 }
 
@@ -606,8 +839,8 @@ void shadowrun_network_frame(
 		static boolean said;
 		int sent = 0;
 
-		if (delta_peer_game_shadowrun_clients())
-			sent = delta_peer_game_send_shadowrun_state(-1, message, shadowrun_mode_host_options_write(message));
+		if (shadowrun_network_carry_clients())
+			sent = shadowrun_network_carry_state(message, shadowrun_mode_host_options_write(message));
 		if (sent && !said)
 		{
 			said = TRUE;
@@ -630,6 +863,24 @@ boolean shadowrun_network_client(
 	return shadowrun_mode_active() && network_game_distributed_client();
 }
 
+boolean shadowrun_network_request_pending(
+	long player_index,
+	long kind)
+{
+	long absolute_index = player_index != NONE ? DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) : NONE;
+	long index;
+
+	for (index = 0; index < MAXIMUM_SHADOWRUN_PENDING_REQUESTS; index++)
+	{
+		if (shadowrun_network.pending[index].used && shadowrun_network.pending[index].kind == kind &&
+			shadowrun_network.pending[index].player == absolute_index)
+		{
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
 void shadowrun_network_update(
 	void)
 {
@@ -641,7 +892,10 @@ void shadowrun_network_update(
 	if (game_connection() == _game_connection_network_server)
 	{
 		if (now % SHADOWRUN_NETWORK_STATE_TICKS == 0)
+		{
 			shadowrun_network_send_state();
+			shadowrun_network_send_scenery();
+		}
 	}
 	else if (network_game_distributed_client())
 	{

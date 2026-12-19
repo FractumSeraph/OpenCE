@@ -76,6 +76,7 @@ symbols in this file:
 #include "objects/objects.h"
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_regions.h" /* port: port/linux/game/stubbs_regions.c */
+#include "stubbs_looks.h" /* port: port/linux/game/stubbs_looks.c */
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_geometry.h"
 #include "render/render.h"
@@ -1600,6 +1601,10 @@ void render_model(
 		}
 		else
 		{
+			/* port: Stubbs's model shaders' bump maps are drawn by the
+			detail level (stubbs_looks.c) */
+			if (stubbs_mode_active())
+				stubbs_looks_model_detail_level(geometry_detail_level_index);
 			rasterizer_model_begin(&model_parameters, FALSE);
 		}
 		render_model_parts(
@@ -1619,6 +1624,8 @@ void render_model(
 		else
 		{
 			rasterizer_model_end();
+			if (stubbs_mode_active())
+				stubbs_looks_model_detail_level(NONE);
 		}
 	}
 

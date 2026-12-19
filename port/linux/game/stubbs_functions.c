@@ -45,6 +45,7 @@ and return none, 0 or false.
 #include "stubbs_functions.h"
 #include "stubbs_campaign.h"
 #include "stubbs_player.h"
+#include "stubbs_looks.h"
 #include "stubbs_horde.h"
 #include "stubbs_engine.h"
 #include "shadowrun_mode.h"
@@ -159,6 +160,9 @@ static struct stubbs_function stubbs_functions[] =
 	STUBBS_FUNCTION("ai_end_flee", _hs_type_void, 1, NULL, { _hs_type_ai }),
 	STUBBS_FUNCTION("objects_distance", _hs_type_real, 2, NULL, { _hs_type_object_list, _hs_type_object }),
 	STUBBS_FUNCTION("player_action_test_possess", _hs_type_boolean, 0, NULL, { 0 }),
+	/* (in the retail game's table, though no map calls them) */
+	STUBBS_FUNCTION("player_action_test_limb_tear", _hs_type_boolean, 0, NULL, { 0 }),
+	STUBBS_FUNCTION("player_action_test_limb_tear_enabled", _hs_type_boolean, 0, NULL, { 0 }),
 	STUBBS_FUNCTION("breakable_surfaces_broken", _hs_type_boolean, 1, NULL, { _hs_type_string }),
 	STUBBS_FUNCTION("ui_map_first_load", _hs_type_boolean, 0, NULL, { 0 }),
 	STUBBS_FUNCTION("main_menu_show", _hs_type_void, 0, NULL, { 0 }),
@@ -201,7 +205,8 @@ static long stubbs_objects_each(long object_list, void (*each)(long object_index
 }
 
 /* the functions another part of the mode makes real, each through its hook
-(stubbs_campaign.c, stubbs_player.c, stubbs_image_effects.c): TRUE once it
+(stubbs_campaign.c, stubbs_player.c, stubbs_image_effects.c,
+stubbs_looks.c): TRUE once it
 has returned the call's value. Each argument is a script value's 32 bits
 (a string's an Xbox address, a real's its bits) */
 static boolean stubbs_function_routed(
@@ -220,7 +225,8 @@ static boolean stubbs_function_routed(
 		_stricmp(name, "image_effect_end") && _stricmp(name, "unit_finishing_move") &&
 		_stricmp(name, "ai_set_resurrection_group") && _stricmp(name, "unit_special_attack") &&
 		_stricmp(name, "unit_special_attack_get_count") && _stricmp(name, "unit_special_attack_set_count") &&
-		_stricmp(name, "player_move_origin"))
+		_stricmp(name, "player_move_origin") && _stricmp(name, "camera_video_enable") &&
+		_stricmp(name, "camera_video_set"))
 	{
 		return FALSE;
 	}
@@ -264,6 +270,12 @@ static boolean stubbs_function_routed(
 		stubbs_horde_unit_finishing_move(arguments[0]);
 	else if (!_stricmp(name, "ai_set_resurrection_group"))
 		stubbs_horde_set_resurrection_group(arguments[0]);
+	/* the TVs' video camera (stubbs_looks.c): (camera_video_enable
+	<boolean>) and (camera_video_set <cutscene camera point>) */
+	else if (!_stricmp(name, "camera_video_enable"))
+		stubbs_looks_video_enable((boolean)(arguments[0] & 0xFF));
+	else if (!_stricmp(name, "camera_video_set"))
+		stubbs_looks_video_set((short)arguments[0]);
 	/* (image_effect_end) */
 	else
 		stubbs_image_effect_end();
@@ -342,6 +354,7 @@ enum
 	_stubbs_action_dance_left_bit,
 	_stubbs_action_dance_right_bit,
 	_stubbs_action_abandon_bit,
+	_stubbs_action_limb_tear_bit,
 };
 
 /* how far the stick goes before a dance step counts (and it must be the
@@ -406,6 +419,12 @@ void stubbs_functions_action_reset(
 {
 	stubbs_action_flags = 0;
 }
+
+void stubbs_functions_action_note_limb_tear(
+	void)
+{
+	stubbs_action_flags |= FLAG(_stubbs_action_limb_tear_bit);
+}
 #endif
 
 /* the action tests by name, and what each is true for (the retail game's
@@ -442,6 +461,9 @@ static struct
 	{ "player_action_test_vehicle_enter", _stubbs_action_action_bit },
 	{ "player_action_test_whistle_enabled", NONE },
 	{ "player_action_test_shove_enabled", NONE },
+	/* (a limb tear started: stubbs_horde.c) */
+	{ "player_action_test_limb_tear", _stubbs_action_limb_tear_bit },
+	{ "player_action_test_limb_tear_enabled", NONE },
 };
 
 /* returns TRUE once it has returned the call's value */

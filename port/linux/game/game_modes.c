@@ -16,9 +16,12 @@ struct game_variant_options, from mode on), which a saved gametype keeps
   the zombies win when no human is left, the humans when the time runs out.
 - Gun Game (gun_game.c): free for all. Each kill gives the killer the next
   weapon of a list; a kill with the last wins.
-- Headhunter (headhunter.c): free for all or on teams. A player killed drops
-  skulls, which those who walk over them carry to a hill to score; its
-  built-in gametypes play two hills at once, which move each minute.
+- Headhunter: free for all or on teams. A player killed drops skulls, which
+  those who walk over them carry to a hill to score; its hill moves each
+  minute. This fork plays ChupathingyCE's (port/linux/game/headhunter.c,
+  hooked into game_engine_king.c, one hill): this mode byte turns it on
+  (game.c's game_mode_options_from_variant_options), and OpenCE's two hills
+  at once are not hosted.
 - Hardcore: no motion sensor, no aim assist, and a kill restores the
   killer's health and shields.
 
@@ -52,17 +55,14 @@ enum
 	VEHICLE_SET_NONE = 1
 };
 
-/* Headhunter's built-in gametypes: skulls to win, two hills at once (Halo:
-Reach's drop zones), which move each minute (game_engine_king.c's
-HILL_MOVE_TIME) to hills not in play where the map has others, their nav
-points only while in view (game_engine.c's _radar_nav_point_in_view: a build
-without it shows none), and seconds to respawn on either (King's are 5, Team
-King's 10) */
+/* Headhunter's built-in gametypes: skulls to win, a hill which moves each
+minute (game_engine_king.c), its nav point only while in view (game_engine.c's
+_radar_nav_point_in_view: a build without it shows none), and seconds to
+respawn on either (King's are 5, Team King's 10) */
 enum
 {
 	HEADHUNTER_SKULLS_TO_WIN = 25,
 	HEADHUNTER_TEAM_SKULLS_TO_WIN = 50,
-	HEADHUNTER_HILLS_AT_ONCE = 2,
 	HEADHUNTER_GOAL_RADAR = 3,
 	HEADHUNTER_RESPAWN_SECONDS = 5
 };
@@ -210,7 +210,6 @@ void game_modes_gametype(
 		variant->universal_variant.score_to_win = index == _gametype_team_headhunter ?
 			HEADHUNTER_TEAM_SKULLS_TO_WIN : HEADHUNTER_SKULLS_TO_WIN;
 		variant->game_engine_variant.king.moving_hill = TRUE;
-		variant->game_engine_variant.king.multi_hill = HEADHUNTER_HILLS_AT_ONCE;
 		variant->universal_variant.goal_radar = HEADHUNTER_GOAL_RADAR;
 		variant->universal_variant.respawn_time = HEADHUNTER_RESPAWN_SECONDS * TICKS_PER_SECOND;
 		/* everyone starts with an assault rifle and a pistol, whatever the map
@@ -441,7 +440,8 @@ struct game_engine *game_modes_engine(
 	case _game_mode_gun_game:
 		return gun_game_engine_get(engine);
 	case _game_mode_headhunter:
-		return headhunter_engine_get(engine);
+		/* (ChupathingyCE's, in King's own engine: headhunter.c) */
+		break;
 	}
 	return engine;
 }

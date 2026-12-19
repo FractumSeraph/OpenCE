@@ -32,7 +32,7 @@ enum
 	/* the files, at most */
 	SERVER_PLAYLIST_TEXT_SIZE = 8192,
 	SERVER_GAMETYPE_TEXT_SIZE = 4096,
-	SERVER_SETTINGS_TEXT_SIZE = 4096,
+	SERVER_SETTINGS_TEXT_SIZE = 8192,
 	/* a game type's title (its name in the game, 11 characters) with its end */
 	SERVER_GAMETYPE_TITLE_SIZE = 12,
 	/* a path in the data folder the settings name, with its end */
@@ -206,6 +206,14 @@ enum
 	opponent rides in may be taken. A gametype with it on is what turns the
 	server's hosting of the rule on (docs/opence-compat.md) */
 	SERVER_GAMETYPE_ENEMY_VEHICLE_ENTRY,
+	/* Headhunter (King's): the mode byte 4 of the further options, as
+	OpenCE has it (docs/modes.md) */
+	SERVER_GAMETYPE_HEADHUNTER,
+	/* the grenades of each kind every player spawns with: "default" (the
+	game's own count) or "0" to "4"; their values are the further options'
+	bytes, the count plus one (server_gametype_mode_options) */
+	SERVER_GAMETYPE_FRAG_GRENADES,
+	SERVER_GAMETYPE_PLASMA_GRENADES,
 
 	SERVER_GAMETYPE_FIELDS,
 	/* a side's vehicles, "pc": every one the map places, as Halo PC places
@@ -369,6 +377,65 @@ enum
 	gametype's from the next map; both off unless set */
 	SERVER_SETTING_ENEMY_VEHICLE_ENTRY,
 	SERVER_SETTING_ENEMY_VEHICLE_ENTRY_OVERRIDE_GAMETYPE,
+	/* the welcome reaches every player, Custom Edition's and OpenCE's too,
+	ce_welcome and opence_welcome_text in its place for theirs when set
+	(port/linux/game/chat.h): off unless set */
+	SERVER_SETTING_WELCOME_EVERYONE,
+	/* each join kept in join_history.txt, with the machine's hardware id
+	and address (server_joins.h): off unless set; and how many days a line
+	is kept */
+	SERVER_SETTING_JOIN_HISTORY,
+	SERVER_SETTING_JOIN_HISTORY_DAYS,
+	/* the combat log (server_combat.h, server/docs/combat.md): written at
+	all (on unless set off), and the days its files are kept */
+	SERVER_SETTING_COMBAT_LOG,
+	SERVER_SETTING_COMBAT_LOG_DAYS,
+	/* its suspicion flags: looked for at all, each rule's threshold (0 off)
+	and action (0 none, 1 kick, 2 ban), and a ban's minutes (0: for ever) */
+	SERVER_SETTING_COMBAT_FLAGS,
+	SERVER_SETTING_FLAG_FIRE_RATE,
+	SERVER_SETTING_FLAG_DAMAGE,
+	SERVER_SETTING_FLAG_NO_SHOTS,
+	SERVER_SETTING_FLAG_DISTANCE,
+	SERVER_SETTING_FLAG_FAST_KILLS,
+	SERVER_SETTING_FLAG_FAST_KILLS_COUNT,
+	SERVER_SETTING_FLAG_FAST_KILLS_MINUTES,
+	SERVER_SETTING_FLAG_AIM_SNAP,
+	SERVER_SETTING_FLAG_FIRE_RATE_ACTION,
+	SERVER_SETTING_FLAG_DAMAGE_ACTION,
+	SERVER_SETTING_FLAG_NO_SHOTS_ACTION,
+	SERVER_SETTING_FLAG_DISTANCE_ACTION,
+	SERVER_SETTING_FLAG_FAST_KILLS_ACTION,
+	SERVER_SETTING_FLAG_AIM_SNAP_ACTION,
+	SERVER_SETTING_FLAG_HEADSHOT_SHARE,
+	SERVER_SETTING_FLAG_HEADSHOT_SHARE_HITS,
+	SERVER_SETTING_FLAG_REFUSED_SHARE,
+	SERVER_SETTING_FLAG_NO_SIGHT,
+	SERVER_SETTING_FLAG_KILLS_PER_MINUTE,
+	SERVER_SETTING_FLAG_HEADSHOT_SHARE_ACTION,
+	SERVER_SETTING_FLAG_REFUSED_SHARE_ACTION,
+	SERVER_SETTING_FLAG_NO_SIGHT_ACTION,
+	SERVER_SETTING_FLAG_KILLS_PER_MINUTE_ACTION,
+	SERVER_SETTING_FLAG_BAN_MINUTES,
+	/* the host's stricter checks of its clients' hit reports
+	(network_damage_checks.h): each off unless set; the rate margin and
+	burst Halo's own unless set */
+	SERVER_SETTING_HIT_REGION_CHECK,
+	SERVER_SETTING_HIT_SHOT_CHECK,
+	SERVER_SETTING_HIT_REPORT_RATE_PERCENT,
+	SERVER_SETTING_HIT_REPORT_BURST_MS,
+	SERVER_SETTING_HIT_AIM_CONE,
+	SERVER_SETTING_HIT_EXPLOSION_CHECK,
+	SERVER_SETTING_HIT_MELEE_CHECK,
+	/* hits on teammates in a game that kick a player (server_conduct.h):
+	off unless set */
+	SERVER_SETTING_TEAM_DAMAGE_KICK,
+	/* names that are the server's refused at join (server_commands.c's
+	reserved names): on unless set off */
+	SERVER_SETTING_RESERVED_NAMES,
+	/* a machine with no Delta session (an OpenCE game) told how to get
+	Delta, then dropped (server_delta_only.h): off unless set */
+	SERVER_SETTING_DELTA_ONLY,
 	SERVER_SETTINGS,
 	/* a game's players, at most (halo_port_limits.h's) */
 	SERVER_SETTINGS_MAXIMUM_PLAYERS = 128,
@@ -381,6 +448,8 @@ enum
 	/* (conduct_rules.h's CONDUCT_MAXIMUM_BETRAYALS, CONDUCT_MAXIMUM_AFK_MINUTES) */
 	SERVER_SETTINGS_MAXIMUM_BETRAYAL_KICK = 100,
 	SERVER_SETTINGS_MAXIMUM_AFK_KICK_MINUTES = 120,
+	/* (conduct_rules.h's CONDUCT_MAXIMUM_TEAM_HITS) */
+	SERVER_SETTINGS_MAXIMUM_TEAM_DAMAGE_KICK = 1000,
 	/* a welcome's characters, at most (a reason's: command_line.h) */
 	SERVER_SETTINGS_WELCOME_SIZE = 128,
 	/* a Custom Edition welcome's characters, at most (its chat line's) */

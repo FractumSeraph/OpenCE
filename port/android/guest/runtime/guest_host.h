@@ -214,5 +214,8 @@ workshop_authors_get) */
 int host_steam_author(unsigned int item_id, unsigned int name, int name_size);
 /* 1 while the overlay's Options or layout editor is open: the game pauses */
 int host_touch_overlay_open(void);
+/* opens the map importer's file picker (HaloActivity.chooseMapFiles): 1 if
+it was asked, else 0 */
+int host_choose_map_files(void);
 
 #endif

@@ -346,8 +346,6 @@ def main() -> int:
     # the menus' XML parser (port/third_party/expat), in every build, whose
     # MIT license asks copies to carry its notice
     shutil.copy2(ROOT / "port/third_party/expat/COPYING", dist / "expat-COPYING.txt")
-    # MCC's texture decoder is distributed under bcdec's MIT option.
-    shutil.copy2(ROOT / "port/third_party/bcdec/LICENSE", dist / "bcdec-LICENSE.txt")
     # the movies' FFmpeg (tools/ffmpeg_build.py), linked in statically unless
     # configured --without-ffmpeg: its LGPL asks copies to carry its text and
     # where its source is (port/notices/FFmpeg-LICENSE.txt, components.json)

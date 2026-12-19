@@ -80,6 +80,11 @@ played instead of HALO_DEDICATED's until HALO_DEDICATED is changed.
 #include "command_line.h"
 #include "server_admin.h"
 #include "server_conduct.h"
+#ifdef HALO_SERVER
+#include "combat_log.h"
+#include "server_combat.h"
+#include "network_damage_checks.h"
+#endif
 #include "server_config.h"
 #include "server_matchmaking.h"
 #include "voice_game.h"
@@ -97,6 +102,7 @@ void chat_host_set_legacy(int legacy);
 void chat_host_set_welcome(char const *text);
 void chat_host_set_opence_welcome(int on, char const *text);
 char const *chat_host_opence_welcome_text(void);
+void chat_host_set_welcome_everyone(int everyone);
 #endif
 /* (team changes', port/linux/game/team_change.h: 0 off, 1 balanced, 2 allow) */
 void team_change_host_set(int policy, int margin);
@@ -110,6 +116,13 @@ void opensauce_maps_set_online_hosting(int on);
 #ifdef HALO_SERVER
 /* (the shared ban lists', server_bans.h) */
 void server_bans_set_sharing(int sharing);
+/* (delta_only's, server_delta_only.h) */
+void server_delta_only_set(boolean on);
+/* (the bans file several servers share, server_shared_bans.h) */
+boolean server_shared_bans_set(char const *path);
+/* (the join history's) */
+#include "server_identity.h"
+#include "server_joins.h"
 #endif
 /* (the limit on machines of one address, port/linux/game/network_distributed.c) */
 void network_distributed_set_address_limit(long maximum);
@@ -440,6 +453,95 @@ static boolean setting_flag(
 	return default_value;
 }
 
+#ifdef HALO_SERVER
+void dedicated_server_combat_settings(
+	struct server_settings const *settings)
+{
+	static struct server_settings none;
+	struct combat_log_settings combat;
+	struct
+	{
+		short setting;
+		int *value;
+	} const numbers[] = {
+		{ SERVER_SETTING_FLAG_FIRE_RATE, &combat.fire_rate_percent },
+		{ SERVER_SETTING_FLAG_DAMAGE, &combat.damage_percent },
+		{ SERVER_SETTING_FLAG_DISTANCE, &combat.distance_percent },
+		{ SERVER_SETTING_FLAG_FAST_KILLS, &combat.fast_kill_percent },
+		{ SERVER_SETTING_FLAG_FAST_KILLS_COUNT, &combat.fast_kill_count },
+		{ SERVER_SETTING_FLAG_FAST_KILLS_MINUTES, &combat.fast_kill_minutes },
+		{ SERVER_SETTING_FLAG_AIM_SNAP, &combat.aim_snap_degrees },
+		{ SERVER_SETTING_FLAG_FIRE_RATE_ACTION, &combat.actions[_combat_log_rule_fire_rate] },
+		{ SERVER_SETTING_FLAG_DAMAGE_ACTION, &combat.actions[_combat_log_rule_damage] },
+		{ SERVER_SETTING_FLAG_NO_SHOTS_ACTION, &combat.actions[_combat_log_rule_no_shots] },
+		{ SERVER_SETTING_FLAG_DISTANCE_ACTION, &combat.actions[_combat_log_rule_distance] },
+		{ SERVER_SETTING_FLAG_FAST_KILLS_ACTION, &combat.actions[_combat_log_rule_fast_kills] },
+		{ SERVER_SETTING_FLAG_AIM_SNAP_ACTION, &combat.actions[_combat_log_rule_aim_snap] },
+		{ SERVER_SETTING_FLAG_HEADSHOT_SHARE, &combat.headshot_share_percent },
+		{ SERVER_SETTING_FLAG_HEADSHOT_SHARE_HITS, &combat.headshot_share_hits },
+		{ SERVER_SETTING_FLAG_REFUSED_SHARE, &combat.refused_share_percent },
+		{ SERVER_SETTING_FLAG_NO_SIGHT, &combat.no_sight_distance },
+		{ SERVER_SETTING_FLAG_KILLS_PER_MINUTE, &combat.kills_per_minute },
+		{ SERVER_SETTING_FLAG_HEADSHOT_SHARE_ACTION, &combat.actions[_combat_log_rule_headshot_share] },
+		{ SERVER_SETTING_FLAG_REFUSED_SHARE_ACTION, &combat.actions[_combat_log_rule_refused_share] },
+		{ SERVER_SETTING_FLAG_NO_SIGHT_ACTION, &combat.actions[_combat_log_rule_no_sight] },
+		{ SERVER_SETTING_FLAG_KILLS_PER_MINUTE_ACTION, &combat.actions[_combat_log_rule_kills_per_minute] },
+		{ SERVER_SETTING_FLAG_BAN_MINUTES, &combat.ban_minutes },
+	};
+	long days;
+	long index;
+
+	if (!settings)
+		settings = &none;
+	/* (each the environment's, else the settings file's, else its default:
+	combat_log_default_settings', the log and the flags on, every action
+	none) */
+	combat_log_default_settings(&combat);
+	combat.enabled = setting_flag("HALO_DEDICATED_COMBAT_LOG", settings, SERVER_SETTING_COMBAT_LOG, TRUE);
+	combat.flags = setting_flag("HALO_DEDICATED_COMBAT_FLAGS", settings, SERVER_SETTING_COMBAT_FLAGS, TRUE);
+	combat.no_shots = setting_flag("HALO_DEDICATED_FLAG_NO_SHOTS", settings, SERVER_SETTING_FLAG_NO_SHOTS, TRUE);
+	for (index = 0; index < (long)NUMBEROF(numbers); index++)
+	{
+		struct server_setting const *row = &server_settings_table[numbers[index].setting];
+		long value = setting_number(row->environment, settings, numbers[index].setting, *numbers[index].value);
+
+		*numbers[index].value = (int)PIN(value, row->minimum, row->maximum);
+	}
+	days = setting_number("HALO_DEDICATED_COMBAT_LOG_DAYS", settings, SERVER_SETTING_COMBAT_LOG_DAYS, 90);
+	server_combat_configure(&combat, (int)PIN(days, 0, 3650));
+	/* (the host's stricter checks of hit reports: each off unless set) */
+	{
+		struct network_damage_checks checks;
+		struct
+		{
+			short setting;
+			int *value;
+		} const hit_numbers[] = {
+			{ SERVER_SETTING_HIT_REPORT_RATE_PERCENT, &checks.rate_percent },
+			{ SERVER_SETTING_HIT_REPORT_BURST_MS, &checks.burst_milliseconds },
+			{ SERVER_SETTING_HIT_AIM_CONE, &checks.aim_degrees },
+		};
+
+		network_damage_checks_default(&checks);
+		checks.region = setting_flag("HALO_DEDICATED_HIT_REGION_CHECK", settings, SERVER_SETTING_HIT_REGION_CHECK,
+			FALSE);
+		checks.shots = setting_flag("HALO_DEDICATED_HIT_SHOT_CHECK", settings, SERVER_SETTING_HIT_SHOT_CHECK, FALSE);
+		checks.explosions = setting_flag("HALO_DEDICATED_HIT_EXPLOSION_CHECK", settings,
+			SERVER_SETTING_HIT_EXPLOSION_CHECK, FALSE);
+		checks.melee = setting_flag("HALO_DEDICATED_HIT_MELEE_CHECK", settings, SERVER_SETTING_HIT_MELEE_CHECK, FALSE);
+		for (index = 0; index < (long)NUMBEROF(hit_numbers); index++)
+		{
+			struct server_setting const *row = &server_settings_table[hit_numbers[index].setting];
+			long value = setting_number(row->environment, settings, hit_numbers[index].setting,
+				*hit_numbers[index].value);
+
+			*hit_numbers[index].value = (int)PIN(value, row->minimum, row->maximum);
+		}
+		network_damage_set_checks(&checks);
+	}
+}
+#endif
+
 static void initialize(
 	void)
 {
@@ -625,6 +727,16 @@ static void initialize(
 			error(_error_silent, "dedicated: OpenCE players told this is a Chupathingy server: %s",
 				chat_host_opence_welcome_text());
 	}
+	/* the welcome to every player (Custom Edition's and OpenCE's too): off
+	unless set */
+	{
+		boolean everyone = setting_flag("HALO_DEDICATED_WELCOME_EVERYONE", &settings, SERVER_SETTING_WELCOME_EVERYONE,
+			FALSE);
+
+		chat_host_set_welcome_everyone(everyone);
+		if (everyone)
+			error(_error_silent, "dedicated: the welcome reaches every player");
+	}
 #endif
 	/* players changing teams during a game: off (the Xbox's) unless set;
 	the environment's as a word or a number */
@@ -780,6 +892,19 @@ static void initialize(
 			on = settings.set[SERVER_SETTING_BAN_SHARE] && settings.values[SERVER_SETTING_BAN_SHARE];
 		server_bans_set_sharing(on);
 	}
+	/* Delta players only: off unless set */
+	server_delta_only_set(setting_flag("HALO_DEDICATED_DELTA_ONLY", &settings, SERVER_SETTING_DELTA_ONLY, FALSE));
+
+	/* the bans file several servers share (a folder or a file; none unless
+	set): read after bans.txt at every join, written by sv_ban_shared */
+	server_shared_bans_set(getenv("HALO_DEDICATED_SHARED_BANS"));
+
+	/* each join kept (join_history.txt): off unless set; its lines 90 days
+	unless set */
+	server_identity_set_join_history(
+		setting_flag("HALO_DEDICATED_JOIN_HISTORY", &settings, SERVER_SETTING_JOIN_HISTORY, FALSE),
+		setting_number("HALO_DEDICATED_JOIN_HISTORY_DAYS", &settings, SERVER_SETTING_JOIN_HISTORY_DAYS,
+			SERVER_JOINS_DEFAULT_DAYS));
 #endif
 #ifdef HALO_PORT_VOICE
 	/* voice chat: off unless set (relaying costs the server's upload); once
@@ -816,15 +941,49 @@ static void initialize(
 		else
 			error(_error_silent, "dedicated: no limit on the machines from one internet address");
 	}
-	/* the betrayal and AFK limits (server_conduct.h): off unless set */
+#ifdef HALO_SERVER
+	/* the combat log and its flags (server_combat.h): the log and the flags
+	on unless set off, every action none unless set */
+	dedicated_server_combat_settings(&settings);
+	{
+		struct combat_log_settings const *combat = combat_log_settings_get();
+
+		if (!combat->enabled)
+			error(_error_silent, "dedicated: no combat log (combat_log is off)");
+		else
+		{
+			long rule;
+			int acting = 0;
+
+			for (rule = 0; rule < NUMBER_OF_COMBAT_LOG_RULES; rule++)
+				acting += combat->actions[rule] != _combat_log_action_none;
+			error(_error_silent, "dedicated: combat log on (logs/combat.log, kept %d days), flags %s%s",
+				server_combat_keep_days(), combat->flags ? "on" : "off",
+				combat->flags && acting ? ", some act (kick or ban)" : combat->flags ? ", logged only" : "");
+		}
+	}
+#endif
+	/* the reserved names (server_commands.c): on unless set off */
+	server_commands_set_reserved_names(setting_flag("HALO_DEDICATED_RESERVED_NAMES", &settings,
+		SERVER_SETTING_RESERVED_NAMES, TRUE));
+	if (!server_commands_reserved_names())
+		error(_error_silent, "dedicated: names that pass for the server's are let in (reserved_names is off)");
+	/* the betrayal, team damage and AFK limits (server_conduct.h): off unless set */
 	{
 		long betrayals = setting_number("HALO_DEDICATED_BETRAYAL_KICK", &settings, SERVER_SETTING_BETRAYAL_KICK, 0);
 		long minutes = setting_number("HALO_DEDICATED_AFK_KICK_MINUTES", &settings, SERVER_SETTING_AFK_KICK_MINUTES, 0);
+		long team_hits = setting_number("HALO_DEDICATED_TEAM_DAMAGE_KICK", &settings, SERVER_SETTING_TEAM_DAMAGE_KICK, 0);
 
 		server_conduct_set_betrayal_limit((int)PIN(betrayals, 0, SERVER_SETTINGS_MAXIMUM_BETRAYAL_KICK));
 		server_conduct_set_afk_minutes((int)PIN(minutes, 0, SERVER_SETTINGS_MAXIMUM_AFK_KICK_MINUTES));
+		server_conduct_set_team_damage_limit((int)PIN(team_hits, 0, SERVER_SETTINGS_MAXIMUM_TEAM_DAMAGE_KICK));
 		if (server_conduct_betrayal_limit())
 			error(_error_silent, "dedicated: a player is kicked after %d betrayals in a game", server_conduct_betrayal_limit());
+		if (server_conduct_team_damage_limit())
+		{
+			error(_error_silent, "dedicated: a player is kicked after %d hits on teammates in a game",
+				server_conduct_team_damage_limit());
+		}
 		if (server_conduct_afk_minutes())
 		{
 			error(_error_silent, "dedicated: a player is kicked after %d minutes without input in a game",

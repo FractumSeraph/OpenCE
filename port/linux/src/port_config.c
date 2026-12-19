@@ -915,8 +915,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	had not (it had no time limit): game_engine.c's
 	game_engine_update_time_remaining. On by default: the project's choice */
 	{ "display.time_remaining", _config_boolean, "true", "HALO_TIME_REMAINING", _environment_value, _platform_all,
-		"In a multiplayer game with a time limit, count down its end in the HUD's\n"
-		"messages, as Halo PC does: \"20:00 Remaining\", \"15:00\", \"10:00\", each\n"
+		"In a multiplayer game with a time limit on a Custom Edition or Halo PC\n"
+		"map, count down its end in the HUD's messages, as Halo PC does: \"20:00 Remaining\", \"15:00\", \"10:00\", each\n"
 		"minute from \"5:00\" to \"1:00\", \" :30\", then \" :05 Remaining\" to \" :01\n"
 		"Remaining\", a line each second. Each player's own, in a network game\n"
 		"too." },
@@ -949,7 +949,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"verified players. false shows just names and scores." },
 	{ "display.scoreboard_platforms", _config_string, "\"auto\"", "HALO_SCOREBOARD_PLATFORMS", _environment_value,
 		_platform_all,
-		"Show each Chupathingy player's platform logo on the scoreboard.\n"
+		"Show each Chupathingy player's platform logo on the scoreboard,\n"
+		"and \"Legacy\" by players without Delta (with the Chupathingy menus).\n"
 		"\"auto\" shows them only with the Chupathingy menus. \"on\" always\n"
 		"shows them, and \"off\" never does. With scoreboard_icons = false\n"
 		"there are no logos, whatever this says." },
@@ -2027,6 +2028,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Shadowrun mode only: how Tree of Life is cast: 0 thrown, as the 2005\n"
 		"build's grenade, where the map's globals have it (the default), 1 planted\n"
 		"where the aim meets the ground (the 2004 build's)." },
+	{ "shadowrun.weapon_slots", _config_integer, "2", "HALO_SHADOWRUN_WEAPON_SLOTS", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: how many weapons a player carries in a game, 1 to\n"
+		"4 (2, Halo's, by default). A network game plays the host's." },
 	{ "shadowrun.dynamic_difficulty", _config_boolean, "true", "HALO_SHADOWRUN_DYNAMIC_DIFFICULTY", _environment_value,
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the 2005 campaign's dynamic difficulty, on as FASA\n"
@@ -2041,6 +2046,12 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the enemies its maps have but never place: two\n"
 		"Ninjas in The Artifact, two teleporting marines in sp2's office." },
+	{ "shadowrun.gun_melee", _config_boolean, "true", "HALO_SHADOWRUN_GUN_MELEE", _environment_value,
+		_platform_desktop | _platform_when_used,
+		"Shadowrun mode only: melee with any weapon, on by default (a tap of\n"
+		"melee swings; held, it opens the item wheel). Off plays as FASA's builds\n"
+		"did: B never swings a gun, only the katana's and razorclaws' fire.\n"
+		"In a network game the host's is played." },
 	{ "shadowrun.campaign", _config_string, "\"artifact\"", "HALO_SHADOWRUN_CAMPAIGN", _environment_value,
 		_platform_desktop | _platform_when_used,
 		"Shadowrun mode only: the level LOAD CAMPAIGN plays: \"artifact\" The\n"
@@ -3369,6 +3380,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	{ "debug.map_repositories", _config_string, "\"\"", "HALO_MAP_REPOSITORIES", _environment_value, _platform_all,
 		"Tests: the community map repositories asked for a missing map, their\n"
 		"addresses split by spaces. Leave it empty for HaloNet's." },
+	{ "debug.shadowrun_console_host", _config_boolean, "false", "HALO_SHADOWRUN_CONSOLE_HOST", _environment_value,
+		_platform_desktop,
+		"A test: a host in Shadowrun mode plays as a Shadowthingy XBE does, the\n"
+		"game type over the console link (port 5161) and not Delta Peer. Use it\n"
+		"with network.protocol \"opence\", so the game says nothing of Delta." },
 	{ "debug.network_test_start", _config_real, "15.0", "HALO_NETWORK_TEST_START", _environment_value, _platform_all,
 		"Seconds after hosting before an automated test game starts." },
 	{ "debug.network_test_kill", _config_real, "0.0", "HALO_NETWORK_TEST_KILL", _environment_value,
@@ -4378,6 +4394,8 @@ the new settings write "on" (config_retire_old_values does it unasked
 where "shafts" draws as "on") */
 static int config_glow_shafts_pending;
 static int config_loaded = 0;
+/* config_read_only's: this run writes no settings */
+static int config_no_writes = 0;
 #ifndef HALO_CONSOLE_NO_UPDATER
 /* update.auto as the file or the environment gave it, in a packaged
 install, where update.auto itself is off (config_load) */
@@ -4736,6 +4754,8 @@ static int config_write_file(const char *path, const char *text)
 	size_t length = strlen(text);
 	int written;
 
+	if (config_no_writes)
+		return 0;
 	if ((size_t)snprintf(temporary, sizeof(temporary), "%s.new", path) >= sizeof(temporary))
 		return 0;
 	/* (port, this fork: the Android guest's, which has no SDL files, and the
@@ -8937,7 +8957,7 @@ static void config_load(void)
 					skipped == 1 ? "" : "s");
 			}
 			/* (nothing written by a run that only answers its command line) */
-			else if (!config_answer_only && (completed || updated) &&
+			else if (!config_answer_only && !config_no_writes && (completed || updated) &&
 				!config_write_file(path, completed ? completed : text))
 			{
 				platform_log("settings: cannot write %s", path);
@@ -8952,7 +8972,8 @@ static void config_load(void)
 		toml_free(result);
 		free(text);
 	}
-	else if (!config_answer_only)
+	/* (config_read_only: none written, the defaults used) */
+	else if (!config_answer_only && !config_no_writes)
 	{
 		char *defaults = config_default_text();
 
@@ -9887,6 +9908,13 @@ int config_packaged_update_check(void)
 int config_loaded_yet(void)
 {
 	return config_loaded;
+}
+
+void config_read_only(void)
+{
+	pthread_mutex_lock(&config_lock);
+	config_no_writes = 1;
+	pthread_mutex_unlock(&config_lock);
 }
 
 int config_boolean(const char *name)

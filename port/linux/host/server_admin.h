@@ -39,6 +39,10 @@ char const *server_commands_payload(void);
 /* (server_commands.c's: blocked names kicked or not, from now; the list
 read again when it is turned on) */
 void server_commands_set_name_filter(boolean name_filter);
+/* (server_commands.c's: names that pass for the server's refused or not,
+from now; reserved_names.txt read again when it is turned on) */
+void server_commands_set_reserved_names(boolean on);
+boolean server_commands_reserved_names(void);
 /* (server_commands.c's: the game's players for the status queries: each
 one's name (name_size bytes a name, in names), score, ping (NONE: not
 known) and team; how many, at most maximum) */
@@ -56,6 +60,10 @@ void server_ce_update(void);
 (ce_welcome; NULL: the default, empty: none), and what it is */
 void server_ce_set_welcome(char const *text);
 char const *server_ce_welcome(void);
+/* the line a Custom Edition player gets a minute into their first game:
+the welcome when welcome_everyone is on and ce_welcome was not set, else
+ce_welcome (empty: none) */
+char const *server_ce_line_for_join(void);
 /* a server line in every Custom Edition player's chat: how many got it */
 int server_ce_say(char const *text);
 /* the player of this machine and controller, if a Custom Edition player:

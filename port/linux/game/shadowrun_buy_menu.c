@@ -71,6 +71,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "math/real_math.h"
 #include "objects/objects.h"
 #include "objects/object_definitions.h"
+#include "objects/damage.h"
 #include "rasterizer/rasterizer.h"
 #include "render/render.h"
 #include "render/render_camera_projection.h"
@@ -79,7 +80,11 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "text/draw_string.h"
 #include "text/text_group.h"
 #include "scenario/scenario.h"
+#include "scenario/scenario_definitions.h"
+#include "game/game_engine.h"
+#include "networking/network_game_globals.h"
 #include "text/font_group.h"
+#include "units/bipeds.h"
 #include "units/units.h"
 #include "hs/hs.h"
 #include "ai/ai_script.h"
@@ -243,7 +248,16 @@ struct shadowrun_buy_menu
 	long bought_slot_item;
 	long bought_slot_time;
 	long slot_cast_ticks;
+	long slot_cast_wait_ticks; /* (a network client's: shadowrun_buy_menu_player_input) */
 	boolean trigger_held;
+	/* (ours: the magic owned last tick, a bit for each magic's slot: one
+	newly had goes on an empty LB or RB, shadowrun_slots_fill) */
+	unsigned long magic_owned;
+	/* (ours: the melee button, which opens the wheel when held. Held this
+	many ticks; let go sooner, it melees for melee_ticks:
+	shadowrun_melee_update) */
+	long melee_held_ticks;
+	long melee_ticks;
 	boolean test_wheel; /* (HALO_SHADOWRUN_TEST_PLAN's wheel:, held until unwheel) */
 	boolean test_icons; /* (its icons: every hud_buy sprite drawn, numbered) */
 	/* its hints while dead (0x413CF0 the hint, from a random one with a
@@ -373,6 +387,15 @@ static char const *shadowrun_slot_item_name(
 }
 
 static struct shadowrun_buy_menu shadowrun_buy_menus[MAXIMUM_NUMBER_OF_LOCAL_PLAYERS];
+
+enum
+{
+	/* (ours: the melee button held this many ticks opens the wheel; let go
+	sooner, it melees) */
+	SHADOWRUN_WHEEL_HOLD_TICKS = 6,
+	/* (FASA's weapon flag 16: a melee weapon, its fire a melee) */
+	SHADOWRUN_WEAPON_MELEE_BIT = 16,
+};
 
 /* ---------- private code */
 
@@ -645,8 +668,11 @@ static boolean shadowrun_buy_give_weapon(
 	weapon_index = object_new(&placement_data);
 	if (weapon_index == NONE)
 		return FALSE;
-	if (!unit_add_weapon_to_inventory(unit_index, weapon_index,
-		unit_get_weapon_count(unit_index) >= 2 ? _unit_add_weapon_replace : _unit_add_weapon_starting))
+	/* (its weapon slots full: the one in hand dropped, as its 0x167200
+	does. Port: the weapon slots are the host's, shadowrun_mode.c) */
+	if (unit_get_weapon_count(unit_index) >= shadowrun_mode_weapon_slots())
+		unit_drop_current_weapon(unit_index, TRUE);
+	if (!unit_add_weapon_to_inventory(unit_index, weapon_index, _unit_add_weapon_starting))
 	{
 		object_delete(weapon_index);
 		return FALSE;
@@ -1138,7 +1164,7 @@ void shadowrun_buy_menu_open(
 		menu->purchase_time = game_time_get();
 		return;
 	}
-	if (!game_engine_shadowrun_running())
+	if (!game_engine_shadowrun_shop())
 		return;
 	menu->loadouts = FALSE;
 	shadowrun_local_player(local_player_index, &unit_index);
@@ -1179,7 +1205,7 @@ void shadowrun_buy_menu_close(
 boolean shadowrun_buy_menu_takes_start(
 	short local_player_index)
 {
-	return shadowrun_mode_active() && game_engine_shadowrun_running() &&
+	return shadowrun_mode_active() && game_engine_shadowrun_shop() &&
 		(shadowrun_mode_style(_shadowrun_feature_hud) == _shadowrun_style_2005 ||
 			shadowrun_buy_menu_is_open(local_player_index) ||
 			(shadowrun_buy_menu_get(local_player_index) && (shadowrun_buy_menu_get(local_player_index)->start_shut ||
@@ -1248,40 +1274,54 @@ trigger with the menu open, abstract 17): the srud's price for that weapon
 0x558, shotgun 0x55C; none for the rest), a reload's rounds into its first
 magazine (four for a shotgun, weapon type 1) up to its most (its 0xD3C60),
 one each 30 ticks */
-static boolean shadowrun_buy_rack(
-	long player_index,
+static long shadowrun_buy_rack_price(
 	long unit_index,
-	boolean apply)
+	struct weapon_datum **weapon_out)
 {
 	static long const racks[][2] =
 	{
 		{ 0x47C, 0x548 }, { 0x43C, 0x54C }, { 0x44C, 0x550 }, { 0x45C, 0x554 }, { 0x46C, 0x558 }, { 0x48C, 0x55C },
 	};
-	byte const *unit_data = shadowrun_unit_data(unit_index);
+	byte const *unit_data = unit_index != NONE ? shadowrun_unit_data(unit_index) : NULL;
 	struct unit_datum *unit;
 	struct weapon_datum *weapon;
-	struct weapon_definition *definition;
-	struct weapon_magazine_definition *magazine_definition;
-	long weapon_index, price = NONE, index;
-	short rounds;
+	long weapon_index, index;
 
-	if (player_index == NONE || !unit_data)
-		return FALSE;
+	if (weapon_out)
+		*weapon_out = NULL;
+	if (!unit_data)
+		return NONE;
 	unit = unit_get(unit_index);
 	weapon_index = unit->unit.current_weapon_index >= 0 ?
 		unit->unit.weapon_object_indices[unit->unit.current_weapon_index] : NONE;
 	weapon = weapon_index != NONE ? weapon_get(weapon_index) : NULL;
 	if (!weapon)
-		return FALSE;
+		return NONE;
+	if (weapon_out)
+		*weapon_out = weapon;
 	for (index = 0; index < (long)NUMBEROF(racks); index++)
 	{
 		if (weapon->definition_index == *(long const *)(unit_data + racks[index][0]))
-		{
-			price = *(long const *)(unit_data + racks[index][1]);
-			break;
-		}
+			return *(long const *)(unit_data + racks[index][1]) >= 0 ? *(long const *)(unit_data + racks[index][1]) : NONE;
 	}
-	if (price < 0)
+	return NONE;
+}
+
+static boolean shadowrun_buy_rack(
+	long player_index,
+	long unit_index,
+	boolean apply)
+{
+	struct weapon_datum *weapon;
+	struct weapon_definition *definition;
+	struct weapon_magazine_definition *magazine_definition;
+	long price;
+	short rounds;
+
+	if (player_index == NONE)
+		return FALSE;
+	price = shadowrun_buy_rack_price(unit_index, &weapon);
+	if (price < 0 || !weapon)
 		return FALSE;
 	if (game_engine_shadowrun_money(player_index) < price)
 	{
@@ -1389,7 +1429,7 @@ boolean shadowrun_buy_menu_apply_item(
 {
 	struct player_datum *player = player_index != NONE ? player_try_and_get(player_index) : NULL;
 
-	if (!player || !game_engine_shadowrun_running() || !shadowrun_buy_remote_spacing(player_index))
+	if (!player || !game_engine_shadowrun_shop() || !shadowrun_buy_remote_spacing(player_index))
 		return FALSE;
 	return shadowrun_buy_item(player_index, player->unit_index, item, TRUE);
 }
@@ -1403,7 +1443,7 @@ boolean shadowrun_buy_menu_apply_gift(
 	long money;
 
 	if (!player || !teammate || teammate_player_index == player_index || teammate->team_index != player->team_index ||
-		!game_engine_shadowrun_running() || !shadowrun_buy_remote_spacing(player_index))
+		!game_engine_shadowrun_shop() || !shadowrun_buy_remote_spacing(player_index))
 	{
 		return FALSE;
 	}
@@ -1423,12 +1463,75 @@ boolean shadowrun_buy_menu_apply_rack(
 {
 	struct player_datum *player = player_index != NONE ? player_try_and_get(player_index) : NULL;
 
-	if (!player || player->unit_index == NONE || !game_engine_shadowrun_running() ||
+	if (!player || player->unit_index == NONE || !game_engine_shadowrun_shop() ||
 		!shadowrun_buy_remote_spacing(player_index))
 	{
 		return FALSE;
 	}
 	return shadowrun_buy_rack(player_index, player->unit_index, TRUE);
+}
+
+/* port: ours: a bot's shopping (mpbots.c, the host's bots, each of their
+ticks; its shop's game types only). Every two seconds, staggered by the
+bot's slot: with an empty weapon slot, the first gun it can pay for in
+its order (half the bots lean to the shotgun, close up, the other half to
+the rifles, at range), else a grenade while it has fewer than two. Bought
+as a player's purchase is, through the menu's own purchase */
+void shadowrun_buy_menu_bot_update(
+	long player_index)
+{
+	static char const *const close_guns[] = { "Shotgun", "Assault Rifle", "Rifle", "Mini Gun", "Flechette Pistol" };
+	static char const *const far_guns[] = { "Assault Rifle", "Rifle", "Sniper Rifle", "Shotgun", "Flechette Pistol" };
+	struct player_datum *player = player_index != NONE ? player_try_and_get(player_index) : NULL;
+	long absolute_index = player_index != NONE ? DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) : 0;
+	char const *const *guns = absolute_index % 2 ? close_guns : far_guns;
+	long unit_index, index, item;
+
+	if (!player || player->unit_index == NONE || !shadowrun_mode_active() || !game_engine_shadowrun_shop() ||
+		shadowrun_network_client() || (game_time_get() + absolute_index * 7) % (2 * TICKS_PER_SECOND) != 0 ||
+		!shadowrun_unit_data(player->unit_index))
+	{
+		return;
+	}
+	unit_index = player->unit_index;
+	shadowrun_buy_menu_prices(unit_index);
+	if (unit_get_weapon_count(unit_index) < shadowrun_mode_weapon_slots())
+	{
+		for (index = 0; index < 5; index++)
+		{
+			for (item = 0; item < NUMBER_OF_SHADOWRUN_BUY_ITEMS; item++)
+			{
+				struct shadowrun_buy_item const *entry = &shadowrun_buy_items[item];
+
+				if (entry->category == _shadowrun_page_weapons && !strcmp(entry->name, guns[index]))
+					break;
+			}
+			if (item >= NUMBER_OF_SHADOWRUN_BUY_ITEMS || !shadowrun_buy_item_present(item) ||
+				shadowrun_buy_items[item].price > game_engine_shadowrun_money(player_index) ||
+				shadowrun_buy_item_owned(player_index, unit_index, &shadowrun_buy_items[item]) ||
+				shadowrun_buy_weapon_definition(unit_index, &shadowrun_buy_items[item]) == NONE)
+			{
+				continue;
+			}
+			if (shadowrun_buy_item(player_index, unit_index, item, TRUE))
+			{
+				shadowrun_mode_log("bot: player %08lX bought %s", (unsigned long)player_index, shadowrun_buy_items[item].name);
+				return;
+			}
+		}
+		return;
+	}
+	for (item = 0; item < NUMBER_OF_SHADOWRUN_BUY_ITEMS; item++)
+	{
+		if (shadowrun_buy_items[item].category == _shadowrun_page_weapons && shadowrun_buy_items[item].id == 0x07)
+			break;
+	}
+	if (item < NUMBER_OF_SHADOWRUN_BUY_ITEMS && shadowrun_buy_items[item].price <= game_engine_shadowrun_money(player_index) &&
+		shadowrun_buy_item_available(player_index, unit_index, &shadowrun_buy_items[item]) &&
+		shadowrun_buy_item(player_index, unit_index, item, TRUE))
+	{
+		shadowrun_mode_log("bot: player %08lX bought a grenade", (unsigned long)player_index);
+	}
 }
 
 /* a test's switch (HALO_SHADOWRUN_TEST_PLAN, logged): the first local
@@ -1540,6 +1643,9 @@ static void shadowrun_slots_update(long player_index, struct shadowrun_buy_menu 
 /* (the test plan's hold:<slot> <ticks>: a slot's button held, the first
 local player's) */
 static long shadowrun_test_slot_hold[3];
+/* (the test plan's melee:<ticks>: the melee button held, the first local
+player's, as its controller's would be) */
+static long shadowrun_test_melee_hold;
 
 static void shadowrun_test_plan(
 	short local_player_index,
@@ -1551,6 +1657,7 @@ static void shadowrun_test_plan(
 	static long cast_ticks = 0;
 	static long fire_ticks = 0;
 	static long action_ticks = 0;
+	static long heads_ticks = 0;
 	char const *plan = getenv("HALO_SHADOWRUN_TEST_PLAN");
 	long now = game_time_get();
 	long player_index, unit_index;
@@ -1570,6 +1677,8 @@ static void shadowrun_test_plan(
 		fire_ticks--;
 		SET_FLAG(*unit_control_flags, _unit_control_weapon_primary_trigger_bit, TRUE);
 	}
+	if (heads_ticks > 0)
+		shadowrun_abilities_test_heads(--heads_ticks == 0);
 	if (action_ticks > 0)
 	{
 		action_ticks--;
@@ -1584,8 +1693,13 @@ static void shadowrun_test_plan(
 		shadowrun_mode_log("test: the first local player's plan \"%s\" (HALO_SHADOWRUN_TEST_PLAN)", plan);
 	}
 	player_index = shadowrun_local_player(local_player_index, &unit_index);
-	if (!*step || now < next_time || player_index == NONE || unit_index == NONE)
+	/* (hud and wait: without a unit too: a player who joined late waits
+	for the next round) */
+	if (!*step || now < next_time || player_index == NONE ||
+		(unit_index == NONE && strncmp(step, "hud", 3) && strncmp(step, "wait:", 5)))
+	{
 		return;
+	}
 	length = strcspn(step, ",");
 	snprintf(text, sizeof(text), "%.*s", (int)MIN(length, sizeof(text) - 1), step);
 	if (!strncmp(text, "buy:", 4) || !strncmp(text, "row:", 4))
@@ -1725,7 +1839,7 @@ static void shadowrun_test_plan(
 		if (shadowrun_mode_wheel_scheme() != 5)
 			menu->wheel_open = FALSE;
 	}
-	else if (!strncmp(text, "tp:", 3) || !strcmp(text, "tobody"))
+	else if (!strncmp(text, "tp:", 3) || !strcmp(text, "tobody") || !strncmp(text, "toflag:", 7))
 	{
 		/* (tp:<x> <y> <z> <yaw degrees>: the player's unit put there; tobody:
 		a unit and a half from the nearest body, facing it, for
@@ -1741,6 +1855,21 @@ static void shadowrun_test_plan(
 		{
 			found = sscanf(text + 3, "%f %f %f %f", &position.x, &position.y, &position.z, &yaw) >= 3;
 			yaw *= 0.017453292f;
+		}
+		else if (unit && text[2] == 'f')
+		{
+			/* (toflag:<team>: onto that team's CTF flag stand, a test of
+			CTF in Shadowrun mode) */
+			long flag_index = find_netgame_flag(NULL, 0.0f, 0.0f, _netgame_flag_ctf_flag, (short)atol(text + 7));
+
+			if (flag_index != NONE)
+			{
+				position = TAG_BLOCK_GET_ELEMENT(&global_scenario_get()->netgame_flags, flag_index,
+					struct scenario_netgame_flag)->position;
+				position.z += 0.1f;
+				found = TRUE;
+			}
+			shadowrun_mode_log("test: toflag: team %ld's flag %s", atol(text + 7), found ? "found" : "not found");
 		}
 		else if (unit)
 		{
@@ -1819,6 +1948,73 @@ static void shadowrun_test_plan(
 			position.x += unit->object.forward.i * 0.5f;
 			position.y += unit->object.forward.j * 0.5f;
 			object_set_position(other->unit_index, &position, NULL, NULL);
+		}
+	}
+	else if (!strncmp(text, "objects:", 8) || !strncmp(text, "smash:", 6))
+	{
+		/* (objects:<name>: the objects whose tag's name has that in it,
+		counted and logged; smash:<name>: the first of them destroyed, as
+		a hit that ends it would) */
+		boolean smash = text[1] == 'm';
+		char const *name = text + (smash ? 6 : 8);
+		struct object_iterator iterator;
+		struct object_datum *object;
+		char line[256];
+		long used = 0, count = 0;
+
+		line[0] = 0;
+		object_iterator_new(&iterator, NONE, 0);
+		while ((object = object_iterator_next(&iterator)) != NULL)
+		{
+			if (!strstr(tag_get_name(object->definition_index), name))
+				continue;
+			if (smash)
+			{
+				shadowrun_mode_log("test: smash: %s %08lX destroyed", tag_get_name(object->definition_index),
+					(unsigned long)iterator.index);
+				object_destroy(iterator.index);
+				break;
+			}
+			count++;
+			if (used < (long)sizeof(line) - 12)
+				used += snprintf(line + used, sizeof(line) - used, " %08lX", (unsigned long)iterator.index);
+		}
+		if (!smash)
+			shadowrun_mode_log("test: objects %s: %ld%s", name, count, line);
+	}
+	else if (!strcmp(text, "hud"))
+	{
+		/* (the round's HUD as this machine has it: its phase, its clock
+		and its team's lives) */
+		struct shadowrun_hud_state state;
+
+		if (game_engine_shadowrun_hud_state(player_index, &state))
+		{
+			extern long distributed_latest_host_time(void);
+
+			shadowrun_mode_log("test: hud: phase %ld, %ld:%02ld left, %ld lives%s (game time %ld, the host's %ld)",
+				state.phase, MAX(state.ticks_left, 0) / TICKS_PER_SECOND / 60,
+				MAX(state.ticks_left, 0) / TICKS_PER_SECOND % 60, state.lives, state.overtime ? ", overtime" : "",
+				game_time_get(), network_game_distributed_client() ? distributed_latest_host_time() : game_time_get());
+		}
+		else
+			shadowrun_mode_log("test: hud: none");
+	}
+	else if (!strncmp(text, "heads:", 6))
+		heads_ticks = atol(text + 6);
+	else if (!strcmp(text, "eye"))
+	{
+		/* (the first-person eye's height over the unit's origin, standing,
+		and the unit's size) */
+		struct player_datum *player = player_get(player_index);
+		real_point3d origin, sight;
+
+		if (player->unit_index != NONE && TEST_FLAG(_object_mask_biped, object_get(player->unit_index)->object.type))
+		{
+			object_get_origin(player->unit_index, &origin);
+			biped_get_sight_position(player->unit_index, _unit_estimate_none, NULL, NULL, NULL, &sight);
+			shadowrun_mode_log("test: eye: %.3f over the origin (scale %.2f)", sight.z - origin.z,
+				object_get(player->unit_index)->object.scale);
 		}
 	}
 	else if (!strncmp(text, "hs:", 3))
@@ -1907,6 +2103,35 @@ static void shadowrun_test_plan(
 		}
 		shadowrun_mode_log("test: slots %s", line);
 	}
+	else if (!strcmp(text, "drop"))
+	{
+		/* (the weapon in hand dropped: the next one readied) */
+		unit_drop_current_weapon(unit_index, TRUE);
+	}
+	else if (!strncmp(text, "melee:", 6))
+		shadowrun_test_melee_hold = MAX(atol(text + 6), 1);
+	else if (!strcmp(text, "owned"))
+	{
+		/* (the magic and tech the player's unit has, logged) */
+		long index;
+		char line[256] = "";
+
+		for (index = 0; index < NUMBER_OF_SHADOWRUN_ABILITIES; index++)
+		{
+			size_t used = strlen(line);
+
+			if (shadowrun_abilities_count(player_index, index) > 0)
+				snprintf(line + used, sizeof(line) - used, " %s", shadowrun_abilities_slot_name(index + 1));
+		}
+		for (index = 0; index < NUMBER_OF_SHADOWRUN_TECH; index++)
+		{
+			size_t used = strlen(line);
+
+			if (shadowrun_abilities_tech_level(player_index, index) > 0)
+				snprintf(line + used, sizeof(line) - used, " %s", shadowrun_abilities_tech_name(index));
+		}
+		shadowrun_mode_log("test: owned:%s", *line ? line : " nothing");
+	}
 	else if (!strncmp(text, "hold:", 5))
 	{
 		long slot = 0, ticks = 20;
@@ -1919,6 +2144,58 @@ static void shadowrun_test_plan(
 		/* (the grid schemes' cursor put on a cell) */
 		sscanf(text + 5, "%ld %ld", &menu->grid_column, &menu->grid_row);
 		menu->wheel_slot = shadowrun_grid_item(shadowrun_mode_wheel_scheme(), menu->grid_column, menu->grid_row);
+	}
+	else if (!strcmp(text, "frag") || !strcmp(text, "fragged"))
+	{
+		/* (a kill as a weapon's: frag, the nearest other player's unit
+		killed by this player's; fragged, this one's by that one's. The
+		host's: a client's kill is its host's to make) */
+		struct player_datum *self = player_try_and_get(player_index);
+		struct data_iterator iterator;
+		struct player_datum *other;
+		long other_index = NONE;
+		real best = 1.0e9f;
+
+		data_iterator_new(&iterator, player_data);
+		while (self && self->unit_index != NONE && (other = (struct player_datum *)data_iterator_next(&iterator)) != NULL)
+		{
+			real distance;
+
+			if (iterator.datum_index == player_index || other->unit_index == NONE)
+				continue;
+			distance = distance_squared3d(&object_get(other->unit_index)->object.position,
+				&object_get(self->unit_index)->object.position);
+			if (distance < best)
+			{
+				best = distance;
+				other_index = iterator.datum_index;
+			}
+		}
+		if (other_index != NONE && !shadowrun_network_client())
+		{
+			long killer = text[4] ? other_index : player_index;
+			long victim = text[4] ? player_index : other_index;
+			struct unit_datum *dead = unit_get(player_get(victim)->unit_index);
+
+			/* (its attacker, as a shot records one: Halo's statistics
+			credit the kill to it, game_statistics_record_kill) */
+			csmemset(dead->unit.attackers, 0, sizeof(dead->unit.attackers));
+			dead->unit.attackers[0].game_time_stamp = (unsigned long)game_time_get();
+			dead->unit.attackers[0].damage_inflicted = 1.0f;
+			dead->unit.attackers[0].object_index = player_get(killer)->unit_index;
+			dead->unit.attackers[0].player_index = killer;
+			{
+				long attacker;
+
+				for (attacker = 1; attacker < MAXIMUM_ATTACKERS_PER_UNIT; attacker++)
+					dead->unit.attackers[attacker].player_index = dead->unit.attackers[attacker].object_index = NONE;
+			}
+			unit_kill(player_get(victim)->unit_index);
+			shadowrun_mode_log("test: %s: player %08lX's unit killed by player %08lX's", text, (unsigned long)victim,
+				(unsigned long)killer);
+		}
+		else
+			shadowrun_mode_log("test: %s: no one to kill (or a client's)", text);
 	}
 	else if (!strncmp(text, "wait:", 5))
 		next_time = now + atol(text + 5) * TICKS_PER_SECOND;
@@ -1990,6 +2267,45 @@ static void shadowrun_slots_take_bought(
 	menu->slot_flash_time[slot] = game_time_get();
 	shadowrun_mode_log("slots: player %08lX put %s on %s (bought there)", (unsigned long)player_index,
 		shadowrun_slot_item_name(item), slot == 0 ? "LB" : slot == 1 ? "RB" : "LT");
+}
+
+/* ours: a magic newly had (bought with A, picked up, or given) goes on
+LB, else RB, when one is empty and no slot has it yet. FASA's 2005 build
+put a magic on a slot only from its wheel or a slot's button in the buy
+menu, and players who bought with A found no slot to cast it from */
+static void shadowrun_slots_fill(
+	long player_index,
+	struct shadowrun_buy_menu *menu)
+{
+	unsigned long owned = 0;
+	long place;
+
+	shadowrun_slots_set(menu);
+	for (place = 1; place <= (long)NUMBEROF(shadowrun_wheel_slots); place++)
+	{
+		long item = place < (long)NUMBEROF(shadowrun_wheel_slots) ? shadowrun_wheel_slots[place] : shadowrun_wheel_more[1];
+		long slot;
+
+		if (item <= 0 || !shadowrun_slot_item_owned(player_index, item))
+			continue;
+		owned |= 1UL << item;
+		if (menu->magic_owned & (1UL << item))
+			continue;
+		if (menu->slot_items[0] == item || menu->slot_items[1] == item || menu->slot_items[2] == item)
+			continue;
+		for (slot = 0; slot < 2; slot++)
+		{
+			if (menu->slot_items[slot] == NONE)
+			{
+				menu->slot_items[slot] = item;
+				menu->slot_flash_time[slot] = game_time_get();
+				shadowrun_mode_log("slots: player %08lX put %s on %s (had anew, the slot empty)", (unsigned long)player_index,
+					shadowrun_slot_item_name(item), slot == 0 ? "LB" : "RB");
+				break;
+			}
+		}
+	}
+	menu->magic_owned = owned;
 }
 
 static void shadowrun_slots_update(
@@ -2109,11 +2425,19 @@ void shadowrun_buy_menu_player_input(
 	boolean new_tick;
 	boolean slot_style;
 	boolean slot_down[3];
+	boolean melee, melee_free, melee_tap;
 
 	/* (in its campaign too, without a game type: the wheel, 2004 0x9B810;
 	the menu opens only with its game type, shadowrun_buy_menu_open) */
-	if (!menu || !shadowrun_mode_active() || (!game_engine_shadowrun_running() && game_engine_running()))
+	if (!menu || !shadowrun_mode_active())
 		return;
+	/* (Halo's other game types play without the mode's controls; a test's
+	plan still runs there: HALO_SHADOWRUN_TEST_PLAN) */
+	if (!game_engine_shadowrun_shop() && game_engine_running())
+	{
+		shadowrun_test_plan(local_player_index, menu, unit_control_flags);
+		return;
+	}
 	player_index = shadowrun_local_player(local_player_index, &unit_index);
 	if (player_index == NONE)
 		return;
@@ -2149,7 +2473,7 @@ void shadowrun_buy_menu_player_input(
 	it; BLACK does in the 2004 style, as in a game) */
 	toggle = (gamepad && !slot_style &&
 			gamepad->analog_buttons[_gamepad_analog_button_black] > gamepad->analog_button_thresholds[_gamepad_analog_button_black]) ||
-		(gamepad && slot_style && game_engine_shadowrun_running() && gamepad->buttons[_gamepad_binary_button_start] &&
+		(gamepad && slot_style && game_engine_shadowrun_shop() && gamepad->buttons[_gamepad_binary_button_start] &&
 			!menu->back_key_taken) ||
 		(gamepad && slot_style && !game_engine_running() && shadowrun_abilities_loadout_count() > 0 &&
 			!shadowrun_mode_online_game() && gamepad->buttons[_gamepad_binary_button_back]) ||
@@ -2174,7 +2498,44 @@ void shadowrun_buy_menu_player_input(
 			}
 		}
 	}
-	wheel = TEST_FLAG(*unit_control_flags, _unit_control_use_equipment_bit) || menu->test_wheel;
+	melee = TEST_FLAG(*unit_control_flags, _unit_control_use_equipment_bit);
+	if (local_player_index == 0 && shadowrun_test_melee_hold > 0)
+	{
+		melee = TRUE;
+		if (new_tick)
+			shadowrun_test_melee_hold--;
+	}
+	/* (the melee button: FASA's controls made it the wheel's alone, its
+	presets 15 and 6 (2004 0x9B810, 2005 0xA7AB0 takes its bit off), so no
+	weapon but a melee one could hit. Ours: the wheel's schemes opened by a
+	hold (5, 6 and 2004's) open it once it is held a moment, and a tap
+	melees; the schemes whose wheel is on other buttons (0, 4) melee with
+	it as Halo does; the toggle schemes (1 to 3) keep it the wheel's. With
+	shadowrun.gun_melee off (the host's in a network game) it is FASA's:
+	the wheel's alone, and only a melee weapon's fire swings, below) */
+	{
+		short scheme = slot_style ? shadowrun_mode_wheel_scheme() : 6;
+		boolean gun_melee = shadowrun_mode_option_boolean("shadowrun.gun_melee");
+
+		melee_free = gun_melee && (scheme == 0 || scheme == 4);
+		melee_tap = gun_melee && scheme >= 5;
+	}
+	if (melee_tap && new_tick)
+	{
+		if (melee)
+			menu->melee_held_ticks++;
+		else
+		{
+			if (menu->melee_held_ticks > 0 && menu->melee_held_ticks < SHADOWRUN_WHEEL_HOLD_TICKS && !menu->wheel_open &&
+				!menu->open)
+			{
+				menu->melee_ticks = 2;
+			}
+			menu->melee_held_ticks = 0;
+		}
+	}
+	wheel = (melee_tap ? melee && (menu->melee_held_ticks >= SHADOWRUN_WHEEL_HOLD_TICKS || menu->wheel_open) : melee) ||
+		menu->test_wheel;
 	back = back || keyboard_back;
 
 	/* (a press seen in any frame, acted on at the tick) */
@@ -2198,6 +2559,8 @@ void shadowrun_buy_menu_player_input(
 	{
 		shadowrun_hint_input(menu);
 		menu->accept_pressed = menu->back_pressed = menu->toggle_pressed = FALSE;
+		/* (a test plan's steps that only look) */
+		shadowrun_test_plan(local_player_index, menu, unit_control_flags);
 		return;
 	}
 	if (new_tick)
@@ -2369,7 +2732,10 @@ void shadowrun_buy_menu_player_input(
 			}
 		}
 		if (slot_style)
+		{
 			shadowrun_slots_take_bought(player_index, menu);
+			shadowrun_slots_fill(player_index, menu);
+		}
 		if (slot_style && !menu->open)
 		{
 			boolean trigger = TEST_FLAG(*unit_control_flags, _unit_control_weapon_primary_trigger_bit);
@@ -2447,7 +2813,17 @@ void shadowrun_buy_menu_player_input(
 	its item; the white button is LB's, not the light) */
 	if (slot_style)
 	{
-		SET_FLAG(*unit_control_flags, _unit_control_throw_grenade_bit, menu->slot_cast_ticks > 0);
+		/* (a network client's cast waits, a second at most, for its host to
+		take the slot's selection: the button reaches the host in the
+		player's action, which could come before the selection and cast
+		what the host had selected, or throw a grenade) */
+		boolean cast_waits = menu->slot_cast_ticks > 0 && shadowrun_network_client() &&
+			shadowrun_network_request_pending(player_index, _shadowrun_request_select) &&
+			menu->slot_cast_wait_ticks < TICKS_PER_SECOND;
+
+		if (new_tick)
+			menu->slot_cast_wait_ticks = cast_waits ? menu->slot_cast_wait_ticks + 1 : 0;
+		SET_FLAG(*unit_control_flags, _unit_control_throw_grenade_bit, menu->slot_cast_ticks > 0 && !cast_waits);
 		SET_FLAG(*unit_control_flags, _unit_control_integrated_light_bit, FALSE);
 		/* (a slot's Grapple: the light button, as shadowrun_grapple.c reads it) */
 		if (menu->grapple_ticks > 0)
@@ -2458,12 +2834,16 @@ void shadowrun_buy_menu_player_input(
 		}
 		if (menu->wheel_open)
 			SET_FLAG(*unit_control_flags, _unit_control_weapon_primary_trigger_bit, FALSE);
-		if (new_tick && menu->slot_cast_ticks > 0)
+		if (new_tick && menu->slot_cast_ticks > 0 && !cast_waits)
 			menu->slot_cast_ticks--;
 	}
 
-	/* (preset 15: melee is the wheel's) */
-	SET_FLAG(*unit_control_flags, _unit_control_use_equipment_bit, FALSE);
+	/* (the melee button: a tap's melee, or held as Halo's; else the
+	wheel's) */
+	SET_FLAG(*unit_control_flags, _unit_control_use_equipment_bit,
+		!menu->open && !menu->wheel_open && ((melee_free && melee) || menu->melee_ticks > 0));
+	if (new_tick && menu->melee_ticks > 0)
+		menu->melee_ticks--;
 	/* (the open menu or wheel takes the stick, and here the buttons it
 	reads) */
 	if (menu->open || menu->wheel_open)
@@ -2480,6 +2860,21 @@ void shadowrun_buy_menu_player_input(
 		SET_FLAG(*unit_control_flags, _unit_control_throw_grenade_bit, FALSE);
 	}
 	shadowrun_test_plan(local_player_index, menu, unit_control_flags);
+	/* (both builds' melee weapons, the katana and the razorclaws: their
+	flag 16 (the weapon tag's 0x30A bit 0, read by 2004 0xD2FC0 and 2005
+	0xDF2A0) makes the fire button a melee, 2004 0x9C055, 2005 0xA879D) */
+	if (unit_index != NONE && !menu->open && !menu->wheel_open &&
+		TEST_FLAG(*unit_control_flags, _unit_control_weapon_primary_trigger_bit))
+	{
+		long weapon_index = unit_inventory_get_weapon(unit_index, unit_get(unit_index)->unit.current_weapon_index);
+
+		if (weapon_index != NONE &&
+			TEST_FLAG(weapon_definition_get(weapon_get(weapon_index)->definition_index)->weapon.flags, SHADOWRUN_WEAPON_MELEE_BIT))
+		{
+			SET_FLAG(*unit_control_flags, _unit_control_weapon_primary_trigger_bit, FALSE);
+			SET_FLAG(*unit_control_flags, _unit_control_use_equipment_bit, TRUE);
+		}
+	}
 	/* (a test's switch, HALO_SHADOWRUN_TEST_ANTIMAGIC: the first local
 	player throws every three seconds once the menu is shut) */
 	if (local_player_index == 0 && !menu->open && getenv("HALO_SHADOWRUN_TEST_ANTIMAGIC") &&
@@ -3015,7 +3410,7 @@ static void shadowrun_slot_hud_rasterize(
 	first 15 seconds, its own while the buy phase holds its menu; the
 	keyboard's key named): the bottom middle, under the menu while it is
 	open (drawn there) */
-	if (game_engine_shadowrun_running() && !menu->open &&
+	if (game_engine_shadowrun_shop() && !menu->open &&
 		(game_time_get() < 15 * TICKS_PER_SECOND || game_engine_shadowrun_menus_held()))
 	{
 		wchar_t message[64] = L"Hold BACK for score";
@@ -3207,7 +3602,7 @@ void shadowrun_buy_menu_rasterize(
 	/* (without its game type, in its campaign: the selected magic, the
 	essence meter and the wheel, as both its builds draw them there; the
 	game type's lines and the menu only with it) */
-	if (!menu || font_index == NONE || (!game_engine_shadowrun_running() && game_engine_running()))
+	if (!menu || font_index == NONE || (!game_engine_shadowrun_shop() && game_engine_running()))
 		return;
 	player_index = shadowrun_local_player(local_player_index, &unit_index);
 	if (player_index == NONE)
@@ -3234,7 +3629,11 @@ void shadowrun_buy_menu_rasterize(
 		offset_rectangle2d(&view, -render.camera.viewport_bounds.x0, -render.camera.viewport_bounds.y0);
 		shadowrun_hint_rasterize(menu, font_index, &view,
 			(short)(hint_font->ascending_height + hint_font->leading_height + hint_font->descending_height));
-		return;
+		/* (and its game type's lines, the round's time and the team's
+		lives: as Halo's game type HUD, its engine's is drawn for a player
+		who waits for a unit too, as one who joined late does) */
+		if (!game_engine_shadowrun_running())
+			return;
 	}
 	/* (its views: the window's place on the screen picks the layout, 0x90230:
 	0 top left, 1 top right, 2 bottom left, 3 bottom right, 4 full height;
@@ -3323,6 +3722,9 @@ void shadowrun_buy_menu_rasterize(
 			shadowrun_draw_text(font_index, 1, &phase_blue, top, middle, window.y1, (short)(window.x1 - 25), text);
 		}
 	}
+	/* (the rest is its unit's) */
+	if (unit_index == NONE)
+		return;
 
 	/* (2005's HUD: its slots, columns and weapon box, in place of 2004's
 selected name and pips) */
@@ -3799,8 +4201,48 @@ slot_hud_done:
 			}
 			y += polished ? (real)(small_height + 5) : 1.5f * (real)line_height;
 		}
+		/* port: ours: how to buy ammunition (abstract 17, the right
+		trigger: shadowrun_buy_rack), under the rows: its price for the
+		weapon in hand, dimmed where that weapon takes none */
+		if (!menu->loadouts && !menu->races && !menu->gifts)
+		{
+			long rack_price = shadowrun_buy_rack_price(unit_index, NULL);
+			real_argb_color rack_color = rack_price >= 0 && money >= rack_price ? hud_blue : grey;
+			char fire[32] = "RT";
+			wchar_t key[32];
+
+			/* (the keyboard's fire key while the prompts show keys: the
+			icon of fire, 20, input_abstraction.c's) */
+			if (input_abstraction_port_icon_key(0, 20, FALSE, key, NUMBEROF(key)))
+			{
+				long index;
+
+				for (index = 0; key[index + 1] && key[index + 1] != L']' && index < (long)sizeof(fire) - 1; index++)
+					fire[index] = key[index + 1] < 0x80 ? (char)key[index + 1] : '?';
+				fire[index] = 0;
+			}
+			if (rack_price >= 0)
+				snprintf(text, sizeof(text), "%s: Ammo $%ld", fire, rack_price);
+			else
+				snprintf(text, sizeof(text), "%s: Ammo", fire);
+			if (polished)
+			{
+				short top = (short)(y + 6);
+
+				shadowrun_draw_text(small_font, 0, &rack_color, top, (short)(list_x0 + 8), (short)(top + small_height),
+					(short)(list_x0 + 300), text);
+				y += (real)(small_height + 5);
+			}
+			else
+			{
+				short top = (short)(y + line_height / 2);
+
+				shadowrun_draw_text(font_index, 1, &rack_color, top, (short)(window.x0 + 20), (short)(top + line_height),
+					(short)(middle + 188), text);
+			}
+		}
 		/* (polished: the score hint under its rows) */
-		if (polished && game_engine_shadowrun_running())
+		if (polished && game_engine_shadowrun_shop())
 		{
 			wchar_t message[64] = L"Hold BACK for score";
 			char ascii[64];

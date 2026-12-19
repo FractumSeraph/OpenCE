@@ -84,7 +84,9 @@ itself), and its saves in `~/.local/share/fractum-halo` unless
 `debug.txt` reaches 64 MB, it is renamed `debug.old.txt` and a new
 `debug.txt` starts.
 
-New to hosting? [Host a server](docs/hosting.md) is the short path, from
+New to hosting? [Run your own server: quick start](docs/quickstart.md) is four
+steps: start it, send commands, set a welcome, make yourself a moderator.
+[Host a server](docs/hosting.md) is the short path, from
 maps to moderators. To keep a server running all the time, with restarts and several servers on
 one machine, use [Docker or systemd](docs/docker.md). Each release has a
 ready image, `ghcr.io/chupathingyce/server`: see
@@ -119,8 +121,8 @@ ready image, `ghcr.io/chupathingyce/server`: see
   default, `HALO_NET_HIT_LINE_OF_SIGHT`), lobby requests past a burst of 32 and 16
   a second from one machine, and more than 8 machines from one internet
   address (`HALO_DEDICATED_MAX_MACHINES_PER_ADDRESS`). Moderators see the
-  refusals with `sv_evidence`. Betrayal and AFK kicks are there too, off
-  unless set ([docs/moderation.md](docs/moderation.md#betrayal-and-afk-limits)).
+  refusals with `sv_evidence`. Betrayal, team damage and AFK kicks are there too, off
+  unless set ([docs/moderation.md](docs/moderation.md#betrayal-team-damage-and-afk-limits)).
 - Has moderators, admins and owners of its own, with accounts, a second
   factor, in-game moderation and an audit file
   ([docs/moderation.md](docs/moderation.md)).

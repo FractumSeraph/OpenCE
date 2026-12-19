@@ -9,6 +9,7 @@ OBJECTS.C
 #include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "objects.h"
 #include "mcc_object_names.h" /* port: port/linux/game/mcc_object_names.c */
+#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "mcc_objects.h" /* port: port/linux/game/mcc_objects.c */
 #include "coop_pickups.h" /* port: the host's extra campaign pickups */
 #include "coop_vehicles.h" /* port: the host's extra campaign vehicles */

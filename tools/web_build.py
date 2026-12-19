@@ -358,7 +358,7 @@ def generate_web_build(n: Writer, sln: Any) -> None:
     )
     n.build(outputs=licenses, rule="web_licenses", implicit=[PORT_DIR / "licenses.py", Path("LICENSE"), sdl_license,
             Path("port/third_party/dualsense/TriggerEffectGenerator-LICENSE.txt"),
-            Path("port/third_party/bcdec/LICENSE"), talking_timer_pack.NOTICE])
+            talking_timer_pack.NOTICE])
     site_files.append(licenses)
     n.rule(
         name="web_version",

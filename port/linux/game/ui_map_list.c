@@ -277,9 +277,21 @@ typedef char verify_ui_map_list_string_bases[
 	UI_MAP_LIST_STRING_BASE + MAXIMUM_MAP_LIST * UI_MAP_LIST_STRINGS_PER_ROW <= UI_MAP_LIST_CAMPAIGN_STRING_BASE &&
 	(long)UI_MAP_LIST_CAMPAIGN_STRING_BASE + MAXIMUM_CAMPAIGN_LIST * UI_MAP_LIST_STRINGS_PER_ROW <= 0x7C00 ? 1 : -1];
 
-/* (every row's strings have string list indices, shorts) */
+/* (every row's strings have string list indices, shorts, and the menus'
+own strings after them) */
+/* (port, this fork: after the campaign rows' strings, UI_MAP_LIST_CAMPAIGN_STRING_BASE's) */
+#define UI_MAP_LIST_TEXT_BASE ((long)UI_MAP_LIST_CAMPAIGN_STRING_BASE + (long)MAXIMUM_CAMPAIGN_LIST * UI_MAP_LIST_STRINGS_PER_ROW)
 typedef char ui_map_list_string_indices_fit[
-	UI_MAP_LIST_STRING_BASE + (long)MAXIMUM_MAP_LIST * UI_MAP_LIST_STRINGS_PER_ROW <= 0x7FFF ? 1 : -1];
+	UI_MAP_LIST_TEXT_BASE + NUMBER_OF_UI_MAP_LIST_TEXTS <= 0x7FFF ? 1 : -1];
+
+/* the menus' own strings (ui_map_list_text_index): the Shadowrun mode's
+game types, as their variants are named (game_engine_shadowrun.c) */
+static wchar_t const *const ui_map_list_texts[NUMBER_OF_UI_MAP_LIST_TEXTS] =
+{
+	L"ShadowRun 2004",
+	L"Assault",
+	L"Shadowrun",
+};
 
 #ifdef HALO_CUSTOM_EDITION
 enum
@@ -430,10 +442,7 @@ static unsigned long ce_tags_size;
 (ce_bitmaps_table_read) */
 struct ce_bitmaps_table
 {
-	struct content_resource_entry *resources;
-	unsigned long count;
-	char *paths;
-	unsigned long paths_size;
+	struct content_resource_table resources;
 	unsigned long file_size;
 };
 #endif
@@ -591,12 +600,12 @@ static long ce_bitmaps_resource(
 {
 	unsigned long index;
 
-	for (index = 0; index < table->count; index++)
+	for (index = 0; index < table->resources.count; index++)
 	{
-		struct content_resource_entry const *resource = &table->resources[index];
+		struct content_resource_entry const *resource = &table->resources.entries[index];
+		char const *its_path = content_resource_path(&table->resources, index);
 
-		/* (a path's offset in the paths, which end with a terminator) */
-		if (resource->path_offset < table->paths_size && !_stricmp(table->paths + resource->path_offset, path) &&
+		if (its_path && !_stricmp(its_path, path) &&
 			resource->offset <= table->file_size && resource->size <= table->file_size - resource->offset)
 		{
 			return (long)index;
@@ -630,9 +639,7 @@ static boolean ce_picture_pixels(
 
 	if (resource != NONE)
 	{
-		struct content_resource_entry const *pixels = &table->resources[resource];
-
-		if (offset >= pixels->offset && size <= pixels->size && offset - pixels->offset <= pixels->size - size)
+		if (content_resource_holds(&table->resources.entries[resource], offset, size))
 		{
 			*found = offset;
 			return TRUE;
@@ -640,9 +647,9 @@ static boolean ce_picture_pixels(
 	}
 	snprintf(path, sizeof(path), "%s_%ld", tag, picture);
 	resource = ce_bitmaps_resource(table, path);
-	if (resource != NONE && table->resources[resource].size == size)
+	if (resource != NONE && table->resources.entries[resource].size == size)
 	{
-		*found = table->resources[resource].offset;
+		*found = table->resources.entries[resource].offset;
 		return TRUE;
 	}
 	return FALSE;
@@ -664,19 +671,20 @@ static boolean ce_bitmaps_table_read(
 	content_resource_header_read(header_bytes, &header);
 	if (!ce_bitmaps_header_valid(&header, file_size))
 		return FALSE;
-	table->count = header.count;
-	table->paths_size = header.table_offset - header.paths_offset;
+	table->resources.count = header.count;
+	table->resources.paths_size = header.table_offset - header.paths_offset;
 	table->file_size = file_size;
-	table->resources = malloc(table->count * sizeof(table->resources[0]));
-	table->paths = malloc(table->paths_size + 1);
-	if (!table->resources || !table->paths ||
-		!file_read(file, header.table_offset, table->resources, table->count * sizeof(table->resources[0])) ||
-		!file_read(file, header.paths_offset, table->paths, table->paths_size))
+	table->resources.entries = malloc(table->resources.count * sizeof(table->resources.entries[0]));
+	table->resources.paths = malloc(table->resources.paths_size + 1);
+	if (!table->resources.entries || !table->resources.paths ||
+		!file_read(file, header.table_offset, table->resources.entries,
+			table->resources.count * sizeof(table->resources.entries[0])) ||
+		!file_read(file, header.paths_offset, table->resources.paths, table->resources.paths_size))
 	{
 		return FALSE;
 	}
-	content_resource_table_read(table->resources, table->count);
-	table->paths[table->paths_size] = 0;
+	content_resource_table_read(table->resources.entries, table->resources.count);
+	table->resources.paths[table->resources.paths_size] = 0;
 	return TRUE;
 }
 
@@ -684,10 +692,10 @@ static void ce_bitmaps_table_free(
 	struct ce_bitmaps_table *table)
 {
 	/* (the game's free takes no NULL) */
-	if (table->resources)
-		free(table->resources);
-	if (table->paths)
-		free(table->paths);
+	if (table->resources.entries)
+		free(table->resources.entries);
+	if (table->resources.paths)
+		free(table->resources.paths);
 	memset(table, 0, sizeof(*table));
 }
 
@@ -2624,8 +2632,10 @@ Shadowrun 6's menus (the r6 folder's ui.map) point the rows of Beaver
 Creek, Sidewinder and Damnation at The Artifact's arena's string, "RNA
 Yard", so that four rows read alike; those rows, the arena's own aside
 (carousel, which is R6's RNA Yard), are named here as the 2004 build named
-them, without a description (the menus' would be RNA Yard's). The maps'
-files are not changed: this list alone names them. */
+them, without a description (the menus' would be RNA Yard's), and shown
+with the unknown map's picture, as their pictures in those menus are RNA
+Yard's too (Punny's v0.2 test report). The maps' files are not changed:
+this list alone names them. */
 /* whether the wide texts are the same, as rows keep them (limit) */
 static boolean text_same(
 	wchar_t const *text0,
@@ -2687,6 +2697,9 @@ static void shadowrun_rows_named(
 		wide_copy(entry->pane_name, DISPLAY_NAME_LENGTH, name);
 		entry->description[0] = 0;
 		entry->own_name = TRUE;
+		/* (and not RNA Yard's picture, which the menus give those rows
+		too: the unknown map's, until the 2004 build's own are brought in) */
+		entry->picture_index = ui_map_list_unknown_picture();
 	}
 }
 
@@ -2960,6 +2973,12 @@ long ui_map_list_find(
 	return NONE;
 }
 
+short ui_map_list_text_index(
+	short text)
+{
+	return (short)(UI_MAP_LIST_TEXT_BASE + PIN(text, 0, NUMBER_OF_UI_MAP_LIST_TEXTS - 1));
+}
+
 /* a row's string list index for one of its strings (_ui_map_list_string_*):
 the Xbox's own, or this list's */
 short ui_map_list_string_index(
@@ -3091,6 +3110,11 @@ wchar_t const *ui_map_list_text(
 
 	if (string_list_index < UI_MAP_LIST_STRING_BASE)
 		return NULL;
+	if (string_list_index >= UI_MAP_LIST_TEXT_BASE)
+	{
+		return string_list_index < UI_MAP_LIST_TEXT_BASE + NUMBER_OF_UI_MAP_LIST_TEXTS ?
+			ui_map_list_texts[string_list_index - UI_MAP_LIST_TEXT_BASE] : NULL;
+	}
 	/* (each list's kind counted from its own base: the campaign maps' base
 	is no whole number of rows past the multiplayer rows' since a row has
 	five strings) */

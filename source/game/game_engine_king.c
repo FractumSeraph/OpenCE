@@ -88,6 +88,7 @@ symbols in this file:
 #include "game/players.h"
 #include "main/console.h"
 #include "networking/opence_wire.h" /* port: an OpenCE host's block of hills */
+#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "math/geometry.h"
 #include "rasterizer/rasterizer.h"
 #include "rasterizer/rasterizer_geometry.h"
@@ -105,7 +106,6 @@ symbols in this file:
 #ifdef HALO_64BIT
 #include "rasterizer/rasterizer_model_types.h"
 #endif
-#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 
 /* ---------- constants */
 
@@ -122,9 +122,6 @@ enum
 	HILL_SCORE_SOUND_INTERVAL = 5*TICKS_PER_SECOND,
 	HILL_30_SECOND_WARNING = 30*TICKS_PER_SECOND,
 	HILL_60_SECOND_WARNING = TICKS_PER_MINUTE,
-
-	/* port: Multi-Hill's most hills at once (king_variant.multi_hill) */
-	MAXIMUM_HILLS_AT_ONCE = 5,
 };
 
 enum
@@ -171,32 +168,6 @@ typedef char verify_scenario_netgame_flag_size[
 typedef char verify_scenario_netgame_flags_offset[
 	offsetof(struct scenario, netgame_flags) == 0x378 ? 1 : -1];
 
-/* port: a hill in play (Multi-Hill has several at once): where it is, and
-who holds it. The first is king_globals' own hill (king_hills_to_globals),
-which a game of one hill plays as January did */
-struct king_hill
-{
-	long hill_id;
-	long hill_point_count;
-	real_point3d hill_points[MAXIMUM_HILL_POINTS];
-	real_point2d convex_hull[MAXIMUM_HILL_POINTS];
-	real_point3d hill_center;
-	real hill_top;
-	real hill_bottom;
-	long hill_state;
-	long hill_controlled_count;
-	long hill_previous_controller;
-};
-
-/* port: the hills after the first that the host sends its clients after
-king_globals (game_engine_king_write_network_state), with Multi-Hill on
-only: a game of one hill sends what January's layout holds */
-struct king_extra_hills_network_state
-{
-	long hill_count;
-	long hill_ids[MAXIMUM_HILLS_AT_ONCE - 1];
-};
-
 /* ---------- prototypes */
 
 static void point3d_to_point2d(
@@ -204,26 +175,12 @@ static void point3d_to_point2d(
 	real_point2d *points2d,
 	long point_count);
 static void find_hill(
-	struct king_hill *hill);
+	void);
 static long find_next_hill(
 	long hill_id);
 static boolean player_inside_hill(
 	long player_index);
-static boolean player_inside_this_hill(
-	long player_index,
-	struct king_hill const *hill);
 static void king_calculate_hill_state(
-	struct king_hill *hill);
-static void king_render_hill(
-	struct king_hill const *hill);
-static long king_hills_wanted(
-	void);
-static void king_pick_extra_hills(
-	boolean moving);
-static boolean king_hills_changed(
-	long const *previous_ids,
-	short previous_count);
-static void king_hills_to_globals(
 	void);
 
 /* ---------- globals */
@@ -234,13 +191,28 @@ real global_default_animation_values[4];
 
 static struct king_globals king_globals = { 0 };
 
-/* king_engine_num_hills: name from the 2003 PC demo PDB (file static short at king_globals+0x1AC),
- * corroborated by January: same .bss contribution offset, width and neighbours */
-static short king_engine_num_hills = 0;
-static short king_engine_hills[MAXIMUM_HILLS] = { 0 };
-/* port: the hills in play (the first king_globals' own), and how many */
-static struct king_hill king_hills[MAXIMUM_HILLS_AT_ONCE] = { 0 };
-static short king_hill_count = 0;
+#ifdef HALO_GAME_BROWSER
+/* port: (a client) an OpenCE host's hills in play past the first, from the
+block of hills past its plain King state (its Multi-Hill King, its
+Headhunter's: opence_wire.h), each found here as the first is (find_hill).
+Our hosts play one hill: none */
+struct king_hill_shape
+{
+	long hill_id;
+	long point_count;
+	real_point3d points[MAXIMUM_HILL_POINTS];
+	real_point2d convex_hull[MAXIMUM_HILL_POINTS];
+	real_point3d center;
+	real top;
+	real bottom;
+};
+
+static struct
+{
+	long count;
+	struct king_hill_shape shapes[OPENCE_WIRE_KING_EXTRA_HILLS];
+} king_extra_hills;
+#endif
 
 #ifdef HALO_SERVER
 /* port: King of the Hill's scores (by team, a free-for-all's player its
@@ -249,13 +221,39 @@ own) and its hill, as Custom Edition's clients are told them
 long const *game_engine_king_get_state(
 	long *hill_id)
 {
-	*hill_id = king_hills[0].hill_id;
+	*hill_id = king_globals.hill_id;
 	return king_globals.score;
 }
 #endif
+/* king_engine_num_hills: name from the 2003 PC demo PDB (file static short at king_globals+0x1AC),
+ * corroborated by January: same .bss contribution offset, width and neighbours */
+static short king_engine_num_hills = 0;
+static short king_engine_hills[MAXIMUM_HILLS] = { 0 };
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
+
+/* port, this fork: a team's King score (game_engine.c's team scores) */
+long king_get_team_score(long team_index)
+{
+	return king_globals.score[team_index];
+}
+
+/* port, this fork: the hill's points, its state and its controller (NONE
+but while controlled), for the recordings (network_recording.c); the
+point count */
+long game_engine_king_hill(
+	real_point3d *points,
+	long *state,
+	long *controller)
+{
+	long count = PIN(king_globals.hill_point_count, 0, (long)NUMBEROF(king_globals.hill_points));
+
+	csmemcpy(points, king_globals.hill_points, sizeof(real_point3d) * count);
+	*state = king_globals.hill_state;
+	*controller = king_globals.hill_state == king_hill_controlled ? king_globals.hill_previous_controller : NONE;
+	return count;
+}
 
 /* ---------- public code */
 
@@ -301,24 +299,14 @@ static void king_engine_pregame_post_rasterize(
 	return;
 }
 
-static void king_engine_post_rasterize(
-	void)
-{
-	short hill_index;
-
-	/* port: each hill in play (Multi-Hill's several) */
-	for (hill_index = 0; hill_index < king_hill_count; hill_index++)
-		king_render_hill(&king_hills[hill_index]);
-
-	return;
-}
-
-static void king_render_hill(
-	struct king_hill const *hill)
+/* port: a hill's outline (king_engine_post_rasterize: the hill in play, and
+an OpenCE host's others) */
+static void king_draw_hill(
+	real_point3d const *hill_points,
+	long hill_point_count)
 {
 	struct game_globals *game_globals;
 	struct game_globals_multiplayer_information *multiplayer_information;
-	long hill_point_count;
 	long shader_index;
 	long point_index;
 	real hill_perimeter;
@@ -335,14 +323,13 @@ static void king_render_hill(
 		struct game_globals_multiplayer_information);
 	hill_perimeter = 0.0f;
 	shader_index = multiplayer_information->hill_shader.index;
-	hill_point_count = hill->hill_point_count;
 
-	for (point_index = 0; point_index < hill->hill_point_count; point_index++)
+	for (point_index = 0; point_index < hill_point_count; point_index++)
 	{
 		hill_perimeter += distance3d(
-			&hill->hill_points[point_index],
-			&hill->hill_points[
-				point_index + 1 == hill->hill_point_count ? 0 : point_index + 1]);
+			&hill_points[point_index],
+			&hill_points[
+				point_index + 1 == hill_point_count ? 0 : point_index + 1]);
 	}
 
 	inverse_segment_count = (real)(1.0/floor(hill_perimeter + 0.5f));
@@ -356,17 +343,17 @@ static void king_render_hill(
 		real_vector3d sides[2];
 		real_vector3d normal;
 		real edge_length = distance3d(
-			&hill->hill_points[point_index],
-			&hill->hill_points[
+			&hill_points[point_index],
+			&hill_points[
 				point_index + 1 == hill_point_count ? 0 : point_index + 1]);
 		real edge_end_u = (edge_length + accumulated_distance)*texels_per_unit;
 
 		accumulated_distance = edge_length + accumulated_distance;
 		csmemset(vertices, 0, sizeof(vertices));
-		vertices[1].position = hill->hill_points[point_index];
+		vertices[1].position = hill_points[point_index];
 		vertices[1].position.z += 0.8f;
-		vertices[0].position = hill->hill_points[point_index];
-		vertices[2].position = vertices[3].position = hill->hill_points[
+		vertices[0].position = hill_points[point_index];
+		vertices[2].position = vertices[3].position = hill_points[
 			point_index + 1 == hill_point_count ? 0 : point_index + 1];
 		vertices[2].position.z += 0.8f;
 
@@ -398,6 +385,27 @@ static void king_render_hill(
 	return;
 }
 
+static void king_engine_post_rasterize(
+	void)
+{
+	king_draw_hill(king_globals.hill_points, king_globals.hill_point_count);
+#ifdef HALO_GAME_BROWSER
+	/* port: and an OpenCE host's other hills (its Multi-Hill King, its
+	Headhunter's two) */
+	{
+		long hill_index;
+
+		for (hill_index = 0; hill_index < king_extra_hills.count; hill_index++)
+		{
+			if (king_extra_hills.shapes[hill_index].point_count > 0)
+				king_draw_hill(king_extra_hills.shapes[hill_index].points, king_extra_hills.shapes[hill_index].point_count);
+		}
+	}
+#endif
+
+	return;
+}
+
 static void king_engine_player_damaged_player(
 	long damaging_player_index,
 	long dead_player_index,
@@ -412,8 +420,31 @@ static void king_engine_player_killed_player(
 	long dead_player_index,
 	boolean friendly_fire)
 {
+#ifdef HALO_GAME_BROWSER
+	/* port: Headhunter's skulls: delivered by one killed on a hill, else
+	dropped where they fell (port/linux/game/headhunter.c) */
+	if (headhunter_enabled())
+	{
+		boolean on_hill = headhunter_player_killed_before(dead_player_index);
+
+		headhunter_player_killed_after(killing_player_index, dead_player_index, friendly_fire, on_hill);
+	}
+#endif
+
 	return;
 }
+
+#ifdef HALO_GAME_BROWSER
+/* port: no Headhunter skull is picked up as a weapon (the host decides
+pickups; a client's agrees, so it shows none held) */
+static boolean king_engine_allow_pick_up(
+	long unit_index,
+	long weapon_index)
+{
+	(void)unit_index;
+	return !headhunter_enabled() || headhunter_allow_pick_up(weapon_index);
+}
+#endif
 
 static void king_engine_prespawn_player_update(
 	long player_index)
@@ -444,6 +475,11 @@ static void king_engine_game_starting(
 		game_engine_has_teams() ?
 			_multiplayer_sound_team_king :
 			_multiplayer_sound_king);
+#ifdef HALO_GAME_BROWSER
+	/* port: and Headhunter's word of what to do */
+	if (headhunter_enabled())
+		headhunter_game_starting();
+#endif
 
 	return;
 }
@@ -454,6 +490,11 @@ static wchar_t *king_get_score_string(
 {
 	struct player_datum *player = player_get(player_index);
 
+#ifdef HALO_GAME_BROWSER
+	/* port: Headhunter's scores are skulls, a second of King's score each */
+	if (headhunter_enabled())
+		return headhunter_format_score(player->statistics.multiplayer_statistics.king_statistics.time_on_hill, buffer);
+#endif
 	ticks_to_unicode_time_string(
 		player->statistics.multiplayer_statistics.king_statistics.time_on_hill,
 		256,
@@ -466,6 +507,10 @@ static wchar_t *king_get_team_score_string(
 	long team_index,
 	wchar_t *buffer)
 {
+#ifdef HALO_GAME_BROWSER
+	if (headhunter_enabled())
+		return headhunter_format_score(king_globals.score[team_index], buffer);
+#endif
 	ticks_to_unicode_time_string(
 		king_globals.score[team_index],
 		256,
@@ -483,6 +528,12 @@ static boolean king_engine_initialize_for_new_map(
 
 	csmemset(&king_globals, 0, sizeof(king_globals));
 	king_engine_num_hills = 0;
+	/* port: (no Headhunter skulls carried or on the ground: headhunter.c;
+	no other hills of a host's) */
+	headhunter_initialize_for_new_map();
+#ifdef HALO_GAME_BROWSER
+	csmemset(&king_extra_hills, 0, sizeof(king_extra_hills));
+#endif
 	for (flag_index = 0; flag_index < scenario->netgame_flags.count; flag_index++)
 	{
 		struct scenario_netgame_flag *flag = TAG_BLOCK_GET_ELEMENT(
@@ -515,17 +566,11 @@ static boolean king_engine_initialize_for_new_map(
 		}
 	}
 
-	csmemset(king_hills, 0, sizeof(king_hills));
-	king_hills[0].hill_id = 0;
+	king_globals.hill_id = 0;
 	king_globals.hill_timer = HILL_MOVE_TIME;
-	king_hills[0].hill_previous_controller = NONE;
-	king_hills[0].hill_state = king_hill_uncontrolled;
-	find_hill(&king_hills[0]);
-	king_hill_count = 1;
-	/* port: Multi-Hill's other hills (the host's, on its clients:
-	game_engine_king_read_network_state) */
-	king_pick_extra_hills(FALSE);
-	king_hills_to_globals();
+	king_globals.hill_previous_controller = NONE;
+	king_globals.hill_state = king_hill_uncontrolled;
+	find_hill();
 	match_assert(
 		"c:\\halo\\SOURCE\\game\\game_engine_king.c",
 		0x154,
@@ -625,6 +670,20 @@ static boolean king_engine_display_score(
 	/* port: (the name the scoreboard shows: game_engine_player_shown_name) */
 	wchar_t shown_name[GAME_ENGINE_SHOWN_NAME_LENGTH];
 
+#ifdef HALO_GAME_BROWSER
+	/* port: Headhunter's: on a hill, the player's place and skulls; nothing
+	of who else is on it */
+	if (headhunter_enabled() &&
+		(message == king_message_enemy_on_the_hill || message == king_message_ally_on_the_hill ||
+			message == king_message_you_are_on_the_hill))
+	{
+		boolean shown;
+
+		headhunter_format_message(player_index, message,
+			king_globals.score[player_get(message_player_index)->team_index], buffer, buffer_size, &shown);
+		return shown;
+	}
+#endif
 	switch (message)
 	{
 	case king_message_enemy_on_the_hill:
@@ -696,12 +755,19 @@ static boolean king_engine_display_score(
 	return result;
 }
 
-/* port: the team keeps its score when its last player leaves. */
-long king_get_team_score(long team_index)
+static long king_get_score(
+	long player_index,
+	enum get_score_type score_type)
 {
-	return king_globals.score[team_index];
+	struct player_datum *player = player_get(player_index);
+
+	if (score_type == _get_score_individual)
+		return player->statistics.multiplayer_statistics.king_statistics.time_on_hill;
+
+	return king_globals.score[player->team_index];
 }
 
+#ifdef HALO_GAME_BROWSER
 /* port: whether a player is on a hill in play, as king_engine_player_update
 found them this tick (Headhunter's deliveries: headhunter.c) */
 boolean game_engine_king_player_on_hill(
@@ -730,18 +796,7 @@ long game_engine_king_add_score(
 	statistics->time_on_hill = (short)MIN(statistics->time_on_hill + score, 0x7FFF);
 	return king_globals.score[player->team_index];
 }
-
-static long king_get_score(
-	long player_index,
-	enum get_score_type score_type)
-{
-	struct player_datum *player = player_get(player_index);
-
-	if (score_type == _get_score_individual)
-		return player->statistics.multiplayer_statistics.king_statistics.time_on_hill;
-
-	return king_get_team_score(player->team_index);
-}
+#endif
 
 void render_dynamic_quad_initialize(
 	void)
@@ -877,6 +932,11 @@ static wchar_t *king_get_score_header_string(
 	long string_list_index = tag_loaded('ustr', "ui\\multiplayer_game_text");
 	wchar_t const *string;
 
+#ifdef HALO_GAME_BROWSER
+	/* port: Headhunter's scores are skulls */
+	if (headhunter_enabled())
+		return headhunter_format_score_name(buffer);
+#endif
 	if (string_list_index != NONE)
 	{
 		string = unicode_string_list_get_string(
@@ -913,42 +973,36 @@ static void king_engine_update(
 		game_engine_get_variant()->game_engine_variant.king.moving_hill &&
 		--king_globals.hill_timer == 0)
 	{
-		/* port: the hills in play before they move (king_hills_changed) */
-		long previous_ids[MAXIMUM_HILLS_AT_ONCE];
-		short previous_count = king_hill_count;
-		short previous_index;
+		/* port: the hill in play before it moves (Headhunter's word of it) */
+		long previous_hill_id = king_globals.hill_id;
 
-		for (previous_index = 0; previous_index < previous_count; previous_index++)
-			previous_ids[previous_index] = king_hills[previous_index].hill_id;
 		king_globals.hill_timer = HILL_MOVE_TIME;
-		king_hills[0].hill_id = find_next_hill(king_hills[0].hill_id);
-		find_hill(&king_hills[0]);
+		king_globals.hill_id = find_next_hill(king_globals.hill_id);
+		find_hill();
 		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 		/* port: and no more tries than there are hills: a map whose hills
 		have no area (two flags, or flags in a line) has none to find, and
 		the next hill of one hill is itself */
 		hill_tries = 0;
-		while (king_hills[0].hill_point_count == 0)
+		while (king_globals.hill_point_count == 0)
 		{
-			error(2, "failed to find hill #%d most likely bad point placement", king_hills[0].hill_id);
-			if (king_hills[0].hill_id == 0 || ++hill_tries >= MAXIMUM_HILLS)
+			error(2, "failed to find hill #%d most likely bad point placement", king_globals.hill_id);
+			if (king_globals.hill_id == 0 || ++hill_tries >= MAXIMUM_HILLS)
 				break;
 
-			king_hills[0].hill_id = find_next_hill(king_hills[0].hill_id);
-			find_hill(&king_hills[0]);
+			king_globals.hill_id = find_next_hill(king_globals.hill_id);
+			find_hill();
 			game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 		}
-		/* port: and Multi-Hill's others move with it */
-		king_pick_extra_hills(TRUE);
-		/* port: and Headhunter's chat says so, when they went elsewhere
+		/* port: and Headhunter's chat says so, when it went elsewhere
 		(port/linux/game/headhunter.c) */
-		if (king_hills_changed(previous_ids, previous_count))
+		if (king_globals.hill_id != previous_hill_id)
 			headhunter_hills_moved();
 	}
 
-	if (king_hills[0].hill_point_count > 0)
+	if (king_globals.hill_point_count > 0)
 	{
-		real_point3d position = king_hills[0].hill_center;
+		real_point3d position = king_globals.hill_center;
 
 		/* port: Headhunter's hills show the skull (headhunter_hill_nav_point) */
 		game_engine_set_goal_position(0, &position, 0.0f, headhunter_hill_nav_point(), NONE, NONE, NONE);
@@ -957,29 +1011,33 @@ static void king_engine_update(
 	{
 		console_printf(FALSE, "FAILED TO FIND HILL");
 	}
-	/* port: Multi-Hill's other hills' markers (goals 1 on), and none for
-	the slots of hills no longer in play */
+#ifdef HALO_GAME_BROWSER
+	/* port: and an OpenCE host's other hills, each its goal after the first */
 	{
 		short hill_index;
 
-		for (hill_index = 1; hill_index < MAXIMUM_HILLS_AT_ONCE; hill_index++)
+		for (hill_index = 0; hill_index < OPENCE_WIRE_KING_EXTRA_HILLS; hill_index++)
 		{
-			if (hill_index < king_hill_count && king_hills[hill_index].hill_point_count > 0)
-			{
-				real_point3d position = king_hills[hill_index].hill_center;
+			struct king_hill_shape const *shape = &king_extra_hills.shapes[hill_index];
 
-				game_engine_set_goal_position(hill_index, &position, 0.0f, headhunter_hill_nav_point(), NONE, NONE,
+			if (hill_index < king_extra_hills.count && shape->point_count > 0)
+			{
+				real_point3d position = shape->center;
+
+				game_engine_set_goal_position(hill_index + 1, &position, 0.0f, headhunter_hill_nav_point(), NONE, NONE,
 					NONE);
 			}
-			else if (game_engine_get_goal_in_use(hill_index))
-			{
-				game_engine_clear_goal_position(hill_index);
-			}
+			else if (game_engine_get_goal_in_use(hill_index + 1))
+				game_engine_clear_goal_position(hill_index + 1);
 		}
-		for (hill_index = 0; hill_index < king_hill_count; hill_index++)
-			king_calculate_hill_state(&king_hills[hill_index]);
 	}
-	king_hills_to_globals();
+#endif
+	king_calculate_hill_state();
+#ifdef HALO_GAME_BROWSER
+	/* port: Headhunter's skulls (the host's: headhunter.c) */
+	if (headhunter_enabled())
+		headhunter_update();
+#endif
 
 	return;
 }
@@ -1003,8 +1061,17 @@ static void point3d_to_point2d(
 	return;
 }
 
-static void find_hill(
-	struct king_hill *hill)
+/* port: find_hill's search for any hill: its points (the flags' convex
+hull), its hull in the plane, its middle, top and bottom; *point_count 0
+for none (and the rest left) */
+static void king_find_hill_shape(
+	long hill_id,
+	long *hill_point_count,
+	real_point3d *hill_points,
+	real_point2d *convex_hull,
+	real_point3d *hill_center,
+	real *hill_top,
+	real *hill_bottom)
 {
 	struct scenario *scenario = global_scenario_get();
 	long flag_indices[MAXIMUM_HILL_POINTS];
@@ -1021,10 +1088,10 @@ static void find_hill(
 		0.0f,
 		0.0f,
 		_netgame_flag_hill,
-		(short)hill->hill_id,
+		(short)hill_id,
 		MAXIMUM_HILL_POINTS,
 		flag_indices);
-	hill->hill_point_count = point_count;
+	*hill_point_count = point_count;
 	if (point_count)
 	{
 		for (i = 0; i < point_count; i++)
@@ -1059,54 +1126,69 @@ static void find_hill(
 		hull_point_count = convex_hull2d(point_count, points2d, hull_indices);
 		for (i = 0; i < hull_point_count; i++)
 		{
-			hill->hill_points[i] = points[hull_indices[i]];
-			hill->convex_hull[i] = points2d[hull_indices[i]];
+			hill_points[i] = points[hull_indices[i]];
+			convex_hull[i] = points2d[hull_indices[i]];
 		}
-		hill->hill_point_count = hull_point_count;
+		*hill_point_count = hull_point_count;
 
-		minimum = hill->hill_points[0];
-		maximum = hill->hill_points[0];
+		minimum = hill_points[0];
+		maximum = hill_points[0];
 		for (i = 0; i < hull_point_count; i++)
 		{
-			minimum.x = MIN(minimum.x, hill->hill_points[i].x);
-			minimum.y = MIN(minimum.y, hill->hill_points[i].y);
-			minimum.z = MIN(minimum.z, hill->hill_points[i].z);
-			maximum.x = MAX(maximum.x, hill->hill_points[i].x);
-			maximum.y = MAX(maximum.y, hill->hill_points[i].y);
-			maximum.z = MAX(maximum.z, hill->hill_points[i].z);
+			minimum.x = MIN(minimum.x, hill_points[i].x);
+			minimum.y = MIN(minimum.y, hill_points[i].y);
+			minimum.z = MIN(minimum.z, hill_points[i].z);
+			maximum.x = MAX(maximum.x, hill_points[i].x);
+			maximum.y = MAX(maximum.y, hill_points[i].y);
+			maximum.z = MAX(maximum.z, hill_points[i].z);
 		}
-		hill->hill_bottom = minimum.z - 0.1f;
-		hill->hill_top = maximum.z + 0.8f;
-		hill->hill_center.x = (maximum.x + minimum.x)*0.5f;
-		hill->hill_center.y = (maximum.y + minimum.y)*0.5f;
-		hill->hill_center.z = (maximum.z + minimum.z)*0.5f;
+		*hill_bottom = minimum.z - 0.1f;
+		*hill_top = maximum.z + 0.8f;
+		hill_center->x = (maximum.x + minimum.x)*0.5f;
+		hill_center->y = (maximum.y + minimum.y)*0.5f;
+		hill_center->z = (maximum.z + minimum.z)*0.5f;
 	}
 
 	return;
 }
 
-/* port: on any hill in play (Multi-Hill's several) */
-static boolean player_inside_hill(
-	long player_index)
+static void find_hill(
+	void)
 {
-	short hill_index;
+	king_find_hill_shape(king_globals.hill_id, &king_globals.hill_point_count, king_globals.hill_points,
+		king_globals.convex_hull, &king_globals.hill_center, &king_globals.hill_top, &king_globals.hill_bottom);
 
-	for (hill_index = 0; hill_index < king_hill_count; hill_index++)
-	{
-		if (player_inside_this_hill(player_index, &king_hills[hill_index]))
-			return TRUE;
-	}
-
-	return FALSE;
+	return;
 }
 
-static boolean player_inside_this_hill(
-	long player_index,
-	struct king_hill const *hill)
+/* port: whether a point is within a hill's outline, between its bottom and
+top (player_inside_hill's test, for any hill) */
+static boolean king_point_inside_hill(
+	real_point3d const *position,
+	long hill_point_count,
+	real_point2d const *convex_hull,
+	real hill_top,
+	real hill_bottom)
 {
 	boolean inside = FALSE;
 
-	if (player_index != NONE && hill->hill_point_count > 0)
+	if (position->z >= hill_bottom && position->z <= hill_top)
+	{
+		real_point2d point;
+
+		point.x = position->x;
+		point.y = position->y;
+		inside = convex_hull2d_test_point(hill_point_count, convex_hull, &point, 0.0f);
+	}
+	return inside;
+}
+
+static boolean player_inside_hill(
+	long player_index)
+{
+	boolean inside = FALSE;
+
+	if (player_index != NONE)
 	{
 		struct player_datum *player = player_get(player_index);
 
@@ -1115,27 +1197,30 @@ static boolean player_inside_this_hill(
 			struct unit_datum *unit = unit_get(player->unit_index);
 			real_point3d const *position = &unit->object.bounding_sphere_center;
 
-			if (position->z >= hill->hill_bottom && position->z <= hill->hill_top)
+			inside = king_point_inside_hill(position, king_globals.hill_point_count, king_globals.convex_hull,
+				king_globals.hill_top, king_globals.hill_bottom);
+#ifdef HALO_GAME_BROWSER
+			/* port: or one of an OpenCE host's others */
 			{
-				real_point2d point;
+				long hill_index;
 
-				point.x = position->x;
-				point.y = position->y;
-				inside = convex_hull2d_test_point(
-					hill->hill_point_count,
-					hill->convex_hull,
-					&point,
-					0.0f);
+				for (hill_index = 0; !inside && hill_index < king_extra_hills.count; hill_index++)
+				{
+					struct king_hill_shape const *shape = &king_extra_hills.shapes[hill_index];
+
+					inside = shape->point_count > 0 &&
+						king_point_inside_hill(position, shape->point_count, shape->convex_hull, shape->top, shape->bottom);
+				}
 			}
+#endif
 		}
 	}
 
 	return inside;
 }
 
-/* (port: a hill's, of the players on it: those on the hills, on this one) */
 static void king_calculate_hill_state(
-	struct king_hill *hill)
+	void)
 {
 	struct player_datum *player;
 
@@ -1149,8 +1234,7 @@ static void king_calculate_hill_state(
 		player = (struct player_datum *)data_iterator_next(&player_iterator);
 		while (player)
 		{
-			if (king_globals.on_the_hill[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.datum_index)] &&
-				(king_hill_count == 1 || player_inside_this_hill(player_iterator.datum_index, hill)))
+			if (king_globals.on_the_hill[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.datum_index)])
 			{
 				if (player->team_index)
 					blue_count++;
@@ -1164,34 +1248,34 @@ static void king_calculate_hill_state(
 		{
 			if (red_count)
 			{
-				hill->hill_state = king_hill_contested;
+				king_globals.hill_state = king_hill_contested;
 				/* port: (none of the announcer's hill lines in Headhunter, where
 				the hill takes skulls and its time scores nothing) */
-				if (hill->hill_controlled_count > HILL_CONTROL_TIME && !headhunter_enabled())
+				if (king_globals.hill_controlled_count > HILL_CONTROL_TIME && !headhunter_enabled())
 					game_engine_play_multiplayer_sound(_multiplayer_sound_hill_contested);
-				hill->hill_controlled_count = 0;
+				king_globals.hill_controlled_count = 0;
 			}
 			else
 			{
-				if (hill->hill_state == king_hill_controlled_blue)
-					hill->hill_controlled_count++;
+				if (king_globals.hill_state == king_hill_controlled_blue)
+					king_globals.hill_controlled_count++;
 				else
-					hill->hill_controlled_count = 0;
-				hill->hill_state = king_hill_controlled_blue;
+					king_globals.hill_controlled_count = 0;
+				king_globals.hill_state = king_hill_controlled_blue;
 			}
 		}
 		else if (!red_count)
 		{
-			hill->hill_state = king_hill_uncontrolled;
-			hill->hill_controlled_count = 0;
+			king_globals.hill_state = king_hill_uncontrolled;
+			king_globals.hill_controlled_count = 0;
 		}
 		else
 		{
-			if (hill->hill_state == king_hill_controlled_red)
-				hill->hill_controlled_count++;
+			if (king_globals.hill_state == king_hill_controlled_red)
+				king_globals.hill_controlled_count++;
 			else
-				hill->hill_controlled_count = 0;
-			hill->hill_state = king_hill_controlled_red;
+				king_globals.hill_controlled_count = 0;
+			king_globals.hill_state = king_hill_controlled_red;
 		}
 	}
 	else
@@ -1204,8 +1288,7 @@ static void king_calculate_hill_state(
 		player = (struct player_datum *)data_iterator_next(&player_iterator);
 		while (player)
 		{
-			if (king_globals.on_the_hill[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.datum_index)] &&
-				(king_hill_count == 1 || player_inside_this_hill(player_iterator.datum_index, hill)))
+			if (king_globals.on_the_hill[DATUM_INDEX_TO_ABSOLUTE_INDEX(player_iterator.datum_index)])
 			{
 				controller = player_iterator.datum_index;
 				player_count++;
@@ -1215,37 +1298,37 @@ static void king_calculate_hill_state(
 
 		if (player_count > 1)
 		{
-			hill->hill_state = king_hill_contested;
+			king_globals.hill_state = king_hill_contested;
 			/* port: (nor here) */
-			if (hill->hill_controlled_count > HILL_CONTROL_TIME && !headhunter_enabled())
+			if (king_globals.hill_controlled_count > HILL_CONTROL_TIME && !headhunter_enabled())
 				game_engine_play_multiplayer_sound(_multiplayer_sound_hill_contested);
-			hill->hill_controlled_count = 0;
-			hill->hill_previous_controller = NONE;
+			king_globals.hill_controlled_count = 0;
+			king_globals.hill_previous_controller = NONE;
 		}
 		else if (player_count)
 		{
-			if (hill->hill_state == king_hill_controlled &&
-				controller == hill->hill_previous_controller)
+			if (king_globals.hill_state == king_hill_controlled &&
+				controller == king_globals.hill_previous_controller)
 			{
-				hill->hill_controlled_count++;
+				king_globals.hill_controlled_count++;
 			}
 			else
 			{
-				hill->hill_controlled_count = 0;
-				hill->hill_previous_controller = controller;
+				king_globals.hill_controlled_count = 0;
+				king_globals.hill_previous_controller = controller;
 			}
-			hill->hill_state = king_hill_controlled;
+			king_globals.hill_state = king_hill_controlled;
 		}
 		else
 		{
-			hill->hill_previous_controller = NONE;
-			hill->hill_state = king_hill_uncontrolled;
-			hill->hill_controlled_count = 0;
+			king_globals.hill_previous_controller = NONE;
+			king_globals.hill_state = king_hill_uncontrolled;
+			king_globals.hill_controlled_count = 0;
 		}
 	}
 
 	/* port: (nor "hill controlled") */
-	if (hill->hill_controlled_count == HILL_CONTROL_TIME && !headhunter_enabled())
+	if (king_globals.hill_controlled_count == HILL_CONTROL_TIME && !headhunter_enabled())
 		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_controlled);
 
 	return;
@@ -1271,131 +1354,6 @@ static long find_next_hill(
 	/* January and the later Xbox build both leave the no-candidate result
 	 * undefined. The caller expects maps to provide at least two hill ids. */
 	return next_hill_id;
-}
-
-/* port: the hills Multi-Hill plays at once (king_variant.multi_hill: 2 to
-5, else one) */
-static long king_hills_wanted(
-	void)
-{
-	long wanted = game_engine_get_variant()->game_engine_variant.king.multi_hill;
-
-	return wanted >= 2 ? MIN(wanted, MAXIMUM_HILLS_AT_ONCE) : 1;
-}
-
-static boolean king_hill_in_play(
-	long hill_id,
-	short hill_count)
-{
-	short hill_index;
-
-	for (hill_index = 0; hill_index < hill_count; hill_index++)
-	{
-		if (king_hills[hill_index].hill_id == hill_id)
-			return TRUE;
-	}
-
-	return FALSE;
-}
-
-/* port: Multi-Hill's hills after the first: other hills of the map than
-those in play, each with an area (find_hill finds its points), as many as
-the map has up to the number wanted. Moving (the hills' minute is up), not
-the ones they were where the map has others, as the first moves */
-static void king_pick_extra_hills(
-	boolean moving)
-{
-	long previous_ids[MAXIMUM_HILLS_AT_ONCE];
-	short previous_count = king_hill_count;
-	long wanted = king_hills_wanted();
-	short hill_index;
-
-	for (hill_index = 0; hill_index < MAXIMUM_HILLS_AT_ONCE; hill_index++)
-		previous_ids[hill_index] = hill_index < previous_count ? king_hills[hill_index].hill_id : NONE;
-	king_hill_count = 1;
-	while (king_hill_count < wanted && king_engine_num_hills > 0)
-	{
-		struct king_hill *hill = &king_hills[king_hill_count];
-		short start_index = random_range(0, king_engine_num_hills);
-		boolean found = FALSE;
-		short pass;
-
-		/* (first a hill that was not in play, then any not in play) */
-		for (pass = moving ? 0 : 1; pass < 2 && !found; pass++)
-		{
-			short i;
-
-			for (i = 0; i < king_engine_num_hills && !found; i++)
-			{
-				long hill_id = king_engine_hills[(start_index + i)%king_engine_num_hills];
-				boolean was_in_play = FALSE;
-				short previous_index;
-
-				for (previous_index = 0; previous_index < previous_count; previous_index++)
-				{
-					if (previous_ids[previous_index] == hill_id)
-						was_in_play = TRUE;
-				}
-				if (king_hill_in_play(hill_id, king_hill_count) || (pass == 0 && was_in_play))
-					continue;
-				csmemset(hill, 0, sizeof(*hill));
-				hill->hill_id = hill_id;
-				hill->hill_previous_controller = NONE;
-				hill->hill_state = king_hill_uncontrolled;
-				find_hill(hill);
-				found = hill->hill_point_count > 0;
-			}
-		}
-		if (!found)
-			break;
-		king_hill_count++;
-	}
-
-	return;
-}
-
-/* port: whether the hills in play are others than those before (a map of
-no more hills than are in play keeps them when they move) */
-static boolean king_hills_changed(
-	long const *previous_ids,
-	short previous_count)
-{
-	short hill_index;
-
-	if (previous_count != king_hill_count)
-		return TRUE;
-	for (hill_index = 0; hill_index < king_hill_count; hill_index++)
-	{
-		short previous_index;
-		boolean was_in_play = FALSE;
-
-		for (previous_index = 0; previous_index < previous_count; previous_index++)
-			was_in_play |= previous_ids[previous_index] == king_hills[hill_index].hill_id;
-		if (!was_in_play)
-			return TRUE;
-	}
-	return FALSE;
-}
-
-/* port: king_globals' hill (January's one, which the host sends its
-clients) from the first in play */
-static void king_hills_to_globals(
-	void)
-{
-	struct king_hill const *hill = &king_hills[0];
-
-	king_globals.hill_id = hill->hill_id;
-	king_globals.hill_point_count = hill->hill_point_count;
-	csmemcpy(king_globals.hill_points, hill->hill_points, sizeof(king_globals.hill_points));
-	csmemcpy(king_globals.convex_hull, hill->convex_hull, sizeof(king_globals.convex_hull));
-	king_globals.hill_center = hill->hill_center;
-	king_globals.hill_top = hill->hill_top;
-	king_globals.hill_bottom = hill->hill_bottom;
-	king_globals.hill_state = hill->hill_state;
-	king_globals.hill_controlled_count = hill->hill_controlled_count;
-	king_globals.hill_previous_controller = hill->hill_previous_controller;
-
-	return;
 }
 
 /* ---------- engine table */
@@ -1424,7 +1382,11 @@ struct game_engine king_engine =
 	king_get_score_string,
 	king_get_score_header_string,
 	king_get_team_score_string,
+#ifdef HALO_GAME_BROWSER
+	king_engine_allow_pick_up,
+#else
 	NULL,
+#endif
 	king_engine_player_damaged_player,
 	king_engine_player_killed_player,
 	king_engine_display_score,
@@ -1439,13 +1401,7 @@ struct game_engine king_engine =
 };
 
 typedef char verify_king_network_state_size[
-	sizeof(struct king_globals) + sizeof(struct king_extra_hills_network_state) <=
-		GAME_ENGINE_MAXIMUM_NETWORK_STATE_SIZE ? 1 : -1];
-/* (port, this fork: Multi-Hill's other hills go in OpenCE's block of hills) */
-typedef char verify_king_extra_hills[
-	MAXIMUM_HILLS_AT_ONCE - 1 == OPENCE_WIRE_KING_EXTRA_HILLS ? 1 : -1];
-typedef char verify_king_hill_points[
-	MAXIMUM_HILL_POINTS == NUMBEROF(king_globals.hill_points) ? 1 : -1];
+	sizeof(struct king_globals) <= GAME_ENGINE_MAXIMUM_NETWORK_STATE_SIZE ? 1 : -1];
 
 #ifdef HALO_PORT_CONSOLE_LIMITS
 /* port: the console's limits: a PC host's state, by its fields
@@ -1485,8 +1441,7 @@ little-endian whatever the machine, so read as bytes before and after the
 byte swap alike). The plain part is the same as a one-hill game's (in
 Headhunter, the bytes of who is on the hill count skulls: a client of ours
 never reads them). NONE for a size this build doesn't read. Our hosts never
-send the block (game_engine_king_write_network_state; port, this fork: its
-hosts do, the same block, with Multi-Hill on) */
+send the block (game_engine_king_write_network_state) */
 static long king_network_state_plain_size(
 	byte const *buffer,
 	long size)
@@ -1495,11 +1450,16 @@ static long king_network_state_plain_size(
 
 	if (king_network_state_size_read(size))
 		return size;
-	/* (port, this fork: its own hosts send the same block, Multi-Hill's
-	other hills, and game_engine_king_read_network_state reads it) */
 	if (plain_size > 0 && king_network_state_size_read(plain_size) &&
 		opence_wire_king_state_plain(buffer, size, plain_size, NULL) == plain_size)
 	{
+		static boolean told = FALSE;
+
+		if (!told)
+		{
+			told = TRUE;
+			error(3, "cross-play: the host plays King of the Hill with more than one hill; this build shows one");
+		}
 		return plain_size;
 	}
 	return NONE;
@@ -1511,61 +1471,53 @@ long game_engine_king_write_network_state(
 	byte *buffer,
 	long size)
 {
-	struct king_extra_hills_network_state extra_hills;
-	short hill_index;
-
 	if (size < (long)sizeof(king_globals))
 		return 0;
 	csmemcpy(buffer, &king_globals, sizeof(king_globals));
+#ifdef HALO_GAME_BROWSER
 	/* port: Headhunter's skulls carried, in the bytes of on_the_hill, which
-	no client reads (game_engine_king_read_network_state) */
+	no client reads (game_engine_king_read_network_state), as OpenCE's hosts
+	send them */
 	if (headhunter_enabled())
 		headhunter_write_carried(buffer + offsetof(struct king_globals, on_the_hill), NUMBEROF(king_globals.on_the_hill));
-	/* port: Multi-Hill's other hills after it (a game of one hill sends
-	January's state alone, as older builds read it) */
-	if (king_hill_count <= 1)
-		return sizeof(king_globals);
-	if (size < (long)sizeof(king_globals) + OPENCE_WIRE_KING_HILLS_SIZE)
-		return sizeof(king_globals);
-	csmemset(&extra_hills, 0, sizeof(extra_hills));
-	extra_hills.hill_count = king_hill_count - 1;
-	for (hill_index = 1; hill_index < king_hill_count; hill_index++)
-		extra_hills.hill_ids[hill_index - 1] = king_hills[hill_index].hill_id;
-	/* (little-endian whatever the machine, as OpenCE's hosts send the same
-	block: opence_wire.h; read as bytes, never byte swapped) */
-	{
-		byte *block = buffer + sizeof(king_globals);
-		long word_index;
-
-		for (word_index = 0; word_index < 1 + OPENCE_WIRE_KING_EXTRA_HILLS; word_index++)
-		{
-			unsigned long value = (unsigned long)(word_index ? extra_hills.hill_ids[word_index - 1] : extra_hills.hill_count);
-
-			block[word_index * 4 + 0] = (byte)value;
-			block[word_index * 4 + 1] = (byte)(value >> 8);
-			block[word_index * 4 + 2] = (byte)(value >> 16);
-			block[word_index * 4 + 3] = (byte)(value >> 24);
-		}
-	}
-	return sizeof(king_globals) + OPENCE_WIRE_KING_HILLS_SIZE;
+#endif
+	return sizeof(king_globals);
 }
 
-/* port: the hill as it stands, for the host's recordings
-(network_recording.c): its corners (12 at most, into points), its state
-(king_hill_state) and, free for all, the player holding it (a player datum
-index; NONE when no one or a team does); the corner count */
-long game_engine_king_hill(
-	real_point3d *points,
-	long *state,
-	long *controller)
+#ifdef HALO_GAME_BROWSER
+/* port: (a client) an OpenCE host's other hills, from its block past the
+plain state of plain_size bytes (none without one), each found by its id as
+the first is; a hill already found is kept */
+static void king_read_extra_hills(
+	byte const *buffer,
+	long size,
+	long plain_size)
 {
-	long count = PIN(king_globals.hill_point_count, 0, (long)NUMBEROF(king_globals.hill_points));
+	struct opence_wire_king_hills hills;
+	long hill_index;
 
-	csmemcpy(points, king_globals.hill_points, sizeof(real_point3d) * count);
-	*state = king_globals.hill_state;
-	*controller = king_globals.hill_state == king_hill_controlled ? king_globals.hill_previous_controller : NONE;
-	return count;
+	if (size == plain_size || opence_wire_king_state_plain(buffer, size, plain_size, &hills) != plain_size)
+		hills.count = 0;
+	for (hill_index = 0; hill_index < OPENCE_WIRE_KING_EXTRA_HILLS; hill_index++)
+	{
+		struct king_hill_shape *shape = &king_extra_hills.shapes[hill_index];
+
+		if (hill_index >= hills.count)
+		{
+			shape->point_count = 0;
+			shape->hill_id = NONE;
+			continue;
+		}
+		if (shape->point_count > 0 && shape->hill_id == hills.hill_ids[hill_index])
+			continue;
+		shape->hill_id = hills.hill_ids[hill_index];
+		shape->point_count = 0;
+		king_find_hill_shape(shape->hill_id, &shape->point_count, shape->points, shape->convex_hull, &shape->center,
+			&shape->top, &shape->bottom);
+	}
+	king_extra_hills.count = hills.count;
 }
+#endif
 
 /* a client: the sounds of a team's score passing from previous_score to
 score (the host's as king_engine_player_update plays them each tick) */
@@ -1627,91 +1579,54 @@ boolean game_engine_king_read_network_state(
 	boolean first)
 {
 	struct king_globals state;
-	struct king_extra_hills_network_state extra_hills;
-	boolean hills_moved = FALSE;
 	long team_index;
-	short hill_index;
-	long state_size = size;
-
+	long whole_size = size;
 #ifdef HALO_PORT_CONSOLE_LIMITS
 	long folded;
 #endif
 
 	/* (an OpenCE host's game of more than one hill: its block of hills past
-	the plain state; the plain part is read as ever. Port, this fork: the
-	block, this fork's hosts' Multi-Hill too, read below) */
+	the plain state is read apart, the plain part as ever) */
 	size = king_network_state_plain_size(buffer, size);
 	if (size == NONE)
 		return FALSE;
+#ifdef HALO_GAME_BROWSER
+	king_read_extra_hills(buffer, whole_size, size);
+#else
+	(void)whole_size;
+#endif
 #ifdef HALO_PORT_CONSOLE_LIMITS
 	folded = game_engine_network_state_fold(buffer, size, &state, sizeof(state), king_network_state_fields,
 		KING_NETWORK_STATE_FIELDS, "king");
 
 	if (folded == FALSE)
 		return FALSE;
-#endif
-	/* port: and Multi-Hill's other hills after it (none in a state the
-	console's limits folded) */
-	csmemset(&extra_hills, 0, sizeof(extra_hills));
-#ifdef HALO_PORT_CONSOLE_LIMITS
 	if (folded == NONE)
 #endif
-	{
-		/* (the block of hills: little-endian bytes, opence_wire.h) */
-		if (state_size != size)
-		{
-			struct opence_wire_king_hills hills;
-			long extra_index;
-
-			if (opence_wire_king_state_plain(buffer, state_size, size, &hills) != size)
-				return FALSE;
-			extra_hills.hill_count = hills.count;
-			for (extra_index = 0; extra_index < MAXIMUM_HILLS_AT_ONCE - 1; extra_index++)
-				extra_hills.hill_ids[extra_index] = hills.hill_ids[extra_index];
-		}
-		if (size != (long)sizeof(state))
-			return FALSE;
-		csmemcpy(&state, buffer, sizeof(state));
-	}
-	if (!VALID_INDEX(extra_hills.hill_count, MAXIMUM_HILLS_AT_ONCE))
+	if (size != (long)sizeof(state))
 		return FALSE;
-	/* port: and Headhunter's skulls carried (game_engine_king_write_network_state) */
-	if (headhunter_enabled())
-		headhunter_read_carried((byte const *)state.on_the_hill, NUMBEROF(state.on_the_hill));
+	else
+		csmemcpy(&state, buffer, sizeof(state));
 	for (team_index = 0; team_index < (long)NUMBEROF(state.score); team_index++)
 	{
 		if (!first)
 			king_client_score_sounds(team_index, king_globals.score[team_index], state.score[team_index]);
 	}
+#ifdef HALO_GAME_BROWSER
+	/* port: and Headhunter's skulls carried (game_engine_king_write_network_state) */
+	if (headhunter_enabled())
+		headhunter_read_carried((byte const *)state.on_the_hill, NUMBEROF(state.on_the_hill));
+#endif
 	csmemcpy(king_globals.score, state.score, sizeof(king_globals.score));
 	csmemcpy(king_globals.score_tick, state.score_tick, sizeof(king_globals.score_tick));
 	king_globals.hill_timer = state.hill_timer;
-	if (state.hill_id != king_hills[0].hill_id)
+	if (state.hill_id != king_globals.hill_id)
 	{
-		king_hills[0].hill_id = state.hill_id;
-		find_hill(&king_hills[0]);
-		hills_moved = TRUE;
+		king_globals.hill_id = state.hill_id;
+		find_hill();
+		if (!first)
+			game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 	}
-	for (hill_index = 1; hill_index <= extra_hills.hill_count; hill_index++)
-	{
-		struct king_hill *hill = &king_hills[hill_index];
-		long hill_id = extra_hills.hill_ids[hill_index - 1];
-
-		if (hill_index < king_hill_count && hill->hill_id == hill_id)
-			continue;
-		csmemset(hill, 0, sizeof(*hill));
-		hill->hill_id = hill_id;
-		hill->hill_previous_controller = NONE;
-		hill->hill_state = king_hill_uncontrolled;
-		find_hill(hill);
-		hills_moved = TRUE;
-	}
-	if (king_hill_count != extra_hills.hill_count + 1)
-		hills_moved = TRUE;
-	king_hill_count = (short)(extra_hills.hill_count + 1);
-	king_hills_to_globals();
-	if (hills_moved && !first)
-		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 	return TRUE;
 }
 
@@ -1765,11 +1680,10 @@ void game_engine_king_set_hill(
 	long hill_id,
 	boolean sound)
 {
-	/* (this fork: the first of Multi-Hill's hills, king_hills) */
-	if (hill_id == king_hills[0].hill_id)
+	if (hill_id == king_globals.hill_id)
 		return;
-	king_hills[0].hill_id = hill_id;
-	find_hill(&king_hills[0]);
+	king_globals.hill_id = hill_id;
+	find_hill();
 	if (sound)
 		game_engine_play_multiplayer_sound(_multiplayer_sound_hill_move);
 }

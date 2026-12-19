@@ -256,6 +256,7 @@ symbols in this file:
 #include "bungie_net/network/transport_endpoint_winsock.h"
 #include "game/game.h"
 #include "game/game_engine.h"
+#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
 #include "game/players.h"
 #include "networking/network_connection.h"
 #include "networking/network_game_globals.h"
@@ -356,6 +357,10 @@ enum
 	_game_advertisement_open_bit = 1,
 	_game_advertisement_has_teams_bit,
 	_game_advertisement_oddball_variant_bit,
+	/* port: a Shadowrun game's kind (game_engine_shadowrun.c): Assault, or
+	the reversed Shadowrun; neither, ShadowRun 2004 */
+	_game_advertisement_shadowrun_assault_bit,
+	_game_advertisement_shadowrun_reversed_bit,
 };
 
 #define MINIMUM_TRANSPORT_ERROR_MESSAGE_SIZE (sizeof(word) + TRANSPORT_ERROR_MESSAGE_TEXT_LENGTH + sizeof(byte))
@@ -2525,6 +2530,18 @@ static boolean network_game_server_handle_message_client_broadcast_game_search(
 			{
 				advertisement.flags |= FLAG(_game_advertisement_oddball_variant_bit);
 			}
+			/* port: a Shadowrun game: its kind, and the rounds to win as
+			its score (its variant's is unused) */
+			if (game->variant.game_engine_index == game_engine_shadowrun)
+			{
+				byte kind = ((byte const *)&game->variant.game_engine_variant)[0];
+
+				advertisement.variant_setting = (short)game_engine_shadowrun_listed_rounds_to_win();
+				if (kind == 1)
+					advertisement.flags |= FLAG(_game_advertisement_shadowrun_assault_bit);
+				else if (kind == 2)
+					advertisement.flags |= FLAG(_game_advertisement_shadowrun_reversed_bit);
+			}
 
 			/* the native builds' network version and netcode (a client
 			refuses a host of another version, or of the lockstep netcode
@@ -2560,12 +2577,13 @@ static boolean network_game_server_handle_message_client_broadcast_game_search(
 			{ unsigned char delta_peer_advertised_flags(void);
 			  void delta_peer_advertised_wire(unsigned char *reserved, int size, int engine, int kind);
 			  unsigned char const *network_game_server_mode_options(void);
-			  int hardcore;
-			  int mode = network_rules_modes_mode(network_rules_modes_needed(network_game_server_mode_options(),
-				  game->variant.game_engine_index, game->variant.universal_variant.teams != 0), &hardcore);
+			  int network_rules_kind_of(unsigned char const *options, int engine, int teams);
+			  /* (the kind: Headhunter's 4 on the King engine too) */
+			  int kind = network_rules_kind_of(network_game_server_mode_options(),
+				  game->variant.game_engine_index, game->variant.universal_variant.teams != 0);
 			  advertisement.reserved[HALO_PORT_ADVERTISED_FLAGS_OFFSET] |= delta_peer_advertised_flags();
 			  delta_peer_advertised_wire(advertisement.reserved, (int)sizeof(advertisement.reserved),
-				  (int)game->variant.game_engine_index, network_rules_kind_byte(mode, hardcore)); }
+				  (int)game->variant.game_engine_index, kind); }
 #endif
 			if (network_game_server_get_state(server, NULL) != _network_game_server_state_pregame ||
 				network_game_server_game_is_loading(server))
@@ -2603,6 +2621,7 @@ static boolean network_game_server_handle_message_client_broadcast_game_search(
 			{
 				advertisement.flags |= FLAG(_game_advertisement_open_bit);
 			}
+			network_game_server_capacity_log(server);
 
 			network_game_generate_join_game_token(advertisement.join_game_token);
 #ifdef HALO_BIG_ENDIAN

@@ -206,6 +206,7 @@ symbols in this file:
 #include "equipment.h"
 #include "weapon_datum_flags.h"
 #include "weapon_definitions.h"
+#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "weapon_export_function_mode.h"
 #include "projectile_definitions.h"
 #include "projectiles.h"

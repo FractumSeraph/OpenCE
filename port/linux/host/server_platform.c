@@ -16,7 +16,8 @@ Ctrl+C, Ctrl+Break, the console window closed, and a service's Stop
 (server_windows.c, which also installs the server as a service).
 
 Before the game starts (a constructor, so nothing has been loaded yet), the
-program checks what it was given: --version and --help answer and exit; a
+program checks what it was given: --version and --help answer and exit,
+writing nothing (print_only; cmd and token likewise); a
 run with neither HALO_DEDICATED (a playlist) nor HALO_PROBE (an invite) is
 told how to start a server, unless its control panel is on (it then
 starts for the panel's first-run setup, which chooses the playlist: one
@@ -72,43 +73,90 @@ static void print_version(void)
 	printf("%s, network version %d\n", build_identity(), delta_legacy_announce());
 }
 
+/* --version, cmd and token only print, or ask the running server: they read
+the settings (the data folder, network.announce) but write none, and log to
+standard error alone, so a run of one leaves no config.toml or debug.txt
+behind */
+static void print_only(void)
+{
+	config_read_only();
+	platform_log_stderr_only();
+}
+
 static void print_usage(FILE *stream)
 {
 	fprintf(stream,
-		"Usage: HALO_DEDICATED=playlists/<name>.txt chupathingyce-server\n"
+		"Usage: HALO_DEDICATED=playlists/<name>.txt chupathingyce-server [option]\n"
 		"\n"
-		"Hosts system link games from a playlist, listed on stats.chupathingy.org and in\n"
-		"the in-game Server Browser. The data folder (HALO_DATA_ROOT, else the\n"
+		"Hosts games around the clock from a playlist, listed on stats.chupathingy.org\n"
+		"and in the in-game Server Browser. The data folder (HALO_DATA_ROOT, else the\n"
 		"current folder or the program's) holds maps/ (ui.map and the multiplayer\n"
-		"maps) and the playlist.\n"
+		"maps) and playlists/.\n"
 		"\n"
-		"Settings (environment variables):\n"
+		"Start a server:\n"
+		"  cd /path/to/data\n"
+		"  HALO_DEDICATED=playlists/free_for_all.txt HALO_DEDICATED_NAME=\"My Server\" chupathingyce-server\n"
+		"\n"
+		"Settings, by task (environment variables; every one in server/docs/settings.md):\n"
+		"\n"
+		" The games\n"
 		"  HALO_DEDICATED                  the playlist, in the data folder (with the control\n"
-		"                                  panel on, the panel's first-run setup chooses it)\n"
-		"  HALO_DEDICATED_NAME             the server's name (15 characters at most)\n"
-		"  HALO_DEDICATED_MINIMUM_PLAYERS  players a game waits for (1)\n"
-		"  HALO_DEDICATED_MAXIMUM_PLAYERS  players a game takes (16)\n"
+		"                                  panel on and none set, its first-run setup picks one)\n"
+		"                                  HALO_DEDICATED=playlists/team_slayer.txt\n"
 		"  HALO_DEDICATED_IDLE_LIMIT       minutes without a score that end a game (5; 0 never)\n"
-		"  HALO_DEDICATED_PUBLIC           false: not listed in the in-game Server Browser\n"
+		"                                  HALO_DEDICATED_IDLE_LIMIT=10\n"
+		"\n"
+		" Players\n"
+		"  HALO_DEDICATED_MINIMUM_PLAYERS  players a game waits for (1)\n"
+		"                                  HALO_DEDICATED_MINIMUM_PLAYERS=2\n"
+		"  HALO_DEDICATED_MAXIMUM_PLAYERS  players a game takes (16)\n"
+		"                                  HALO_DEDICATED_MAXIMUM_PLAYERS=12\n"
+		"\n"
+		" The lists\n"
+		"  HALO_DEDICATED_NAME             the server's name (15 characters at most)\n"
+		"                                  HALO_DEDICATED_NAME=\"My Server\"\n"
+		"  HALO_DEDICATED_PUBLIC           false: not in the in-game Server Browser\n"
+		"                                  HALO_DEDICATED_PUBLIC=false\n"
+		"\n"
+		" Commands and the control panel\n"
 		"  HALO_DEDICATED_COMMANDS         a file of commands in the data folder, run at start\n"
-		"  HALO_DEDICATED_CONSOLE          true/false: commands on standard input (on in a terminal)\n"
-		"  HALO_DEDICATED_CONTROL          the control panel's port or address (127.0.0.1:8080; off)\n"
-		"  HALO_DATA_ROOT, HALO_SAVE_ROOT  the data folder, and where saves go\n"
+		"                                  HALO_DEDICATED_COMMANDS=startup.txt\n"
+		"  HALO_DEDICATED_CONSOLE          commands typed on standard input (on in a terminal)\n"
+		"                                  HALO_DEDICATED_CONSOLE=false\n"
+		"  HALO_DEDICATED_CONTROL          the control panel's port or address (port 8080, this\n"
+		"                                  machine only; off for none)\n"
+		"                                  HALO_DEDICATED_CONTROL=9090\n"
 		"\n"
-		"HALO_PROBE=<invite> reads the game an invite leads to, prints it and exits.\n"
+		" Folders\n"
+		"  HALO_DATA_ROOT                  the data folder (maps, playlists, bans, the log)\n"
+		"                                  HALO_DATA_ROOT=/srv/halo\n"
+		"  HALO_SAVE_ROOT                  where the server's saves go\n"
+		"                                  HALO_SAVE_ROOT=/srv/halo/saves\n"
 		"\n"
-		"  --version       prints the version\n"
-		"  --help          prints this\n"
-		"  --keygen        makes the publisher key for OpenCE's master servers (publisher.key\n"
-		"                  beside config.toml) and prints its public key\n"
-		"  --sign <text>   prints the publisher key's signature of the text (an application's nonce)\n"
-		"  --workshop-get <id>  downloads an MCC Workshop item once the server runs\n"
-		"                  (link Steam first: sv_steam_link)\n"
+		"Once it runs, type help on its console (or chupathingyce-server cmd help) for its commands.\n"
+		"\n"
+		"From the same machine, once it runs (in the data folder, or with HALO_DATA_ROOT):\n"
+		"  chupathingyce-server cmd <command>  runs a command on the running server\n"
+		"                                      chupathingyce-server cmd sv_players\n"
+		"  chupathingyce-server token          prints the control token (control_token.txt)\n"
+		"  chupathingyce-server token reset    makes a new token; the old one stops working\n"
+		"\n"
+		"Options:\n"
+		"  --version             prints the version\n"
+		"  --help                prints this\n"
+		"  --keygen              makes the publisher key for OpenCE's master servers (publisher.key\n"
+		"                        beside config.toml) and prints its public key\n"
+		"  --sign <text>         prints the publisher key's signature of the text (an application's nonce)\n"
+		"  --workshop-get <id>   downloads an MCC Workshop item once the server runs\n"
+		"                        (link Steam first: sv_steam_link)\n"
 #ifdef _WIN32
 		"  --install-service [name]    makes a Windows service of this server, with the\n"
 		"                              HALO_* settings set now (ChupathingyServer unless named)\n"
+		"                              chupathingyce-server --install-service\n"
 		"  --uninstall-service [name]  stops the service and takes it out\n"
 #endif
+		"\n"
+		"HALO_PROBE=<invite> reads the game an invite leads to, prints it and exits.\n"
 		"\n"
 		"More: server/README.md, https://github.com/ChupathingyCE/chupathingyce\n");
 }
@@ -138,6 +186,46 @@ static void playlist_path(const char *playlist, char *path, unsigned long size)
 	platform_translate_path(xbox_path, path, size);
 }
 
+/* the data folder's playlists, by name, on stream: what HALO_DEDICATED may
+name (a line saying there are none if there are none) */
+static int compare_names(const void *a, const void *b)
+{
+	return strcmp((const char *)a, (const char *)b);
+}
+
+static void print_playlists(FILE *stream)
+{
+	static char names[64][128];
+	char folder[1024];
+	char name[256];
+	void *directory;
+	int count = 0;
+	int index;
+
+	playlist_path("playlists", folder, sizeof(folder));
+	directory = posix_directory_open(folder);
+	while (directory && count < 64 && posix_directory_next(directory, name, sizeof(name)))
+	{
+		size_t length = strlen(name);
+
+		if (length < 5 || length >= sizeof(names[0]) || name[0] == '.' || strcmp(name + length - 4, ".txt"))
+			continue;
+		snprintf(names[count++], sizeof(names[0]), "%s", name);
+	}
+	if (directory)
+		posix_directory_close(directory);
+	if (!count)
+	{
+		fprintf(stream, "The data folder has no playlists folder with a playlist in it: copy the one that came\n"
+			"with the server into it (server/docs/playlists.md).\n");
+		return;
+	}
+	qsort(names, (size_t)count, sizeof(names[0]), compare_names);
+	fprintf(stream, "The data folder's playlists:\n");
+	for (index = 0; index < count; index++)
+		fprintf(stream, "    playlists/%s\n", names[index]);
+}
+
 /* the data folder and the playlist, before anything loads from them */
 static void server_check_data(void)
 {
@@ -160,8 +248,10 @@ static void server_check_data(void)
 		playlist_path(getenv("HALO_DEDICATED"), path, sizeof(path));
 		if (!readable(path))
 		{
-			fprintf(stderr, "chupathingyce-server: cannot read the playlist %s (HALO_DEDICATED, in the data folder %s)\n",
+			fprintf(stderr, "chupathingyce-server: cannot read the playlist %s (HALO_DEDICATED, in the data folder %s).\n"
+				"Check its name, and that it is in the data folder: HALO_DEDICATED=playlists/free_for_all.txt\n",
 				path, root);
+			print_playlists(stderr);
 			platform_log("cannot read the playlist %s", path);
 			exit(EXIT_FAILURE);
 		}
@@ -236,12 +326,9 @@ static int start_for_setup(void)
 	{
 		return 0;
 	}
+	/* (none to host until then: server_arguments says what to do) */
 	if (!setup_playlist(playlist, sizeof(playlist)))
-	{
-		fprintf(stderr, "\nNo playlist: HALO_DEDICATED is not set, and the data folder's playlists folder has none.\n"
-			"Copy the server's playlists folder into the data folder.\n\n");
 		return 0;
-	}
 #ifdef _WIN32
 	{
 		char variable[320];
@@ -325,15 +412,65 @@ static void server_arguments(void)
 #endif
 			continue;
 		}
+		/* (the command tool: a command for the server running from this
+		data folder, through its control API, with the token kept for it) */
+		if (!strcmp(argument, "cmd"))
+		{
+			char line[1024] = "";
+			char word[256];
+			size_t used = 0;
+
+			print_only();
+			while (posix_command_line_argument(++index, word, sizeof(word)))
+			{
+				/* (a word the shell kept whole, spaces and all, in quotes
+				again) */
+				int quote = strchr(word, ' ') != NULL && !strchr(word, '"');
+				int written = snprintf(line + used, sizeof(line) - used, "%s%s%s%s", used ? " " : "",
+					quote ? "\"" : "", word, quote ? "\"" : "");
+
+				if (written < 0 || (size_t)written >= sizeof(line) - used)
+				{
+					fprintf(stderr, "chupathingyce-server cmd: the command is too long\n");
+					exit(2);
+				}
+				used += (size_t)written;
+			}
+			if (!line[0])
+			{
+				fprintf(stderr, "usage: chupathingyce-server cmd <command>, for example\n"
+					"    chupathingyce-server cmd sv_players\n"
+					"Run it in the server's data folder (or set HALO_DATA_ROOT). help lists the commands:\n"
+					"    chupathingyce-server cmd help\n");
+				exit(2);
+			}
+			exit(server_control_cmd(line));
+		}
+		/* (the control token kept in the data folder: shown, or a new one) */
+		if (!strcmp(argument, "token"))
+		{
+			char next[32] = "";
+
+			print_only();
+			posix_command_line_argument(index + 1, next, sizeof(next));
+			if (next[0] && strcmp(next, "reset"))
+			{
+				fprintf(stderr, "usage: chupathingyce-server token [reset]\n");
+				exit(2);
+			}
+			exit(server_control_token(next[0] != 0));
+		}
 		if (!strcmp(argument, "--version") || !strcmp(argument, "-v"))
 		{
+			print_only();
 			print_version();
 			exit(EXIT_SUCCESS);
 		}
+		/* (the build alone: the network version, --version's, reads the
+		settings and the save root's legacy table) */
 		if (!strcmp(argument, "--help") || !strcmp(argument, "-h"))
 		{
-			print_version();
-			printf("\n");
+			printf("%s\n\n", build_identity());
 			print_usage(stdout);
 			exit(EXIT_SUCCESS);
 		}
@@ -351,8 +488,7 @@ static void server_arguments(void)
 			}
 			exit(server_master_sign_text(argument) ? EXIT_SUCCESS : EXIT_FAILURE);
 		}
-		fprintf(stderr, "chupathingyce-server: unknown argument %s\n\n", argument);
-		print_usage(stderr);
+		fprintf(stderr, "chupathingyce-server: unknown argument %s (--help lists the options and settings)\n", argument);
 		exit(2);
 	}
 #ifdef _WIN32
@@ -370,8 +506,17 @@ static void server_arguments(void)
 	if (!browser_dedicated() && !browser_probe() && !start_for_setup())
 	{
 		print_version();
-		fprintf(stderr, "\nNo playlist: set HALO_DEDICATED to a playlist in the data folder.\n\n");
-		print_usage(stderr);
+		fprintf(stderr, "\nNo playlist: set HALO_DEDICATED to a playlist in the data folder, for example\n"
+			"\n"
+			"    HALO_DEDICATED=playlists/free_for_all.txt chupathingyce-server\n"
+			"\n");
+		print_playlists(stderr);
+		if (!server_control_setting()[0] || setting_off(server_control_setting()))
+		{
+			fprintf(stderr, "\nOr turn the control panel on (HALO_DEDICATED_CONTROL=8080) and pick one in its "
+				"first-run setup.\n");
+		}
+		fprintf(stderr, "\n--help lists every setting.\n");
 		exit(2);
 	}
 	/* which server this is, first in its log (build_identity.c) */

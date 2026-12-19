@@ -119,8 +119,6 @@ const struct server_rule_definition server_rule_definitions[] =
 	RULE_BOOLEAN("no_kill_penalty", NULL, "slayer", _server_engine_slayer, "No point taken for a suicide"),
 	RULE_BOOLEAN("kill_in_order", NULL, "slayer", _server_engine_slayer, "Players must be killed in order"),
 	RULE_BOOLEAN("moving_hill", NULL, "king", _server_engine_king, "The hill moves"),
-	RULE_INTEGER("multi_hill", "hills", "king", _server_engine_king, 0, 5,
-		"Hills in play at once, 2 to 5; 0 or 1 for one"),
 	RULE_BOOLEAN("random_start", NULL, "oddball", _server_engine_oddball, "The ball starts at a random place"),
 	RULE_BOOLEAN("ball_spawn_delay", NULL, "oddball", _server_engine_oddball, "The ball respawns after a delay"),
 	RULE_INTEGER("speed_with_ball", NULL, "oddball", _server_engine_oddball, 0, 3, "The ball carrier's speed"),

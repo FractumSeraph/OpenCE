@@ -709,8 +709,8 @@ shared. Custom Edition, mods and MCC share one compiled instance of
 `port/third_party/stb_vorbis/stb_vorbis.c` via `mcc_vorbis.c`. DXT and BC7
 blocks go through the renderer's shared decoders
 (`content_bitmap_format.c`), with DXT rounded as a PC's GPU rounds it. That
-gives the same texels as the MIT-licensed `port/third_party/bcdec`, which
-decoded MCC's DXT blocks before. This statement does
+gives the same texels as the MIT-licensed bcdec decoder, which decoded MCC's
+DXT blocks before. This statement does
 not claim the legal two-team meaning of formal clean-room reverse
 engineering.
 

@@ -82,14 +82,14 @@ def test_negative_control(fault, case):
     assert status == CHECK_FAILED, output
 
 
-def test_headhunter_two_moving_hills():
-    """Headhunter's built-in gametypes play two hills at once, which move each minute (King's moving hill, Multi-Hill's
-    others with it), as Halo: Reach's drop zones."""
+def test_headhunter_one_moving_hill():
+    """Headhunter's built-in gametypes play one hill, which moves each minute (King's moving hill): this fork plays
+    ChupathingyCE's Headhunter and hosts no Multi-Hill (an OpenCE host's other hills still show)."""
     source = read('port/linux/game/game_modes.c')
-    assert re.search(r'HEADHUNTER_HILLS_AT_ONCE = (\d+)', source).group(1) == '2'
+    assert 'HEADHUNTER_HILLS_AT_ONCE' not in source and 'multi_hill' not in source
     case = source[source.index('case _gametype_team_headhunter:\n\t\toptions->mode'):]
     case = case[:case.index('break;')]
-    assert 'king.moving_hill = TRUE;' in case and 'king.multi_hill = HEADHUNTER_HILLS_AT_ONCE;' in case, case
+    assert 'king.moving_hill = TRUE;' in case, case
 
 
 def test_headhunter_respawns_in_5_seconds():
