@@ -48,10 +48,11 @@ whose game types keep their own rules ([bomb.md](bomb.md)).
 | Headhunter | King | 25 skulls to win, the moving hill, its skull marker shown in view only, a 5-second respawn, each player spawns with an assault rifle and a pistol, a 10-minute time limit |
 | Team Hunter | team King | as Headhunter, 50 skulls to win |
 
-OpenCE's Headhunter built-ins play two hills at once. Ours play one, so
-that our released builds, which take a King state of one hill only, keep
-the scores in a Headhunter game we host. Our clients play an OpenCE host's
-two hills.
+OpenCE's Headhunter built-ins play two hills at once. Ours play one
+(ChupathingyCE's Headhunter, `port/linux/game/headhunter.c`, played from the
+game type's mode byte), so that our released builds, which take a King state
+of one hill only, keep the scores in a Headhunter game we host; our hosts
+offer no Multi-Hill King either. Our clients play an OpenCE host's two hills.
 
 They appear in the game type list of both menu sets, and the dedicated
 server knows them by name in a playlist (`swat`, `hardcore`, `hc_ctf`,
