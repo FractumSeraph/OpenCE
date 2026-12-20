@@ -78,7 +78,14 @@ int main(void)
 	CHECK(mcc_checkpoint_campaign_unpack(3u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V4_BYTES, footer, out) == 0);
 	CHECK(mcc_checkpoint_campaign_unpack(4u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V6_BYTES, footer, out) == 0);
 	CHECK(mcc_checkpoint_campaign_unpack(1u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V5_BYTES, footer, out) == 0);
-	CHECK(mcc_checkpoint_campaign_unpack(5u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V5_BYTES, footer, out) == 0);
+	CHECK(mcc_checkpoint_campaign_unpack(6u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V5_BYTES, footer, out) == 0);
+	CHECK(mcc_checkpoint_campaign_unpack(5u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V6_BYTES, footer, out) == 0);
+
+	/* version 5 (a map's expanded squads and platoons, mcc_checkpoint.c): version 4's footer */
+	memset(out, 0, sizeof(out));
+	CHECK(mcc_checkpoint_campaign_unpack(5u, snapshot, MCC_CAMPAIGN_SNAPSHOT_V5_BYTES, footer, out) ==
+		MCC_CAMPAIGN_SNAPSHOT_BYTES);
+	CHECK(mcc_checkpoint_footer_name_bytes(5u) == 60u);
 
 	/* the map name: 60 bytes from version 4, beside the skulls word */
 	CHECK(mcc_checkpoint_footer_name_bytes(4u) == 60u && mcc_checkpoint_footer_name_bytes(3u) == 64u &&

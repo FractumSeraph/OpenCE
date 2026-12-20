@@ -44,6 +44,8 @@ def generated(fault=None):
     # (ChupathingyCE 0.9.3's listing stamp of 46: the map's format, and people and bots within the most players)
     config += enum_with(headers, 'P2P_MAP_UNKNOWN = 0') + '\n'
     config += f"#define P2P_LISTING_MAXIMUM_PLAYERS {size(headers, 'P2P_LISTING_MAXIMUM_PLAYERS')}\n"
+    # (ChupathingyCE's titles.h: listing_read gives another title's game the closed bit; this build is Halo 1's)
+    config += read("port/linux/include/titles.h") + "\n#define title_current() TITLE_HALO1\n"
     code = '\n'.join([structure(source, 'listing')] +
                      [function(source, name) for name in ('sanitize', 'get_long', 'get_text', 'copy_utf8',
                                                           'p2p_listing_population_fits', 'listing_read',

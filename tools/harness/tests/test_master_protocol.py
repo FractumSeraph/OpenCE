@@ -287,6 +287,8 @@ def generated(fault=None, faulty_function=None):
     public = read("port/linux/src/p2p.h")
     config += enum_with(public, "P2P_MAP_UNKNOWN = 0") + "\n"
     config += f"#define P2P_LISTING_MAXIMUM_PLAYERS {constant(public, 'P2P_LISTING_MAXIMUM_PLAYERS')}\n"
+    # (ChupathingyCE's titles.h: listing_read gives another title's game the closed bit; this build is Halo 1's)
+    config += read("port/linux/include/titles.h") + "\n#define title_current() TITLE_HALO1\n"
     config += enum_with(lobby, "LISTING_FORMAT = 1") + "\n" + label.group(0) + "\n" + structure(lobby, "listing") + "\n"
     text = ""
     for path, names in SOURCES.items():
