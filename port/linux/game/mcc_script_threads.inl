@@ -32,7 +32,7 @@ static unsigned long mcc_threads_checksum(byte const *bytes, unsigned long count
     return (uint32_t)crc32(0, bytes, (uInt)count);
 }
 
-int mcc_script_threads_prepare(void)
+void *mcc_script_threads_prepare(void)
 {
     unsigned long used,capacity;
     void *image=game_state_port_cpu_region(&used,&capacity);
@@ -48,17 +48,17 @@ int mcc_script_threads_prepare(void)
             used,capacity,(unsigned long)MCC_SCRIPT_THREAD_STORAGE,
             hs_thread_data ? (int)hs_thread_data->size : 0,(int)sizeof(struct hs_thread_datum),
             hs_thread_data ? (int)hs_thread_data->maximum_count : 0);
-        return 0;
+        return NULL;
     }
     mcc_threads.original=malloc(MCC_SCRIPT_THREAD_STORAGE);
-    if (!mcc_threads.original) return 0;
+    if (!mcc_threads.original) return NULL;
     memcpy(mcc_threads.original,storage,MCC_SCRIPT_THREAD_STORAGE);
     memset(storage,0,MCC_SCRIPT_THREAD_STORAGE);
     mcc_threads.storage=storage;
     mcc_threads.native=hs_thread_data;
     mcc_threads.array=(struct data_array *)(storage+16);
     data_initialize(mcc_threads.array,"MCC hs thread",MCC_SCRIPT_THREAD_COUNT,MCC_SCRIPT_THREAD_BYTES);
-    return 1;
+    return storage;
 }
 
 static void mcc_hs_threads_activate(void)

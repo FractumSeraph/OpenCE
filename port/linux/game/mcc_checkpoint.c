@@ -1,4 +1,4 @@
-/* MCC grenade counts travel inside the complete native game-state image.
+/* MCC campaign state travels inside the complete native game-state image.
  * The CPU allocator's high-water mark proves this fixed tail is unused;
  * no game_state_malloc call, pool size, or allocation checksum is changed.
  * Original tail bytes are retained and restored when MCC ownership ends. */
@@ -11,6 +11,8 @@
 #include "saved games/game_state.h"
 #include "memory/data.h"
 #include "objects/objects.h"
+#include "ai/ai_scenario_definitions.h"
+#include "ai/encounters.h"
 #include "mcc_cache.h"
 #include "mcc_checkpoint.h"
 #include "mcc_grenades.h"
@@ -42,15 +44,16 @@ void *mcc_checkpoint_script_storage(void *image, unsigned long used,
     return used<=offset ? (unsigned char *)image+offset : NULL;
 }
 
-static struct {
-    unsigned char *original;
-    unsigned char *address;
-} mcc_checkpoint_owner;
-
-static struct {
+struct mcc_checkpoint_slot {
     unsigned char *original, *address;
     unsigned long bytes;
-} mcc_checkpoint_names_owner;
+};
+
+static struct mcc_checkpoint_slot mcc_checkpoint_owner, mcc_checkpoint_names_owner, mcc_encounters;
+static struct encounter_limits mcc_encounter_limits;
+struct encounter_limits const *extended_encounter_limits;
+static struct squad_datum *native_squads;
+static struct platoon_datum *native_platoons;
 
 static void mcc_checkpoint_put(void *data, uint32_t value)
 {
@@ -78,13 +81,57 @@ static int mcc_checkpoint_identity(struct game_state_header const *header)
     return memchr(header->map_name, 0, 64) && mcc_level_name(header->map_name);
 }
 
-static int mcc_checkpoint_claim(unsigned char *tail)
+static int mcc_checkpoint_claim(struct mcc_checkpoint_slot *slot, unsigned char *address, unsigned long bytes)
 {
-    if (mcc_checkpoint_owner.original) return mcc_checkpoint_owner.address == tail;
-    mcc_checkpoint_owner.original = malloc(MCC_CHECKPOINT_SLOT_BYTES);
-    if (!mcc_checkpoint_owner.original) return 0;
-    memcpy(mcc_checkpoint_owner.original, tail, MCC_CHECKPOINT_SLOT_BYTES);
-    mcc_checkpoint_owner.address = tail;
+    if (slot->original) return slot->address == address && slot->bytes == bytes;
+    slot->original = malloc(bytes);
+    if (!slot->original) return 0;
+    memcpy(slot->original, address, bytes);
+    slot->address = address;
+    slot->bytes = bytes;
+    return 1;
+}
+
+static void mcc_checkpoint_release(struct mcc_checkpoint_slot *slot)
+{
+    if (!slot->original) return;
+    memcpy(slot->address, slot->original, slot->bytes);
+    free(slot->original);
+    memset(slot, 0, sizeof(*slot));
+}
+
+/* The scenario schema has bounded each block. Keep the native arrays that
+ * fit and put only the larger ones immediately below the script threads. */
+int mcc_checkpoint_prepare_encounters(struct tag_block const *block, void *thread_storage)
+{
+    struct encounter_definition const *encounters = block->address;
+    long i, squads = 0, platoons = 0;
+    unsigned long squad_bytes, platoon_bytes, bytes, used, capacity;
+    unsigned char *image, *end = thread_storage;
+    if (mcc_encounters.bytes) return 0;
+    for (i = 0; i < block->count; ++i) {
+        squads += encounters[i].squads.count;
+        platoons += encounters[i].platoons.count;
+    }
+    squad_bytes = squads > MAXIMUM_SQUADS_PER_MAP ? squads * sizeof(*squad_array) : 0;
+    platoon_bytes = platoons > MAXIMUM_PLATOONS_PER_MAP ? platoons * sizeof(*platoon_array) : 0;
+    bytes = squad_bytes + platoon_bytes;
+    if (!bytes) return 1;
+    image = game_state_port_cpu_region(&used, &capacity);
+    if (!image || used > capacity || end < image + used || end > image + capacity ||
+        bytes > (unsigned long)(end - (image + used)) ||
+        !mcc_checkpoint_claim(&mcc_encounters, end - bytes, bytes)) {
+        error(_error_silent, "mcc: %ld squads and %ld platoons need %lu bytes below script threads",
+            squads, platoons, bytes);
+        return 0;
+    }
+    native_squads = squad_array;
+    native_platoons = platoon_array;
+    if (squad_bytes) squad_array = (struct squad_datum *)mcc_encounters.address;
+    if (platoon_bytes) platoon_array = (struct platoon_datum *)(mcc_encounters.address + squad_bytes);
+    mcc_encounter_limits.squads = squad_bytes ? (short)squads : MAXIMUM_SQUADS_PER_MAP;
+    mcc_encounter_limits.platoons = platoon_bytes ? (short)platoons : MAXIMUM_PLATOONS_PER_MAP;
+    extended_encounter_limits = &mcc_encounter_limits;
     return 1;
 }
 
@@ -136,25 +183,13 @@ static unsigned char *mcc_checkpoint_names_tail(void const *image, unsigned long
     return (unsigned char *)image + capacity - required;
 }
 
-static int mcc_checkpoint_names_claim(unsigned char *tail, unsigned long bytes)
-{
-    if (mcc_checkpoint_names_owner.original)
-        return mcc_checkpoint_names_owner.address == tail && mcc_checkpoint_names_owner.bytes == bytes;
-    mcc_checkpoint_names_owner.original = malloc(bytes);
-    if (!mcc_checkpoint_names_owner.original) return 0;
-    memcpy(mcc_checkpoint_names_owner.original, tail, bytes);
-    mcc_checkpoint_names_owner.address = tail;
-    mcc_checkpoint_names_owner.bytes = bytes;
-    return 1;
-}
-
 static int mcc_checkpoint_names_capture(void *image, unsigned long used, unsigned long capacity)
 {
     unsigned long bytes = mcc_object_names_snapshot(NULL);
     unsigned char *tail;
     if (!bytes) return 1;
     tail = mcc_checkpoint_names_tail(image, used, capacity, bytes);
-    if (!tail || !mcc_checkpoint_names_claim(tail, bytes + 16)) return 0;
+    if (!tail || !mcc_checkpoint_claim(&mcc_checkpoint_names_owner, tail, bytes + 16)) return 0;
     memset(tail, 0, 16);
     if (mcc_object_names_snapshot(tail + 16) != bytes) return 0;
     memcpy(tail, "MCCN", 4);
@@ -194,7 +229,21 @@ static int mcc_checkpoint_names_validate(void const *image, void const *current,
             object->type >= 12 ||
             !mcc_checkpoint_incoming(image, current, used, object->datum, sizeof(struct object_datum))) return 0;
     }
-    return mcc_checkpoint_names_claim(current_tail, bytes + 16);
+    return mcc_checkpoint_claim(&mcc_checkpoint_names_owner, current_tail, bytes + 16);
+}
+
+/* Version 4 covers the relocated arrays and their layout in the payload
+ * checksum. Earlier saves lack the state of the squads or platoons cut off. */
+static uint32_t mcc_checkpoint_payload_checksum(unsigned char const *payload, uint32_t bytes,
+    unsigned char const *encounters)
+{
+    uint32_t sum = mcc_checkpoint_checksum(payload, bytes);
+    if (encounters) {
+        uint32_t counts = (uint32_t)mcc_encounter_limits.squads << 16 | mcc_encounter_limits.platoons;
+        sum = crc32(sum, (unsigned char const *)&counts, sizeof(counts));
+        sum = crc32(sum, encounters, mcc_encounters.bytes);
+    }
+    return sum;
 }
 
 /* The snapshot's bytes past the payload's reservation sit in the footer
@@ -218,7 +267,9 @@ int mcc_checkpoint_capture(void *image, unsigned long total,
     unsigned char campaign[MCC_CAMPAIGN_SNAPSHOT_BYTES];
     if (!mcc_cache_tags_loaded()) return 1;
     tail = mcc_checkpoint_tail(image, total, used, capacity);
-    if (!tail || !mcc_checkpoint_identity(header) || !mcc_checkpoint_claim(tail) ||
+    if (!tail || !mcc_checkpoint_identity(header) ||
+        (mcc_encounters.bytes && mcc_encounters.address < (unsigned char *)image + used) ||
+        !mcc_checkpoint_claim(&mcc_checkpoint_owner, tail, MCC_CHECKPOINT_SLOT_BYTES) ||
         !mcc_checkpoint_names_capture(image, used, capacity) || !mcc_script_threads_capture()) goto failed;
     bytes = mcc_grenades_snapshot(NULL, 0);
     if (bytes < 8 || bytes > MCC_CHECKPOINT_PAYLOAD_LIMIT) goto failed;
@@ -231,9 +282,13 @@ int mcc_checkpoint_capture(void *image, unsigned long total,
         !mcc_checkpoint_campaign_pack(campaign,sizeof(campaign),tail+bytes,footer)) goto failed;
     bytes += MCC_CHECKPOINT_CAMPAIGN_BYTES;
     memcpy(footer, "MCCS", 4);
-    mcc_checkpoint_put(footer + 4, MCC_CHECKPOINT_FOOTER_VERSION);
+    /* (port, this fork: a map whose squads or platoons outgrew the native
+    arrays writes version 5, version 4's layout with those arrays in the
+    payload checksum; OpenCE writes that as its version 4) */
+    mcc_checkpoint_put(footer + 4, mcc_encounters.bytes ? MCC_CHECKPOINT_FOOTER_VERSION_ENCOUNTERS :
+        MCC_CHECKPOINT_FOOTER_VERSION);
     mcc_checkpoint_put(footer + 8, bytes);
-    mcc_checkpoint_put(footer + 12, mcc_checkpoint_checksum(tail, bytes));
+    mcc_checkpoint_put(footer + 12, mcc_checkpoint_payload_checksum(tail, bytes, mcc_encounters.address));
     mcc_checkpoint_put(footer + 16, (uint32_t)header->cache_file_checksum);
     mcc_checkpoint_put(footer + 20, MCC_CHECKPOINT_CAMPAIGN_BYTES);
     mcc_checkpoint_footer_name_write(footer, header->map_name);
@@ -250,6 +305,7 @@ int mcc_checkpoint_validate(void const *image, unsigned long total,
 {
     struct game_state_header const *header = image, *current = current_image;
     unsigned char *tail, *current_tail, *footer;
+    unsigned char const *encounters = NULL;
     uint32_t bytes, campaign_bytes, version;
     if (!mcc_cache_tags_loaded()) return 1;
     tail = mcc_checkpoint_tail(image, total, used, capacity);
@@ -261,18 +317,27 @@ int mcc_checkpoint_validate(void const *image, unsigned long total,
     bytes = content_u32le(footer + 8);
     version = content_u32le(footer + 4);
     campaign_bytes = content_u32le(footer + 20);
+    if (mcc_encounters.bytes) {
+        if (version != MCC_CHECKPOINT_FOOTER_VERSION_ENCOUNTERS) {
+            error(_error_silent, "mcc checkpoint: this map requires expanded encounter state");
+            return 0;
+        }
+        encounters = mcc_checkpoint_incoming(image, current_image, capacity,
+            mcc_encounters.address, mcc_encounters.bytes);
+        if (!encounters || encounters < (unsigned char const *)image + used) goto failed;
+    } else if (version < 1 || version > MCC_CHECKPOINT_FOOTER_VERSION) goto failed;
     /* The footer stays at the same CPU address. Version 1 had only inventory;
      * those maps could not use these formerly unsupported campaign functions. */
     if (version == 1) tail += MCC_CHECKPOINT_CAMPAIGN_BYTES;
     else if (version == 2 && (campaign_bytes == MCC_CAMPAIGN_SNAPSHOT_V1_BYTES ||
         campaign_bytes == MCC_CAMPAIGN_SNAPSHOT_V4_BYTES))
         tail += MCC_CHECKPOINT_CAMPAIGN_BYTES - campaign_bytes;
-    if (memcmp(footer, "MCCS", 4) || version < 1 || version > MCC_CHECKPOINT_FOOTER_VERSION ||
+    if (memcmp(footer, "MCCS", 4) ||
         (version == 1 ? campaign_bytes != 0 :
             (campaign_bytes != MCC_CHECKPOINT_CAMPAIGN_BYTES && campaign_bytes != MCC_CAMPAIGN_SNAPSHOT_V4_BYTES &&
              campaign_bytes != MCC_CAMPAIGN_SNAPSHOT_V1_BYTES)) ||
         bytes < 8 + campaign_bytes || bytes - campaign_bytes > MCC_CHECKPOINT_PAYLOAD_LIMIT ||
-        content_u32le(footer + 12) != mcc_checkpoint_checksum(tail, bytes) ||
+        content_u32le(footer + 12) != mcc_checkpoint_payload_checksum(tail, bytes, encounters) ||
         content_u32le(footer + 16) != (uint32_t)header->cache_file_checksum ||
         (version>=3 ? (campaign_bytes!=MCC_CHECKPOINT_CAMPAIGN_BYTES ||
             content_u32le(footer+92)!=mcc_checkpoint_checksum(footer,92)) :
@@ -283,7 +348,7 @@ int mcc_checkpoint_validate(void const *image, unsigned long total,
         !mcc_checkpoint_units(image, current_image, used, tail) ||
         !mcc_checkpoint_names_validate(image, current_image, used, capacity) ||
         !mcc_script_threads_validate(image,current_image,used,capacity) ||
-        !mcc_checkpoint_claim(current_tail)) goto failed;
+        !mcc_checkpoint_claim(&mcc_checkpoint_owner, current_tail, MCC_CHECKPOINT_SLOT_BYTES)) goto failed;
     return 1;
 failed:
     error(_error_silent, "mcc checkpoint: missing, mismatched or damaged extra state; image refused");
@@ -323,15 +388,13 @@ int mcc_checkpoint_restore(void const *image, unsigned long total,
 
 void mcc_checkpoint_dispose(void)
 {
-    if (mcc_checkpoint_names_owner.original) {
-        memcpy(mcc_checkpoint_names_owner.address, mcc_checkpoint_names_owner.original, mcc_checkpoint_names_owner.bytes);
-        free(mcc_checkpoint_names_owner.original);
+    if (mcc_encounters.bytes) {
+        squad_array = native_squads;
+        platoon_array = native_platoons;
+        extended_encounter_limits = NULL;
+        mcc_checkpoint_release(&mcc_encounters);
     }
-    memset(&mcc_checkpoint_names_owner, 0, sizeof(mcc_checkpoint_names_owner));
-    if (mcc_checkpoint_owner.original) {
-        memcpy(mcc_checkpoint_owner.address, mcc_checkpoint_owner.original, MCC_CHECKPOINT_SLOT_BYTES);
-        free(mcc_checkpoint_owner.original);
-    }
-    memset(&mcc_checkpoint_owner, 0, sizeof(mcc_checkpoint_owner));
+    mcc_checkpoint_release(&mcc_checkpoint_names_owner);
+    mcc_checkpoint_release(&mcc_checkpoint_owner);
 }
 #endif /* HALO_MCC */

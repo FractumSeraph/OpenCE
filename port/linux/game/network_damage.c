@@ -82,6 +82,7 @@ being hit looks and feels like on the clients).
 #include "network_recording.h"
 #include "network_rules.h"
 #include "line_of_sight.h"
+#include "mcc_damage.h"
 #include "mcc_grenades.h"
 #include "network_damage_checks.h"
 #if defined(HALO_STUBBS_LIMITS) && defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
@@ -3766,6 +3767,9 @@ static boolean distributed_report_valid(
 		REPORT_REFUSED("scale");
 	/* the origin at the target (an explosion's within its reach) */
 	definition = damage_effect_definition_get(report->damage.definition_index);
+	/* reported hits bypass area_of_effect_cause_damage_to_object */
+	if (area && !melee && !collision && mcc_damage_spares_player(&definition->damage, report->object_index))
+		return FALSE;
 	reach = target->object.bounding_sphere_radius + REPORT_IMPACT_TOLERANCE;
 	if (area)
 		reach += definition->cutoff_radius;
