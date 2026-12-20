@@ -44,16 +44,16 @@ The same menu runs on every platform. See
 completion-record limits. Fork-specific Modern and Xbox-style menus are not
 part of this upstream contribution.
 
-Put the map in the game data root's `mcc_maps` directory, beside `maps` and
-`custom_maps`. For example:
+Put the map in the data folder's `assets_halo/mcc`, beside `assets_halo/maps`
+and `assets_halo/ce`. For example:
 
 ```text
-maps/                 Xbox game data
-custom_maps/          Halo Custom Edition data
-mcc_maps/a10.map       Halo 1 MCC custom map
-mcc_maps/a10.txt       Optional plain-text description
-mcc_maps/sounds.map    Matching MCC resources, when required by the package
-mcc_maps/bitmaps.map   Matching MCC resources, when required by the package
+assets_halo/maps/            Xbox game data
+assets_halo/ce/              Halo Custom Edition data
+assets_halo/mcc/a10.map      Halo 1 MCC custom map
+assets_halo/mcc/a10.txt      Optional plain-text description
+assets_halo/mcc/sounds.map   Matching MCC resources, when required by the package
+assets_halo/mcc/bitmaps.map  Matching MCC resources, when required by the package
 ```
 
 You can also copy an entire downloaded Halo 1 Workshop folder from
@@ -88,13 +88,13 @@ place as described below. For installations without Steam discovery, install
 MCC's two standard sets once:
 
 ```text
-mcc_maps/_shared/singleplayer/bitmaps.map
-mcc_maps/_shared/multiplayer/bitmaps.map
-mcc_maps/_shared/multiplayer/sounds.map
-mcc_maps/solar_flare/m0.map
-mcc_maps/solar_flare/m1.map
-mcc_maps/solar_flare/sounds.map
-mcc_maps/solar_flare/bitmaps.map
+assets_halo/mcc/_shared/singleplayer/bitmaps.map
+assets_halo/mcc/_shared/multiplayer/bitmaps.map
+assets_halo/mcc/_shared/multiplayer/sounds.map
+assets_halo/mcc/solar_flare/m0.map
+assets_halo/mcc/solar_flare/m1.map
+assets_halo/mcc/solar_flare/sounds.map
+assets_halo/mcc/solar_flare/bitmaps.map
 ```
 
 Copy the `singleplayer` file from MCC's `halo1/maps/bitmaps.map`. Copy the
@@ -104,7 +104,7 @@ are installation labels, not a restriction on the maps that can use them.
 `_shared` is not a level package and its nested resource folders are not menus.
 
 Selection is independent for bitmaps and sounds. A package resource is
-selected first, then a legacy `mcc_maps/bitmaps.map` or `sounds.map` if present.
+selected first, then a legacy `assets_halo/mcc/bitmaps.map` or `sounds.map` if present.
 These explicit overrides are authoritative: unreadable, damaged or incompatible
 files fail rather than being silently replaced. If neither exists, every
 external reference of that type is checked against each installed shared set.
@@ -146,7 +146,7 @@ the requested level. A matching filename without an item id does not prove
 the item is installed. The refusal distinguishes an identified package that
 does not match from a package that cannot be identified locally. Both messages
 name the item and tell the player to copy the host's matching map and required
-resources into `mcc_maps`; a map with no item id gets the fingerprint text,
+resources into `assets_halo/mcc`; a map with no item id gets the fingerprint text,
 naming the level file. A mismatch does not establish which player's copy is
 newer. This advisory identity does not itself discover Steam libraries or synchronize
 manually copied packages. Desktop discovery uses the separate Workshop catalog

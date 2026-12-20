@@ -108,6 +108,8 @@ How Delta's versions meet the game protocol's: [versioning.md](versioning.md).
 | 27 | `grenade_counts` | a unit's third and fourth grenade counts (GRENADE_COUNTS), which the game's messages leave out: an OpenSauce map may list four grenade types. A host sends them only to clients that agreed to it; see "Grenade counts" |
 | 28 | `biped_seats` | OpenSauce's seats on bipeds: on an OpenSauce map a unit may ride a biped's seat, which the game's own seat messages name. No message of its own. Room-wide while it matters: a host lets a unit take a biped's seat only while every machine in its game has it; see "Biped seats" |
 | 29 | `match_ticket` | matchmaking: a client the network matched into a host's game shows it the network's signed ticket for its machine (MATCH_TICKET). A host offers it only in matchmaking mode, and then lets in only machines with a good ticket; see "Match tickets" |
+| 30 | `script_rcon` | the scripts' rcon ([server/docs/lua.md](https://github.com/ChupathingyCE/chupathingyce/blob/main/server/docs/lua.md#scripts-rcon)): a host sends a line its scripts wrote for one player (SCRIPT_LINE), and a client sends its scripts' rcon command (SCRIPT_COMMAND), as Custom Edition's rcon carries them. A build with Lua offers it once that side's scripts are set. A machine without it gets the line as the server's chat line |
+| 31 | `shadowrun` | the Shadowrun prototype's game type: the host's round, money and magic (SHADOWRUN_STATE) and a client's purchases and magic choices (SHADOWRUN_REQUEST). Offered only by a machine in Shadowrun mode |
 
 `platform` is the one capability a port needs for plain cross-play. Bits 5
 and 9 were retired before use: never set them. Bits 12 (`ping`) and 18
@@ -181,6 +183,7 @@ Each platform has a policy row, the defaults its key starts from:
 | Legacy PC (DOS, Windows 9x) | 16 | 16 | 128 | 7 (placeholder) | no |
 | Steam Link | 0 (doesn't host yet) | 16 | 128 | 8 | no |
 | iOS, Apple TV | 128 | 128 | 128 | 11 (2 GB) | yes |
+| Dreamcast | 0 (never hosts) | 8 | 16 | 4 (placeholder) | no |
 
 A host protects the weakest machine of its game. It takes no more players
 than the smallest of its own hosting limit and every Delta machine's join
@@ -242,7 +245,7 @@ a later version may append):
 
 | Type | Name | Way | Payload |
 | --- | --- | --- | --- |
-| 1 | HELLO | client to host | capabilities (4), legacy number (2), machine index (1), build length (1, at most 31), legacy table serial (4), platform key (8), build (printable ASCII); then, from `chupa-44b`, the game modes it plays (4: bit 0 SWAT, 1 Hardcore, 2 Gun Game, 3 Infection; a build before them sends none, read as 0) |
+| 1 | HELLO | client to host | capabilities (4), legacy number (2), machine index (1), build length (1, at most 31), legacy table serial (4), platform key (8), build (printable ASCII); then, from `chupa-44b`, the game modes it plays (4: bit 0 SWAT, 1 Hardcore, 2 Gun Game, 3 Infection; a build before them sends none, read as 0); then, from 0.9.3, its local players (1: the players it may play with, 1 to 4, its first and each other controller that could join it by split screen; 0 or none sent, not said) and reserved (3). See "Late joiners' other players" |
 | 2 | WELCOME | host to client | host's capabilities (4), agreed (4), legacy number (2), host's machine index (1; 255 none), build length (1), legacy table serial (4), platform key (8), build; then, from `chupa-44b`, the game modes the host plays (4, as HELLO's) |
 | 3 | LEGACY | host to client | none (the header's major is the host's) |
 | 4 | ROSTER | host to client | room capabilities (4), room's player limit (1), reserved (3), entry count (1, at most 32), reserved (3), then 36-byte entries: machine index (1), flags (1: 0x01 Delta, 0x02 platform key present, 0x04 profile present), reserved (2), agreed capabilities (4), platform key (8), profile revision (4), player ID (16) |
@@ -285,6 +288,10 @@ a later version may append):
 | 41 | LOBBY_STATE | host to client, if both agreed to `lobby_ready` | version (1; 1 now, 0 refused, a later one read as far as this build knows it), flags (1: 0x01 the host started the countdown, 0x02 the host waits for READY; others ignored), reserved (2), generation (4, the host's count, raised each time the state changes; 0 refused), then 16 bytes of bits, bit n set while the player at player list index n is ready. Sent at once when it changes and every 3 seconds; a client keeps the newest generation |
 | 42 | GRENADE_COUNTS | host to client, if both agreed to `grenade_counts` | count (1, at most 148), reserved (3), then 8-byte entries: the host's object (4, its datum index, which a client's copy shares), the unit's third grenade type's count (1), its fourth's (1), reserved (2); a count past 127 is refused, reserved bytes are written 0 and ignored |
 | 43 | MATCH_TICKET | client to host, if both agreed to `match_ticket` | the ticket (128: CMTK, see "Match tickets"), as the network gave it; a longer payload is read as far as this build knows. Sent at once when both agreed (and after each WELCOME or a new ticket), again every half second three times, then every 3 seconds while the client has one. A host takes a machine's changed ticket at most once a second |
+| 44 | SCRIPT_LINE | host to client, if both agreed to `script_rcon` | text length (1, 1 to 255), reserved (3), text (printable ASCII). A line a host's scripts wrote for this machine's player (SAPP's `rprint`), sent in order, at most 30 a second to a machine (the rest wait). A client takes at most 60 a second, 120 at once |
+| 45 | SCRIPT_COMMAND | client to host, if both agreed to `script_rcon` | password length (1, 0 to 31), command length (1, 1 to 255), reserved (2), password (printable ASCII, no space), command (printable ASCII). Its scripts' (or its player's) rcon command, for the host's scripts' `EVENT_COMMAND`; it never runs a server command. At most 30 a second from a machine |
+| 46 | SHADOWRUN_STATE | host to client, if both agreed to `shadowrun` | the game type's state, 1 to 1188 bytes, version 1 first (`port/linux/game/shadowrun_network.c` lays it out). Ten times a second |
+| 47 | SHADOWRUN_REQUEST | client to host, if both agreed to `shadowrun` | version (1), count (1), then 8-byte requests: number (2), the player's index (1), kind (1), argument (4). Sent again every 200 ms until the host's state says it took them; the host checks each as its own buy menu would |
 
 A roster covers every machine of the game, in as many datagrams as it takes
 (32 machines each). A client forgets a machine the roster has not named for
@@ -344,10 +351,10 @@ checks every block below against them byte for byte, so this page can't
 drift from the code. The session is 0x1234abcd in each.
 
 A port's HELLO: an N64 with machine index 2, playing network version 44,
-offering `platform` alone and taking no tables (48 bytes):
+offering `platform` alone and taking no tables, with one local player (52 bytes):
 
 ```hex golden_hello_port
-44 50 01 01 24 00 00 00 cd ab 34 12   header: HELLO, 36 bytes of payload, session 0x1234abcd
+44 50 01 01 28 00 00 00 cd ab 34 12   header: HELLO, 40 bytes of payload, session 0x1234abcd
 01 00 00 00                           capabilities: platform
 2c 00                                 network version 44
 02                                    machine index 2
@@ -356,6 +363,7 @@ ff ff ff ff                           legacy table serial: takes no tables
 11 01 00 00 08 10 03 00               platform key: n64, v1, hosts 0, joins 8 (16 opted in), 8 MB
 6e 36 34 2d 70 6f 72 74 20 30 2e 31   build "n64-port 0.1"
 00 00 00 00                           game modes: none
+01 00 00 00                           local players: 1, reserved
 ```
 
 A dedicated server's WELCOME to it (52 bytes):
@@ -866,6 +874,19 @@ of Delta's goes into the game protocol.
   - A message of the wrong size is dropped and the log says so once (the
     machine's index, never its address); nothing about chat ever ends a
     connection.
+
+## Late joiners' other players
+
+A machine that joins a game in progress may have more players to come: on
+split screen, the players on its other controllers join after its first.
+A Chupathingy host keeps such a machine on its pregame screen for a few
+seconds (the host's `network.late_join_wait`, 5 by default) so they can.
+HELLO's **local players** field says whether to wait: the players the
+machine may play with, 1 to 4 (its first, and each other controller that
+could join it). The host waits only while the machine has fewer players in
+the game than it said. A machine that says 1 starts at once. A HELLO
+without the field (a build before it), or one not heard yet, is waited for
+as before. Machines without Delta are never waited for.
 
 ## Game modes
 

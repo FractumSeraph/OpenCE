@@ -257,6 +257,7 @@ symbols in this file:
 #include "game/game.h"
 #include "game/game_engine.h"
 #include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
+#include "titles.h" /* port: port/linux/game/titles.c */
 #include "game/players.h"
 #include "networking/network_connection.h"
 #include "networking/network_game_globals.h"

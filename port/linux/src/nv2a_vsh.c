@@ -127,14 +127,11 @@ static void operand(struct xgpu_text *text, const DWORD *instruction, char which
 	operand_fields(instruction, which, &fields);
 	index = fields.index;
 	mux = fields.mux;
-#ifdef HALO_GLES
-	/* a negated operand is a subtraction from 0, never a unary minus: an Nvidia Shield TV's driver (OpenGL ES 3.2
-	NVIDIA 495.00) dropped the minus of -v6.xxxx, so the skinning programs' 1 - weight was 1 + weight and characters
-	and vehicles were drawn as streaks across the screen */
-	xgpu_text_append(text, "%s", fields.negate ? "(vec4(0.0) - " : "");
-#else
-	xgpu_text_append(text, "%s", fields.negate ? "-" : "");
-#endif
+	/* (a negated operand is written times -1.0, not with a leading "-":
+	Nvidia Shield TV's GL ES driver drops the minus of a negated swizzled
+	operand, so skinning's "1 - weight" came out "1 + weight", #2118. The
+	same value on every driver, -0.0 included) */
+	xgpu_text_append(text, "%s", fields.negate ? "(" : "");
 	switch (mux)
 	{
 	case _mux_temporary:
@@ -160,10 +157,7 @@ static void operand(struct xgpu_text *text, const DWORD *instruction, char which
 	}
 	xgpu_text_append(text, ".%c%c%c%c",
 		swizzle_names[swizzle[0]], swizzle_names[swizzle[1]], swizzle_names[swizzle[2]], swizzle_names[swizzle[3]]);
-#ifdef HALO_GLES
-	if (fields.negate)
-		xgpu_text_append(text, ")");
-#endif
+	xgpu_text_append(text, "%s", fields.negate ? " * -1.0)" : "");
 }
 
 /* ---------- model lighting

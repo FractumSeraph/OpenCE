@@ -5403,6 +5403,18 @@ static void event_handler_dispatch(
 	boolean close_current = FALSE;
 	boolean close_all = FALSE;
 
+#if defined(HALO_MAP_LIST) && !defined(HALO_GAME_BROWSER) && defined(HALO_CONSOLE_NETWORK_COOP)
+	/* the difficulty screen of a console's ONLINE CO-OP: the co-op game on
+	the level chosen (ui_widget_event_handler_functions.c) */
+	{
+		extern boolean ui_widget_port_console_cooperative_difficulty(struct widget_instance *widget,
+			boolean *widget_deleted);
+
+		if ((handler->event_type == _gamepad_analog_button_a || handler->event_type == _gamepad_binary_button_start) &&
+			ui_widget_port_console_cooperative_difficulty(widget, calling_widget_deleted))
+			return;
+	}
+#endif
 #if defined(HALO_GAME_BROWSER) || defined(HALO_CONSOLE_ONLINE_GAMES)
 	/* ONLINE GAMES (System Link's item copied): the game list's screen, not
 	System Link's */
@@ -8082,7 +8094,7 @@ static void widget_instance_render_text_box(
 #endif
 #ifdef HALO_GUIDE
 		else if (ui_widget_find_game_item(widget))
-			string = L"FIND GAME";
+			string = L"FIND GAME (BETA)";
 		else if (online_games.find_game_described && widget->definition_tag_index == online_games.description_text_tag)
 		{
 			extern wchar_t const *menu_find_game_description(void);
@@ -10657,6 +10669,10 @@ static void widget_instance_render_recursive(
 	struct widget_instance *child;
 	struct bitmap_data *bitmap;
 	short mcc_picture_index; /* port: MCC owns its preview cache. */
+	/* port: the site's picture of a map that has none of its own
+	(ui_map_list_site_picture), and the frame drawn */
+	short site_picture = NONE;
+	short picture_frame = widget->animation.current_frame_index;
 	/* port: the plain gamepad drawn instead (UI_WIDGET_PLAIN_GAMEPAD_FRAME) */
 	boolean plain_gamepad = widget->animation.current_frame_index == UI_WIDGET_PLAIN_GAMEPAD_FRAME;
 
@@ -10698,15 +10714,22 @@ static void widget_instance_render_recursive(
 	else
 	{
 #ifdef HALO_MAP_LIST
-	/* port: a picture of the menus' map list's own, past ui.map's */
+	/* port: a picture of the menus' map list's own, past ui.map's; the
+	site's picture of a map that has none of its own is drawn below when had,
+	the unknown level's picture under it until then */
 	if (mcc_picture_index == NONE)
-		bitmap = ui_map_list_picture(widget->animation.current_frame_index);
+	{
+		site_picture = ui_map_list_site_picture(picture_frame) != NONE ? picture_frame : NONE;
+		if (site_picture != NONE)
+			picture_frame = ui_map_list_unknown_picture();
+		bitmap = ui_map_list_picture(picture_frame);
+	}
 	if (!bitmap)
 #endif
 	bitmap = bitmap_group_get_bitmap_from_sequence(
 		definition->background_bitmap.index,
 		0,
-		mcc_picture_index != NONE ? 13 : widget->animation.current_frame_index);
+		mcc_picture_index != NONE ? 13 : picture_frame);
 	}
 	if (bitmap)
 	{
@@ -10816,6 +10839,14 @@ static void widget_instance_render_recursive(
 			{
 				shown = FALSE;
 			}
+#ifdef HALO_MAP_LIST
+			/* port: the site's picture of a map without one of its own, fitted to the box */
+			else if (site_picture != NONE &&
+				ui_map_list_site_picture_draw(site_picture, &bounds, clip, color, &multitexture_params))
+			{
+				shown = FALSE;
+			}
+#endif
 			else if (pc_menu_button_key_cap(
 				definition->background_bitmap.index,
 				bounds.x0,

@@ -57,6 +57,7 @@ moves the choice and a right click is B.
 #endif
 #include "halo_ui_pointer.h"
 #include "halo_menu_screens.h"
+#include "guide.h"
 #ifndef HALO_CONSOLE_NO_DELTA_PROFILE
 #include "halo_profile_screen.h"
 #endif
@@ -111,7 +112,9 @@ enum
 	COLOR_LABEL_GLOW = 0x2E8BFF50,
 	COLOR_LABEL_OFF = 0x4A6A9AFF,
 	COLOR_VALUE_OFF = 0x8FA6C8FF,
-	ROW_PLASMA = 0xFFFFFF0A,
+	/* (the plasma's most, added over the row: ui_widget.c's plasma fade, a
+	twentieth, over the menus' dark blue) */
+	MENU_PLASMA = 0xFFFFFF0E,
 	COLOR_NOTE = 0xF0A070FF,
 	/* (the widgets' pages' gradient over the band: the background darker) */
 	COLOR_BAND_SHADE = 0x00061870,
@@ -213,7 +216,8 @@ static struct screen_page const video_pages[] =
 	{ "advanced", "ADVANCED", "Shadows, lighting and detail.", video_advanced },
 	{ "interface", "INTERFACE", "The menus, text, buttons, HUD and scoreboard.", video_interface },
 	{ "hdr", "HDR SETUP", "HDR, the HDR display, tone mapping and brightness.", video_hdr },
-	{ "lighting", "MODERN LIGHTING", "Ray tracing and glow. Off looks like the Xbox.", video_lighting },
+	/* (ray tracing named where it runs: line_shown) */
+	{ "lighting", "MODERN LIGHTING", "Glow. Off looks like the Xbox.", video_lighting },
 };
 
 static char const *const audio_main[] =
@@ -1176,8 +1180,10 @@ static void line_shown(
 			else
 				snprintf(glow_value, sizeof(glow_value), "%s", config_string("display.glow"));
 			halo_ml_settings_summary_of(ray_tracing_value, glow_value, value, value_size);
-			if (!halo_ml_ray_tracing_shown())
-				*help = "Glow. Off looks like the Xbox.";
+			/* (ray tracing only where it runs: OpenGL on 64-bit Linux, a GPU
+			with it) */
+			if (halo_ml_ray_tracing_support(TRUE) > 0)
+				*help = "Ray tracing and glow. Off looks like the Xbox.";
 		}
 #endif
 		break;
@@ -1305,8 +1311,19 @@ void menu_screens_focus_plasma(
 	float height = y1 - y0 - 4.0f;
 
 	/* (ui_widget.c's nifty plasma: its maps added at a twentieth) */
-	ui_overlay_plasma(x0 + 2.0f, y0 + 2.0f, x1 - x0 - 4.0f, height, height * 0.5f, ROW_PLASMA,
+	ui_overlay_menu_plasma(x0 + 2.0f, y0 + 2.0f, x1 - x0 - 4.0f, height, height * 0.5f, MENU_PLASMA,
 		(unsigned int)system_milliseconds());
+}
+
+void menu_screens_panel_plasma(
+	float x,
+	float y,
+	float width,
+	float height)
+{
+	/* (as a list draws its description's picture, the panel: the same
+	plasma as its chosen row's) */
+	ui_overlay_menu_plasma(x, y, width, height, 8.0f, MENU_PLASMA, (unsigned int)system_milliseconds());
 }
 
 /* (guide_layout.h's measure: a menu font's text, the font its context) */
@@ -1401,20 +1418,26 @@ void menu_screens_row(
 
 static void render_row(
 	struct line const *line,
-	short index,
 	float y,
 	boolean lit)
 {
 	char label[96], value[96], text[104];
 	boolean arrows, usable;
 	char const *help;
-	struct row_looks looks;
 
 	line_shown(line, label, sizeof(label), value, sizeof(value), &arrows, &usable, &help);
 	/* (a setting's label ends in a colon, as the pages of widgets had it) */
 	snprintf(text, sizeof(text), "%s%s", label, line->kind == _line_link ? "" : ":");
 	menu_screens_row(screen_now()->row_widget, ROWS_X, y, lit, text, usable ? 0 : COLOR_LABEL_OFF, value,
 		usable ? 0 : COLOR_VALUE_OFF, arrows && usable);
+}
+
+static void row_target(
+	short index,
+	float y)
+{
+	struct row_looks looks;
+
 	if (row_looks_get(screen_now()->row_widget, &looks))
 		add_target(ROWS_X + looks.row.x0, y + looks.row.y0, ROWS_X + looks.row.x1, y + looks.row.y1, index, NONE);
 }
@@ -2017,6 +2040,9 @@ void menu_screens_render(
 		last_screen = menu_screens.screen;
 		last_page = menu_screens.page;
 	}
+	/* (the plasma drawn from ui.map's own map, as the pages of widgets draw
+	theirs, not only once the Guide has opened) */
+	guide_plasma_look();
 	if (menu_screens.class)
 	{
 		ui_style_clock((unsigned int)system_milliseconds());
@@ -2058,8 +2084,20 @@ void menu_screens_render(
 	else if (chosen >= *first + shown)
 		*first = (short)(chosen - shown + 1);
 	*first = (short)MAX(0, MIN(*first, MAX(0, count - shown)));
+	/* (the row chosen drawn after the others, its frame on top: the rows
+	are placed closer than their pictures are high, 24 apart and 28 high on
+	VIDEO SETUP, and the next row covered its bottom edge; the pointer's
+	targets stay in the rows' order) */
 	for (index = *first; index < count && index < *first + shown; index++)
-		render_row(&lines[index], index, screen->rows_top + (index - *first) * screen->spacing, index == chosen);
+	{
+		float y = screen->rows_top + (index - *first) * screen->spacing;
+
+		row_target(index, y);
+		if (index != chosen)
+			render_row(&lines[index], y, FALSE);
+	}
+	if (chosen >= *first && chosen < count && chosen < *first + shown)
+		render_row(&lines[chosen], screen->rows_top + (chosen - *first) * screen->spacing, TRUE);
 	/* (a list of more rows than fit scrolls, with no bar: as the pages of
 	widgets show it, menu_functions.c's scrolling_views) */
 	if (chosen < count)

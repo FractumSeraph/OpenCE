@@ -40,7 +40,8 @@ ON_OFF = [("ON", "true"), ("OFF", "false")]
 # the multiplayer armor colors, in the profile's order (player_profile.c)
 SHIELD_COLORS = ["white", "black", "red", "blue", "gray", "yellow", "green", "pink", "purple", "cyan", "cobalt",
                  "orange", "teal", "sage", "brown", "tan", "maroon", "salmon"]
-SENSITIVITIES = [(f"{value:g}", f"{value:g}") for value in (0.1, 0.15, 0.25, 0.4, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4)]
+# the mouse's: 0.1 to 4 in steps of 0.05 (port/linux/src/settings_rows.c)
+SENSITIVITIES = [(f"{step / 20:g}", f"{step / 20:g}") for step in range(2, 81)]
 VOLUMES = [(str(step), f"{step / 10:g}") for step in range(11)]
 # (the voices' volume goes to 2, as settings_rows.c's VOICE VOLUME and network_voice.c take it)
 VOICE_VOLUMES = [(str(step), f"{step / 10:g}") for step in range(21)]
@@ -327,7 +328,7 @@ SCREENS = {
                  [("AUTO", "auto"), ("DUKE", "duke"), ("XBOX", "xbox"), ("PLAYSTATION", "playstation"),
                   ("SWITCH", "switch")],
                  "The buttons in prompts. Auto follows the controller\nyou use.", "desktop android switch"),
-                ("MENU BUTTONS:", "input.button_look", [("GEM", "gem"), ("FLAT", "flat")],
+                ("MENU BUTTONS:", "input.button_look", [("GEM", "gem"), ("FLAT", "flat"), ("DARK GEMS", "dark_gems")],
                  "The buttons in menus and the Guide.", "desktop android switch"),
                 ("HUD BUTTONS:", "input.hud_buttons", [("CLASSIC", "classic"), ("HD", "hd")],
                  "The buttons in a game's prompts. Classic is\nthe map's own, HD the flat ones.", "desktop android switch"),
@@ -402,7 +403,8 @@ SCREENS = {
             # (VALUED_LINKS, menu_functions.c's lighting_link_show); a GPU
             # without ray tracing, or a renderer not OpenGL, shows NOT
             # SUPPORTED: menu_tags.c's spinner_split)
-            ("lighting", "MODERN LIGHTING", "Ray tracing. Off looks like the Xbox.", [
+            # (menu_functions.c names ray tracing in its help where it runs)
+            ("lighting", "MODERN LIGHTING", "Glow. Off looks like the Xbox.", [
                 ("RAY TRACING:", "display.ray_tracing",
                  [("OFF", "off"), ("SHADOWS", "shadows"), ("SHADOWS + AO", "ao")],
                  "Ray-traced sun shadows of characters and vehicles,\nand AO. Off looks like the Xbox.", "desktop"),

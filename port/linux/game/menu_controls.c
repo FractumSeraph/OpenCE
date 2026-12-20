@@ -213,7 +213,12 @@ struct setting
 	char const *names;
 };
 
-#define SENSITIVITIES "0.1|0.15|0.25|0.4|0.5|0.75|1|1.25|1.5|1.75|2|2.5|3|4"
+/* (the mouse's: 0.1 to 4 in steps of 0.05, as settings_rows.c has them) */
+#define SENSITIVITIES \
+	"0.1|0.15|0.2|0.25|0.3|0.35|0.4|0.45|0.5|0.55|0.6|0.65|0.7|0.75|0.8|0.85|0.9|0.95|1|1.05|1.1|" \
+	"1.15|1.2|1.25|1.3|1.35|1.4|1.45|1.5|1.55|1.6|1.65|1.7|1.75|1.8|1.85|1.9|1.95|2|2.05|2.1|2.15|" \
+	"2.2|2.25|2.3|2.35|2.4|2.45|2.5|2.55|2.6|2.65|2.7|2.75|2.8|2.85|2.9|2.95|3|3.05|3.1|3.15|3.2|" \
+	"3.25|3.3|3.35|3.4|3.45|3.5|3.55|3.6|3.65|3.7|3.75|3.8|3.85|3.9|3.95|4"
 #define ZOOM_SENSITIVITIES "%25:200:5"
 #define GYRO_SENSITIVITIES "0.25|0.5|0.75|1|1.25|1.5|2|2.5|3|4|5|6|7|8|9|10"
 
@@ -1038,8 +1043,15 @@ static void controls_render(
 		menu_screens_page_frame(menu_picture_size(TITLE_PICTURE, 0, &title_width, &title_height) ? NULL : "CONTROLS SETUP");
 		menu_picture(TITLE_PICTURE, 0, 35.0f, 11.0f, 605.0f, 0.0f, 0xFFFFFFFF);
 	}
+	/* (the row chosen drawn after the others, its frame on top of the next
+	row's picture: menu_screens.c's rows) */
 	for (index = 0; index < count; index++)
-		render_row(&rows[index], index, ROWS_TOP + index * ROW_SPACING, index == menu_controls.row);
+	{
+		if (index != menu_controls.row)
+			render_row(&rows[index], index, ROWS_TOP + index * ROW_SPACING, FALSE);
+	}
+	if (menu_controls.row < count)
+		render_row(&rows[menu_controls.row], menu_controls.row, ROWS_TOP + menu_controls.row * ROW_SPACING, TRUE);
 	if (menu_controls.row < count)
 		render_help(&rows[menu_controls.row]);
 	/* the prompts, where the page of widgets had them */

@@ -116,9 +116,9 @@ void ce_replay_check_tick(void);
 /* (delta_peer_game.c's: a machine's verified accounts, device and handles
 as a ban line's fields; 0 when it has none) */
 int delta_peer_game_machine_identity_text(int machine_index, char *text, int size);
+#endif
 /* (the platform a Delta machine told, delta.h's _delta_platform_*: 0 none) */
 int delta_peer_game_machine_platform(int machine_index);
-#endif
 #ifdef HALO_PORT_CHAT
 #include "chat.h"
 #endif
@@ -7096,7 +7096,9 @@ static boolean distributed_ban_line(
 /* (the dedicated server's, server_shared_bans.c: the bans file several
 servers share, checked after BANS_FILE; NULL none) a machine's address as
 BANS_FILE matches it (dotted, or empty), its hardware id, and its proven
-accounts and device as a line of BANS_FILE has them (or empty) */
+accounts and device as a line of BANS_FILE has them (or empty). Set by
+network_distributed_set_more_bans, below; a build without the game browser
+has no dedicated server, and none */
 static boolean (*distributed_more_bans)(char const *address, char const *hardware_id, char const *identity);
 
 #ifdef HALO_GAME_BROWSER

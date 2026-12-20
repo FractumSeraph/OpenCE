@@ -1620,7 +1620,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"\"xbox\", \"playstation\" or \"switch\". The keyboard shows its keys.\n"
 		"The Xbox menus show their own." },
 	{ "input.button_look", _config_string, "\"gem\"", "HALO_BUTTON_LOOK", _environment_value, _platform_all,
-		"The look of the menus' and the Guide's buttons: \"gem\" or \"flat\"." },
+		"The look of the menus' and the Guide's buttons: \"gem\", \"flat\" or\n"
+		"\"dark_gems\" (the Duke's face buttons as the menus' own)." },
 	{ "input.hud_buttons", _config_string, "\"classic\"", "HALO_HUD_BUTTONS", _environment_value, _platform_all,
 		"The buttons in a game's prompts (\"Hold X to pick up\"): \"classic\", the\n"
 		"map's own, or \"hd\", input.button_style's flat buttons." },
@@ -2438,14 +2439,15 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"in the Custom Edition maps folder. A playlist's missing maps come from\n"
 		"its verified map set." },
 #ifdef HALO_HOST_MAP_DOWNLOADS
-	{ "network.map_downloads_from_host", _config_string, "\"off\"", "HALO_NET_MAP_DOWNLOADS_FROM_HOST",
+	{ "network.map_downloads_from_host", _config_string, "\"ask\"", "HALO_NET_MAP_DOWNLOADS_FROM_HOST",
 		_environment_value, _platform_all,
 		"When neither the community repositories nor Chupathingy maps have a\n"
-		"missing Custom Edition map, get it from the game's host: \"off\" (the\n"
-		"default), \"ask\" each time, or \"always\". Maps from hosts come\n"
-		"straight from them, not from us, and we haven't checked them. Turn\n"
-		"this on only if you're OK with that. Blocked maps stay blocked, and\n"
-		"no map comes from a host until the blacklist is loaded." },
+		"missing Custom Edition map, get it from the game's host: \"off\",\n"
+		"\"ask\" or \"always\". Left at the default, the game asks the first\n"
+		"time (Allow or Don't allow) and writes your answer here; set to\n"
+		"\"ask\", it asks each time. Maps from hosts come straight from them,\n"
+		"not from us, and we haven't checked them. Blocked maps stay blocked,\n"
+		"and no map comes from a host until the blacklist is loaded." },
 	{ "network.map_downloads_from_host_limit", _config_integer, "512", "HALO_NET_MAP_DOWNLOADS_FROM_HOST_LIMIT",
 		_environment_value, _platform_all,
 		"The largest map taken from a game's host, in MB: 16 to 768." },
@@ -2457,6 +2459,12 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"games comes from. Its index is signed, so a copy of it elsewhere works\n"
 		"too. Leave it empty to turn it off: nothing is fetched from it and no\n"
 		"map is blocked." },
+	{ "network.spv3_news_url", _config_string, "\"https://raw.githubusercontent.com/Masterz1337/SPV3.4/main/news.json\"",
+		"HALO_NET_SPV3_NEWS_URL", _environment_value, _platform_all,
+		"SPV3's news and file list, as SPV3.4's own launcher reads them. The\n"
+		"setup screen shows the news and how many of your SPV3 files have\n"
+		"updates, and opens SPV3's page to get them. Leave it empty to turn it\n"
+		"off: nothing is fetched from it." },
 	/* (network.map_downloads's since v0.9.3: read while it isn't set, and
 	HALO_NET_PLAYLIST_DOWNLOADS over both, config_playlist_downloads) */
 	{ "network.playlist_downloads", _config_string, "\"ask\"", "HALO_NET_PLAYLIST_DOWNLOADS", _environment_value,
@@ -2626,7 +2634,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"In games you host, how many seconds a machine that joins a game in\n"
 		"progress waits after its first player is in, so the players on its\n"
 		"other controllers can join too (split screen), from 0 to 30. It starts\n"
-		"sooner when it has four players. 0 starts it at once." },
+		"sooner when it has four players, or as many as it says it has. 0\n"
+		"starts it at once." },
 	{ "network.pregame_load_timeout", _config_integer, "90", "HALO_NET_PREGAME_LOAD_TIMEOUT", _environment_value,
 		_platform_all | _platform_server | _platform_xbox | _platform_console_gl,
 		"In games you host, how many seconds past the lobby's countdown a\n"
@@ -5685,6 +5694,13 @@ static const struct
 	that names "ask" keeps it, one that left it commented out follows
 	"never" without a question */
 	{ "network.join_from_clipboard", "\"ask\"", 0, NULL, 0 },
+#ifdef HALO_HOST_MAP_DOWNLOADS
+	/* maps from hosts off, the default until 0.9.3 asked the first time one
+	would come (browser_screen.c): a file that names "off" keeps it, one that
+	left it commented out follows without a question here, the map's own
+	question being the one */
+	{ "network.map_downloads_from_host", "\"off\"", 0, NULL, 0 },
+#endif
 	/* the community site's first address, the default until stats.chupathingy.org
 	(the same server, so a file that holds it follows without a question) */
 	{ "network.browser_url", "\"https://halo.milenko.org\"", 1, NULL, 0 },
@@ -7120,7 +7136,7 @@ static const struct
 	{ "display.title_font", { "classic", "cyborg", "halo", NULL }, "\"classic\"" },
 	{ "display.console_style", { "dropdown", "classic", NULL }, "\"dropdown\"" },
 	{ "input.button_style", { "auto", "duke", "xbox", "playstation", "switch", NULL }, "\"auto\"" },
-	{ "input.button_look", { "gem", "flat", NULL }, "\"gem\"" },
+	{ "input.button_look", { "gem", "flat", "dark_gems", NULL }, "\"gem\"" },
 	{ "input.hud_buttons", { "classic", "hd", NULL }, "\"classic\"" },
 	{ "display.player_names", { "all", "allies", "allys", "enemies", "none", NULL }, "\"none\"" },
 	{ "display.scoreboard_team_layout", { "teams", "score", NULL }, "\"teams\"" },
@@ -7166,7 +7182,7 @@ static const struct
 	{ "network.fair_play", { "refuse", "log", "off", NULL }, "\"refuse\"" },
 	{ "network.workshop_downloads", { "ask", "always", "never", NULL }, "\"ask\"" },
 #ifdef HALO_HOST_MAP_DOWNLOADS
-	{ "network.map_downloads_from_host", { "off", "ask", "always", NULL }, "\"off\"" },
+	{ "network.map_downloads_from_host", { "off", "ask", "always", NULL }, "\"ask\"" },
 #endif
 	{ "network.playlist_downloads", { "ask", "always", "never", NULL }, "\"ask\"" },
 	{ "network.join_from_clipboard", { "ask", "always", "never", NULL }, "\"never\"" },

@@ -69,6 +69,9 @@ void menu_style_gametype_rules(
 		return;
 	/* (Headhunter's, King's mode byte 4: its score is skulls; Guven's
 	words. port, this fork: the mode is the gametype's options') */
+#if defined(HALO_GAME_BROWSER) || defined(HALO_BROWSER)
+	/* (the game modes layer, game_modes.c, is the game browser's; this fork:
+	and the browser build's) */
 	if (variant.game_engine_index == game_engine_king && playlist_profile_get_options(profile_index, &options) &&
 		game_modes_variant_mode(&variant, &options) == _game_mode_headhunter)
 	{
@@ -77,7 +80,9 @@ void menu_style_gametype_rules(
 		else
 			snprintf(lines[0], sizeof(lines[0]), "No skull limit");
 	}
-	else if (variant.universal_variant.score_to_win > 0)
+	else
+#endif
+	if (variant.universal_variant.score_to_win > 0)
 		snprintf(lines[0], sizeof(lines[0]), "Score to win: %ld", (long)variant.universal_variant.score_to_win);
 	else
 		snprintf(lines[0], sizeof(lines[0]), "Score to win: None");

@@ -89,6 +89,7 @@ back for good.
 #include "server_master.h"
 #include "master_list.h"
 #include "delta_compat.h"
+#include "titles.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -413,7 +414,9 @@ the level's path (the listing's map may be an MCC map's title: OpenCE's
 as OpenCE's hosts do; else the number advertised */
 static int listing_version(void)
 {
-	return lobby.version ? (int)lobby.version : (int)network_version_advertised(0);
+	/* (another title's game with the closed bit: no Halo build lists it,
+	titles.h) */
+	return (int)title_advertised_version(lobby.version ? lobby.version : network_version_advertised(0));
 }
 
 /* the listing of the game hosted, signed: flags (_listing_closed for a
@@ -564,6 +567,10 @@ static int listing_read(const unsigned char *bytes, int size, struct listing *li
 	listing->player_count = bytes[offset++];
 	listing->maximum_player_count = bytes[offset++];
 	listing->engine_type = bytes[offset++];
+	/* (another title's game is closed to this copy, and its own title's
+	open, by the engine it says: titles.h) */
+	listing->version = (int)titles_version_for((unsigned int)listing->version,
+		titles_listed_title(listing->engine_type, 0), title_current());
 	/* (the name's bytes as sent, before get_text makes them ASCII) */
 	if (offset < size && bytes[offset] <= P2P_LISTING_NAME_SIZE && offset + 1 + bytes[offset] <= size)
 		copy_utf8(listing->name_utf8, P2P_LISTING_NAME_SIZE, (const char *)bytes + offset + 1, bytes[offset]);

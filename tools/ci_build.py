@@ -113,6 +113,9 @@ OUTPUTS = {
     "server-windows": ["build/server-windows/chupathingyce-server.exe"],
     "server-windows64": ["build/server-windows64/chupathingyce-server.exe"],
 }
+# RecompLauncher's description of the game (recomplauncher.com's format),
+# copied into each desktop download and the AppImage's root
+RECOMPLAUNCHER_FILE = "recomplauncher.json"
 # the servers' Alpine Linux (--alpine), and Docker's name for each one's
 # architecture
 ALPINE_IMAGE = "alpine:3.22"
@@ -429,6 +432,11 @@ def main() -> int:
         # (deploy/: systemd, Docker, Pterodactyl, Kubernetes, other panels)
         shutil.copy2(ROOT / "deploy/halo-server", dist / "halo-server")
         shutil.copytree(ROOT / "deploy", dist / "deploy", ignore=shutil.ignore_patterns("*.zip", "__pycache__"))
+    # RecompLauncher's file (#2464), at the top of every desktop download,
+    # beside the game: the launcher reads it only from a release, so each
+    # release carries the repository's copy as it is then
+    if args.platform not in ANDROID_BUILDS:
+        shutil.copy2(ROOT / RECOMPLAUNCHER_FILE, dist / RECOMPLAUNCHER_FILE)
     return no_player_files(dist)
 
 

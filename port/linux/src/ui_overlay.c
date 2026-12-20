@@ -58,7 +58,9 @@ Back, each ui_prompt_icon_size square, RGBA; then, in the builds with them
 his gem style (in the same order: LB the white button, RB the black), its
 four face buttons flat, then the PlayStation's and the Switch's four face
 buttons gem then flat, each in UI_BUTTON_A to Y's order (the Switch's by
-position, as SDL gives them: its B, A, Y and X) */
+position, as SDL gives them: its B, A, Y and X), then the Duke's four face
+buttons as Dark Gems (port/assets/buttons_dark: the menus' button redraws
+from OpenCE, CC0) */
 enum
 {
 	SNAPCHIPPER_ICONS = 10,
@@ -68,8 +70,9 @@ enum
 	HD_PLAYSTATION_FLAT = HD_PLAYSTATION_GEM + 4,
 	HD_SWITCH_GEM = HD_PLAYSTATION_FLAT + 4,
 	HD_SWITCH_FLAT = HD_SWITCH_GEM + 4,
+	HD_DUKE_DARK = HD_SWITCH_FLAT + 4,
 #ifdef HALO_HD_BUTTONS
-	NUMBER_OF_ICONS = HD_SWITCH_FLAT + 4,
+	NUMBER_OF_ICONS = HD_DUKE_DARK + 4,
 #else
 	NUMBER_OF_ICONS = SNAPCHIPPER_ICONS,
 #endif
@@ -328,8 +331,17 @@ enum
 	BUTTON_STYLE_SWITCH,
 };
 
-/* input.button_style and input.button_look (whether the menus' buttons
-are DKrumpp's flat ones, not his gems), read again when the settings change */
+/* input.button_look's choices: DKrumpp's gems, his flat buttons, or the
+Duke's face buttons as Dark Gems (his gems for the rest) */
+enum
+{
+	BUTTON_LOOK_GEM,
+	BUTTON_LOOK_FLAT,
+	BUTTON_LOOK_DARK_GEMS,
+};
+
+/* input.button_style and input.button_look (BUTTON_LOOK_*), read again when
+the settings change */
 static void button_settings(int *style, int *flat)
 {
 	static unsigned long read_at = (unsigned long)-1;
@@ -349,7 +361,8 @@ static void button_settings(int *style, int *flat)
 				read_style = index;
 		}
 		value = config_string("input.button_look");
-		read_flat = value && !strcmp(value, "flat");
+		read_flat = !value ? BUTTON_LOOK_GEM : !strcmp(value, "flat") ? BUTTON_LOOK_FLAT :
+			!strcmp(value, "dark_gems") ? BUTTON_LOOK_DARK_GEMS : BUTTON_LOOK_GEM;
 	}
 	*style = read_style;
 	*flat = read_flat;
@@ -1628,8 +1641,23 @@ static float plasma_scroll(unsigned int time, float per_second)
 	return (float)fmod((double)per_second * 0.001 * (double)time, 1.0);
 }
 
+static void plasma_quad(float x, float y, float width, float height, float radius, unsigned int color,
+	unsigned int time, int menus);
+
 void ui_overlay_plasma(float x, float y, float width, float height, float radius, unsigned int color,
 	unsigned int time)
+{
+	plasma_quad(x, y, width, height, radius, color, time, 0);
+}
+
+void ui_overlay_menu_plasma(float x, float y, float width, float height, float radius, unsigned int color,
+	unsigned int time)
+{
+	plasma_quad(x, y, width, height, radius, color, time, 1);
+}
+
+static void plasma_quad(float x, float y, float width, float height, float radius, unsigned int color,
+	unsigned int time, int menus)
 {
 	/* the menus' two maps: one 311 pixels of the screen a repeat, the other
 	201, each scrolled at its own pace (ui_widget.c) */
@@ -1648,7 +1676,8 @@ void ui_overlay_plasma(float x, float y, float width, float height, float radius
 	quad->width = width;
 	quad->height = height;
 	quad->radius = PLASMA_MARK;
-	quad->thickness = radius;
+	/* (the menus' look: its radius negative, for the shader) */
+	quad->thickness = menus ? -(radius > 0.5f ? radius : 0.5f) : radius;
 	quad->top = quad->bottom = color;
 	/* (the first map's place, anchored to the screen as the menus' is; the
 	second's from it, by the shader) */
@@ -1734,7 +1763,8 @@ static float pill_width(const char *label, float size)
 }
 
 /* the icon a button is drawn with for a style (input.button_style) and
-look (flat: DKrumpp's flat buttons, else his gems), its device's (style_scheme)
+look (BUTTON_LOOK_*: DKrumpp's gems or flat buttons, or the Duke's face
+buttons as Dark Gems), its device's (style_scheme)
 the one used last, or -1 for the device's own drawing (Kenney's, a pill, a
 key cap) */
 static int prompt_icon(int button, int style, int flat, int device)
@@ -1745,19 +1775,22 @@ static int prompt_icon(int button, int style, int flat, int device)
 	/* (AUTO with an Xbox-like pad: snapchipper's, unless AUTO_XBOX_PAD_DUKE) */
 	if (style == BUTTON_STYLE_AUTO && device == PROMPT_SCHEME_XBOX && AUTO_XBOX_PAD_DUKE)
 		style = BUTTON_STYLE_DUKE;
-	/* (the Duke's: his gems, the face buttons flat if asked; the d-pad has none) */
+	/* (the Duke's: his gems, the face buttons flat or Dark Gems if asked; the
+	d-pad has none) */
 	if (style == BUTTON_STYLE_DUKE)
 	{
-		if (flat && face_button(button))
+		if (flat == BUTTON_LOOK_FLAT && face_button(button))
 			return HD_DUKE_FLAT + button;
+		if (flat == BUTTON_LOOK_DARK_GEMS && face_button(button))
+			return HD_DUKE_DARK + button;
 		return button_icon(button) >= 0 ? HD_DUKE_GEM + button_icon(button) : -1;
 	}
 	/* (a PlayStation pad's and a Switch pad's face buttons, his; their other
 	buttons stay Kenney's and the pills: he drew none) */
 	if (device == PROMPT_SCHEME_PLAYSTATION && face_button(button))
-		return (flat ? HD_PLAYSTATION_FLAT : HD_PLAYSTATION_GEM) + button;
+		return (flat == BUTTON_LOOK_FLAT ? HD_PLAYSTATION_FLAT : HD_PLAYSTATION_GEM) + button;
 	if (device == PROMPT_SCHEME_NINTENDO && face_button(button))
-		return (flat ? HD_SWITCH_FLAT : HD_SWITCH_GEM) + button;
+		return (flat == BUTTON_LOOK_FLAT ? HD_SWITCH_FLAT : HD_SWITCH_GEM) + button;
 #else
 	(void)style;
 	(void)flat;
@@ -2039,12 +2072,14 @@ static const char fragment_source[] =
 	radius) */
 	"\tif (v_edge.x < -3.5)\n"
 	"\t{\n"
-	"\t\tvec2 q = abs(v_shape.xy) - v_shape.zw + vec2(v_edge.y);\n"
-	"\t\tfloat d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - v_edge.y;\n"
+	"\t\tfloat r = abs(v_edge.y);\n"
+	"\t\tvec2 q = abs(v_shape.xy) - v_shape.zw + vec2(r);\n"
+	"\t\tfloat d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"
 	"\t\tvec4 t0 = texture(plasma, v_texture_coordinate);\n"
 	"\t\tvec4 t1 = texture(plasma, v_texture_coordinate * plasma_shift.z + plasma_shift.xy);\n"
 	"\t\tfloat a0 = t0.a * dot(t0.rgb, vec3(0.3333));\n"
 	"\t\tfloat a1 = t1.a * dot(t1.rgb, vec3(0.3333));\n"
+	UI_OVERLAY_MENU_PLASMA_GLSL("v_edge", "v_color")
 	"\t\tfloat thread = pow(clamp(1.0 - abs(a0 - a1) * 3.0, 0.0, 1.0), 8.0);\n"
 	"\t\tvec3 color = v_color.rgb * (0.8 + 0.6 * a0 * a1) + plasma_thread.rgb * thread * 0.18;\n"
 	"\t\treturn vec4(color, v_color.a * clamp(0.5 - d, 0.0, 1.0) * (0.92 + 0.08 * thread));\n"

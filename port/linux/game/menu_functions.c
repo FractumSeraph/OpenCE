@@ -209,7 +209,8 @@ void pc_menu_game_data_function_invoke(struct widget_instance *widget, long func
 
 /* ---------- constants */
 
-#define MAXIMUM_STRINGS 64
+/* (the mouse's sensitivities: 80) */
+#define MAXIMUM_STRINGS 96
 /* the PC version's custom activation event (this engine never sends it) */
 #define EVENT_CUSTOM_ACTIVATION 32
 #define BUTTON_A 0
@@ -1431,9 +1432,10 @@ static void settings_help(struct widget_instance *list)
 
 		if (row && (!strcmp(row->name, "op_ray_tracing") || !strcmp(row->name, "op_rt_quality")))
 			note = halo_ml_setting_note("display.ray_tracing");
-		/* (MODERN LIGHTING's own row, where its page has no RAY TRACING) */
-		else if (row && !strcmp(row->name, "op_link_lighting") && !halo_ml_ray_tracing_shown())
-			note = "Glow. Off looks like the Xbox.";
+		/* (MODERN LIGHTING's own row, where ray tracing runs: OpenGL on
+		64-bit Linux, a GPU with it; elsewhere its help says glow) */
+		else if (row && !strcmp(row->name, "op_link_lighting") && halo_ml_ray_tracing_support(TRUE) > 0)
+			note = "Ray tracing and glow. Off looks like the Xbox.";
 		if (note)
 		{
 			help_wrapped(lighting_help, note, NUMBEROF(lighting_help));

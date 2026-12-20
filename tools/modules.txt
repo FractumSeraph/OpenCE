@@ -481,6 +481,7 @@ port/linux/game/text_filter.c                                       ui          
 port/linux/game/text_filter_match.c                                 ui                port-game
 port/linux/game/tiff_file.c                                         content           port-game
 port/linux/game/touch_cinematic.c                                   input             port-game
+port/linux/game/titles.c                                            online-core       port-game
 port/linux/game/touch_game.c                                        input             port-game
 port/linux/game/touch_postgame.c                                    input             port-game
 port/linux/game/ui_map_list.c                                       ui                port-game
@@ -684,6 +685,7 @@ port/linux/src/settings_rows.c                                      ui          
 port/linux/src/shared_bans.c                                        online-core       platform
 port/linux/src/social.c                                             delta             platform
 port/linux/src/spv3_installer.c                                     modes/spv3        platform
+port/linux/src/spv3_updates.c                                       modes/spv3        platform
 port/linux/src/steam_bridge_api.c                                   steam             platform
 port/linux/src/steam_bridge_cmd.c                                   steam             platform
 port/linux/src/steam_bridge_find.c                                  steam             platform

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Fractum Halo",
+  "repo": "FractumSeraph/OpenCE",
+  "start": {
+    "program": [
+      "halo.exe",
+      "ChupathingyCE.app",
+      "halo"
+    ],
+    "env": {
+      "HALO_DATA_ROOT": "{data}",
+      "HALO_SAVE_ROOT": "{data}/saves",
+      "HALO_LOG_ROOT": "{data}/logs",
+      "HALO_UPDATE_AUTO": "false"
+    }
+  },
+  "saves": ["{data}/saves"],
+  "folders": {
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "actions": [
+    { "id": "logs", "label": "Open Logs Folder", "open": "logs" }
+  ]
+}

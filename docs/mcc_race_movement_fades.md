@@ -79,4 +79,4 @@ MCC implementation, not a duplicate algorithm.
 Runtime checks and platform limitations are recorded in the commit message.
 Successful short tests do not establish full campaign or four-player
 compatibility; Rally's authored recovery logic specifically handles two
-players. Android, Linux and web still need their CI/platform coverage.
+players. Android and Linux still need their own platform coverage.

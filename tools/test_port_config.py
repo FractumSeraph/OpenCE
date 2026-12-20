@@ -2758,8 +2758,8 @@ def test_audio_spatial(program, directory, defaults, kind):
 def test_rows_downloads(program, directory, kind):
 	"""MAP DOWNLOADS (ASK, ALWAYS, NEVER) is the one row for missing maps and
 	playlists' maps, and a pick writes network.map_downloads alone; FROM
-	OTHER PLAYERS (network.map_downloads_from_host) stays its own row, off by
-	default; network.playlist_downloads has none."""
+	OTHER PLAYERS (network.map_downloads_from_host) stays its own row, ASK by
+	default (asked once, the first time); network.playlist_downloads has none."""
 	case = Case(program, directory / "rows_downloads")
 	text = fresh_file(case, kind)
 	_, output = case.run("rows", "value", "network.map_downloads", "network.map_downloads_from_host",
@@ -2770,7 +2770,7 @@ def test_rows_downloads(program, directory, kind):
 		return
 	check(rows["network.map_downloads"] == ("ASK", 0, 0, 3), f"rows/downloads: {rows}")
 	if rows["network.map_downloads_from_host"]:
-		check(rows["network.map_downloads_from_host"] == ("OFF", 0, 0, 3), f"rows/downloads: from host {rows}")
+		check(rows["network.map_downloads_from_host"] == ("ASK", 1, 1, 3), f"rows/downloads: from host {rows}")
 	# (a step: the older line commented out where it is, the choice decides)
 	older = with_lines(text, {"network.playlist_downloads": '"never"'})
 	case.path.write_text(older)
@@ -3712,9 +3712,10 @@ def test_rows_all(program, directory, kind):
 		case.path.write_text(fresh)
 		_, output = case.run("rows", "value", key)
 		page_row = row_values(output).get(key)
-		_, output = case.run("rows", *(["allstep", key, "1"] * 50))
+		# (enough steps to come round: the mouse's sensitivities have 80)
+		_, output = case.run("rows", *(["allstep", key, "1"] * 100))
 		shown = re.findall(rf"^{re.escape(key)}\.allvalue=(.*)$", output, re.M)
-		check(len(shown) == 50 and shown[0] != listed[key][2], f"all/{kind}/{key}: a step changes nothing: {shown[:3]}")
+		check(len(shown) == 100 and shown[0] != listed[key][2], f"all/{kind}/{key}: a step changes nothing: {shown[:3]}")
 		check(listed[key][2] in shown, f"all/{kind}/{key}: its values don't come round to {listed[key][2]}: {shown}")
 		case.path.write_text(fresh)
 		_, output = case.run("rows", "allstep", key, "1")
@@ -3836,7 +3837,9 @@ def menu_controls_lists():
 	"""port/linux/game/menu_controls.c's settings (the overlay's Controls
 	page): key -> its values ("%25:200:5" a percent's, as fractions)"""
 	text = (ROOT / "port/linux/game/menu_controls.c").read_text()
-	macros = dict(re.findall(r'^#define (\w+) "([^"]*)"$', text, re.M))
+	# (a macro's string may go on over lines: "a|b" \ "c")
+	macros = {name: "".join(re.findall(r'"([^"]*)"', value)) for name, value in
+		re.findall(r'^#define (\w+) ((?:\\\n\s*)?"[^"]*"(?: \\\n\s*"[^"]*")*)$', text, re.M)}
 	body = text[text.index("static struct setting const settings[] ="):]
 	body = body[:body.index("\n};")]
 	lists = {}
