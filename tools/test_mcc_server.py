@@ -151,6 +151,8 @@ static void network_game_server_opence_server_keys(void){}
 static struct network_game *network_game_server_get_game(struct network_game_server *s){return &s->game;}
 static unsigned opence_wire_host_advertised_version(unsigned announce){
     return enemy_entry&&announce>=43&&announce<=45?45:announce;}
+/* (ChupathingyCE's titles.c: this copy is Halo 1's, the version unchanged) */
+static unsigned int title_advertised_version(unsigned int version){return version;}
 static unsigned int published_version;
 static void p2p_set_game_listing(char const *n,char const *m,char const *g,int e,int k,int o,int p,int t,unsigned int version){
     published_version=version;
