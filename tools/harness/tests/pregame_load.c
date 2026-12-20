@@ -205,6 +205,13 @@ static boolean network_game_server_machine_without_delta(struct network_game_ser
 	(void)machine;
 	return FALSE;
 }
+/* (ChupathingyCE's #2067: how many players a machine's HELLO said it may
+play with; 0, not said, here: it is waited for as before) */
+static int delta_peer_game_machine_local_players(int machine_index)
+{
+	(void)machine_index;
+	return 0;
+}
 static boolean network_game_server_player_among(struct network_player const *player, struct network_player *players,
 	long count)
 {
