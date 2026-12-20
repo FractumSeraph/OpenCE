@@ -2860,12 +2860,14 @@ static void test_platform_names(void)
 static void test_wire_byte_order(void)
 {
 	static const unsigned char expected[] = {
-		'D', 'P', DELTA_MAJOR, _delta_message_hello, 0x1F, 0x00, 0x00, 0x00, 0x01, 0xEF, 0xCD, 0xAB,
+		'D', 'P', DELTA_MAJOR, _delta_message_hello, 0x23, 0x00, 0x00, 0x00, 0x01, 0xEF, 0xCD, 0xAB,
 		0x04, 0x03, 0x02, 0x01, 0x27, 0x01, 0x07, 0x07, 0xD4, 0xC3, 0xB2, 0xA1,
 		_delta_platform_xbox360, DELTA_PLATFORM_KEY_VERSION, 0x00, 0x10, 0x10, 0x80, 0x09, 0x00,
 		'W', 'a', 'r', 't', 'h', 'o', 'g',
 		/* (the game modes, after the build text: SWAT and Hardcore) */
-		0x03, 0x00, 0x00, 0x00
+		0x03, 0x00, 0x00, 0x00,
+		/* (ChupathingyCE's local players, then 3 reserved bytes) */
+		0x02, 0x00, 0x00, 0x00
 	};
 	unsigned char data[DELTA_WIRE_MAXIMUM_DATAGRAM];
 	struct delta_wire_header header;
@@ -2885,10 +2887,11 @@ static void test_wire_byte_order(void)
 	hello.key.memory_class = 9;
 	strcpy(hello.build, "Warthog");
 	hello.modes = 0x03;
+	hello.local_players = 2;
 	size = delta_wire_write_hello(data, 0xABCDEF01u, &hello);
 	CHECK(size == (int)sizeof(expected) && !memcmp(data, expected, sizeof(expected)));
 	CHECK(delta_wire_read_header(expected, (int)sizeof(expected), &header));
-	CHECK(header.session == 0xABCDEF01u && header.length == 0x1F);
+	CHECK(header.session == 0xABCDEF01u && header.length == 0x23);
 	CHECK(delta_wire_read_hello(expected + 12, header.length, &hello_back));
 	CHECK(hello_back.capabilities == 0x01020304u && hello_back.legacy_version == 0x0127);
 	CHECK(hello_back.legacy_table_serial == 0xA1B2C3D4u && hello_back.key.platform == _delta_platform_xbox360);
@@ -2920,8 +2923,11 @@ static void test_wire(void)
 	pc_key(&hello.key, _delta_platform_pc_linux);
 	strcpy(hello.build, "ChupathingyCE 0.6.5b");
 	hello.modes = 0x02;
+	/* (ChupathingyCE's: the players the machine may play with, after the modes) */
+	hello.local_players = 2;
 	size = delta_wire_write_hello(data, 0xABCDEF01u, &hello);
-	CHECK(size == DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_HELLO_SIZE + (int)strlen(hello.build) + DELTA_WIRE_MODES_SIZE);
+	CHECK(size == DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_HELLO_SIZE + (int)strlen(hello.build) + DELTA_WIRE_MODES_SIZE +
+		DELTA_WIRE_LOCAL_PLAYERS_SIZE);
 	CHECK(data[0] == 'D' && data[1] == 'P' && data[2] == DELTA_MAJOR && data[3] == _delta_message_hello);
 	CHECK(delta_wire_read_header(data, size, &header));
 	CHECK(header.session == 0xABCDEF01u && header.type == _delta_message_hello && header.length == size - 12);
@@ -2929,7 +2935,7 @@ static void test_wire(void)
 	CHECK(hello_back.capabilities == 3 && hello_back.legacy_version == 18 && hello_back.machine_index == 7);
 	CHECK(hello_back.legacy_table_serial == 42 && !strcmp(hello_back.build, hello.build));
 	CHECK(!memcmp(&hello_back.key, &hello.key, sizeof(hello.key)));
-	CHECK(hello_back.modes == 0x02);
+	CHECK(hello_back.modes == 0x02 && hello_back.local_players == 2);
 	/* (every shorter datagram is refused: the header's length, or the
 	payload's fields) */
 	for (cut = 0; cut < size; cut++)
