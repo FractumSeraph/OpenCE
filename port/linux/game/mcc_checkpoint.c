@@ -104,7 +104,8 @@ static void mcc_checkpoint_release(struct mcc_checkpoint_slot *slot)
  * fit and put only the larger ones immediately below the script threads. */
 int mcc_checkpoint_prepare_encounters(struct tag_block const *block, void *thread_storage)
 {
-    struct encounter_definition const *encounters = block->address;
+    /* (port, this fork: a tag block names its elements by an Xbox address, cseries/xbox_address.h) */
+    struct encounter_definition const *encounters = xbox_pointer(block->address);
     long i, squads = 0, platoons = 0;
     unsigned long squad_bytes, platoon_bytes, bytes, used, capacity;
     unsigned char *image, *end = thread_storage;
