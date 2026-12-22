@@ -209,9 +209,12 @@ static boolean shield_stock_noise(long index)
 	if (size <= 0 || bitmap->pixels_size < size)
 		return FALSE;
 	/* (Xbox cache reads round up to the end of the sector) */
-	pixels = calloc(1, (size + 511) & ~511);
+	/* (this fork: cseries.h's malloc, whose memory its free takes; calloc
+	is the C library's own, and freeing its memory there ended the game) */
+	pixels = malloc((size + 511) & ~511);
 	if (!pixels)
 		return FALSE;
+	memset(pixels, 0, (size + 511) & ~511);
 	cache_file_read(index, bitmap->pixels_offset, size, pixels, &complete, TRUE);
 	while (!complete)
 		SwitchToThread();
