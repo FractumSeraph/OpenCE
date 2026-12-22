@@ -763,7 +763,9 @@ static void values_of(const struct settings_row *row, struct values *values)
 		const char *names[MAXIMUM_VALUES];
 		int count = platform_audio_input_device_names(names, MAXIMUM_VALUES - 1);
 
-		values_add(values, "", "SYSTEM DEFAULT");
+		/* (port, this fork: audio.input_device, whose default is Audio
+		Setup's "default", not audio.voice_input_device's empty one) */
+		values_add(values, "default", "SYSTEM DEFAULT");
 		for (index = 0; index < count; index++)
 			values_add(values, names[index], names[index]);
 		break;
@@ -1648,7 +1650,7 @@ static const struct
 	  "Adjust the effects and speech volume." },
 	{ "audio.device",
 	  "Choose the audio output device." },
-	{ "audio.voice_input_device",
+	{ "audio.input_device",
 	  "The microphone voice chat listens to." },
 	{ "audio.channels",
 	  "Stereo or surround. Takes effect on restart." },
