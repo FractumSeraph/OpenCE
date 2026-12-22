@@ -2388,7 +2388,8 @@ static void chupathingy_settings_about(struct widget_instance *picture)
 	commit, without an update's notice after them; the platform as the
 	build's requests name it, "ChupathingyCE/0.9.0 (macOS arm64)", where
 	it makes them) (port, this fork: the program's own name, Fractum Halo,
-	and the project it is built on, with its links) */
+	and the projects it is built on; five lines, all that fit under the
+	picture's icon) */
 	watermark = build_identity_watermark();
 	notice = strstr(watermark, " - ");
 	snprintf(version, sizeof(version), "%.*s", notice ? (int)(notice - watermark) : (int)strlen(watermark), watermark);
@@ -2407,10 +2408,8 @@ static void chupathingy_settings_about(struct widget_instance *picture)
 	snprintf(text, sizeof(text),
 		"%s\r\n"
 		"%s\r\n"
-		"\r\n"
-		"Free software under the GPL-3.0.\r\n"
-		"Based on ChupathingyCE:\r\n"
-		"chupathingy.org\r\n"
+		"Free software under the AGPL-3.0.\r\n"
+		"Based on ChupathingyCE and OpenCE.\r\n"
 		"Not affiliated with Microsoft or Bungie.",
 		first, platform);
 	for (index = 0; text[index] && index < CHUPATHINGY_ABOUT_LENGTH - 1; index++)
@@ -2450,10 +2449,10 @@ void pc_menu_settings_about_text(char *text, int size)
 	else
 		snprintf(platform, sizeof(platform), "%d-bit", (int)sizeof(void *) * 8);
 	snprintf(text, (size_t)size,
-		"Chupathingy %s\n"
+		"Fractum Halo %s\n"
 		"%s\n"
-		"\n"
-		"Free software under the GPL-3.0.\n"
+		"Free software under the AGPL-3.0.\n"
+		"Based on ChupathingyCE and OpenCE.\n"
 		"Not affiliated with Microsoft or Bungie.",
 		version, platform);
 }

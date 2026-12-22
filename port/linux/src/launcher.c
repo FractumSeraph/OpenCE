@@ -1434,8 +1434,8 @@ Halo CE+'s, have no way here of their own) */
 static const char *reopen_hint(void)
 {
 	if (config_boolean("launcher.hold_to_open"))
-		return "To come back here, hold Shift or a controller's Back as Chupathingy starts.";
-	return "To come back here, start Chupathingy with --setup.";
+		return "To come back here, hold Shift or a controller's Back as Fractum Halo starts.";
+	return "To come back here, start Fractum Halo with --setup.";
 }
 
 /* the mode for this run: its menus (game.pack_menus, for this run only). A
@@ -2262,7 +2262,7 @@ static void draw_header(void)
 
 	text_fit(UI_FONT_TITLE, 15.5f, launcher.left + width * 0.086f, 25.0f, UI_ALIGN_LEFT, COLOR_TITLE, COLOR_TITLE_GLOW,
 		width * 0.62f, screen_title());
-	snprintf(line, sizeof(line), "Chupathingy %s", build_identity_version());
+	snprintf(line, sizeof(line), "Fractum Halo %s", build_identity_version());
 	ui_overlay_text(UI_FONT_MENU, 8.5f, corner, 27.0f, UI_ALIGN_RIGHT, COLOR_WHITE, line);
 	snprintf(line, sizeof(line), "%s %s", build_identity_platform(), sizeof(void *) == 8 ? "64-bit" : "32-bit");
 	ui_overlay_text(UI_FONT_MENU, 7.5f, corner, 41.0f, UI_ALIGN_RIGHT, COLOR_FAINT, line);

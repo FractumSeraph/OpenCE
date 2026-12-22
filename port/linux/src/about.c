@@ -42,9 +42,15 @@ struct about_entry
 
 static const struct about_entry page[] =
 {
-	{ _line_heading, "CHUPATHINGY" },
+	/* (port, this fork: its own name, then the project it is built on) */
+	{ _line_heading, "FRACTUM HALO" },
 	{ _line_version, NULL },
 	{ _line_platform, NULL },
+	{ _line_text, "github.com/FractumSeraph/OpenCE" },
+	{ _line_text, "By FractumSeraph. Based on ChupathingyCE and OpenCE." },
+	{ _line_gap, NULL },
+
+	{ _line_heading, "CHUPATHINGYCE" },
 	{ _line_text, "stats.chupathingy.org" },
 	{ _line_text, "github.com/ChupathingyCE/chupathingyce" },
 	{ _line_text, "By Milenko and contributors." },
@@ -93,7 +99,7 @@ static const struct about_entry page[] =
 static const struct about_entry licenses[] =
 {
 	{ _line_heading, "LICENSES" },
-	{ _line_text, "Chupathingy: GPL-3.0 or later." },
+	{ _line_text, "Fractum Halo: AGPL-3.0 or later. ChupathingyCE's code: GPL-3.0 or later." },
 	{ _line_gap, NULL },
 	{ _line_text, "SDL3: zlib License." },
 	{ _line_text, "stb: MIT or public domain." },
@@ -243,7 +249,7 @@ static void version_text(char *text, int size)
 	char version[LINE_SIZE - 16];
 
 	about_version(version, sizeof(version));
-	snprintf(text, (size_t)size, "Chupathingy %s", version);
+	snprintf(text, (size_t)size, "Fractum Halo %s", version);
 }
 
 static int lines_make(const struct about_entry *entries, int entry_count, float width)

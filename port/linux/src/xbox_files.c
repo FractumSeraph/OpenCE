@@ -1413,7 +1413,7 @@ static void assets_moved_record(const char *data, const char *record, const char
 		platform_log("map folders: could not write %s; the move is tried again at the next start", record);
 		return;
 	}
-	fputs("Chupathingy 0.9.3 puts each game's files in its own folder: assets_halo, assets_stubbs.\n"
+	fputs("Fractum Halo 0.9.3 puts each game's files in its own folder: assets_halo, assets_stubbs.\n"
 		"Each folder moved left a link at its old name (maps, maps_ce, ...), so older builds, OpenCE and\n"
 		"older servers sharing this folder still find it; a later release takes those links away.\n"
 		"A folder that was left still plays where it is.\n\n", file);

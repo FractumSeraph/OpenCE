@@ -2679,7 +2679,7 @@ void updater_poll(SDL_Window *window)
 		if (newer)
 		{
 			snprintf(message, sizeof(message),
-				"Chupathingy %s is out. You have %s.\n\n"
+				"Fractum Halo %s is out. You have %s.\n\n"
 				"This PC runs 64-bit Windows, and you have the 32-bit build.\n\n"
 				"Update to the 64-bit build? Your saves and settings stay. Fractum Halo will restart.",
 				updater_latest_version, HALO_VERSION);
@@ -2687,11 +2687,11 @@ void updater_poll(SDL_Window *window)
 		else
 		{
 			snprintf(message, sizeof(message),
-				"This PC runs 64-bit Windows, and you have the 32-bit build of Chupathingy.\n\n"
+				"This PC runs 64-bit Windows, and you have the 32-bit build of Fractum Halo.\n\n"
 				"Switch to the 64-bit build? Your saves and settings stay. Fractum Halo will restart.");
 		}
 		{
-			SDL_MessageBoxData offer = { SDL_MESSAGEBOX_INFORMATION, window, "Chupathingy: 64-bit build", message,
+			SDL_MessageBoxData offer = { SDL_MESSAGEBOX_INFORMATION, window, "Fractum Halo: 64-bit build", message,
 				2, offer_buttons, NULL };
 
 			if (!SDL_ShowMessageBox(&offer, &answer))
