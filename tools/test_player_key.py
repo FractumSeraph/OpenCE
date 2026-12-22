@@ -49,17 +49,12 @@ def private_key_source(android):
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#define PSA_SUCCESS 0
-static int crypto_ready = 1;
-static void posix_browser_lock(void) {}
-static void posix_browser_unlock(void) {}
-static void set_up(void) {}
+typedef unsigned long posix_ulong;
 void platform_log(const char *format, ...);
 void platform_log(const char *format, ...) { (void)format; }
-static int psa_generate_random(unsigned char *key, size_t size)
+static void posix_random_bytes(void *key, posix_ulong size)
 {
 	memset(key, 0x5a, size);
-	return 0;
 }
 ''' + macro + function(posix, "private_key") + "\n"
             + function(posix, "posix_browser_private_key") + r'''
@@ -93,6 +88,17 @@ def test_player_key_made_then_read(tmp_path, android):
     assert subprocess.run([str(binary), str(key)]).returncode == 0
     assert key.stat().st_size == KEY_SIZE and key.stat().st_mode & 0o777 == 0o600
     assert subprocess.run([str(binary), str(key)]).returncode == 0
+
+
+def test_keys_are_made_without_the_requests_lock():
+    """The game thread makes the bans' key (network_distributed.c,
+    distributed_ban_key) while a download may hold posix_browser_lock until
+    it ends: waiting for it stopped a host's whole game."""
+    browser = (ROOT / "port/linux/src/posix_browser.c").read_text()
+    posix = browser[browser.index("#else", browser.index("posix_browser_private_key")):]
+    assert "posix_browser_lock(" not in function(posix, "private_key")
+    windows = browser[:browser.index("#else", browser.index("posix_browser_private_key"))]
+    assert "posix_browser_lock(" not in function(windows, "posix_browser_private_key")
 
 
 @pytest.mark.parametrize("android", [False, True])

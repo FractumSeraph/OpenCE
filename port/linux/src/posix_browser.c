@@ -49,6 +49,7 @@ platform.
 #include <sys/time.h>
 #include <unistd.h>
 #include <strings.h>
+#include "posix.h"
 #define close_socket close
 #endif
 #include <stdint.h>
@@ -1301,18 +1302,11 @@ static int private_key(const char *path, unsigned char *key, int size, const cha
 		/* (another copy of the game made it first: read that one) */
 		if (descriptor < 0)
 			continue;
-		/* (the PSA crypto set up first: load_certificates does; and the
-		random generator taken in turn with the requests) */
-		posix_browser_lock();
-		set_up();
-		ok = crypto_ready && psa_generate_random(key, (size_t)size) == PSA_SUCCESS;
-		posix_browser_unlock();
-		if (!ok)
-		{
-			close(descriptor);
-			unlink(path);
-			return 0;
-		}
+		/* (the system's random bytes, without posix_browser_lock: the game
+		thread makes the bans' key at a host's first fair play record or ban,
+		and a download holds that lock until it ends, which stopped the whole
+		game for as long) */
+		posix_random_bytes(key, (posix_ulong)size);
 		ok = write(descriptor, key, (size_t)size) == size && fsync(descriptor) == 0;
 		close(descriptor);
 		if (!ok)
