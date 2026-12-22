@@ -124,6 +124,8 @@ struct game_options;
 #include "stubbs_horde.h" /* port: port/linux/game/stubbs_horde.c */
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_functions.h" /* port: port/linux/game/stubbs_functions.c */
+#include "stubbs_engine.h" /* port: port/linux/game/stubbs_engine.c */
+#include "stubbs_player.h" /* port: port/linux/game/stubbs_player.c */
 #include "ai/ai.h"
 #include "bink/bink_playback.h"
 #include "bungie_net/network/transport.h"
@@ -376,6 +378,10 @@ void game_initialize(
 		stubbs_functions_activation_initialize();
 		/* (and the knocked out: port/linux/game/stubbs_horde.c) */
 		stubbs_horde_knockout_initialize();
+		/* (and the special attacks: port/linux/game/stubbs_engine.c) */
+		stubbs_engine_state_initialize();
+		/* (and the attacks the HUD shows: port/linux/game/stubbs_player.c) */
+		stubbs_player_hud_state_initialize();
 	}
 
 	return;
@@ -425,6 +431,7 @@ void game_tick(
 		profile_scope(game_tick_actors_drive_section, network_actors_drive();)
 	HALO_PERF_END(_halo_perf_tick_ai);
 	stubbs_horde_update(); /* port: Stubbs mode only (port/linux/game/stubbs_horde.c) */
+	stubbs_engine_update(); /* port: Stubbs mode only (port/linux/game/stubbs_engine.c) */
 	HALO_PERF_BEGIN(_halo_perf_tick_units);
 	profile_scope(game_tick_players_before_section, players_update_before_game();)
 	HALO_PERF_END(_halo_perf_tick_units);
@@ -864,6 +871,8 @@ void game_initialize_for_new_map(
 	{
 		stubbs_functions_activation_initialize_for_new_map();
 		stubbs_horde_knockout_initialize_for_new_map();
+		stubbs_engine_state_initialize_for_new_map();
+		stubbs_player_hud_state_initialize_for_new_map();
 	}
 	/* nothing of the distributed netcode's carried into the new game
 	(port/linux/game/network_distributed.c), before anything of the map

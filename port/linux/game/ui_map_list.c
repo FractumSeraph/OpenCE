@@ -258,6 +258,9 @@ enum
 	CARD_NAME_LINE = 15,
 	/* bitmap frames from here are Halo PC's map pictures */
 	UI_MAP_LIST_PICTURE_BASE = 0x4000,
+	/* and from here Halo PC's pictures of the profile settings' rows
+	(ui_map_list_profile_picture_index) */
+	UI_MAP_LIST_PROFILE_PICTURE_BASE = 0x5000,
 	/* the Xbox's map pictures' (ui.map's mp_map_grafix) unknown level
 	(ui_widget_game_data_input_functions.c) */
 	XBOX_UNKNOWN_LEVEL_PICTURE = 13,
@@ -315,6 +318,12 @@ enum
 	the frames of each */
 	MAXIMUM_PC_BITMAPS = 16,
 	MAXIMUM_PC_FRAMES = 16,
+	/* the pictures of its profile settings' rows (ui\shell\main_menu\
+	settings_select\player_setup\player_profile_edit\profile_options):
+	ui_map_list_profile_picture_index's, the speakers (4), the monitor (5),
+	the tower with network callouts (6) and the tower with an arrow (8) */
+	CE_PROFILE_PICTURES = 9,
+	CE_PROFILE_PICTURES_WANTED = (1 << 4) | (1 << 5) | (1 << 6) | (1 << 8),
 	/* its bitmaps' pixels kept in bitmaps.map */
 	CE_BITMAP_EXTERNAL_FLAG = 0x100,
 	/* bitmaps.map: no more resources and paths than this (Custom Edition's
@@ -782,8 +791,8 @@ static long ce_bitmap_read(
 					break;
 				if (!ce_bitmaps_table_read(bitmaps_file, &bitmaps_table))
 				{
-					error(_error_silent, "the menus' map list: %s is not a bitmaps.map: the Xbox's map pictures "
-						"stand in for Halo PC's", bitmaps_path);
+					error(_error_silent, "the menus: %s is not a bitmaps.map: Halo PC's pictures (%s) are not read",
+						bitmaps_path, tag);
 					break;
 				}
 			}
@@ -791,8 +800,9 @@ static long ce_bitmap_read(
 			for one that isn't there, and for the rest after it) */
 			if (!ce_picture_pixels(&bitmaps_table, tag, index, pixels_offset, pixels_size, &pixels_offset))
 			{
-				error(_error_silent, "the menus' map list: Halo PC's map picture %ld is not in %s: the Xbox's map "
-					"pictures stand in", index, bitmaps_path);
+				error(_error_silent, "the menus: Halo PC's picture %ld of %s is not in %s: it and those after it "
+					"are not read", index, tag, bitmaps_path);
+				memset(bitmap, 0, sizeof(*bitmap));
 				break;
 			}
 			file = bitmaps_file;
@@ -807,6 +817,7 @@ static long ce_bitmap_read(
 				XPhysicalFree(pixels);
 			if (texture)
 				XPhysicalFree(texture);
+			memset(bitmap, 0, sizeof(*bitmap));
 			break;
 		}
 		memset(texture, 0, sizeof(*texture));
@@ -2047,12 +2058,18 @@ static long long view_entry_added(struct ui_map_entry *entry)
 #endif
 }
 
+/* (the Chupathingy menus' own order for a view of Custom Edition or
+HaloMD maps alone, their tabs: by the names shown, not their files',
+where a map's file can be named for another, Derelict's carousel.map;
+the Xbox's and mixed views keep the game's order, the Xbox menus theirs) */
+static boolean view_by_shown_names;
+
 static int view_compare(void const *a, void const *b)
 {
 	struct ui_map_entry *first = &ui_map_list[*(short const *)a], *second = &ui_map_list[*(short const *)b];
 	int order = 0;
 
-	if (view.sort == _ui_map_list_sort_name)
+	if (view.sort == _ui_map_list_sort_name || (view.sort == _ui_map_list_sort_default && view_by_shown_names))
 	{
 		char first_name[DISPLAY_NAME_LENGTH * 2], second_name[DISPLAY_NAME_LENGTH * 2];
 
@@ -2112,8 +2129,19 @@ static void view_apply(void)
 			ui_map_list_view[rows++] = (short)entry;
 	}
 	shown = rows;
-	if (view.sort != _ui_map_list_sort_default)
-		qsort(ui_map_list_view, (size_t)shown, sizeof(ui_map_list_view[0]), view_compare);
+	{
+		extern boolean pc_menus_chupathingy(void);
+		long row;
+		short source = shown ? ui_map_list[ui_map_list_view[0]].source : NONE;
+
+		view_by_shown_names = pc_menus_chupathingy() &&
+			(source == _ui_map_list_source_ce || source == _ui_map_list_source_md);
+		for (row = 1; view_by_shown_names && row < shown; row++)
+			if (ui_map_list[ui_map_list_view[row]].source != source)
+				view_by_shown_names = FALSE;
+		if (view.sort != _ui_map_list_sort_default || view_by_shown_names)
+			qsort(ui_map_list_view, (size_t)shown, sizeof(ui_map_list_view[0]), view_compare);
+	}
 	/* (and first, in their order) */
 	{
 		long first = 0, row;
@@ -3284,6 +3312,10 @@ short ui_map_list_campaign_picture_index(
 	return ui_campaign_list[index].picture_index;
 }
 
+/* Halo PC's pictures of its profile settings' rows, in its ui.map */
+#define CE_PROFILE_PICTURES_TAG \
+	"ui\\shell\\main_menu\\settings_select\\player_setup\\player_profile_edit\\profile_options"
+
 /* the bitmap of a frame of this list's (Halo PC's pictures from
 UI_MAP_LIST_PICTURE_BASE, the rows' own from UI_MAP_LIST_ROW_PICTURE_BASE
 and UI_MAP_LIST_CAMPAIGN_PICTURE_BASE), or NULL for any other */
@@ -3311,12 +3343,33 @@ struct bitmap_data *ui_map_list_picture(
 	{
 		return entry_picture(&ui_map_list[frame_index - UI_MAP_LIST_ROW_PICTURE_BASE]);
 	}
+	if (frame_index >= UI_MAP_LIST_PROFILE_PICTURE_BASE &&
+		frame_index < UI_MAP_LIST_PROFILE_PICTURE_BASE + CE_PROFILE_PICTURES)
+	{
+		/* (this fork: read as any of Halo PC's bitmaps the menus draw) */
+		return (struct bitmap_data *)ui_map_list_pc_frame(CE_PROFILE_PICTURES_TAG,
+			frame_index - UI_MAP_LIST_PROFILE_PICTURE_BASE);
+	}
 	if (frame_index < UI_MAP_LIST_PICTURE_BASE || frame_index - UI_MAP_LIST_PICTURE_BASE >= ce_ui.picture_count)
 		return NULL;
 	return &ce_ui.pictures[frame_index - UI_MAP_LIST_PICTURE_BASE];
 #else
 	(void)frame_index;
 	return NULL;
+#endif
+}
+
+short ui_map_list_profile_picture_index(
+	short frame)
+{
+#ifdef HALO_CUSTOM_EDITION
+	if (frame < 0 || frame >= CE_PROFILE_PICTURES || !(CE_PROFILE_PICTURES_WANTED & (1UL << frame)))
+		return NONE;
+	return ui_map_list_pc_frame(CE_PROFILE_PICTURES_TAG, frame) ?
+		(short)(UI_MAP_LIST_PROFILE_PICTURE_BASE + frame) : NONE;
+#else
+	(void)frame;
+	return NONE;
 #endif
 }
 

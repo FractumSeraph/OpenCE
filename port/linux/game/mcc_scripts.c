@@ -470,7 +470,7 @@ int mcc_scripts_prepare(struct mcc_runtime *runtime)
         }
         if (name && index == NONE) {
             if (!runtime->failure[0]) snprintf(runtime->failure,sizeof(runtime->failure),
-                "Unsupported script name: %.24s. See debug.txt.",name);
+                "Its scripts are unsupported.");
             if (missing < 16) mcc_diagnostic_fail(runtime,"unsupported script function or global '%s'",name);
             ++missing;
         }

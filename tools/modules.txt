@@ -702,6 +702,7 @@ port/linux/src/steam_workshop.c                                     workshop    
 port/linux/src/talking_timer_audio.c                                modes             platform
 port/linux/src/text_hires.c                                         render            platform        stb-beside
 port/linux/src/thread_stop.c                                        platform/core     platform
+port/linux/src/title_overrides.c                                    config            platform
 port/linux/src/title_tool.c                                         ui                platform
 port/linux/src/torrent.c                                            content           platform
 port/linux/src/torrent_bencode.c                                    content           platform

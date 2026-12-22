@@ -223,8 +223,7 @@ static void mcc_problem(struct mcc_validation_context *context, int rejected, ch
     char text[512];
     if (rejected && mcc_validation.runtime && !mcc_validation.runtime->failure[0])
         snprintf(mcc_validation.runtime->failure,sizeof(mcc_validation.runtime->failure),
-            "Invalid data: tag %08lx, %.24s. See debug.txt.",
-            context->handle,context->field ? context->field : "root");
+            "It is damaged or unsupported.");
     if (rejected && mcc_validation.runtime) {
         mcc_diagnostic_tag(mcc_validation.runtime,mcc_bitmaps_source_handle(mcc_validation.runtime,(uint32_t)context->handle));
         mcc_diagnostic_at(mcc_validation.runtime,"%s",context->path[0] ? context->path : "root");

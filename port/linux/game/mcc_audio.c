@@ -341,6 +341,8 @@ int mcc_audio_prepare(struct mcc_runtime *runtime)
     error(_error_silent,"mcc audio: %lu permutations converted, %lu ADPCM bytes",converted,audio->used);
     return 1;
 failed:
+    if (!runtime->failure[0]) snprintf(runtime->failure,sizeof(runtime->failure),
+        "Its sounds are damaged or unsupported.");
     return mcc_diagnostic_fail(runtime,"%s; codec %ld (%s), payload offset 0x%08lx, %ld bytes",
         stage,failed_codec,mcc_audio_codec_name(failed_codec),(unsigned long)failed_offset,source_size);
 }
