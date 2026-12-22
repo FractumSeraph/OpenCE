@@ -629,15 +629,6 @@ boolean mods_memory_contains(unsigned long address, long size)
 	return FALSE;
 }
 
-/* (menu_tags.c's: the memory the PC menus' tags made, which ce_tags_pointer
-reads too; there are no menus here) */
-boolean pc_menu_owns(unsigned long address, long size)
-{
-	(void)address;
-	(void)size;
-	return FALSE;
-}
-
 /* (stubbs_mode.c's: Stubbs mode's animation data block, which
 tag_validate.c leaves to it; the fuzzer never runs Stubbs mode, so it owns
 nothing, as tools/map_validate.c has it) */
@@ -703,15 +694,6 @@ int map_file_hash_version(const char *path, unsigned int *version)
 	(void)path;
 	*version = 0;
 	return 0;
-}
-
-/* (cseries.c's: an assertion a map reaches halts the game, as display_assert) */
-void release_assert_failed(char const *information, char const *file, long line, boolean fatal)
-{
-	(void)fatal;
-	fprintf(stderr, "map_fuzz: assertion failed: %s (%s #%ld)\n", information ? information : "",
-		file ? file : "", (long)line);
-	abort();
 }
 
 /* (the game under way, a second in: ce_resources_update) */
