@@ -85,4 +85,5 @@ def test_vote_line_names_the_button():
     # the network co-op vote's line says to tap SKIP where the button shows, and the keys elsewhere
     line = function(read("port/linux/game/coop_spectate.c"), "coop_skip_vote_draw")
     assert line.index("touch_cinematic_button_enabled()") < line.index('L"TAP SKIP TO VOTE   %d OF %d"')
-    assert 'L"PRESS SPACE OR A TO VOTE TO SKIP   %d OF %d"' in line
+    assert "next_button_name(button, NUMBEROF(button));" in line
+    assert 'L"PRESS %s TO VOTE TO SKIP   %d OF %d", button' in line

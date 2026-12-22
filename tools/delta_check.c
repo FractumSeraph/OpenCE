@@ -67,6 +67,13 @@ const char *platform_save_root(void)
 	return root ? root : ".";
 }
 
+/* (internet play is on: network.online) */
+int config_boolean(const char *name);
+int config_boolean(const char *name)
+{
+	return !strcmp(name, "network.online");
+}
+
 const char *config_string(const char *name)
 {
 	const char *value = !strcmp(name, "network.legacy_table") ? getenv("DELTA_CHECK_OVERRIDE") :

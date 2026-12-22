@@ -109,6 +109,6 @@ def test_conversion_details_preserve_established_player_prompt(diagnostic_tool):
     result = subprocess.run([str(diagnostic_tool), "first-failure"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     prompt = next(line.removeprefix("PROMPT: ") for line in result.stdout.splitlines() if line.startswith("PROMPT: "))
-    assert prompt.startswith("MCC example: Its textures could not be converted.")
-    assert "debug.txt" in prompt
+    # (the check that failed is in the log; the prompt has the map and the reason)
+    assert prompt == "example can't be played. Its textures could not be converted."
     assert "pixel payload" not in prompt

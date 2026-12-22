@@ -34,6 +34,7 @@ RELEASE = ROOT / "tools/tests/host_fuzz/spv3_release/seeds/test_release.zip"
 SOURCES = [
 	"port/linux/src/spv3_installer.c",
 	"port/linux/src/posix_files.c",
+	"port/linux/game/content_sha256.c",
 	"port/third_party/zlib/adler32.c",
 	"port/third_party/zlib/crc32.c",
 	"port/third_party/zlib/inffast.c",
@@ -42,20 +43,36 @@ SOURCES = [
 	"port/third_party/zlib/zutil.c",
 ]
 # the test release's files, where they go
-TARGETS = ("maps_spv3/test.yelo", "lua/spv3/modules/test.lua")
+TARGETS = ("assets_halo/spv3/test.yelo", "lua/spv3/modules/test.lua")
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX folder calls")
 
 
 @pytest.fixture(scope="module")
 def program(tmp_path_factory):
+	return build(tmp_path_factory, "-DHALO_SPV3_INSTALLER_STANDALONE")
+
+
+@pytest.fixture(scope="module")
+def release_program(tmp_path_factory):
+	"""the game's build, with SPV3 3.3.0's own files' list (its platform
+	layer, whose headers want the game's own flags, but its log left out)"""
+	folder = tmp_path_factory.mktemp("release") / "port/linux/src"
+	folder.mkdir(parents=True)
+	(folder / "platform.h").write_text("void platform_log(const char *format, ...);\n")
+	text = (ROOT / SOURCES[0]).read_text(encoding="utf-8").replace('"../game/', f'"{ROOT.as_posix()}/port/linux/game/')
+	(folder / "spv3_installer.c").write_text(text, encoding="utf-8")
+	return build(tmp_path_factory, installer=folder / "spv3_installer.c")
+
+
+def build(tmp_path_factory, *defines, installer=ROOT / SOURCES[0]):
 	cc = os.environ.get("CC") or shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
 	if not cc:
 		pytest.skip("no C compiler")
 	output = tmp_path_factory.mktemp("build") / "spv3_installer_test"
 	subprocess.run([cc, "-std=gnu11", "-w", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64", "-DZ_PREFIX",
-		"-Dz_errmsg=z_port_errmsg", "-DHALO_SPV3_INSTALLER_STANDALONE", "-I", str(ROOT / "port/linux/src"),
-		"-I", str(ROOT / "port/third_party/zlib"), *[str(ROOT / source) for source in SOURCES],
+		"-Dz_errmsg=z_port_errmsg", *defines, "-I", str(ROOT / "port/linux/src"),
+		"-I", str(ROOT / "port/third_party/zlib"), str(installer), *[str(ROOT / source) for source in SOURCES[1:]],
 		str(ROOT / "tools/tests/spv3_installer_test.c"), "-o", str(output)], check=True)
 	return output
 
@@ -124,17 +141,20 @@ def known(program, relative, path):
 		check=True).stdout.strip()
 
 
-def test_known_lua_files(program, data):
+def test_known_lua_files(program, release_program, data):
+	"""by SHA-256 (ChupathingyCE's): SPV3's one empty script is the file of the release that needs no copy of SPV3"""
+	empty = "lua/spv3/modules/CMT/vehicles.lua"
+	script = data / "script.lua"
+	script.parent.mkdir(parents=True, exist_ok=True)
+	script.write_bytes(b"")
+	assert known(release_program, empty, script) == "known"
+	assert known(release_program, empty.upper().replace("/", "\\"), script) == "known"
+	assert known(release_program, "lua/spv3/scripts/global/extra.lua", script) == "unknown"
+	# (another file of the size of one of them)
+	weapons = "lua/spv3/modules/CMT/weapons.lua"
+	assert f'"{weapons}", 41UL' in (ROOT / "port/linux/src/spv3_installer.c").read_text(encoding="utf-8")
+	script.write_bytes(b"-" * 41)
+	assert known(release_program, weapons, script) == "unknown"
+	# (the test release's own: no list of them, none known)
 	assert install(program, data) == "ok"
-	script = data / TARGETS[1]
-	assert known(program, TARGETS[1], script) == "known"
-	assert known(program, TARGETS[1].upper().replace("/", "\\"), script) == "known"
-	extra = data / "lua/spv3/scripts/global/extra.lua"
-	extra.parent.mkdir(parents=True, exist_ok=True)
-	extra.write_bytes(script.read_bytes())
-	assert known(program, "lua/spv3/scripts/global/extra.lua", extra) == "unknown"
-	edited = bytearray(script.read_bytes())
-	edited[0] ^= 1
-	script.write_bytes(bytes(edited))
-	assert known(program, TARGETS[1], script) == "unknown"
-	assert known(program, TARGETS[0], data / TARGETS[0]) == "unknown"
+	assert known(program, TARGETS[1], data / TARGETS[1]) == "unknown"

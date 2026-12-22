@@ -117,6 +117,14 @@ static struct font_header *font_definition_get(long font_index)
 }
 #define rasterizer_draw_unicode_string(bounds, style, color, flags, string) (draws++, drawn_shadow = shadow, drawn_bounds = *(bounds), drawn_string = (string))
 
+/* (no Stubbs title pictures: the titles here are text) */
+static long cinematic_title_picture(struct scenario_cutscene_title const *title) { (void)title; return NONE; }
+static void cinematic_title_picture_draw(long bitmap_group_index, real fade_amount)
+{
+	(void)bitmap_group_index;
+	(void)fade_amount;
+}
+
 #include "under_test.inc"
 
 /* the title in its slot, at its start: up for up_time ticks, then fading out for fade_out_time */

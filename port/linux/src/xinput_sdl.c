@@ -1932,7 +1932,8 @@ static SDL_Scancode test_input_key_named(const char *name)
 
 	if (scancode != SDL_SCANCODE_UNKNOWN)
 		return scancode;
-	if (!SDL_strcasecmp(name, "Grave"))
+	/* (no SDL_strcasecmp: Android's guest has only what guest_sdl.c bridges) */
+	if (!strcmp(name, "Grave") || !strcmp(name, "grave"))
 		return SDL_SCANCODE_GRAVE;
 	key = halo_input_from_name(name);
 	return key > 0 && key < SDL_SCANCODE_COUNT ? (SDL_Scancode)key : SDL_SCANCODE_UNKNOWN;

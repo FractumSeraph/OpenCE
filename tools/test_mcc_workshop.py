@@ -127,21 +127,19 @@ int main(void) {
  /* the texts (ChupathingyCE's 1cf0aa125 wording; its MCC folder, assets_halo/mcc, 7dd84d2b9) */
  strcpy(item.id,"2899609719");strcpy(item.title,"Better Creek");
  mcc_workshop_refusal_text(MCC_WORKSHOP_MISSING,&item,"pat_beavercreek",text,sizeof(text));
- CHECK(!strcmp(text,"You don't have Better Creek, Steam Workshop item 2899609719. "
-     "Get it in the Delta Guide's Workshop, or turn Workshop downloads on when you join."));
+ CHECK(!strcmp(text,"You don't have Better Creek. Get it in the Guide's Workshop."));
  mcc_workshop_refusal_text(MCC_WORKSHOP_DIFFERS,&item,"pat_beavercreek",text,sizeof(text));
- CHECK(!strcmp(text,"Your copy of Better Creek, Steam Workshop item 2899609719, doesn't match the host's. "
-     "Update it in the Delta Guide's Workshop, or get the host's version."));
+ CHECK(!strcmp(text,"Your Better Creek doesn't match the host's. Update it in the Guide's Workshop."));
  item.title[0]=0;
  mcc_workshop_refusal_text(MCC_WORKSHOP_MISSING,&item,"pat_beavercreek",text,sizeof(text));
  CHECK(strstr(text,"You don't have Pat Beavercreek"));
  /* (the host's map is no Workshop item: said as that, nothing to fetch) */
  mcc_workshop_refusal_text(MCC_WORKSHOP_NOT_WORKSHOP,&item,"pat_beavercreek",text,sizeof(text));
- CHECK(strstr(text,"pat_beavercreek isn't on the Steam Workshop") && strstr(text,"assets_halo/mcc"));
+ CHECK(strstr(text,"pat_beavercreek isn't on the Steam Workshop") && strstr(text,"from the host"));
  /* Long metadata still leaves the actionable instruction. */
  memset(item.id,'7',20);item.id[20]=0;memset(item.title,'T',39);item.title[39]=0;
  mcc_workshop_refusal_text(MCC_WORKSHOP_DIFFERS,&item,"level",text,sizeof(text));
- CHECK(strstr(text,"get the host's version.") && strlen(text)<sizeof(text)-1);
+ CHECK(strstr(text,"Update it in the Guide's Workshop.") && strlen(text)<sizeof(text)-1);
  return 0;
 }
 ''')

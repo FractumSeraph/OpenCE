@@ -41,6 +41,9 @@ static long ui_map_list_multiplayer_count, ui_map_list_campaign_end;
 static struct { short source, sort; char search[48]; unsigned long serial;
 	boolean present[NUMBER_OF_UI_MAP_LIST_SOURCES]; boolean coop_only; } view;
 static boolean hosting, view_mcc_offered;
+/* (the Chupathingy menus: a view of Custom Edition maps alone by its names) */
+static boolean view_by_shown_names, chupathingy_menus;
+boolean pc_menus_chupathingy(void) { return chupathingy_menus; }
 boolean ui_map_list_mcc_offered(void) { return !hosting; }
 static void view_entry_name(struct ui_map_entry const *entry, char *name, long size)
 { snprintf(name, (size_t)size, "%s", entry->map_name); }
@@ -135,6 +138,20 @@ int main(void)
 	first_item = "";
 	set(_ui_map_list_source_all, _ui_map_list_sort_default, "");
 	show("first_reset");
+	/* (the Chupathingy menus: Custom Edition's maps alone go by the names
+	shown, a mixed view keeps the game's order) */
+	ui_map_list_count_value = 0;
+	add("timberland", _ui_map_list_source_ce, 1);
+	add("carousel", _ui_map_list_source_ce, 2);
+	add("bloodgulch", _ui_map_list_source_xbox, 3);
+	ui_map_list_found_multiplayer = ui_map_list_found_campaign_end = ui_map_list_count_value;
+	set(_ui_map_list_source_ce, _ui_map_list_sort_default, "");
+	show("ce_xbox_menus");
+	chupathingy_menus = TRUE;
+	set(_ui_map_list_source_ce, _ui_map_list_sort_default, "");
+	show("ce_chupathingy_menus");
+	set(_ui_map_list_source_all, _ui_map_list_sort_default, "");
+	show("mixed_chupathingy_menus");
 	return 0;
 }
 """
@@ -204,6 +221,12 @@ def test_an_item_without_multiplayer_maps_keeps_the_list(output):
 def test_the_item_let_go_leaves_the_list_as_it_was(output):
     assert rows(output, "first_reset") == ["bloodgulch", "timberland", "mcc_maps\\7\\beta", "mcc_maps\\7\\alpha",
                                            "mcc_maps\\8\\other", "|", "a10", "mcc_maps\\7\\gamma"]
+
+
+def test_the_chupathingy_menus_custom_edition_maps_go_by_name(output):
+    assert rows(output, "ce_xbox_menus") == ["timberland", "carousel"]
+    assert rows(output, "ce_chupathingy_menus") == ["carousel", "timberland"]
+    assert rows(output, "mixed_chupathingy_menus") == ["timberland", "carousel", "bloodgulch"]
 
 
 def test_desktop_list_has_room_for_the_mcc_catalog():

@@ -84,7 +84,7 @@ int delta_hint_due(int shown, int menu_item);
 /* its title: with a pad used last (pad: its prompt scheme,
 halo_prompt_schemes.h's, the buttons it draws; 0 the keyboard's), "Hold
 Back for the Delta Guide" (delta.hold_back on), else "Press the Guide
-button" (delta.delta_button on), each button named as that pad names it
+button for the Delta Guide" (delta.delta_button on), each button named as that pad names it
 (Share and the PS button on a PlayStation pad, Minus and Home on a
 Nintendo one); else the keyboard's "Press F3 for the Delta Guide"; key is
 the keyboard's key as its prompts show it (F3, or \ on a Mac) */

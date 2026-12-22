@@ -3,7 +3,9 @@
 #endif
 #if !defined(HALO_MCC) || HALO_MCC /* Halo MCC maps (halo_port_features.h, above): a console builds this to nothing */
 #include "mcc_errors.h"
-#include "map_load_message.h"
+
+#include <stdio.h>
+#include <string.h>
 
 char const *mcc_status_explanation(enum mcc_cache_status status)
 {

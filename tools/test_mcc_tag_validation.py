@@ -53,7 +53,8 @@ typedef float real;
     # (and ChupathingyCE's TAG_CACHE_MAXIMUM_SIZE, the Japanese release's
     # larger tag cache, which tag_validate.c's claims cover: 636d8b067)
     (directory / "cache/physical_memory_map.h").write_text(
-        "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n")
+        "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n"
+        "#define TAG_CACHE_ASIA_SIZE 0x167D000\n")
     # (ChupathingyCE's map_kind.h, which tag_validate.c asks the modes through:
     # no mode's data here, never Stubbs' tag layout, the Xbox's, and never
     # Shadowrun mode's)

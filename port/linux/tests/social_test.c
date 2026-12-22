@@ -1066,7 +1066,7 @@ static void test_sent(void)
 	social_sent_line(text, sizeof(text), SOCIAL_SENT_PARTY, "Grif", 1, "");
 	CHECK(!strcmp(text, "Invite sent to Grif"));
 	social_sent_line(text, sizeof(text), SOCIAL_SENT_PARTY, "Grif", 0, NULL);
-	CHECK(!strcmp(text, "Invite sent to Grif. It waits 5 minutes for them."));
+	CHECK(!strcmp(text, "Invite sent to Grif"));
 	social_sent_line(text, sizeof(text), SOCIAL_SENT_REQUEST, "Grif", 1, "");
 	CHECK(!strcmp(text, "Request sent to Grif"));
 	social_sent_line(text, sizeof(text), SOCIAL_SENT_PARTY, "Grif", 1, "Your party is full.");

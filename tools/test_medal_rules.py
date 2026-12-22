@@ -13,6 +13,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SOURCES = [
     ROOT / "port" / "linux" / "tests" / "medal_rules_test.c",
     ROOT / "port" / "linux" / "src" / "service_record.c",
+    # (its save is synced and takes the record's name in one step)
+    ROOT / "port" / "linux" / "src" / "posix_files.c",
 ]
 
 
@@ -32,7 +34,7 @@ def test_medal_rules(tmp_path):
         pytest.skip("no C compiler")
     binary = tmp_path / "medal_rules_test"
     build = subprocess.run(
-        [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", *map(str, SOURCES), "-o", str(binary)],
+        [cc, "-std=gnu11", "-D_GNU_SOURCE", "-Wall", "-Wextra", "-Werror", "-O1", *map(str, SOURCES), "-o", str(binary)],
         capture_output=True, text=True,
     )
     assert build.returncode == 0, build.stdout + build.stderr

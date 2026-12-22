@@ -26,6 +26,9 @@ static boolean input_has_gamepad(short gamepad_index) { return gamepad_present[g
 static struct gamepad_state const *input_get_gamepad_state(short gamepad_index) { return &gamepads[gamepad_index]; }
 static byte input_abstraction_port_accept(short gamepad_index) { return keyboard_accept[gamepad_index]; }
 static unsigned long game_state_port_revert_count(void) { return reverts; }
+/* (no determinism check: its game plays its cutscenes through) */
+boolean determinism_check_active(void);
+boolean determinism_check_active(void) { return FALSE; }
 
 #include "under_test.inc"
 

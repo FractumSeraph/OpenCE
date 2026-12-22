@@ -21,9 +21,9 @@ from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run
 
 CASES = ["elements", "numbers-halved", "items", "digits-kept", "digits-halved", "bitmap-flags-cleared",
          "detail-after-reflection", "behaviours", "mixed-meters", "xbox-ammo-meters"]
-FUNCTIONS = ("ce_range_within", "ce_hud_read_long", "ce_hud_tag_cache_pointer", "ce_hud_reference_tag",
+FUNCTIONS = ("ce_range_within", "ce_hud_read_long",
              "ce_hud_bitmap_group", "ce_hud_block_elements", "ce_hud_placement", "ce_hud_element_placement", "ce_hud_block_placements",
-             "ce_hud_items_placements", "ce_hud_bitmap_scale_flags_clear", "ce_hud_digits_halve",
+             "ce_hud_items_placements", "ce_hud_bitmap_scale_flags_clear", "ce_hud_number_scale",
              "ce_hud_meter_bitmap", "ce_hud_block_meter_bitmaps", "ce_hud_static_bitmap", "ce_hud_block_static_bitmaps",
              "ce_hud_unit_interface", "ce_hud_weapon_interface",
              "ce_hud_grenade_interface", "ce_hud_tags_loaded", "ce_hud_tags_unloaded", "ce_hud_map_identity",
@@ -93,6 +93,8 @@ def generated(fault=None, faulty_function=None):
     text += '#include "content_bytes.h"\nstatic boolean ce_hud_child_anchors;\n'
     text += ("static void ce_hud_button_icons(byte *hud, struct ce_image const *image)\n"
              "{\n\t(void)hud;\n\t(void)image;\n}\n")
+    for name in ("ce_read_short", "ce_write_short"):
+        text += function(checks_header, name) + "\n"
     for name in FUNCTIONS:
         code = function(read("port/linux/game/ce_map_checks.c") if name == "ce_range_within" else source, name)
         if fault and name == faulty_function:
