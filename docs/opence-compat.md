@@ -163,10 +163,12 @@ show and overshield.
   value for the game (`opence_wire_shield_look_allowed`: back to "not
   allowed" at each new game) and logs it when it changes. Builds before this
   one drop it as a kind they don't know, with one log line a run, which does
-  no harm. This build draws only the stock look, so nothing changes on
-  screen; enhanced shields read the permission when they land.
-- **A host of ours** sends no 113 yet, so OpenCE's players on our hosts draw
-  Classic, which is also the Xbox's look.
+  no harm. In this fork the permission decides its own `display.shield_look`
+  (`network_shield_look_allowed`).
+- **A host of ours** (this fork's) sends it as OpenCE's do, from
+  `network.allow_shield_look` (`network_host_policy.c`): off by default, and
+  every player draws Classic, which is also the Xbox's look. ChupathingyCE's
+  hosts send none.
 - No wire ID and no table change: a machine that reads it and one that drops
   it play the same game.
 

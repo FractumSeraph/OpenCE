@@ -69,5 +69,5 @@ def test_video_and_mouse_pages(platform):
         if platform == "desktop" and key in ("hdr_paper_white", "hdr_peak_brightness"):
             expected.append("video_settings/hdr_calibration")
         assert locations.get("display." + key, []) == expected
-    for key in ("viewmodel_shield", "first_person_legs", "shield_color"):
+    for key in ("viewmodel_shield", "first_person_legs", "shield_look"):
         assert locations["display." + key] == ["video_settings/extra_effects"]

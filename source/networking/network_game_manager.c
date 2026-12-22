@@ -100,6 +100,7 @@ symbols in this file:
 #include "cache/cache_files.h" /* port: cache_files_map_loadable */
 #include "opensauce_maps.h" /* port: opensauce_maps_join_refusal */
 #include "interface/ui_widget.h" /* port: display_error_text_when_main_menu_loaded */
+#include "server_director.h" /* port: server_director_map_refused */
 
 #if defined(HALO_GAME_BROWSER) && !defined(HALO_CONSOLE_NO_DELTA_PROFILE)
 /* port: port/linux/game/profile_names.c's */
@@ -854,7 +855,12 @@ static void network_game_map_load_failed(
 	for (index = 0; message[index] && index < NUMBEROF(text) - 1; index++)
 		text[index] = (wchar_t)(unsigned char)message[index];
 	text[index] = 0;
-	display_error_text_when_main_menu_loaded(text);
+	/* port: a dedicated server (halo --server) goes on to its next map, or it
+	would host the refused one again. Based on OpenCE's */
+	if (halo_server_mode())
+		server_director_map_refused(map_name, message);
+	else
+		display_error_text_when_main_menu_loaded(text);
 	errors_clear();
 	network_game_abort();
 	main_goto_main_menu();

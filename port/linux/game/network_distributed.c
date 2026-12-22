@@ -5587,10 +5587,13 @@ the last) */
 static boolean distributed_kind_known(
 	byte type)
 {
-	/* (and 42's and 43's, 96 to 107, but 101 and 102, never used) */
+	/* (and 42's and 43's, 96 to 107, but 101 and 102, never used; and the
+	shield look's 113, but 108 to 112, OpenCE's lobby, which this fork leaves
+	out) */
 	return (type >= _distributed_message_player_prediction && type <= _distributed_message_pings) ||
 		(type >= _distributed_message_actor_states && type < NUMBER_OF_DISTRIBUTED_MESSAGES &&
-		type != 101 && type != 102);
+		type != 101 && type != 102 &&
+		(type <= _distributed_message_vehicle_riding_map || type >= _distributed_message_shield_look));
 }
 typedef char distributed_kinds_known_assert[_distributed_message_votekick == _distributed_message_coop_device_states + 1 &&
 	_distributed_message_chat_up == _distributed_message_map_share_progress + 1 &&
@@ -5599,7 +5602,8 @@ typedef char distributed_kinds_known_assert[_distributed_message_votekick == _di
 	_distributed_message_fire_origins + 1 == _distributed_message_map_vote &&
 	_distributed_message_map_vote_choice + 1 == _distributed_message_checkpoint &&
 	_distributed_message_mcc_game_speed + 3 == _distributed_message_mcc_share_request &&
-	_distributed_message_vehicle_riding_map + 1 == NUMBER_OF_DISTRIBUTED_MESSAGES ? 1 : -1];
+	_distributed_message_vehicle_riding_map + 6 == _distributed_message_shield_look &&
+	_distributed_message_shield_look + 1 == NUMBER_OF_DISTRIBUTED_MESSAGES ? 1 : -1];
 
 /* a message of a kind this build does not know, from the host (machine_index
 NONE) or a client: dropped, as ever. A kind the layout of the sender's

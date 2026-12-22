@@ -740,7 +740,7 @@ void opence_wire_shield_look_heard(int allowed)
 	allowed = allowed != 0;
 	if (!opence_wire_shield_look.heard || opence_wire_shield_look.allowed != allowed)
 	{
-		error(_error_log, "the host %s each player's own shield look (drawn as stock, as this build has no other)",
+		error(_error_log, "the host %s each player's own shield look (display.shield_look)",
 			allowed ? "allows" : "does not allow");
 	}
 	opence_wire_shield_look.allowed = allowed;

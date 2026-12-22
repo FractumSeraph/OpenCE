@@ -5996,6 +5996,7 @@ enum
 	_host_row_chat_filter,
 	_host_row_aim_assist,
 	_host_row_shield_effects,
+	_host_row_shield_look,
 	_host_row_player_names,
 	_host_row_follow_camera,
 	_host_row_air_turn_aim,
@@ -6022,7 +6023,7 @@ enum
 static wchar_t const *const host_row_labels[NUMBER_OF_HOST_ROWS] =
 {
 	L"GAME NAME:", L"MAX PLAYERS:", L"PUBLIC LOBBY:", L"PASSWORD:", L"GAME TYPE:", L"TEAM SWITCHING:",
-	L"TEAM SWITCH MARGIN:", L"CHAT FILTER:", L"MOUSE AIM ASSIST:", L"SHIELD EFFECTS:", L"PLAYER NAMES:",
+	L"TEAM SWITCH MARGIN:", L"CHAT FILTER:", L"MOUSE AIM ASSIST:", L"SHIELD EFFECTS:", L"SHIELD LOOK:", L"PLAYER NAMES:",
 	L"FOLLOW CAMERA:", L"180 GLITCH:", L"ITEM RESPAWN:", L"HOST SPECTATES:", L"LEGACY WELCOME:", L"PORT:", L"BOTS:", L"SKILL:", L"TEAMS:", L"VEHICLES:",
 	L"ROUTES:", L"PUBLIC GAMES:", L"BOTS:", L"HOST RULES", L"START GAME",
 };
@@ -6054,6 +6055,7 @@ static struct
 	boolean chat_filter;
 	boolean block_aim_assist;
 	short shield_effects;
+	boolean allow_shield_look;
 	boolean player_names;
 	boolean follow_camera;
 	boolean air_turn_aim;
@@ -6275,6 +6277,7 @@ static void host_setup_read(void)
 				host_setup.shield_effects = index;
 		}
 	}
+	host_setup.allow_shield_look = config_boolean("network.allow_shield_look") != 0;
 	host_setup.player_names = config_boolean("network.allow_player_names") != 0;
 	host_setup.follow_camera = config_boolean("network.allow_follow_camera") != 0;
 	host_setup.air_turn_aim = config_boolean("network.air_turn_aim") != 0;
@@ -6428,6 +6431,9 @@ static boolean host_setup_value(short row, wchar_t *text)
 		ustrncpy(text, host_shield_effect_names[PIN(host_setup.shield_effects, 0,
 			(short)NUMBEROF(host_shield_effects) - 1)], ROW_TEXT_LENGTH - 1);
 		return TRUE;
+	case _host_row_shield_look:
+		ustrncpy(text, host_setup.allow_shield_look ? L"ALLOWED" : L"CLASSIC", ROW_TEXT_LENGTH - 1);
+		return TRUE;
 	case _host_row_player_names:
 		ustrncpy(text, host_setup.player_names ? L"ALLOWED" : L"OFF", ROW_TEXT_LENGTH - 1);
 		return TRUE;
@@ -6539,6 +6545,9 @@ static wchar_t const *host_setup_help(short row)
 	case _host_row_shield_effects:
 		return host_setup.shield_effects ? L"The shield effects every player sees, whatever their own." :
 			L"Everyone sees the stock game's shields.";
+	case _host_row_shield_look:
+		return host_setup.allow_shield_look ? L"Players can choose Enhanced shields for themselves." :
+			L"Everyone sees Classic shields.";
 	case _host_row_player_names:
 		return host_setup.player_names ? L"Players can show names above heads." :
 			L"Names show only on the player aimed at, as on the Xbox.";
@@ -6647,6 +6656,9 @@ static boolean host_setup_change(short row, short direction)
 		return TRUE;
 	case _host_row_shield_effects:
 		host_setup.shield_effects = host_step(host_setup.shield_effects, NUMBEROF(host_shield_effects), direction);
+		return TRUE;
+	case _host_row_shield_look:
+		host_setup.allow_shield_look = !host_setup.allow_shield_look;
 		return TRUE;
 	case _host_row_player_names:
 		host_setup.player_names = !host_setup.player_names;
@@ -6757,6 +6769,7 @@ static boolean host_setup_start(struct widget_instance *widget, boolean *widget_
 	host_write("network.block_mouse_aim_assist", host_setup.block_aim_assist ? "true" : "false");
 	host_write("network.shield_effects",
 		host_shield_effects[PIN(host_setup.shield_effects, 0, (short)NUMBEROF(host_shield_effects) - 1)]);
+	host_write("network.allow_shield_look", host_setup.allow_shield_look ? "true" : "false");
 	host_write("network.allow_player_names", host_setup.player_names ? "true" : "false");
 	host_write("network.allow_follow_camera", host_setup.follow_camera ? "true" : "false");
 	host_write("network.air_turn_aim", host_setup.air_turn_aim ? "true" : "false");
@@ -6825,6 +6838,8 @@ static void host_setup_defaults(void)
 				host_setup.shield_effects = index;
 		}
 	}
+	host_setup.allow_shield_look = config_default("network.allow_shield_look", text, sizeof(text)) &&
+		!strcmp(text, "true");
 	host_setup.player_names = config_default("network.allow_player_names", text, sizeof(text)) && !strcmp(text, "true");
 	host_setup.follow_camera = config_default("network.allow_follow_camera", text, sizeof(text)) &&
 		!strcmp(text, "true");

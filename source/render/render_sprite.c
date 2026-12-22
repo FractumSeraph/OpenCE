@@ -386,7 +386,29 @@ void build_sprite(
 	real fade,
 	unsigned long flags)
 {
-	struct bitmap_group *bitmap_group = bitmap_group_get(data->bitmap_group_index);
+	build_sprite_from_bitmap(NULL, NULL, data, mode, sequence_index, sprite_index, untransformed_origin,
+		untransformed_direction, rotation, scale, color, fade, flags);
+}
+
+/* port: build_sprite, or the same projection, batching and depth rules for a
+bitmap and a sprite of it the renderer made itself: neither is in a tag, whose
+blocks a Custom Edition map's are only found in its tag cache */
+void build_sprite_from_bitmap(
+	struct bitmap_data *generated_bitmap,
+	struct bitmap_group_sprite *generated_sprite,
+	struct build_sprite_data *data,
+	short mode,
+	short sequence_index,
+	short sprite_index,
+	real_point3d const *untransformed_origin,
+	real_vector3d const *untransformed_direction,
+	real rotation,
+	real scale,
+	real_argb_color const *color,
+	real fade,
+	unsigned long flags)
+{
+	struct bitmap_group *bitmap_group = generated_bitmap ? NULL : bitmap_group_get(data->bitmap_group_index);
 
 	match_assert("c:\\halo\\SOURCE\\render\\render_sprite.c", 418, untransformed_origin);
 	match_assert(
@@ -400,17 +422,17 @@ void build_sprite(
 
 	if (data->sprite_count<data->maximum_sprite_count)
 	{
-		if (sequence_index>=0 && sequence_index<bitmap_group->sequences.count)
+		if (generated_bitmap || (sequence_index>=0 && sequence_index<bitmap_group->sequences.count))
 		{
-		struct bitmap_group_sequence *sequence = TAG_BLOCK_GET_ELEMENT(
+		struct bitmap_group_sequence *sequence = generated_bitmap ? NULL : TAG_BLOCK_GET_ELEMENT(
 			&bitmap_group->sequences,
 			sequence_index,
 			struct bitmap_group_sequence);
 
-		if (sequence->first_bitmap_index!=NONE &&
-			sprite_index>=0 && sprite_index<sequence->sprites.count)
+		if (generated_bitmap || (sequence->first_bitmap_index!=NONE &&
+			sprite_index>=0 && sprite_index<sequence->sprites.count))
 		{
-			struct bitmap_group_sprite *sprite = TAG_BLOCK_GET_ELEMENT(
+			struct bitmap_group_sprite *sprite = generated_bitmap ? generated_sprite : TAG_BLOCK_GET_ELEMENT(
 				&sequence->sprites,
 				sprite_index,
 				struct bitmap_group_sprite);
@@ -428,7 +450,7 @@ void build_sprite(
 					sequence_index,
 					sprite_index));
 
-			bitmap = TAG_BLOCK_GET_ELEMENT(
+			bitmap = generated_bitmap ? generated_bitmap : TAG_BLOCK_GET_ELEMENT(
 				&bitmap_group->bitmaps,
 				sprite->bitmap_index,
 				struct bitmap_data);

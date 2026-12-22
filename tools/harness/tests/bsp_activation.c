@@ -16,7 +16,9 @@ struct collision_bsp { int unused; };
 #define scenario_call_disconnect_from_structure_bsp_procs() ((void)0)
 #define scenario_structure_bsp_unload(reference) ((void)0)
 #define structure_bsp_port_verify(bsp) TRUE
-#define mcc_cache_tags_loaded() FALSE
+static boolean mcc, ce;
+#define mcc_cache_tags_loaded() mcc
+#define CACHE_FILE_TAGS_ARE_CE() ce
 #define main_goto_main_menu() CHECK(FALSE, "original BSP should recover")
 #define structure_culling_structure_bsp_loaded() ((void)0)
 #define rasterizer_lights_reset_for_new_structure_bsp() ((void)0)
@@ -58,9 +60,23 @@ static void scenario_call_reconnect_to_structure_bsp_procs(void)
 int main(int argc, char **argv)
 {
     char const *case_name = argc > 1 ? argv[1] : "";
-    boolean recovering = !strcmp(case_name, "recover");
+    boolean recovering = !strcmp(case_name, "recover") || !strcmp(case_name, "ce-recover");
     short expected = _pvs_activation_normal;
 
+    ce = !strncmp(case_name, "ce-", 3);
+    mcc = !strcmp(case_name, "mcc-first");
+    if (mcc || !strcmp(case_name, "ce-first"))
+    {
+        global_structure_bsp_index = NONE;
+        global_structure_bsp = &bsps[0];
+        global_collision_bsp = &collisions[0];
+        global_bsp3d = (struct bsp3d *)global_collision_bsp;
+        refused = 0;
+        CHECK(!scenario_switch_structure_bsp(0), "accepted a refused first BSP");
+        CHECK(!global_structure_bsp && !global_collision_bsp && !global_bsp3d, "kept stale BSP data");
+        CHECK(reconnect_activation == NONE, "reconnected to a refused first BSP");
+        return 0;
+    }
     global_structure_bsp_index = 0;
     activation.pvs_activation_type = _pvs_activation_cluster;
     if (recovering)

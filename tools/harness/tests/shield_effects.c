@@ -16,7 +16,11 @@ static short connection = _game_connection_local;
 static boolean unreliable;
 static boolean coop;
 static boolean network_coop_active(void){return coop;}
-int config_boolean(char const *name){(void)name;return 0;}
+static int look_setting;
+int config_boolean(char const *name){return !strcmp(name,"network.allow_shield_look")&&look_setting;}
+/* (a client's: source/networking/opence_wire_game.c, which hears message 113) */
+static int look_heard;
+static int opence_wire_shield_look_allowed(void){return connection!=_game_connection_network_client||look_heard;}
 char const *config_string(char const *name){(void)name;return setting;}
 unsigned long config_changes(void){return changes;}
 static short game_connection(void){return connection;}
@@ -123,6 +127,20 @@ int main(int argc,char **argv)
   CHECK(network_shield_effects()==NONE,"co-op client: each player's own");
   coop=FALSE;
   CHECK(network_shield_effects()==_shield_effects_glow,"not co-op: the host's choice");
+ } else CASE("look") {
+  /* each player's own shield look: offline and in co-op always; a host's own
+  setting; a client's as its host's message said */
+  CHECK(network_shield_look_allowed(),"offline: the player's own");
+  connection=_game_connection_network_server;
+  CHECK(!network_shield_look_allowed(),"a host that has not allowed it: classic");
+  look_setting=1;changes++;
+  CHECK(network_shield_look_allowed(),"a host that has: each player's own");
+  connection=_game_connection_network_client;
+  CHECK(!network_shield_look_allowed(),"a client that has heard nothing: classic, whatever its own setting");
+  look_heard=1;
+  CHECK(network_shield_look_allowed(),"and one whose host allows it");
+  look_heard=0;coop=TRUE;
+  CHECK(network_shield_look_allowed(),"co-op client: its own");
  } else return 2;
  return 0;
 }

@@ -432,8 +432,8 @@ port/linux/game/server_director.c                                   server      
 port/linux/game/server_gametypes.c                                  server            port-game
 port/linux/game/server_status.c                                     server            port-game
 port/linux/game/server_team_switch.c                                server            port-game
-port/linux/game/shield_color.c                                      render            port-game
 port/linux/game/shield_glow.c                                       render            port-game
+port/linux/game/shield_look.c                                       render            port-game
 port/linux/game/sightjack.c                                         modes             port-game
 port/linux/game/shadowrun_abilities.c                               modes/shadowrun   port-game
 port/linux/game/shadowrun_buy_menu.c                                modes/shadowrun   port-game

@@ -1114,11 +1114,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"times as far, and at full strength from a third of the flare).\n"
 		"In a network game, the host's network.shield_effects decides, unless\n"
 		"it is \"players\" (each player's own) or the game is co-op." },
-	{ "display.shield_color", _config_string, "\"default\"", "HALO_SHIELD_COLOR", _environment_value, _platform_all,
-		"Your energy shield's color, as this machine draws it: \"default\" (the\n"
-		"shield's own) or a multiplayer armor color: white, black, red, blue,\n"
-		"gray, yellow, green, pink, purple, cyan, cobalt, orange, teal, sage,\n"
-		"brown, tan, maroon or salmon." },
+	{ "display.shield_look", _config_string, "\"classic\"", "HALO_SHIELD_LOOK", _environment_value, _platform_all,
+		"\"classic\" keeps the map's shields. \"classic_with_sprinkles\" (Enhanced)\n"
+		"adds a flare, electrical arcs and a recharge animation to stock player\n"
+		"shields. In multiplayer the host controls network.allow_shield_look." },
 	{ "display.overshield_effect", _config_boolean, "false", "HALO_OVERSHIELD_EFFECT", _environment_value, _platform_all,
 		"The overshield as this machine draws it: its flare rising up the body as\n"
 		"it charges (2 seconds, 3 from a shield that was down) and staying lit,\n"
@@ -2610,6 +2609,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"synced, each player sees their own settings'. An online co-op game is\n"
 		"always each player's own. SHIELD EFFECTS in Server Setup > Player\n"
 		"Options writes its choice here." },
+	{ "network.allow_shield_look", _config_boolean, "false", "HALO_NET_ALLOW_SHIELD_LOOK", _environment_value, _platform_all,
+		"Host: let each player use their own display.shield_look in multiplayer.\n"
+		"Otherwise everyone sees Classic. Co-op always uses each player's own\n"
+		"choice." },
 	{ "network.fire_origins", _config_boolean, "true", "HALO_NET_FIRE_ORIGINS", _environment_value, _platform_all,
 		"Host: whether a reported hit the shooter's camera had no line of sight\n"
 		"to may still count from where their machine says the shot left, when\n"
@@ -7122,7 +7125,7 @@ written here), and another is said once in the log */
 static const struct
 {
 	const char *name;
-	/* NULL ended; "" where empty is one (display.shield_color's are 19) */
+	/* NULL ended; "" where empty is one (network.shield_effects' are 7) */
 	const char *words[24];
 	/* what the game does with another, for the log (NULL: what reads the
 	setting says it) */
@@ -7214,8 +7217,7 @@ static const struct
 	{ "network.coop_team_wipe", { "auto", "revert", "respawn", NULL }, NULL },
 	{ "display.chat_style", { "colors", "white", NULL }, NULL },
 	{ "display.shield_glow_intensity", { "default", "light_show", NULL }, NULL },
-	{ "display.shield_color", { "default", "white", "black", "red", "blue", "gray", "yellow", "green", "pink",
-		"purple", "cyan", "cobalt", "orange", "teal", "sage", "brown", "tan", "maroon", "salmon", NULL }, NULL },
+	{ "display.shield_look", { "classic", "classic_with_sprinkles", NULL }, NULL },
 	{ "audio.resampler", { "xbox", "sinc", "linear", NULL }, NULL },
 	{ "audio.voice_chat", { "push_to_talk", "open_mic", "off", NULL }, NULL },
 	{ "game.language", { "", "ja", "de", "fr", "es", "it", NULL }, NULL },

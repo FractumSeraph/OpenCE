@@ -1835,6 +1835,13 @@ static boolean hs_parse_object_name(
 			object_name_index,
 			struct scenario_object_name);
 
+		/* port: a Halo PC map's name whose placement was cleared is none,
+		as a literal none below: never shift by NONE */
+		if (object_name->runtime_object_type == NONE && CACHE_FILE_TAGS_ARE_CE())
+		{
+			expression->data = NONE;
+			return TRUE;
+		}
 		match_assert(
 			"c:\\halo\\SOURCE\\hs\\hs_compile.c",
 			0x77A,

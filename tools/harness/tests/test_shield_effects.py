@@ -22,7 +22,7 @@ def generated(fault=None):
     return (('enums.inc', enums), ('under_test.inc', code))
 
 
-@pytest.mark.parametrize('case', ['offline', 'host', 'client', 'client_untrusted', 'client_newer_host', 'coop'])
+@pytest.mark.parametrize('case', ['offline', 'host', 'client', 'client_untrusted', 'client_newer_host', 'coop', 'look'])
 def test_case(case):
     status, output = run(build('shield_effects', generated()), case)
     assert status == 0, output
@@ -37,7 +37,10 @@ def test_case(case):
     (('(short)message.value : _shield_effects_stock', '(short)message.value : _shield_effects_glow'),
      'client_newer_host'),
     (('"light_show_overshield", "players"', '"light_show_overshield", "own"'), 'host'),
-    (('if (network_coop_active())', 'if (0)'), 'coop'),
+    (('if (network_coop_active())\n\t\treturn NONE;', 'if (0) return NONE;'), 'coop'),
+    (('if (network_coop_active())\n\t\treturn TRUE;', 'if (0) return TRUE;'), 'look'),
+    (('return opence_wire_shield_look_allowed() != 0;', 'return TRUE;'), 'look'),
+    (('allowed = config_boolean("network.allow_shield_look") != 0;', 'allowed = TRUE;'), 'look'),
 ])
 def test_negative_control(fault, case):
     status, output = run(build('shield_effects', generated(fault)), case)

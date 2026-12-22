@@ -1211,11 +1211,13 @@ boolean scenario_switch_structure_bsp(
 		checked. (A map's first bsp refused refuses the map: scenario_load) */
 		if (!loaded)
 		{
-			/* port: an MCC map's first bsp that is refused goes back to
-			scenario_load, and the menus, without the error's modal loop */
-			if (mcc_cache_tags_loaded() && old_structure_bsp_index == NONE)
+			/* port: an MCC or Halo PC map's first bsp that is refused goes
+			back to scenario_load, and the menus, without the error's modal
+			loop */
+			if (old_structure_bsp_index == NONE && (mcc_cache_tags_loaded() || CACHE_FILE_TAGS_ARE_CE()))
 			{
-				error(_error_silent, "mcc: failed to load initial structure bsp #%d", structure_bsp_index);
+				error(_error_silent, "%s: failed to load initial structure bsp #%d",
+					mcc_cache_tags_loaded() ? "mcc" : "custom edition", structure_bsp_index);
 				global_structure_bsp = NULL;
 				global_collision_bsp = NULL;
 				global_bsp3d = NULL;
@@ -1386,9 +1388,9 @@ missing_tag_loop:
 			goto missing_tag_loop;
 	}
 
-	/* port: an MCC map whose first bsp was refused is never loaded: its tags
-	are let go here, for the menus or the next map */
-	if (!result && mcc_cache_tags_loaded())
+	/* port: an MCC or Halo PC map whose first bsp was refused is never loaded:
+	its tags are let go here, for the menus or the next map */
+	if (!result && (mcc_cache_tags_loaded() || CACHE_FILE_TAGS_ARE_CE()))
 		scenario_unload();
 
 	return result;
