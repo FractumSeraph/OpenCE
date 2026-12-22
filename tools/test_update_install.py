@@ -333,6 +333,21 @@ def test_update_from_the_list(keys, builds, server, tmp_path):
     assert not any(name.endswith(".old") for name in after) and not (folder / "update.partial").exists()
 
 
+def test_no_update_with_internet_play_off(keys, builds, server, tmp_path):
+    """internet play off (network.online): the server is never asked, and the
+    folder is left as it was"""
+    folder = install(tmp_path, builds)
+    before = snapshot(folder)
+    release = tmp_path / "release"
+    zip_path = release_zip(release, builds)
+    update_sign.manifest(keys[0][0], NEW, f"v{NEW}", f"v{NEW}-debug", "0" * 40, [zip_path])
+    server.release(NEW, release, [ASSET, "updates.json", "updates.json.sig"])
+    lines = run(tmp_path, folder, server, f"{OLD} halo", {"HALO_UPDATE_TEST_ONLINE": "0"})
+    assert not server.requests, server.requests
+    assert not has(lines, "is available") and not any(line.startswith(NEW) for line in lines)
+    assert snapshot(folder) == before
+
+
 def test_update_without_a_list(keys, builds, server, tmp_path):
     """(b) a release from before the list: its zip and the zip's .sig"""
     folder = install(tmp_path, builds)
@@ -921,16 +936,17 @@ def test_page_install_of_a_folder(keys, builds, server, tmp_path):
 
 
 def test_page_install_failure_under_gamescope(keys, builds, server, tmp_path):
-    """a page's install that fails under gamescope says why on the page,
-    and the game goes on as it was"""
+    """a page's install that fails under gamescope says so on the page, and
+    why in the log, and the game goes on as it was"""
     folder, appimage = install_appimage(tmp_path, builds)
     before = snapshot(folder)
     release = appimage_release(tmp_path, builds, keys, listed=(ASSET,))
     server.release(NEW, release, [ASSET, APPIMAGE, "updates.json", "updates.json.sig"])
     name = appimage.name
     lines = run_appimage(tmp_path, appimage, server, f"{OLD} {name}", {**GAMESCOPE, **NO_ANSWER, **PAGE})
-    assert has(lines, f"{OLD} {name} page: The update failed: ")
-    assert has(lines, "download the new AppImage")
+    assert has(lines, f"{OLD} {name} page: The update failed. Get it from the release page.")
+    assert any(line.startswith(f"{OLD} {name} update: failed: ") and "download the new AppImage" in line
+               for line in lines)
     assert shown_nothing(lines) and not any(line.startswith(NEW) for line in lines)
     assert snapshot(folder) == before
 
@@ -938,7 +954,7 @@ def test_page_install_failure_under_gamescope(keys, builds, server, tmp_path):
 def test_page_install_when_the_new_version_cannot_start(keys, builds, server, tmp_path):
     """a new version in place that cannot be started (here, not executable:
     a noexec folder is the same to the check) leaves the old game running,
-    and the page says to start it again, rather than the game quitting with
+    and the log says to start it again, rather than the game quitting with
     nothing to start"""
     folder, appimage = install_appimage(tmp_path, builds)
     release = appimage_release(tmp_path, builds, keys)
@@ -960,8 +976,9 @@ def test_page_install_when_the_new_version_cannot_start(keys, builds, server, tm
                    "APPIMAGE": str(appimage), **GAMESCOPE, **NO_ANSWER, **PAGE}
     subprocess.run([str(runner)], cwd=tmp_path, env=environment, timeout=120, capture_output=True)
     lines = log.read_text().splitlines()
-    assert has(lines, f"{OLD} runner page: The update failed: the new version is in place, but it isn't "
-                      "executable: start it again.")
+    assert has(lines, f"{OLD} runner page: The update failed. Get it from the release page.")
+    assert has(lines, f"{OLD} runner update: failed: the new version is in place, but it isn't "
+                      "executable: start it again")
     assert has(lines, f"{OLD} runner done") and not any(line.startswith(NEW) for line in lines)
     assert shown_nothing(lines)
 
@@ -979,7 +996,7 @@ def test_page_install_waits_for_the_game(keys, builds, server, tmp_path):
                          {**GAMESCOPE, **NO_ANSWER, **PAGE, "HALO_UPDATE_TEST_IN_GAME": "1"})
     def at(text):
         return next(index for index, line in enumerate(lines) if text in line)
-    waiting = at(f"{OLD} {name} page: {NEW} is ready. Chupathingy restarts when you leave the game.")
+    waiting = at(f"{OLD} {name} page: {NEW} is ready. Fractum Halo restarts when you leave the game.")
     assert has(lines, f"{OLD} {name} watermark: {OLD} - the update restarts Chupathingy when you leave the game")
     assert at(f"{OLD} {name} update: version {NEW} is ready; it is put in place when the game in progress ends") \
         < waiting < at(f"{OLD} {name} left the game") < at(f"{OLD} {name} update: starting version {NEW}")

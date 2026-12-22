@@ -155,8 +155,15 @@ static void check_crash_at_exit(void)
 	raise(SIGKILL);
 }
 
+/* (HALO_UPDATE_TEST_ONLINE=0: internet play off) */
 int config_boolean(const char *name)
 {
+	if (!strcmp(name, "network.online"))
+	{
+		const char *online = getenv("HALO_UPDATE_TEST_ONLINE");
+
+		return !online || strcmp(online, "0");
+	}
 	return !strcmp(name, "update.auto");
 }
 
