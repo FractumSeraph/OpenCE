@@ -1355,6 +1355,22 @@ boolean network_distributed_between_rounds(
 	return !game_in_progress() || main_menu_is_active();
 }
 
+/* (the host, at the round's carnage report: the server's postgame) a
+client's message it still takes: one line of the round's chat, which an
+OpenCE player says there (their builds from 2026-12-14), as wide as its
+layout's header makes it; nothing else of the round */
+boolean network_distributed_postgame_message(
+	void const *message,
+	word size)
+{
+	struct network_rules_layout const *layout = distributed_wire_layout();
+	byte const *bytes = (byte const *)message;
+
+	return message && size >= sizeof(struct distributed_message_header) && bytes[2] == _distributed_message_chat_up &&
+		bytes[3] == 1 && size <= sizeof(struct distributed_message_header) + layout->header_extra +
+		NETWORK_RULES_LOBBY_ENTRY_LIMIT;
+}
+
 int network_distributed_lobby_send(
 	long machine_index,
 	byte type,
@@ -2072,6 +2088,19 @@ long distributed_player_ping(
 	machine_index = distributed_player_machines[player_index];
 	if (machine_index == NONE)
 		return 0;
+	if (machine_index < 0 || machine_index >= HALO_PORT_MAXIMUM_NETWORK_MACHINES ||
+		!distributed_round_trips[machine_index].valid)
+	{
+		return NONE;
+	}
+	return (long)(distributed_round_trips[machine_index].average * 1000.0f / TICKS_PER_SECOND + 0.5f);
+}
+
+/* (the host) a client machine's round trip as it measures it, in
+milliseconds; NONE before it is known (OpenCE's roster preview: opence_wire_game.c) */
+long distributed_machine_ping_milliseconds(
+	long machine_index)
+{
 	if (machine_index < 0 || machine_index >= HALO_PORT_MAXIMUM_NETWORK_MACHINES ||
 		!distributed_round_trips[machine_index].valid)
 	{
@@ -6012,6 +6041,7 @@ void network_distributed_new_game(
 		network_game_client_host_network_version() != 0xFFFF &&
 		network_game_client_host_network_version() >= AIM_ASSIST_POLICY_NETWORK_VERSION;
 	distributed_aim_assist_sent = NONE;
+	opence_wire_shield_look_new_game();
 	csmemset(distributed_unknown_kinds_seen, 0, sizeof(distributed_unknown_kinds_seen));
 	csmemset(distributed_vote_machines_told, 0, sizeof(distributed_vote_machines_told));
 	distributed_statistics_due = FALSE;
@@ -6301,6 +6331,31 @@ void distributed_send_notice(
 		_distributed_to_clients_reliably);
 }
 
+/* (the host) ... on one client's console only, or (NONE) the host's own */
+void distributed_send_notice_to_machine(
+	long machine_index,
+	char const *text)
+{
+	struct
+	{
+		struct distributed_message_header header;
+		char text[MAXIMUM_NOTICE_LENGTH];
+	} message;
+	long length = csstrlen(text);
+
+	if (length > MAXIMUM_NOTICE_LENGTH - 1)
+		length = MAXIMUM_NOTICE_LENGTH - 1;
+	csmemset(&message, 0, sizeof(message));
+	csmemcpy(message.text, text, length);
+	if (machine_index == NONE)
+	{
+		network_chat_host_notice(message.text);
+		return;
+	}
+	distributed_send_to_machine_reliably(machine_index, &message, _distributed_message_notice, 0,
+		(word)(sizeof(message.header) + length + 1));
+}
+
 /* a run of kills' line, as the announcer names it (game_engine.c's
 messages), with the player's name for its "%s"; NULL for a single kill */
 static char const *distributed_multiple_kills_line(
@@ -6347,8 +6402,8 @@ static void distributed_kills_text(
 	snprintf(text, size, line, plain);
 }
 
-/* (the host) a player's line among everyone's chat lines, where the chat is
-shown */
+/* (the host) a player's line among everyone's chat lines, while the host's
+announcer setting is on */
 static void distributed_announce_kills(
 	long player_index,
 	char const *line)
@@ -6360,7 +6415,9 @@ static void distributed_announce_kills(
 		return;
 	player = player_get(player_index);
 	distributed_kills_text(player->name, (short)NUMBEROF(player->name), line, text, sizeof(text));
-	network_chat_host_say(text);
+#ifdef HALO_PORT_CHAT
+	chat_host_announce(text);
+#endif
 }
 
 void distributed_announce_multiple_kills(
@@ -6375,31 +6432,6 @@ void distributed_announce_kills_in_a_row(
 	short kills_in_a_row)
 {
 	distributed_announce_kills(player_index, distributed_kills_in_a_row_line(kills_in_a_row));
-}
-
-/* (the host) ... on one client's console only, or (NONE) the host's own */
-void distributed_send_notice_to_machine(
-	long machine_index,
-	char const *text)
-{
-	struct
-	{
-		struct distributed_message_header header;
-		char text[MAXIMUM_NOTICE_LENGTH];
-	} message;
-	long length = csstrlen(text);
-
-	if (length > MAXIMUM_NOTICE_LENGTH - 1)
-		length = MAXIMUM_NOTICE_LENGTH - 1;
-	csmemset(&message, 0, sizeof(message));
-	csmemcpy(message.text, text, length);
-	if (machine_index == NONE)
-	{
-		network_chat_host_notice(message.text);
-		return;
-	}
-	distributed_send_to_machine_reliably(machine_index, &message, _distributed_message_notice, 0,
-		(word)(sizeof(message.header) + length + 1));
 }
 
 /* (the host) the names of a client machine's players, in ASCII, for a
@@ -8214,6 +8246,31 @@ static void distributed_handle_message(
 	below with the others, OpenCE's way, after the filter above that drops
 	them outside MCC games; ChupathingyCE's distributed_mcc_message, which
 	takes 97 to 100 alone, is not used) */
+	/* (OpenCE's shield look permission, 113, past this build's own kinds:
+	the host's, reliably, of exactly the size, not at the main menu's scene;
+	any other is dropped unread and unlogged. A host takes none) */
+	if (header.type == NETWORK_RULES_SHIELD_LOOK_KIND)
+	{
+		int allowed;
+#ifdef HALO_BIG_ENDIAN
+		byte look[NETWORK_RULES_SHIELD_LOOK_SIZE];
+
+		if (size == sizeof(look))
+		{
+			csmemcpy(look, message, sizeof(look));
+			distributed_wire_swap(look, 1, sizeof(message_header));
+			message = (word const *)look;
+		}
+#endif
+
+		if (machine_index == NONE && game_connection() == _game_connection_network_client && !main_menu_is_active() &&
+			network_rules_shield_look_read((byte const *)message, size, network_connection_last_read_was_unreliable(),
+				&allowed))
+		{
+			opence_wire_shield_look_heard(allowed);
+		}
+		return;
+	}
 	/* (a kind this build does not know: dropped before anything reads it) */
 	if (!distributed_kind_known(header.type))
 	{

@@ -2219,19 +2219,6 @@ void network_chat_host_notice(
 	}
 }
 
-boolean network_chat_is_client_line(
-	word const *message,
-	word size,
-	boolean lobby)
-{
-	struct distributed_message_header header;
-
-	if (lobby || size != sizeof(struct chat_message))
-		return FALSE;
-	csmemcpy(&header, message, sizeof(header));
-	return header.count == 1 && header.type == _distributed_message_chat_up;
-}
-
 /* (OpenCE's Headhunter) the host's notice to one player alone: their
 machine's chat lines, or the host's own for its own player; a bot's to no one */
 void network_chat_host_say_to_player(

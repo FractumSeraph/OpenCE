@@ -84,10 +84,5 @@ boolean network_chat_host_name_muted(wchar_t const *name);
 machine's chat lines (a client's, as the host's replies to it are), or the
 host's own for its own player; a bot's to no one (OpenCE's Headhunter) */
 void network_chat_host_say_to_player(long player_index, char const *text);
-/* (the host, OpenCE's #904) whether a message from a client's stream is one
-chat line of its own, which a host takes at the carnage report too, where it
-drops the round's other messages (lobby: the lobby's kind, which this fork
-takes through the chat bridge instead: never) */
-boolean network_chat_is_client_line(word const *message, word size, boolean lobby);
 
 #endif // __NETWORK_CHAT_H

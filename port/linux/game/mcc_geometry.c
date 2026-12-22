@@ -208,6 +208,45 @@ static int mg_palette_index(unsigned char *palette,unsigned char *count,short no
     return (*count)++;
 }
 
+/* A strip can end with a separate face whose vertices are all missing.
+   In ... a b c c d d e f ..., the repeated c and d join the strips
+   without drawing a triangle between them. Keep through the first c. */
+static int mg_missing_strip_vertices(unsigned short const *indices,uint32_t length,
+    uint32_t first,uint32_t next_vertex) {
+    unsigned short const *last;
+    uint32_t i;
+    if (first<4 || length-first<4) return 0;
+    last=indices+first-4;
+    if (last[0]==last[1] || last[0]==last[2] || last[1]==last[2]) return 0;
+    if (last[2]!=last[3] || indices[first]!=indices[first+1]) return 0;
+    /* Only accept an uninterrupted run starting at the first missing
+       vertex. A gap or a return to the part makes the boundary uncertain. */
+    for (i=first+1;i<length;i++,next_vertex++)
+        if (indices[i]!=next_vertex || indices[i]==0xFFFFu) return 0;
+    return 1;
+}
+
+/* Trims *triangles to the strip's validated prefix when it ends with such
+   a missing face; any other index past the vertex count refuses the part. */
+static int mg_model_strip(struct mcc_runtime *r,unsigned short const *indices,uint32_t count,uint32_t *triangles) {
+    uint32_t first,omitted,length=*triangles+2;
+    for (first=0;first<length;first++) {
+        if (indices[first]<count) continue;
+        if (!mg_missing_strip_vertices(indices,length,first,count)) {
+            return mcc_diagnostic_fail(r,"triangle_indices[%lu]=%u exceeds vertex count %lu",
+                (unsigned long)first,indices[first],(unsigned long)count);
+        }
+        /* Exclude both connector indices. Each strip has two more
+           indices than triangles. */
+        *triangles=(first-1)-2;
+        omitted=length-(first+1)-2;
+        error(_error_silent,"MCC geometry: omitted %lu triangle%s at the end of a model strip (missing vertices %u..%u)",
+            (unsigned long)omitted,omitted==1 ? "" : "s",indices[first],indices[length-1]);
+        break;
+    }
+    return 1;
+}
+
 /* Recover only missing tangent frames. Position, normal, UV and strip
  * indices must be valid first. Use an incident triangle's UV derivative;
  * degenerate UVs get a deterministic perpendicular basis instead. */
@@ -320,7 +359,11 @@ static int mg_part(struct mcc_runtime *r, struct model const *model, unsigned ch
     reason="model vertex or triangle stream could not be read from the map";
     if (!mcc_runtime_read(r,r->report.model_file_offset+vertex_offset,raw_bytes,vertices) ||
         !mcc_runtime_read(r,r->report.model_file_offset+r->report.model_vertex_bytes+index_offset,index_bytes,indices)) goto fail;
-    if (!mg_model_tangents(r,vertices,count,indices,triangles)) {reason=NULL;goto fail;}
+    /* (a strip whose end names vertices the part has not: OpenCE's 36486b477,
+     * as ChupathingyCE has it) */
+    if (!mg_model_strip(r,indices,count,&triangles) ||
+        !mg_model_tangents(r,vertices,count,indices,triangles)) {reason=NULL;goto fail;}
+    index_bytes=(triangles+2)*2;
     for (i=0;i<count;i++) {
         int j;
         if (!__builtin_isfinite(vertices[i].node_weights[0]) || !__builtin_isfinite(vertices[i].node_weights[1])) {

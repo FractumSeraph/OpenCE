@@ -75,5 +75,5 @@ def test_kills_in_a_row_where_the_announcer_says_them():
 def test_said_in_the_chat_only():
     # (among the chat's lines, as the chat is shown: not the console's notice)
     announce = function(read('port/linux/game/network_distributed.c'), 'distributed_announce_kills')
-    assert 'network_chat_host_say(text);' in announce
+    assert 'chat_host_announce(text);' in announce
     assert 'distributed_send_notice' not in announce

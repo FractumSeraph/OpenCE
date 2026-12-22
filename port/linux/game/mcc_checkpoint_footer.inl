@@ -13,11 +13,10 @@
  *   +88  model ambient (versions 3 to 5: snapshot version 6)
  *   +92  footer CRC32 (versions 3 to 5)
  *
- * Version 5 is version 4's footer for a map whose squads or platoons outgrew
- * the native arrays (mcc_checkpoint_prepare_encounters, OpenCE's): the
- * payload checksum covers those arrays and their counts too. (port, this
- * fork: OpenCE writes that layout as its version 4, whose name and skulls are
- * its version 3's; this fork's version 4 was ChupathingyCE's first)
+ * Version 5 is version 4's footer for a map past the native squad or
+ * platoon arrays (mcc_checkpoint_prepare_encounters): its payload CRC32 also
+ * covers both arrays' sizes and the arrays themselves. Only such a map
+ * writes or takes it; every other map keeps version 4.
  *
  * The footer is full. A snapshot that grows again needs a new version here,
  * and this check stops the build until it gets one. */

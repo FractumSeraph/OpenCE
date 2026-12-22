@@ -390,7 +390,6 @@ symbols in this file:
 #include "networking/network_connection.h"
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"
-#include "network_preview.h" /* port: port/linux/game/network_preview.c */
 void network_game_client_reset_settings_staging(void); /* port: discard partial settings across connections */
 #include "mcc_cache.h" /* port: MCC-only origin-change admission guard */
 #include "mcc_identity.h" /* port: MCC content admission and local package resolution */
@@ -4467,22 +4466,6 @@ boolean network_game_client_advertised_game_in_progress(
 		(network_game_client_advertised_versions[game_index].flags & HALO_PORT_ADVERTISED_IN_PROGRESS_FLAG) != 0;
 }
 
-/* port: an in-progress game that offered the preview (OpenCE's server
-browser asks its host for the roster before joining). Port, this fork: its
-menus are ChupathingyCE's, which ask for none, and an advertisement keeps no
-source address, so no game is a preview's target; this machine's host
-still answers OpenCE's clients (network_preview_respond) */
-boolean network_game_client_preview_target(
-	struct network_game_client *client,
-	void const *advertisement,
-	struct network_preview_target *target)
-{
-	(void)client;
-	(void)advertisement;
-	(void)target;
-	return FALSE;
-}
-
 /* port: whether the advertised game's host is a dedicated server
 (HALO_PORT_ADVERTISED_DEDICATED_FLAG), for the lobby's line */
 boolean network_game_client_advertised_game_dedicated(
@@ -5110,6 +5093,85 @@ long network_game_client_invite_host_advertisement(
 		return 1;
 	}
 	return 0;
+}
+
+/* port: the roster preview of an advertised game under way (the client's
+game at game_index), from its host, when it says it answers OpenCE's
+previews (0x08, 0x10 and in progress: an OpenCE host of 46, or one of ours):
+kept up to date while asked for each frame, written to roster; FALSE while
+none is known, or it says none (opence_wire.h) */
+static boolean network_game_client_game_preview(
+	struct network_game_client *client,
+	long game_index,
+	struct opence_wire_preview_roster *roster)
+{
+	struct network_advertised_game *game = &client->available_games[game_index];
+	struct opence_wire_preview_target target;
+	byte const *ina = game->xnaddr.data + 8;
+
+	if (!opence_wire_advertises_previews(network_game_client_advertised_versions[game_index].flags) ||
+		game->engine_type < 0 || game->engine_type > game_engine_race)
+	{
+		opence_wire_preview_update(NULL, NULL, NULL);
+		return FALSE;
+	}
+	csmemset(&target, 0, sizeof(target));
+	/* (where it was heard from: the tunnel's address of the host, as the
+	game's sockets have it; else the system link address it says) */
+	target.address = network_game_client_advertised_versions[game_index].source_address;
+	if (!target.address)
+	{
+		target.address = ((unsigned long)ina[0] << 24) | ((unsigned long)ina[1] << 16) |
+			((unsigned long)ina[2] << 8) | (unsigned long)ina[3];
+	}
+	csmemcpy(target.nonce, game->nonce, sizeof(target.nonce));
+	target.maximum = game->maximum_player_count;
+	target.teams = game->engine_type != game_engine_none && game->has_teams;
+	return opence_wire_preview_update(client, &target, roster) != 0;
+}
+
+boolean network_game_client_invite_host_preview(
+	char const *invite,
+	struct opence_wire_preview_roster *roster)
+{
+	struct network_game_client *client = global_network_game_client_get();
+	byte identifier[6];
+	long game_index;
+
+	if (invite && network_game_client_invite_identifier(invite, identifier) && client &&
+		client->state == _network_game_client_state_searching)
+	{
+		for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+		{
+			struct network_advertised_game *game = &client->available_games[game_index];
+
+			if (network_game_client_advertised_game_is_valid(game) &&
+				!csmemcmp(game->xnaddr.data + 2, identifier, sizeof(identifier)))
+			{
+				return network_game_client_game_preview(client, game_index, roster);
+			}
+		}
+	}
+	opence_wire_preview_update(NULL, NULL, NULL);
+	return FALSE;
+}
+
+boolean network_game_client_first_game_preview(
+	struct opence_wire_preview_roster *roster)
+{
+	struct network_game_client *client = global_network_game_client_get();
+	long game_index;
+
+	if (client && client->state == _network_game_client_state_searching)
+	{
+		for (game_index = 0; game_index < MAXIMUM_NETWORK_ADVERTISED_GAMES; game_index++)
+		{
+			if (network_game_client_advertised_game_is_valid(&client->available_games[game_index]))
+				return network_game_client_game_preview(client, game_index, roster);
+		}
+	}
+	opence_wire_preview_update(NULL, NULL, NULL);
+	return FALSE;
 }
 #endif
 

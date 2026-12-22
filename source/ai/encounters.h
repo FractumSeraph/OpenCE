@@ -250,8 +250,10 @@ void encounter_set_blind(
 
 /* ---------- globals */
 
-/* port: only maps that replace an array supply larger bounds.
-The loader withdraws them when it puts the original arrays back. */
+extern struct data_array *encounter_data;
+/* port: only maps that replace an array supply larger bounds (an MCC map
+past 1,024 squads or 256 platoons, mcc_checkpoint.c). The loader withdraws
+them when it puts the original arrays back. */
 struct encounter_limits
 {
 	short squads;
@@ -259,7 +261,6 @@ struct encounter_limits
 };
 extern struct encounter_limits const *extended_encounter_limits;
 
-extern struct data_array *encounter_data;
 extern struct platoon_datum *platoon_array;
 extern struct squad_datum *squad_array;
 extern struct data_array *pursuit_data;

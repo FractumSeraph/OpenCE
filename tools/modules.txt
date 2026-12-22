@@ -384,7 +384,6 @@ port/linux/game/network_link.c                                      online-core 
 port/linux/game/network_lobby.c                                     online-core       port-game
 port/linux/game/network_map_vote.c                                  online-core       port-game
 port/linux/game/network_objects.c                                   online-core       port-game
-port/linux/game/network_preview.c                                   online-core       port-game
 port/linux/game/network_recording.c                                 online-core       port-game
 port/linux/game/network_rules.c                                     online-core       port-game
 port/linux/game/network_test.c                                      debug-tools       port-game

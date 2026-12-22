@@ -202,7 +202,6 @@ symbols in this file:
 #include "networking/network_game_globals.h"
 #include "networking/network_game_manager.h"
 #include "networking/network_game_protocol.h"
-#include "network_preview.h" /* port: port/linux/game/network_preview.c */
 #include "networking/network_messages.h"
 #ifdef HALO_GAME_BROWSER
 #include "networking/network_connection.h"
@@ -554,12 +553,13 @@ boolean network_game_client_handle_message(
 	{
 		network_event("client received client message with invalid flags");
 	}
-	/* port: only a solicited preview can update the menu, never game state */
+	/* port: a host's page of its roster preview (an OpenCE host's, or one of
+	ours), asked for by this client searching (opence_wire.h), taken only
+	from the host asked */
 	else if (message_type == _message_type_packet && network_connection_last_read_was_unreliable() &&
-		((byte *)message)[message_size - 1] == _message_server_preview)
+		((byte *)message)[message_size - 1] == OPENCE_WIRE_PREVIEW_REPLY)
 	{
-		network_preview_receive(client, source_address, message, message_size);
-		return TRUE;
+		opence_wire_preview_receive(source_address, message, message_size);
 	}
 	/* port: the host sends every message of the game over its connection,
 	only its advertisement and its answer to a ping in datagrams (and the

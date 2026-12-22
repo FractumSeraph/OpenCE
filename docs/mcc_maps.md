@@ -692,6 +692,18 @@ and unpacks them, and refuses to build when the snapshot grows again without
 a new footer version. A checkpoint whose extra state cannot be captured is
 not written at all, so a revert then starts the map over; the log says so.
 
+A map with more than the engine's 1,024 squads or 256 platoons (counted
+over its encounters when it loads) gets a larger array for whichever limit
+it passes, right below the MCC script threads in the same unused tail; the
+native arrays stay as they were for every other map. If the larger arrays
+don't fit there, the map is refused with a message instead of losing its
+late squads. Such a map's checkpoints use footer version 5: version 4's
+layout, with the payload CRC32 also covering both arrays' sizes and the
+arrays (OpenCE writes that layout as its version 4). It takes only version
+5, so an earlier save of such a map is refused, and every other map takes
+versions 1 to 4.
+Unload puts the original arrays and bytes back.
+
 Campaign snapshots use the existing OpenCE host/client transport, authority
 checks and stale-tick filtering. They are sent only in MCC games; the native
 inventory and co-op message layouts are unchanged. Protocol version 27 is
@@ -1073,18 +1085,6 @@ co-op. Existing object, actor and scenery-animation replication carries their
 effects; thread stacks are not a new network message. This adds no client
 command or permission to execute scripts on the host. Malformed or insufficient
 storage is refused rather than truncated.
-
-MCC maps with more than 1,024 squads or 256 platoons keep the larger array
-immediately below the script threads. Each array that fits stays in place.
-The loader counts the validated encounters once and refuses the map if there
-is too little room. Unload restores both native bounds and the borrowed bytes.
-
-These maps require a new checkpoint. Earlier saves lack the AI state for
-the entries the engine discarded. Only maps using this space write an MCCS
-version 5 footer (OpenCE's version 4; this fork's version 4 is
-ChupathingyCE's skulls footer, `mcc_checkpoint_footer.inl`), whose payload
-checksum includes both capacities and the relocated data. Other maps retain
-their existing checkpoint format.
 
 Halo Kart C34 also exposed passenger AI entering the native danger-avoidance
 action, whose firing-position selector asserts that the actor is not a

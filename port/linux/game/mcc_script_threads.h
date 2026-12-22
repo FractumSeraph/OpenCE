@@ -1,6 +1,7 @@
 #ifndef MCC_SCRIPT_THREADS_H
 #define MCC_SCRIPT_THREADS_H
-/* Return the start of the thread reservation, or NULL if it did not fit. */
+/* Separate MCC thread storage; native thread datums and limits are unchanged.
+ * Returns the start of the thread reservation, or NULL if it did not fit. */
 void *mcc_script_threads_prepare(void);
 void mcc_script_threads_dispose(void);
 int mcc_script_threads_capture(void);

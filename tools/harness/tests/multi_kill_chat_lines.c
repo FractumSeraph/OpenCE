@@ -13,7 +13,8 @@ static int sent_count;
 #define NUMBEROF(array) ((long)(sizeof(array) / sizeof((array)[0])))
 static short game_connection(void) { return connection; }
 static struct player_datum *player_get(long index) { return &players[index]; }
-static void network_chat_host_say(char const *text)
+#define HALO_PORT_CHAT
+static void chat_host_announce(char const *text)
 {
 	if (sent_count < 8)
 		strcpy(sent[sent_count], text);

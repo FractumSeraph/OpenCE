@@ -296,7 +296,7 @@ and 0x10 (or 0x08 and advertises 46); to 0x08 alone it sends 45 with bits
 14 and 15, as a client of 45 does. Port, this fork, since OpenCE 1.1.0
 (build-616): every host of ours sets 0x10 beside 0x08
 (opence_wire_advertised_flags), answers the roster preview
-(port/linux/game/network_preview.c) and takes 46's word with bit 13, the
+(opence_wire_preview_answer) and takes 46's word with bit 13, the
 lobby status ChupathingyCE's opence_wire plays; its clients send 46's word
 to a host that sets both. It still announces 45 (HALO_PORT_NETWORK_VERSION,
 which Delta announces), as OpenCE's 1.1.0 announces 44: a client of 45 lists

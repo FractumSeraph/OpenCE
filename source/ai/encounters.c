@@ -585,6 +585,8 @@ struct data_array *encounter_data;
 struct platoon_datum *platoon_array;
 struct squad_datum *squad_array;
 struct data_array *pursuit_data;
+/* port: NULL but while a map supplies larger arrays (encounters.h) */
+struct encounter_limits const *extended_encounter_limits;
 
 struct post_combat_possibility const global_empty_possibility =
 {

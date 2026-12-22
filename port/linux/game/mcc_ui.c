@@ -101,8 +101,12 @@ static boolean mcc_ui_settings_begin(short controller)
     boolean fallback = FALSE;
     struct player_profile *profile;
     if (controller < 0 || controller >= 4 || local_player_count() != 1) return FALSE;
-    /* (closing another map's pause menu can leave its profile being edited) */
-    player_ui_end_editing_profile();
+    /* With one local player nothing else can be editing here. An editor still
+     * open is left over from an earlier map's Settings, closed by the pause
+     * button or the game's end rather than by its OK or CANCEL. */
+    if (player_ui_get_edit_player_profile() || player_ui_get_edit_playlist_profile())
+        player_ui_end_editing_profile();
+    mcc_settings_controller = NONE;
     index = player_ui_get_active_player_profile_index(controller);
     if (index != NONE) player_ui_begin_editing_profile(index);
     /* Retain the native player-1 convenience for console/quickstart games

@@ -595,7 +595,7 @@ can still play, without this exchange.
 
 Before joining a game in progress, a 46 client can ask the selected
 host for a page of up to eight players. Both the request
-(`_message_client_preview`, 126) and response (`_message_server_preview`,
+(`OPENCE_WIRE_PREVIEW_REQUEST`, 126) and response (`OPENCE_WIRE_PREVIEW_REPLY`,
 127) are 254-byte datagrams including their headers. The request carries
 the host's advertised nonce, a random challenge and the page's first row.
 The client checks the source, nonce, challenge and requested page before

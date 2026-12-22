@@ -51,7 +51,6 @@ struct mcc_checkpoint_slot {
 
 static struct mcc_checkpoint_slot mcc_checkpoint_owner, mcc_checkpoint_names_owner, mcc_encounters;
 static struct encounter_limits mcc_encounter_limits;
-struct encounter_limits const *extended_encounter_limits;
 static struct squad_datum *native_squads;
 static struct platoon_datum *native_platoons;
 

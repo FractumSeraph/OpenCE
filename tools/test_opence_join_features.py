@@ -166,10 +166,11 @@ def test_only_the_wire_offers_the_features():
         # halo --server and the browser's; the flag 0x08 only through the compatibility wire:
         # opence_wire_host_reads_features, always on; and 0x10 with it, in a
         # game under way too, since this build answers OpenCE 1.1.0's roster
-        # previews: network_preview.c)
+        # previews: opence_wire_preview_answer)
         assert re.fullmatch(r"\s*(HALO_PORT_ADVERTISED_(DISTRIBUTED|IN_PROGRESS|DEDICATED)_FLAG|delta_peer_advertised_flags\(\)|"
                             r"HALO_PORT_ADVERTISED_DISTRIBUTED_FLAG\s*\|\s*\(byte\)opence_wire_advertised_flags\("
-                            r"opence_wire_host_reads_features\(\),\s*opence_wire_host_reads_features\(\)\))\s*", value), value
+                            r"opence_wire_host_reads_features\(\),\s*opence_wire_host_lobby_status\(\)\s*\|\|\s*"
+                            r"opence_wire_host_answers_previews\(\)\))\s*", value), value
     peer = (ROOT / "port/linux/src/delta_peer_game.c").read_text(encoding="latin-1")
     body = re.search(r"unsigned char delta_peer_advertised_flags\(void\)\s*\{(.*?)\n\}", peer, re.S)
     assert body, "delta_peer_advertised_flags not found"

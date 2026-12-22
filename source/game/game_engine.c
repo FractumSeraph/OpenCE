@@ -669,6 +669,8 @@ boolean network_game_distributed_client(void);
 /* port/linux/game/network_distributed.c's */
 void network_distributed_player_killed(long *killing_player_index, long *killing_object_index,
 	long dead_player_index, boolean *friendly_fire);
+void distributed_announce_multiple_kills(long player_index, short multiple_kills);
+void distributed_announce_kills_in_a_row(long player_index, short kills_in_a_row);
 /* port/linux/game/network_damage.c's */
 boolean network_damage_killer_score(long player_index, long *score);
 /* port/linux/game/team_change.c's */
@@ -2848,7 +2850,11 @@ static void game_engine_rasterize_scoreboard(
 				status_string = string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x8B) : L"";
 		}
 		ping_string[0] = 0;
-		if (network)
+		/* port: a bot (it has no ping): BOT in the ping column, its name as
+		it is */
+		if (scoreboard_player_bot(player))
+			usprintf(ping_string, L"BOT");
+		else if (network)
 		{
 			/* port: as this machine times it, with the latency meter on
 			(latency_meter.c); else the host's measure, as before */
@@ -2865,7 +2871,8 @@ static void game_engine_rasterize_scoreboard(
 		/* port: with the latency meter on, a known ping is drawn on its own,
 		in the meter's colour for it (display.latency_meter) */
 		ping_colored = ping != NONE && latency_meter_shown();
-		shown_name = scoreboard_player_name(entry->player_index, player, profile_name, SCOREBOARD_PROFILE_NAME_LENGTH);
+		shown_name = scoreboard_player_bot(player) ? player->name :
+			scoreboard_player_name(entry->player_index, player, profile_name, SCOREBOARD_PROFILE_NAME_LENGTH);
 		usnprintf(
 			row_string,
 			NUMBEROF(row_string),
@@ -5915,9 +5922,9 @@ void game_engine_vehicle_home_forget(
 }
 #endif
 
-/* port: Halo PC's countdown of a time limit's end, on a Custom Edition or
-Halo PC map alone (the Xbox game had no time limit: its maps, Stubbs' and
-CE+ Xbox's show nothing). Each local player's HUD messages get a line when twenty,
+/* port: Halo PC's countdown of a time limit's end, on a Custom Edition,
+Halo PC or MCC map alone, as their games show it (the Xbox game had no
+time limit: its maps, Stubbs' and CE+ Xbox's show nothing). Each local player's HUD messages get a line when twenty,
 fifteen and ten minutes are left, at each whole minute from five down to
 one, and with thirty seconds left, then at each whole second from
 GAME_ENGINE_TIME_REMAINING_SECONDS down to one, " :05 Remaining": the game's
@@ -5947,7 +5954,8 @@ static void game_engine_update_time_remaining(
 	long left = game_engine_time_limit_ticks_left();
 	long second;
 
-	if (left == NONE || game_engine_globals.postgame_state != game_engine_mode_active || !CACHE_FILE_TAGS_ARE_CE())
+	if (left == NONE || game_engine_globals.postgame_state != game_engine_mode_active ||
+		(!CACHE_FILE_TAGS_ARE_CE() && !mcc_cache_tags_loaded()))
 	{
 		game_engine_time_remaining_second = NONE;
 		return;
@@ -10229,21 +10237,21 @@ long game_engine_remap_weapon(
 
 	/* (port: and the gravity rifle, a cut weapon, as the flamethrower,
 	which the Xbox's maps have unfinished: neither is a multiplayer weapon.
-	Not on the Shadowrun prototype's maps, whose slots hold its own, as R6's
-	flechette pistol. Custom Edition and MCC maps can reuse these slots (on a
-	Halo PC map the flamethrower is one, HaloMD maps put weapons of their own
-	there, such as Halo 2's battle rifle, and MCC maps too, such as the Aerial
-	pack's chaingun): the map's choice is kept unless the weapon set restricts
-	it (OpenCE's #913; ChupathingyCE's #2965 keeps it always). Classic and
-	Covenant, among others, expect the Xbox replacement below) */
-	if (!shadowrun_mode_active() &&
-		(weapon_list_index == _weapon_list_flamethrower || weapon_list_index == _weapon_list_gravity_rifle))
+	Halo PC and HaloMD maps put weapons of their own in those slots, such as
+	Halo 2's battle rifle, and MCC maps too, such as the Aerial pack's
+	chaingun: the map's choice is kept unless the weapon set restricts it
+	(Normal, No Grenades and custom loadouts keep it; Classic, Covenant and
+	the other sets get the Xbox's replacement, then the set's own). The
+	Shadowrun prototype's maps keep theirs, as R6's flechette pistol, then
+	the set's) */
+	if ((weapon_list_index == _weapon_list_flamethrower || weapon_list_index == _weapon_list_gravity_rifle) &&
+		!shadowrun_mode_active())
 	{
 		long weapon_set = global_variant.universal_variant.weapon_set;
 
-		if ((weapon_set == _game_engine_weapons_normal || weapon_set == _game_engine_weapons_no_grenades ||
-			game_variant_options_get()->loadout == _loadout_custom) &&
-			(CACHE_FILE_TAGS_ARE_CE() || mcc_cache_tags_loaded()))
+		if ((CACHE_FILE_TAGS_ARE_CE() || mcc_cache_tags_loaded()) &&
+			(weapon_set == _game_engine_weapons_normal || weapon_set == _game_engine_weapons_no_grenades ||
+				game_variant_options_get()->loadout == _loadout_custom))
 		{
 			return weapon_definition_index;
 		}

@@ -10,7 +10,7 @@ Port, this fork: the status itself is not sent or read here
 (network_lobby_host_update and network_lobby_handle_message go uncalled):
 ChupathingyCE's opence_wire_lobby.c plays version 46's lobby status.
 What stays is used beside it: the map's format, a LAN game's listing and
-the host's co-op extra enemies (network_preview.c's roster preview).
+the host's co-op extra enemies.
 */
 
 #include "cseries.h"
