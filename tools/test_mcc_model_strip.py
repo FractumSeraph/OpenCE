@@ -32,6 +32,9 @@ PROGRAM = r"""
 #include <stdlib.h>
 #define _error_silent 0
 static int logged_omitted;
+struct mcc_runtime;
+/* (this fork: a refused part says why, mcc_diagnostics.c) */
+static int mcc_diagnostic_fail(struct mcc_runtime *r, char const *format, ...) { (void)r; (void)format; return 0; }
 static void error(int kind, char const *format, ...) { (void)kind; if (format[14] == 'o') logged_omitted = 1; }
 @FUNCTIONS@
 int main(int argc, char **argv)
@@ -42,7 +45,7 @@ int main(int argc, char **argv)
 
 	for (i = 3; i < argc; i++)
 		indices[i - 3] = (unsigned short)atoi(argv[i]);
-	ok = mg_model_strip(indices, count, &triangles);
+	ok = mg_model_strip(NULL, indices, count, &triangles);
 	printf("%d %u %d\n", ok, ok ? triangles : 0u, logged_omitted);
 	return 0;
 }
@@ -113,8 +116,8 @@ def test_part_uses_the_trimmed_strip():
     """mg_part trims before the tangents and sizes the index buffer from the
     trimmed strip"""
     part = GEOMETRY[GEOMETRY.index("static int mg_part("):]
-    trim = part.index("mg_model_strip(indices,count,&triangles)")
-    assert trim < part.index("mg_model_tangents(vertices,count,indices,triangles)")
+    trim = part.index("mg_model_strip(r,indices,count,&triangles)")
+    assert trim < part.index("mg_model_tangents(r,vertices,count,indices,triangles)")
     assert trim < part.index("index_bytes=(triangles+2)*2;\n    for")
 
 

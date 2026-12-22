@@ -18,6 +18,7 @@ Host-replicated policies sent reliably to every client on ready and on change:
 #include "interface/ui_widget.h"
 #include "main/main.h"
 #include "networking/network_game_globals.h"
+#include "networking/opence_wire.h"
 #include "network_coop.h"
 #include "network_distributed.h"
 #include "network_host_policy.h"

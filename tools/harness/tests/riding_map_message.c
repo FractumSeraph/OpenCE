@@ -26,6 +26,8 @@ int config_boolean(char const *name) { (void)name; return 0; }
 char const *config_string(char const *name) { (void)name; return "stock"; }
 unsigned long config_changes(void) { return 0; }
 static boolean network_coop_active(void) { return FALSE; }
+/* (the shield look permission: test_shield_effects.py's) */
+static int opence_wire_shield_look_allowed(void) { return FALSE; }
 /* (this fork: shield effects check the host's version's layout, network_rules.c) */
 #define NETWORK_RULES_SHIELD_EFFECTS_MAXIMUM 6
 #define NETWORK_RULES_SHIELD_EFFECTS_LIMIT 15

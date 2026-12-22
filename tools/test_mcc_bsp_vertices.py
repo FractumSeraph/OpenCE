@@ -183,7 +183,7 @@ def test_failed_mcc_load_returns_to_the_menus():
     """A refused BSP fails scenario_load quietly and main_new_map goes back to
     the menus with a message (mcc_main_load_failed), not the modal error."""
     scenario = (ROOT / "source/scenario/scenario.c").read_text()
-    assert re.search(r"mcc_cache_tags_loaded\(\) && old_structure_bsp_index == NONE\)\s*\{\s*"
-                     r"error\(_error_silent, \"mcc: failed to load initial structure bsp", scenario)
+    assert re.search(r"old_structure_bsp_index == NONE && \(mcc_cache_tags_loaded\(\) \|\| CACHE_FILE_TAGS_ARE_CE\(\)\)\)"
+                     r"\s*\{\s*error\(_error_silent, \"%s: failed to load initial structure bsp", scenario)
     main = function((ROOT / "source/main/main.c").read_text(), "main_new_map")
     assert main.index("mcc_main_load_failed(") < main.index('"game_load() failed."')

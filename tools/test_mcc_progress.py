@@ -38,6 +38,7 @@ typedef int boolean;
 #define TRUE 1
 #define FALSE 0
 #define NONE (-1)
+#define NUMBEROF(array) (sizeof(array) / sizeof((array)[0]))
 #define _error_silent 0
 typedef unsigned long DWORD;
 #define INVALID_FILE_ATTRIBUTES ((DWORD)-1)

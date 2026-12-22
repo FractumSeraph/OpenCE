@@ -55,7 +55,20 @@ static unsigned char arena[4 << 20];
 static unsigned long arena_used = 1 << 20;
 static unsigned char *game_state_port_cpu_region(unsigned long *used, unsigned long *capacity)
 { *used = arena_used; *capacity = sizeof(arena); return arena; }
-static struct { unsigned char *original, *address; unsigned long bytes; } mcc_encounters;
+/* (this fork: one slot type for each part of the image it borrows, zlib's
+crc32, and a tag block that names its elements by an Xbox address) */
+#define xbox_pointer(address) (address)
+struct mcc_checkpoint_slot { unsigned char *original, *address; unsigned long bytes; };
+static struct mcc_checkpoint_slot mcc_encounters;
+static uint32_t crc32(uint32_t previous, unsigned char const *data, unsigned int bytes)
+{
+	uint32_t result = ~previous, i, bit;
+	for (i = 0; data && i < bytes; ++i)
+		for (result ^= data[i], bit = 0; bit < 8; ++bit)
+			result = (result >> 1) ^ (0xEDB88320u & (0u - (result & 1u)));
+	return ~result;
+}
+typedef unsigned int uInt;
 static struct encounter_limits mcc_encounter_limits;
 static struct squad_datum *native_squads;
 static struct platoon_datum *native_platoons;
@@ -125,6 +138,11 @@ int main(void)
 	arena_used = (unsigned long)(threads - arena) - 1000;
 	CHECK(mcc_checkpoint_prepare_encounters(&block, threads) == 0);
 	CHECK(!mcc_encounters.bytes && squad_array == native_squad_memory && !extended_encounter_limits);
+	arena_used = 1 << 20;
+	/* more squads than a short counts: refused */
+	layout(block.count = 40, 1000, 1);
+	CHECK(mcc_checkpoint_prepare_encounters(&block, threads) == 0);
+	CHECK(!mcc_encounters.bytes && squad_array == native_squad_memory && !extended_encounter_limits);
 	/* footer version 5 reads as version 4's footer */
 	CHECK(unpack_takes(4) && unpack_takes(5) && !unpack_takes(6));
 	printf("ok\n");
@@ -142,8 +160,8 @@ def program():
                     re.search(r"#define MCC_CHECKPOINT_FOOTER_VERSION_ENCOUNTERS (\d+)u", FOOTER).group(1) + "u\n"
                     "static int unpack_takes(uint32_t version) { return " + guard.group(1) + "; }")
     return (PROGRAM.replace("@PUT@", function(CHECKPOINT, "static void mcc_checkpoint_put("))
-            .replace("@CHECKSUMS@", function(CHECKPOINT, "static uint32_t mcc_checkpoint_checksum_continue(") +
-                     function(CHECKPOINT, "static uint32_t mcc_checkpoint_checksum("))
+            .replace("@CHECKSUMS@", function(CHECKPOINT, "static uint32_t mcc_checkpoint_checksum(") +
+                     function(CHECKPOINT, "static int mcc_checkpoint_claim("))
             .replace("@PREPARE@", function(CHECKPOINT, "int mcc_checkpoint_prepare_encounters("))
             .replace("@PAYLOAD@", function(CHECKPOINT, "static uint32_t mcc_checkpoint_payload_checksum("))
             .replace("@UNPACK_GUARD@", unpack_guard))

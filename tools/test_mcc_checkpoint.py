@@ -111,7 +111,7 @@ def checkpoint_tool(tmp_path_factory):
     (work / "saved games").mkdir()
     (work / "memory").mkdir()
     (work / "objects").mkdir()
-    (work / "cseries.h").write_text("#pragma once\ntypedef unsigned char boolean,byte;\ntypedef float real;\n")
+    (work / "cseries.h").write_text("#pragma once\ntypedef unsigned char boolean,byte;\ntypedef float real;\nenum { SHORT_MAX = 32767 };\n")
     (work / "errors.h").write_text("#define _error_silent 0\nvoid error(int level,char const *format,...);\n")
     (work / "saved games/game_state.h").write_text(
         "#pragma once\n#include <stdint.h>\nstruct game_state_header {uint32_t allocation_checksum;"
@@ -144,6 +144,9 @@ struct encounter_definition {
     script = read("source/ai/ai_script.c")
     ai_globals = re.search(r"^struct data_array \*encounter_data;.*?"
                            r"^struct data_array \*pursuit_data;", encounters, re.M | re.S).group()
+    # (the limits of a map past the native arrays: encounters.c's)
+    ai_globals += "\n" + re.search(r"^struct encounter_limits const \*extended_encounter_limits;", encounters,
+                                   re.M).group()
     ai = "\n".join([ai_globals, function(native, "game_state_port_cpu_region"),
                     enum_with(encounters, "SQUAD_DELAY_FOREVER_TICKS ="),
                     enum_with(encounters, "_encounter_blind_bit"),

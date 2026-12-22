@@ -543,7 +543,7 @@ def test_shield_look_reaches_its_reader():
     assert "machine_index == NONE" in block and "_game_connection_network_client" in block
     assert "network_connection_last_read_was_unreliable()" in block
     assert "opence_wire_shield_look_heard(allowed)" in block
-    reset = source.index("distributed_shield_effects_heard = FALSE;\n\topence_wire_shield_look_new_game();")
+    reset = source.index("distributed_aim_assist_sent = NONE;\n\topence_wire_shield_look_new_game();")
     assert reset > 0
     rules = read("port/linux/game/network_rules.h")
     assert re.search(r"#define NETWORK_RULES_SHIELD_LOOK_KIND 113\b", rules)

@@ -123,6 +123,7 @@ static int network_objects_client_synchronized(void){return 1;}
 static int distributed_legacy_host(void){return 0;}
 /* (OpenCE's shield look permission: test_opence_wire.py's) */
 static int network_rules_shield_look_read(byte const *b,int n,int unreliable,int *allowed){(void)b;(void)n;(void)unreliable;(void)allowed;return 0;}
+static int main_menu_is_active(void){return 0;}
 static void opence_wire_shield_look_heard(int allowed){(void)allowed;}
 static int network_rules_client_takes_unsynchronized(int type,int stream,int batch){(void)type;(void)stream;(void)batch;return 1;}
 '''

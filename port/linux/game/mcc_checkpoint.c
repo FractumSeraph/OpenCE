@@ -118,8 +118,8 @@ int mcc_checkpoint_prepare_encounters(struct tag_block const *block, void *threa
     bytes = squad_bytes + platoon_bytes;
     if (!bytes) return 1;
     image = game_state_port_cpu_region(&used, &capacity);
-    if (!image || used > capacity || end < image + used || end > image + capacity ||
-        bytes > (unsigned long)(end - (image + used)) ||
+    if (!image || !end || squads > SHORT_MAX || platoons > SHORT_MAX || used > capacity ||
+        end < image + used || end > image + capacity || bytes > (unsigned long)(end - (image + used)) ||
         !mcc_checkpoint_claim(&mcc_encounters, end - bytes, bytes)) {
         error(_error_silent, "mcc: %ld squads and %ld platoons need %lu bytes below script threads",
             squads, platoons, bytes);
