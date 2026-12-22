@@ -430,6 +430,10 @@ or one seen and found no newer) needs no download. */
 #ifndef INDEX_RETRY_SECONDS
 #define INDEX_RETRY_SECONDS (15 * 60)
 #endif
+/* with internet play off: how soon it is looked at again (nothing fetched) */
+#ifndef INDEX_OFFLINE_SECONDS
+#define INDEX_OFFLINE_SECONDS 60
+#endif
 #ifndef INDEX_ASKED_SECONDS
 #define INDEX_ASKED_SECONDS (2 * 60)
 #endif
@@ -685,13 +689,16 @@ static void *index_thread(void *unused)
 	(void)unused;
 	for (;;)
 	{
-		int answered = index_refresh();
+		/* (internet play off: nothing is fetched and the list as it is
+		stands; looked at again soon, as the player may turn it on) */
+		int online = config_boolean("network.online"), answered = online && index_refresh();
 		time_t next;
 
 		pthread_mutex_lock(&index_lock);
 		index_fetch.last = time(NULL);
 		index_fetch.asked = 0;
-		next = index_fetch.last + (answered ? INDEX_REFRESH_SECONDS : INDEX_RETRY_SECONDS);
+		next = index_fetch.last + (!online ? INDEX_OFFLINE_SECONDS : answered ? INDEX_REFRESH_SECONDS :
+			INDEX_RETRY_SECONDS);
 		for (;;)
 		{
 			struct timespec deadline;

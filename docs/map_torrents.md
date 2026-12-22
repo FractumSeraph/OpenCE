@@ -221,7 +221,7 @@ published between releases (`port/linux/src/map_index.h`, `map_index.c`):
   build, which reads its maps from the site) look at `maps.index_url`
   (`https://raw.githubusercontent.com/FractumSeraph/OpenCE/map-index/map_torrents.txt`,
   a comma-separated list, empty for none) on a thread of their own when they
-  start and every hour, and two minutes after a map was refused as not
+  start and every hour while internet play is on (`network.online`), and two minutes after a map was refused as not
   approved, in case it was approved since. They ask for `<url>.sig` first: a
   signature they already know costs nothing more. A new one's list is
   downloaded (16 MB at most), checked against the keys of

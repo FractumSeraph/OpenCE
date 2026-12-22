@@ -2724,7 +2724,8 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all | _platform_server,
 		"Count this install in Fractum Halo's usage numbers: twice a day the\n"
 		"game tells the fork's server that it is running, with a random ID made\n"
-		"for this install, the version and the platform. false sends nothing." },
+		"for this install, the version and the platform. false sends nothing,\n"
+		"nor does the game with internet play off." },
 #if HALO_MCC
 	{ "network.workshop_downloads", _config_string, "\"ask\"", "HALO_NET_WORKSHOP_DOWNLOADS", _environment_value,
 		_platform_desktop,
@@ -3008,7 +3009,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_environment_value, _platform_all,
 		"Comma-separated https:// URLs of the approved map list as published\n"
 		"(each with its signature at <url>.sig), looked at when the game starts\n"
-		"and every hour: a list signed with the fork's key and newer than\n"
+		"and every hour while internet play is on: a list signed with the fork's key and newer than\n"
 		"torrent_index's is used in its place (and cached), so that maps\n"
 		"approved since this build are downloaded too; empty for none\n"
 		"(docs/map_torrents.md)." },
