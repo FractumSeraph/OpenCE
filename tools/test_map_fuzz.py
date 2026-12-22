@@ -31,6 +31,7 @@ tools/tests/map_fuzz_regressions only if it holds no game's data.
 
 import argparse
 import os
+import re
 import struct
 import time
 import subprocess
@@ -184,6 +185,11 @@ def xbox_map(name=b"fuzz"):
 # the globals' blocks the checks require an element of (ce_map_checks.c,
 # ce_globals_check): their offsets in the globals and their elements' sizes
 CE_GLOBALS_BLOCKS = ((0x104, 0x10), (0x110, 0x80), (0x134, 0x1AC), (0x140, 0x130), (0x170, 0xF4), (0x17C, 0xC0))
+# (and those elements' tag references, game_globals.h: each made to none, as a
+# zeroed one names tag 0 and is reported, more times than the log shows)
+CE_GLOBALS_REFERENCES = {0x134: (*range(0, 0x70, 0x10), *range(0xAC, 0x13C, 0x10), 0x19C),
+                         0x140: tuple(range(0, 0x130, 0x10)), 0x170: (0, 0xB8),
+                         0x17C: (0, 0x10, 0x20, 0x34, 0x48, 0x58)}
 
 
 def xbox_map_with_bsp(build, load_top):
@@ -236,6 +242,36 @@ def ce_bsp(bsp_base, extra=0x40):
     return bsp
 
 
+def ce_globals(tags, base):
+    """the globals (globals\\globals) added to a Custom Edition map's tags,
+    each block of them the checks require one element, zeroed but for its
+    references, which are to no tag: the offsets of
+    their name and of their data"""
+    name = len(tags)
+    tags += b"globals\\globals\0"
+    tags += bytes((-len(tags)) % 4)
+    root = len(tags)
+    tags += bytes(0x1AC)
+    for offset, size in CE_GLOBALS_BLOCKS:
+        element = len(tags)
+        struct.pack_into("<iII", tags, root + offset, 1, base + element, 0)
+        tags += bytes(size)
+        for reference in CE_GLOBALS_REFERENCES.get(offset, ()):
+            struct.pack_into("<4sIII", tags, element + reference, b"\xff\xff\xff\xff", 0, 0, 0xFFFFFFFF)
+        if offset == 0x110:
+            # (the player control's look function, of one real)
+            struct.pack_into("<iII", tags, element + 0x74, 1, base + len(tags), 0)
+            tags += bytes(4)
+    return name, root
+
+
+def ce_globals_instance(tags, instances, index, base, name, root):
+    """the globals' entry in the tag index: the last, so that every other
+    tag's index is what it is in ChupathingyCE's maps, which have none"""
+    struct.pack_into("<4s4s4sIIIII", tags, instances + 0x20 * index, b"gtam", b"\xff\xff\xff\xff",
+                     b"\xff\xff\xff\xff", ((0xE174 + index) << 16) | index, base + name, base + root, 0, 0)
+
+
 def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unused=0, sound_flags=0, sound_next=-1,
            scripts=None):
     """a Custom Edition map of a scenario and one empty structure BSP, its
@@ -249,7 +285,7 @@ def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unus
     scenario's structure BSP's reference (whose unused word is
     bsp_reference_unused)"""
     base = TAG_CACHE["ce"]
-    # (the scenario, its BSP, the globals, the sound if any and the weapon HUD if any)
+    # (the scenario, its BSP, the sound if any, the weapon HUD if any, and the globals)
     tag_count = 3 + (1 if sound else 0) + (1 if weapon_hud_statics is not None else 0)
     tags = bytearray(0x28)
     instances = len(tags)
@@ -258,22 +294,10 @@ def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unus
     tags += name + b"\0"
     bsp_name = len(tags)
     tags += b"fuzz_bsp\0"
-    globals_name = len(tags)
-    tags += b"globals\\globals\0"
     if sound:
         sound_name = len(tags)
         tags += b"fuzz_sound\0"
-    tags += bytes((-len(tags)) % 4)
-    globals_root = len(tags)
-    tags += bytes(0x1AC)
-    for offset, size in CE_GLOBALS_BLOCKS:
-        element = len(tags)
-        struct.pack_into("<iII", tags, globals_root + offset, 1, base + element, 0)
-        tags += bytes(size)
-        if offset == 0x110:
-            # (the player control's look function, of one real)
-            struct.pack_into("<iII", tags, element + 0x74, 1, base + len(tags), 0)
-            tags += bytes(4)
+    globals_name, globals_root = ce_globals(tags, base)
     scenario = len(tags)
     tags += bytes(0x5B0)
     bsps = len(tags)
@@ -292,8 +316,8 @@ def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unus
         weapon_hud = len(tags)
         tags += bytes(0x9C)
         struct.pack_into("<iI", tags, weapon_hud + 0x60, 1, base + bsps + weapon_hud_statics)
-        struct.pack_into("<4s4s4sIIIII", tags, instances + 0x20 * (tag_count - 1), b"ihpw", b"\xff\xff\xff\xff",
-                         b"\xff\xff\xff\xff", 0xE1740000 + tag_count - 1 + (tag_count - 1 << 16), base + bsp_name,
+        struct.pack_into("<4s4s4sIIIII", tags, instances + 0x20 * (tag_count - 2), b"ihpw", b"\xff\xff\xff\xff",
+                         b"\xff\xff\xff\xff", 0xE1740000 + tag_count - 2 + (tag_count - 2 << 16), base + bsp_name,
                          base + weapon_hud, 0, 0)
     if sound:
         # (sound_definitions.h: the header, its pitch range, its permutations)
@@ -312,8 +336,8 @@ def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unus
             permutation = sound_permutations + index * 0x7C
             struct.pack_into("<hh", tags, permutation + 0x28, compression, sound_next)
             struct.pack_into("<iIIII", tags, permutation + 0x40, size, flags, offset, 0, 0)
-        struct.pack_into("<4s4s4sIIIII", tags, instances + 0x60, b"!dns", b"\xff\xff\xff\xff", b"\xff\xff\xff\xff",
-                         0xE1770003, base + sound_name, base + sound_header, 0, 0)
+        struct.pack_into("<4s4s4sIIIII", tags, instances + 0x40, b"!dns", b"\xff\xff\xff\xff", b"\xff\xff\xff\xff",
+                         0xE1760002, base + sound_name, base + sound_header, 0, 0)
     tags += bytes((-len(tags)) % 16)
     tag_data_size = len(tags)
     bsp_offset = 0x800 + tag_data_size
@@ -327,8 +351,7 @@ def ce_map(name=b"fuzz", sound=None, weapon_hud_statics=None, bsp_reference_unus
                      base + names, base + scenario, 0, 0)
     struct.pack_into("<4s4s4sIIIII", tags, instances + 0x20, b"psbs", b"\xff\xff\xff\xff", b"\xff\xff\xff\xff",
                      0xE1750001, base + bsp_name, 0, 0, 0)
-    struct.pack_into("<4s4s4sIIIII", tags, instances + 0x40, b"gtam", b"\xff\xff\xff\xff", b"\xff\xff\xff\xff",
-                     0xE1760002, base + globals_name, base + globals_root, 0, 0)
+    ce_globals_instance(tags, instances, tag_count - 1, base, globals_name, globals_root)
     # the scenario's scripts' syntax (a data array of no nodes of 0x14
     # bytes) and its structure BSP
     if scripts != "none":
@@ -382,12 +405,13 @@ def ce_map_bsp_materials(lightmaps, materials, vertex_count=1):
     return bytes(data)
 
 
-def ce_map_of_tags(extra):
-    """a Custom Edition map of a scenario, one empty structure BSP and the
-    tags in extra (each a group and its data's size, zeroed): the map, and
+def ce_map_of_tags(extra, globals_last=True):
+    """a Custom Edition map of a scenario, one empty structure BSP, the tags
+    in extra (each a group and its data's size, zeroed) and its globals (after
+    them in the tag index, or before them): the map, and
     the offsets in it of its tag index and of each extra tag's data"""
     base = TAG_CACHE["ce"]
-    tag_count = 2 + len(extra)
+    tag_count = 3 + len(extra)
     tags = bytearray(0x28)
     instances = len(tags)
     tags += bytes(0x20 * tag_count)
@@ -401,6 +425,8 @@ def ce_map_of_tags(extra):
     tags += bytes(0x20)
     syntax = len(tags)
     tags += bytes(0x38)
+    globals_name, globals_root = ce_globals(tags, base)
+    tags += bytes((-len(tags)) % 16)
     datas = []
     for group, size in extra:
         datas.append(len(tags))
@@ -412,10 +438,13 @@ def ce_map_of_tags(extra):
     model_offset = bsp_offset + len(bsp)
     struct.pack_into("<IIIIIIIII4s", tags, 0, base + instances, 0xE1740000, 0, tag_count, 0, model_offset, 0, 0, 0,
                      b"sgat")
-    for index, (group, address) in enumerate([(b"scnr", base + scenario), (b"sbsp", 0)] +
-                                             [(group, base + data) for (group, _), data in zip(extra, datas)]):
+    entries = [(b"scnr", base + scenario), (b"sbsp", 0)] + [(group, base + data) for (group, _), data in zip(extra, datas)]
+    globals_index = len(entries) if globals_last else 2
+    entries.insert(globals_index, (b"matg", base + globals_root))
+    for index, (group, address) in enumerate(entries):
         struct.pack_into("<4s4s4sIIIII", tags, instances + 0x20 * index, group[::-1], b"\xff\xff\xff\xff",
                          b"\xff\xff\xff\xff", ((0xE174 + index) << 16) | index, base + names, address, 0, 0)
+    ce_globals_instance(tags, instances, globals_index, base, globals_name, globals_root)
     # (the structure BSP's own name)
     struct.pack_into("<I", tags, instances + 0x20 + 0x10, base + bsp_name)
     struct.pack_into("<iIII", tags, scenario + 0x474, 0x38, 0, 0, base + syntax)
@@ -484,8 +513,12 @@ def built(tmp_path_factory):
 
 def run(binary, inputs, *arguments, environment=None):
     env = dict(os.environ, ASAN_OPTIONS="detect_leaks=0:allocator_may_return_null=1", **(environment or {}))
-    return subprocess.run([str(binary), *arguments, *map(str, inputs)], capture_output=True, text=True, env=env,
-                          timeout=1800)
+    result = subprocess.run([str(binary), *arguments, *map(str, inputs)], capture_output=True, text=True, env=env,
+                            timeout=1800)
+    # (port, this fork: why a reference names no tag, which tag_validate.c's
+    # lines have and ChupathingyCE's don't, left out of what the tests read)
+    result.stderr = re.sub(r" \((?:handle differs|wrong group|no data|no such tag)[^\n]*?\)(?=: )", "", result.stderr)
+    return result
 
 
 @pytest.mark.parametrize("target", TARGETS)
@@ -953,7 +986,9 @@ def test_conversions_write_nothing_over_the_tag_index(built, tmp_path):
     # write nothing there)
     result = run(binaries["ce"], [path], environment={"MAP_FUZZ_VERBOSE": "1"})
     assert result.returncode == 0, result.stderr[-4000:]
-    assert "has its own copy made: tag 'fuzz' (jpt!)" in result.stderr, result.stderr[-4000:]
+    # (the maps' name, "fuzz", is cut to "fu": with the globals in the tag
+    # index too, another of the damage effect's functions lies over its end)
+    assert re.search(r"has its own copy made: tag 'fu(zz)?' \(jpt!\)", result.stderr), result.stderr[-4000:]
     assert "the map loaded" in result.stderr, result.stderr[-4000:]
     result = run(binaries["ce"], [path], environment={"MAP_FUZZ_VERBOSE": "1", "MAP_FUZZ_CE_SCHEMA": "0"})
     assert result.returncode == 0, result.stderr[-4000:]
@@ -1216,12 +1251,13 @@ def test_halomd_last_tag_at_the_end_of_its_tag_data(built, tmp_path):
     cases = (((b"snde",), 7, True), ((b"wind",), 7, True), ((b"snde",), 609, False), ((b"ligh",), 7, False),
              ((b"snde", b"wind"), 7, False))
     for index, (groups, version, loads) in enumerate(cases):
-        data, offsets = ce_map_of_tags([(group, 0x48) for group in groups])
+        # (the globals before them: the last tag is one of these)
+        data, offsets = ce_map_of_tags([(group, 0x48) for group in groups], globals_last=False)
         tag_data_size = struct.unpack_from("<i", data, 0x14)[0]
         struct.pack_into("<i", data, 4, version)
         # (the first extra tag's data at the end of the tag data: the last
         # tag, unless there is another after it)
-        struct.pack_into("<I", data, offsets["instances"] + 0x20 * 2 + 0x14, base + tag_data_size)
+        struct.pack_into("<I", data, offsets["instances"] + 0x20 * 3 + 0x14, base + tag_data_size)
         path = tmp_path / f"end_{index}.map"
         path.write_bytes(data)
         result = run(binaries["ce"], [path], environment={"MAP_FUZZ_VERBOSE": "1"})
@@ -2050,8 +2086,11 @@ REFINERY_CASES = {
                                    "tags[1].reference says 'bitm' of a 'scnr' tag",
                                    "tags[3].reference says '????' of a 'sbsp' tag")),
     # (a tag class scrambled by a map protector)
+    # (port, this fork: OpenCE's ce_repairs_protection gives the tag the group
+    # the references to it name, where ChupathingyCE's loader drops them)
     "scrambled_tag_class": (ce_map_scrambled_class,
-                            ("scenery_palette[0].reference names e1770003, not a tag of scen: none",)),
+                            ("1 of 2 tags of no group given the one the references to them name",
+                             "map_fuzz: the map loaded")),
 }
 
 
