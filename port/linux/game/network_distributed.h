@@ -183,8 +183,8 @@ enum
 	ids from _distributed_message_mcc_grenades up outside MCC games */
 	_distributed_message_vehicle_riding_map = 107,
 
-	/* (108 to 112 are OpenCE's lobby chat, status and reply, which this fork
-	leaves out: their numbers stay taken) */
+	/* (108 to 112 are OpenCE's lobby chat, status and reply:
+	network_rules.h's NETWORK_RULES_LOBBY_FIRST_KIND on) */
 	/* permission to use a local shield look (network_host_policy.c sends it,
 	source/networking/opence_wire_game.c hears it). Older builds ignore it */
 	_distributed_message_shield_look = 113,

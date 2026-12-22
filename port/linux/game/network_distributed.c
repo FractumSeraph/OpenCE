@@ -5588,8 +5588,8 @@ static boolean distributed_kind_known(
 	byte type)
 {
 	/* (and 42's and 43's, 96 to 107, but 101 and 102, never used; and the
-	shield look's 113, but 108 to 112, OpenCE's lobby, which this fork leaves
-	out) */
+	shield look's 113, but 108 to 112, OpenCE's lobby kinds, come only
+	through network_distributed_lobby_message) */
 	return (type >= _distributed_message_player_prediction && type <= _distributed_message_pings) ||
 		(type >= _distributed_message_actor_states && type < NUMBER_OF_DISTRIBUTED_MESSAGES &&
 		type != 101 && type != 102 &&
