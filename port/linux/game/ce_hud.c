@@ -203,16 +203,6 @@ enum
 	BITMAP_SPRITE_SIZE = 0x20,
 	BITMAP_SIZE = 0x30,
 
-	/* the HUD digits, named by the first of the globals' interface bitmaps:
-	their bitmap, then their metrics in bytes (character width, screen
-	width, x and y offset, decimal point and colon width) */
-	GLOBALS_INTERFACE_BITMAPS_OFFSET = 0x140,
-	INTERFACE_BITMAPS_HUD_DIGITS_OFFSET = 0xb0,
-	TAG_REFERENCE_SIZE = 0x10,
-	HUD_NUMBER_SIZE = 0x64,
-	HUD_NUMBER_METRICS_OFFSET = 0x10,
-	HUD_NUMBER_METRIC_COUNT = 6,
-
 	/* a model shader (shader_model_definition, after the shader's 0x28
 	bytes): its flags, the first "detail after reflection" (every shader is
 	CE_SHADER_SIZE long at least: ce_shaders_check) */
@@ -383,39 +373,6 @@ static unsigned long ce_hud_read_long(
 	return *(unsigned long const *)data;
 }
 
-/* the bytes at a tag cache address, if all size of them are in the tag
-cache; else NULL (for the tags ce_hud_check does not check, read only for
-what Halo PC's flags ask: the bitmaps', the globals' and the digits') */
-static byte *ce_hud_tag_cache_pointer(
-	unsigned long address,
-	unsigned long size)
-{
-	if (address < CE_IMAGE_TAG_CACHE_BASE ||
-		!ce_range_within(address - CE_IMAGE_TAG_CACHE_BASE, size, CE_IMAGE_TAG_CACHE_SIZE))
-	{
-		return NULL;
-	}
-	return (byte *)xbox_pointer(address);
-}
-
-/* the tag of a group a tag reference names, if all size bytes of it are in
-the tag cache; else NULL */
-static byte *ce_hud_reference_tag(
-	byte const *reference,
-	unsigned long group_tag,
-	unsigned long size)
-{
-	long tag_index = (long)ce_hud_read_long(reference + TAG_REFERENCE_INDEX_OFFSET);
-	struct ce_tag_instance *instance;
-
-	if (tag_index == -1 || (tag_index & 0xffff) >= ce_hud_tag_count)
-		return NULL;
-	instance = (struct ce_tag_instance *)((byte *)ce_hud_tag_instances + (tag_index & 0xffff) * CE_TAG_INSTANCE_SIZE);
-	if (instance->group_tag != group_tag || instance->tag_index != (unsigned long)tag_index)
-		return NULL;
-	return ce_hud_tag_cache_pointer(instance->base_address, size);
-}
-
 /* the bitmap group a tag reference names in this map's tags, or NULL */
 static byte *ce_hud_bitmap_group(
 	byte const *reference)
@@ -532,47 +489,6 @@ static void ce_hud_items_placements(
 
 		ce_hud_block_placements(element + WEAPON_HUD_ITEMS_OFFSET, item_size, 0, FALSE,
 			element + WEAPON_HUD_BITMAP_OFFSET);
-	}
-}
-
-/* hud_number_scale: the HUD digits' metrics halved, rounding up, and their
-bitmap given Halo PC's half HUD scale, so that every number's digits are
-drawn at half size (hud_draw_numbers) and spaced for it */
-static void ce_hud_digits_halve(
-	void)
-{
-	long index;
-
-	for (index = 0; index < ce_hud_tag_count; index++)
-	{
-		struct ce_tag_instance *instance = (struct ce_tag_instance *)((byte *)ce_hud_tag_instances +
-			index * CE_TAG_INSTANCE_SIZE);
-		byte *globals, *interface_bitmaps, *digits, *bitmap_group;
-		long metric;
-
-		if (instance->group_tag != 'matg')
-			continue;
-		globals = ce_hud_tag_cache_pointer(instance->base_address, GLOBALS_INTERFACE_BITMAPS_OFFSET + TAG_BLOCK_SIZE);
-		if (!globals || (long)ce_hud_read_long(globals + GLOBALS_INTERFACE_BITMAPS_OFFSET + TAG_BLOCK_COUNT_OFFSET) < 1)
-			return;
-		interface_bitmaps = ce_hud_tag_cache_pointer(
-			ce_hud_read_long(globals + GLOBALS_INTERFACE_BITMAPS_OFFSET + TAG_BLOCK_ADDRESS_OFFSET),
-			INTERFACE_BITMAPS_HUD_DIGITS_OFFSET + TAG_REFERENCE_SIZE);
-		digits = interface_bitmaps ?
-			ce_hud_reference_tag(interface_bitmaps + INTERFACE_BITMAPS_HUD_DIGITS_OFFSET, 'hud#', HUD_NUMBER_SIZE) :
-			NULL;
-		if (!digits)
-			return;
-		for (metric = 0; metric < HUD_NUMBER_METRIC_COUNT; metric++)
-		{
-			int value = (signed char)digits[HUD_NUMBER_METRICS_OFFSET + metric];
-
-			digits[HUD_NUMBER_METRICS_OFFSET + metric] = (byte)(value >= 0 ? (value + 1) / 2 : value / 2);
-		}
-		bitmap_group = ce_hud_reference_tag(digits, 'bitm', BITMAP_GROUP_SIZE);
-		if (bitmap_group)
-			*(unsigned short *)(bitmap_group + BITMAP_GROUP_FLAGS_OFFSET) |= BITMAP_GROUP_HALF_HUD_SCALE_FLAG;
-		return;
 	}
 }
 
@@ -1398,8 +1314,13 @@ void ce_hud_tags_loaded(
 	ce_tags_guard_begin_loaded(tag_instances, tag_count);
 	if (ce_gearbox_map_relies_on(_ce_look_disable_bitmap_hud_scale_flags))
 		ce_hud_bitmap_scale_flags_clear(tag_instances, tag_count);
-	if (ce_gearbox_map_relies_on(_ce_look_hud_number_scale))
+	/* (this fork: once, for a map on ChupathingyCE's Chimera list or on
+	OpenCE's, which has Bigass Open v1.1 besides) */
+	if (ce_gearbox_map_relies_on(_ce_look_hud_number_scale) ||
+		(ce_hud_behaviours & BEHAVIOUR_FLAG(_ce_behaviour_hud_number_scale)))
+	{
 		ce_hud_number_scale(tag_instances, tag_count);
+	}
 	ce_hud_meter_bitmap_count = 0;
 	ce_hud_mixed_meter_bitmap_count = 0;
 	ce_hud_static_group_count = 0;
@@ -1430,8 +1351,6 @@ void ce_hud_tags_loaded(
 	placements below; this fork: their flags are cleared above, by
 	ChupathingyCE's Chimera list, ce_gearbox_maps.c, which has every map
 	OpenCE's _ce_behaviour_disable_bitmap_hud_scale_flags lists) */
-	if (ce_hud_behaviours & BEHAVIOUR_FLAG(_ce_behaviour_hud_number_scale))
-		ce_hud_digits_halve();
 	ce_hud_image = &image;
 	for (index = 0; index < tag_count; index++)
 	{

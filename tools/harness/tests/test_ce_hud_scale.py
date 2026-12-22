@@ -38,7 +38,10 @@ NEGATIVE_CONTROLS = {
     "bitmap-flags-kept": (("if (ce_gearbox_map_relies_on(_ce_look_disable_bitmap_hud_scale_flags))",
                            "if (FALSE)"), "ce_hud_tags_loaded", "bitmap-flags-cleared"),
     "items-by-flag-only":(("element + WEAPON_HUD_BITMAP_OFFSET);", "NULL);"), "ce_hud_items_placements", "items"),
-    "digits-rounded-down": (("(value + 1) / 2", "value / 2"), "ce_hud_digits_halve", "digits-halved"),
+    "digits-rounded-down": (("(*value + 1) / 2", "*value / 2"), "ce_hud_number_scale", "digits-halved"),
+    "digits-halved-again": (("ce_hud_number_scale(tag_instances, tag_count);",
+                             "ce_hud_number_scale(tag_instances, tag_count); ce_hud_number_scale(tag_instances, tag_count);"),
+                            "ce_hud_tags_loaded", "digits-halved"),
     "any-checksum": (("ce_hud_behaviour_maps[index].tags_checksum == tags_checksum &&", ""),
                      "ce_hud_map_identity", "behaviours"),
     # (no "numbers-kept" control since ChupathingyCE 0.8.0d: ce_hud leaves a

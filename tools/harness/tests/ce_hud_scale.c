@@ -96,8 +96,11 @@ static void ce_contained(char const *format, ...) { (void)format; }
 which says for the map loaded whether its bitmaps' HUD scale flags are
 cleared: set by a case, for that look alone) */
 static boolean test_map_clears_bitmap_flags;
+/* (and whether its HUD numbers are halved: a map on both lists) */
+static boolean test_map_halves_numbers;
 #define ce_gearbox_map_relies_on(look) \
-	(test_map_clears_bitmap_flags && !strcmp(#look, "_ce_look_disable_bitmap_hud_scale_flags"))
+	((test_map_clears_bitmap_flags && !strcmp(#look, "_ce_look_disable_bitmap_hud_scale_flags")) || \
+		(test_map_halves_numbers && !strcmp(#look, "_ce_look_hud_number_scale")))
 
 #include "under_test.inc"
 
@@ -277,12 +280,12 @@ static void world(
 
 	/* the HUD digits: 9, 8, -3, 0, 5 and 0 wide, their bitmap the digits' */
 	put_block(GLOBALS + GLOBALS_INTERFACE_BITMAPS_OFFSET, 1, INTERFACE_BITMAPS);
-	put_reference(INTERFACE_BITMAPS + INTERFACE_BITMAPS_HUD_DIGITS_OFFSET, _tag_digits);
+	put_reference(INTERFACE_BITMAPS + GLOBALS_INTERFACE_HUD_DIGITS_OFFSET, _tag_digits);
 	put_reference(DIGITS, _tag_bitmap_digits);
-	at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[0] = 9;
-	at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[1] = 8;
-	at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[2] = (byte)-3;
-	at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[4] = 5;
+	at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[0] = 9;
+	at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[1] = 8;
+	at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[2] = (byte)-3;
+	at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[4] = 5;
 }
 
 /* the map's HUD converted, as a map of this name and checksum */
@@ -348,8 +351,8 @@ int main(int argc, char **argv)
 	CASE("digits-kept")
 	{
 		load("bigass_v3", 0x12345678);
-		CHECK(at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[0] == 9 && !(bitmap_flags(BITMAP_DIGITS) &
-			BITMAP_GROUP_HALF_HUD_SCALE_FLAG), "metrics %d, flags %04x", at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[0],
+		CHECK(at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[0] == 9 && !(bitmap_flags(BITMAP_DIGITS) &
+			BITMAP_GROUP_HALF_HUD_SCALE_FLAG), "metrics %d, flags %04x", at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[0],
 			bitmap_flags(BITMAP_DIGITS));
 		return 0;
 	}
@@ -358,15 +361,20 @@ int main(int argc, char **argv)
 	CASE("digits-halved")
 	{
 		signed char const expected[6] = { 5, 4, -1, 0, 3, 0 };
-		long metric;
+		long metric, both;
 
-		load("BigAss_V3", 0x852EE757);
-		for (metric = 0; metric < 6; metric++)
+		/* (OpenCE's list alone, then both lists: halved once) */
+		for (both = 0; both < 2; both++)
 		{
-			CHECK((signed char)at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[metric] == expected[metric], "metric %ld: %d",
-				metric, (signed char)at(DIGITS + HUD_NUMBER_METRICS_OFFSET)[metric]);
+			test_map_halves_numbers = both != 0;
+			load("BigAss_V3", 0x852EE757);
+			for (metric = 0; metric < 6; metric++)
+			{
+				CHECK((signed char)at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[metric] == expected[metric], "metric %ld: %d",
+					metric, (signed char)at(DIGITS + HUD_NUMBER_WIDTHS_OFFSET)[metric]);
+			}
+			CHECK(bitmap_flags(BITMAP_DIGITS) & BITMAP_GROUP_HALF_HUD_SCALE_FLAG, "flags %04x", bitmap_flags(BITMAP_DIGITS));
 		}
-		CHECK(bitmap_flags(BITMAP_DIGITS) & BITMAP_GROUP_HALF_HUD_SCALE_FLAG, "flags %04x", bitmap_flags(BITMAP_DIGITS));
 		return 0;
 	}
 	/* disable_bitmap_hud_scale_flags (frogfoot v1.1, on ChupathingyCE's

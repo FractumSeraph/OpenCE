@@ -4607,10 +4607,12 @@ static void *browser_thread(void *unused)
 	(void)unused;
 	for (;;)
 	{
-		/* (port, this fork: the usage check-in, with or without a game list) */
-		usage_checkin_update();
 		int allowed = site_allowed();
 
+		/* (port, this fork: the usage check-in, with or without a game list;
+		none with internet play off, as the rest) */
+		if (config_boolean("network.online"))
+			usage_checkin_update();
 		if (config_string("network.browser_url")[0])
 		{
 #ifdef HALO_DELTA_IDENTITY

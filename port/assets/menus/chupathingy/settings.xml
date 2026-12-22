@@ -83,10 +83,10 @@ ABOUT, is setup_entry.xml's. -->
 		<child widget="chupathingy/settings/about_text"/>
 	</widget>
 	<!-- (ABOUT's: this build and its platform, its license and that it is
-	no one else's, under the picture's helmet; menu_functions.c fills it on
-	that row, empty on others. about__0.png is port/art/icon.svg drawn 100
-	units square, centered at the top of a clear 279 by 202 picture, at 4x:
-	rsvg-convert -w 400 -h 400, placed at 358, 24 of 1116 by 808) -->
+	no one else's, under the picture's icon; menu_functions.c fills it on
+	that row, empty on others. about__0.png is this fork's icon, 100 units
+	square, centered at the top of a clear 279 by 202 picture, at 4x:
+	tools/fractum_icon.py) -->
 	<widget name="chupathingy/settings/about_text" type="text" controller="1" left="288" top="197" width="279" height="110" font="ui\small_ui" color="#FF2896FF" align="center">
 	</widget>
 	<bitmap name="chupathingy/settings/pictures">

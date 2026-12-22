@@ -12,6 +12,8 @@ port/assets/icon/fractum-halo.png (a ring and its moon on a starfield,
   Android download page name;
 - the desktop windows' (port/assets/icon/fractum-halo-256.png, which
   tools/embed_assets.py embeds and sdl_platform.c gives the window);
+- the settings' ABOUT picture (port/assets/menus/chupathingy/settings/
+  about__0.png, where ChupathingyCE's has its own icon: settings.xml);
 - halo.exe's (port/windows/fractum-halo.ico, which port/windows/halo.rc puts
   in it);
 - the Mac application's (port/macos/FractumHalo.icns, which port/macos/bundle.py
@@ -37,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ARTWORK = ROOT / "port/assets/icon/fractum-halo.png"
 PWA = ROOT / "port/web/assets/pwa"
 WINDOW_ICON = ROOT / "port/assets/icon/fractum-halo-256.png"
+ABOUT_PICTURE = ROOT / "port/assets/menus/chupathingy/settings/about__0.png"
 WINDOWS_ICON = ROOT / "port/windows/fractum-halo.ico"
 WINDOWS_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
 MAC_ICON = ROOT / "port/macos/FractumHalo.icns"
@@ -120,6 +123,14 @@ def write_android(artwork: Image.Image) -> None:
           f"{len(DENSITIES)} densities")
 
 
+def about_picture(artwork: Image.Image) -> Image.Image:
+    """the ring and moon 100 units square, centered at the top of a clear 279
+    by 202 picture, at 4x"""
+    picture = Image.new("RGBA", (1116, 808), (0, 0, 0, 0))
+    picture.paste(ring_cutout(artwork).resize((400, 400), Image.LANCZOS), (358, 24))
+    return picture
+
+
 def main() -> None:
     artwork = Image.open(ARTWORK).convert("RGB")
     assert artwork.size[0] == artwork.size[1], "the artwork is square"
@@ -132,6 +143,7 @@ def main() -> None:
     maskable.paste(artwork.resize((inner, inner), Image.LANCZOS), ((512 - inner) // 2, (512 - inner) // 2))
     maskable.save(PWA / "icon-maskable-512.png", optimize=True)
     artwork.resize((256, 256), Image.LANCZOS).save(WINDOW_ICON, optimize=True)
+    about_picture(artwork).save(ABOUT_PICTURE, optimize=True)
     artwork.save(WINDOWS_ICON, sizes=[(size, size) for size in WINDOWS_SIZES])
     artwork.save(MAC_ICON)
     write_android(artwork)
