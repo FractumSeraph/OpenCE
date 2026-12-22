@@ -44,7 +44,6 @@ bound NUMBER_OF_UNIT_GRENADE_TYPES enum a0462dbcbdd9
 bound OBJECT_NAME_BYTES MAXIMUM_OBJECT_NAMES_PER_SCENARIO / 8
 bound P2P_PLAYER_KEY_HASH_SIZE 16
 define DISTRIBUTED_ANGULAR_VELOCITY_BOUND 1000.0f
-bound PREVIEW_ROWS 8
 define DISTRIBUTED_ANGULAR_VELOCITY_SCALE 4096.0f
 define DISTRIBUTED_TIME_WINDOW_TICKS (15 * TICKS_PER_SECOND)
 define DISTRIBUTED_UNIT_SCALE 32767.0f
@@ -215,7 +214,6 @@ enum _message_client_loaded 24
 enum _message_client_map_is_precached_pregame 19
 enum _message_client_ping 1
 enum _message_client_player_settings_request 16
-enum _message_client_preview 126
 enum _message_client_remove_player_request_ingame 27
 enum _message_client_remove_player_request_postgame 32
 enum _message_client_remove_player_request_pregame 14
@@ -235,7 +233,6 @@ enum _message_server_pong 3
 enum _message_server_postgame_keep_alive 11
 enum _message_server_pregame_countdown 7
 enum _message_server_pregame_keep_alive 10
-enum _message_server_preview 127
 enum _message_server_remove_player_ingame 22
 enum _message_server_switch_to_pregame 30
 enum _vehicle_riding_deck_cabin_bit 3
@@ -394,5 +391,3 @@ struct mcc_load_message 587f305ba598
 struct mcc_share_entry 66c2657ada44
 struct mcc_share_request 327320bc7edb
 struct mcc_share_response 3c288efa85b1
-struct preview_packet eb26bd0f7d40
-struct preview_row f160ea565ecc
