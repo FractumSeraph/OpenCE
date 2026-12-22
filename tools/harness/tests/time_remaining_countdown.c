@@ -6,7 +6,7 @@
 /* game_engine.c's countdown of a time limit's end
 (game_engine_update_time_remaining): each local player's HUD messages get
 20:00, 15:00, 10:00, each minute from 5:00 to 1:00 and :30, then a line a second from :05, from the game time this
-machine has, as the player's setting says, on a Custom Edition or Halo PC map alone (ChupathingyCE's) */
+machine has, as the player's setting says, on a Custom Edition, Halo PC or MCC map alone (ChupathingyCE's) */
 
 #define TICKS_PER_SECOND 30
 #define NUMBEROF(array) ((long)(sizeof(array) / sizeof((array)[0])))
@@ -38,7 +38,7 @@ static struct game_variant_options options;
 static long now_ticks;
 /* (display.time_remaining's default: on; a Custom Edition map's tags, whose
 multiplayer_game_text has string 189) */
-static boolean infection, setting = TRUE, string_list_loaded = TRUE, ce_tags = TRUE;
+static boolean infection, setting = TRUE, string_list_loaded = TRUE, ce_tags = TRUE, mcc_tags;
 static long string_count = 200;
 static long infection_ticks;
 
@@ -103,6 +103,7 @@ static long string_list_loaded_named(const char *name)
 	return string_list_loaded ? 7 : NONE;
 }
 #define CACHE_FILE_TAGS_ARE_CE() ce_tags
+#define mcc_cache_tags_loaded() mcc_tags
 static struct string_list
 {
 	struct
@@ -324,6 +325,15 @@ int main(int argc, char **argv)
 		add(0);
 		play(0, 1800, 1);
 		CHECK(line_count == 0, "%d lines on an Xbox map", line_count);
+	}
+	CASE("mcc-map")
+	{
+		/* an MCC map's tags: MCC's Halo has the lines too */
+		ce_tags = FALSE;
+		mcc_tags = TRUE;
+		add(0);
+		play(0, 1800, 1);
+		CHECK(line_count > 0, "no lines on an MCC map");
 	}
 
 	return 0;

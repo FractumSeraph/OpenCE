@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, enum_with, function, mutated, read, run
 
 CASES = ['counts-down', 'setting-off', 'no-time-limit', 'longer-game', 'long-game', 'client-steps', 'joined-late',
-         'game-over-early', 'next-game', 'infection', 'no-strings', 'short-list', 'xbox-map']
+         'game-over-early', 'next-game', 'infection', 'no-strings', 'short-list', 'xbox-map', 'mcc-map']
 
 
 def generated(fault=None):
@@ -70,7 +70,9 @@ def test_case(case):
     # (a line again for the same second, as a client stepping ticks would)
     ('client-steps', ('second < game_engine_time_remaining_second', 'second <= game_engine_time_remaining_second')),
     # (an Xbox map's tags counted down too)
-    ('xbox-map', (' || !CACHE_FILE_TAGS_ARE_CE()', '')),
+    ('xbox-map', ('(!CACHE_FILE_TAGS_ARE_CE() && !mcc_cache_tags_loaded())', '0')),
+    # (MCC's maps left out)
+    ('mcc-map', (' && !mcc_cache_tags_loaded()', '')),
     # (string 189 read from a list too short for it)
     ('short-list', ('->strings.count > 189', '->strings.count >= 189')),
     # (no words without the text tag)

@@ -111,7 +111,8 @@ static long distributed_received_times[MAXIMUM_SENDERS][NUMBER_OF_DISTRIBUTED_ME
     rules = (ROOT / "port/linux/game/network_rules.h").read_text()
     code += enum_with((ROOT / "port/linux/game/mcc_network_messages.h").read_text(),
                       "_distributed_message_mcc_grenades") + "\n"
-    for name in ("NETWORK_RULES_HEADER_SIZE", "NETWORK_RULES_AIM_ASSIST_SIZE"):
+    for name in ("NETWORK_RULES_HEADER_SIZE", "NETWORK_RULES_AIM_ASSIST_SIZE", "NETWORK_RULES_SHIELD_LOOK_KIND",
+                 "NETWORK_RULES_SHIELD_LOOK_SIZE"):
         code += re.search(r"^#define " + name + r" .*$", rules, re.M).group(0) + "\n"
     code += "#include <stdint.h>\n"
     code += function((ROOT / "port/linux/game/network_rules.c").read_text(), "network_rules_stamp_window")
@@ -120,6 +121,9 @@ struct network_rules_layout {int epoch_kind;};
 static struct network_rules_layout const *distributed_wire_layout(void){static struct network_rules_layout layout;return &layout;}
 static int network_objects_client_synchronized(void){return 1;}
 static int distributed_legacy_host(void){return 0;}
+/* (OpenCE's shield look permission: test_opence_wire.py's) */
+static int network_rules_shield_look_read(byte const *b,int n,int unreliable,int *allowed){(void)b;(void)n;(void)unreliable;(void)allowed;return 0;}
+static void opence_wire_shield_look_heard(int allowed){(void)allowed;}
 static int network_rules_client_takes_unsynchronized(int type,int stream,int batch){(void)type;(void)stream;(void)batch;return 1;}
 '''
     code += checkpoint_reset or "static void distributed_reset_checkpoint_state(boolean receive){(void)receive;}\n"

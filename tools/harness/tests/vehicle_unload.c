@@ -24,6 +24,8 @@ static struct unit_datum units[] = {
 static unsigned exited;
 
 #define unit_get(index) (&units[index])
+/* (this fork: a vehicle deleted since the script had it is none) */
+#define object_try_and_get(index) ((index) == NONE ? NULL : &units[index])
 #define unit_definition_get(index) ((void)(index), &definition)
 #define object_iterator_new(it, mask, flags) ((it)->index = NONE)
 #define object_iterator_next(it) (++(it)->index < (long)(sizeof(units) / sizeof(units[0])) ? &units[(it)->index] : NULL)
@@ -51,5 +53,7 @@ int main(void)
 	CHECK(vehicle_scripting_unload(0, "passenger") == 1 && exited == FLAG(3), "wrong passenger");
 	exited = 0;
 	CHECK(vehicle_scripting_unload(0, "") == 2 && exited == (FLAG(2) | FLAG(3)), "wrong riders");
+	exited = 0;
+	CHECK(vehicle_scripting_unload(NONE, "") == 0 && !exited, "unloaded a deleted vehicle");
 	return 0;
 }
