@@ -3955,6 +3955,7 @@ void network_test_update(
 				platform_log("network test: searching for games");
 			}
 		}
+#ifdef HALO_GAME_BROWSER /* (this fork: the browser build has no game list to preview from) */
 		/* (debug.network_test_preview: a game under way looked at first, its
 		players as its host's roster preview says them) */
 		else if (!network_test.joined && network_test.preview_seconds < network_test.preview_time)
@@ -3993,6 +3994,7 @@ void network_test_update(
 				}
 			}
 		}
+#endif
 		else if (!network_test.joined && network_game_client_join_first_available_game())
 		{
 			network_test.joined = TRUE;
