@@ -429,6 +429,9 @@ def test_host_hears_of_failed_joins():
     timeout = peers[peers.index("elapsed(peer->offered_time, PUNCH_TIMEOUT)"):]
     timeout = timeout[:timeout.index("drop_peer(")]
     assert "!peer->is_host && p2p.hosting" in timeout and "p2p.failed_joins++" in timeout
+    # (this fork's and OpenCE's server browsers probe a host with a join's own
+    # request: p2p_tunnel_check.c checks that only a player's counts)
+    assert "peer->asked_time - peer->offered_time > FAILED_JOIN_ASKED" in timeout
     take = re.search(r"^int p2p_take_failed_joins\(.*?^\}", p2p, re.M | re.S).group(0)
     assert "pthread_mutex_lock(&p2p_lock)" in take and "p2p.failed_joins = 0" in take
     guide = (root / "port/linux/game/guide.c").read_text()

@@ -199,6 +199,10 @@ enum
 	round trip timed over this many pings, and given up after this long */
 	PROBE_PINGS = 3,
 	PROBE_TIMEOUT = 15000,
+	/* a host's failed join is told of only if its request was still
+	repeated this long after it was answered (update_peers): a probe makes
+	the same request, and gives up after PROBE_TIMEOUT */
+	FAILED_JOIN_ASKED = PROBE_TIMEOUT + 5000,
 	STREAM_LINGER_TIME = 10000,
 	PROXY_IDLE_TIME = 60000,
 	STUN_RETRY_INTERVAL = 500,
@@ -284,6 +288,8 @@ struct peer
 	short proxies[MAXIMUM_PEER_PROXIES];
 	int proxy_count;
 	unsigned long offered_time;
+	/* when its request was last repeated (p2p_peer_reoffered; 0: never) */
+	unsigned long asked_time;
 	unsigned long heard_time;
 	unsigned long endpoint_heard_time;
 	unsigned long sent_time;
@@ -1710,6 +1716,7 @@ int p2p_peer_reoffered(const unsigned char *peer_identifier, const unsigned char
 
 	if (!peer || memcmp(peer->secret, secret, P2P_SHA256_SIZE))
 		return 0;
+	peer->asked_time = p2p_now();
 	add_candidates(peer, candidates, count);
 	if (count || webrtc->ufrag[0])
 	{
@@ -1847,9 +1854,15 @@ static void update_peers(void)
 		}
 		else if (elapsed(peer->offered_time, PUNCH_TIMEOUT))
 		{
-			/* (a player's: a join this host answered) */
-			if (!peer->is_host && p2p.hosting)
+			/* (a player's: a join this host answered. This fork's and
+			OpenCE's server browsers time their pings with the same request
+			(p2p_probe_start), which nothing in it tells from a join's: only
+			one repeated for longer than a probe lasts is a player's) */
+			if (!peer->is_host && p2p.hosting && peer->asked_time &&
+				peer->asked_time - peer->offered_time > FAILED_JOIN_ASKED)
+			{
 				p2p.failed_joins++;
+			}
 			drop_peer(peer, "could not connect (a strict NAT on this side, the other or both; "
 				"network.allow_upnp, or network.tunnel_port forwarded on either router, can help)");
 		}

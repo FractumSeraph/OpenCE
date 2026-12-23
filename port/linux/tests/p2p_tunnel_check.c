@@ -245,12 +245,61 @@ static void check_chosen_port_falls_back(void)
 	p2p.tunnel_port = 0;
 }
 
+/* a player whose request goes on for as long as the tunnel is tried, and
+which never gets through, is a failed join the host is told of; a server
+browser's probe (the same request, given up after PROBE_TIMEOUT) and a
+player that got through are not */
+static int failed_joins_after(unsigned char id, unsigned long asked_for, int gets_through)
+{
+	unsigned char joiner[P2P_IDENTIFIER_SIZE] = { 0x51, 0x52, 0 };
+	unsigned char secret[P2P_SHA256_SIZE];
+	struct p2p_candidate address;
+	struct peer *peer;
+	unsigned long start;
+
+	joiner[2] = id;
+	memset(&address, 0, sizeof(address));
+	address.address = 0x096433C6;
+	address.port = 0x4444;
+	set_up(0);
+	p2p.peers[0].used = 0;
+	p2p.hosting = 1;
+	p2p.failed_joins = 0;
+	memset(secret, id, sizeof(secret));
+	offer(joiner, secret, &address, 1);
+	peer = find_peer(joiner);
+	check(peer != NULL, "the asking machine is taken");
+	start = clock_now;
+	while (peer && peer->used && clock_now - start < PUNCH_TIMEOUT + 2000)
+	{
+		/* (the joiner's signalling repeats its request every 2 seconds) */
+		if ((clock_now - start) % 2000 == 0 && clock_now != start && clock_now - start <= asked_for)
+			reoffer(joiner, secret, &address, 1);
+		if (gets_through && clock_now - start == 25000)
+			peer_heard(peer, &address, 1);
+		update_peers();
+		clock_now += 100;
+	}
+	return p2p_take_failed_joins();
+}
+
+static void check_failed_joins_are_players(void)
+{
+	check(failed_joins_after(0x61, PUNCH_TIMEOUT, 0) == 1, "a player that never got through is a failed join");
+	check(p2p_take_failed_joins() == 0, "a failed join is told of once");
+	check(failed_joins_after(0x62, PROBE_TIMEOUT, 0) == 0, "a server browser's probe is no failed join");
+	check(failed_joins_after(0x63, PROBE_TIMEOUT + 3000, 0) == 0, "nor is a probe whose last request came late");
+	check(failed_joins_after(0x64, 0, 0) == 0, "nor is a request made once");
+	check(failed_joins_after(0x65, PUNCH_TIMEOUT, 1) == 0, "nor is a player that got through");
+}
+
 int main(void)
 {
 	check_reads_pass_bad_datagrams();
 	check_home_address_stays_home();
 	check_pings_to_unanswered_addresses();
 	check_chosen_port_falls_back();
+	check_failed_joins_are_players();
 	if (failures)
 		return 1;
 	printf("PASS\n");
