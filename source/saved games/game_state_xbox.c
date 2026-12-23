@@ -618,7 +618,7 @@ static __inline boolean game_state_get_persistent_storage_path(
 {
 	boolean result;
 
-	result = player_ui_get_path_to_local_player_profile_directory(0, path) != FALSE;
+	result = HALO2_ELSE((HALO2_MODE() ? halo2_profile_directory(path) : player_ui_get_path_to_local_player_profile_directory(0, path) != FALSE), player_ui_get_path_to_local_player_profile_directory(0, path) != FALSE);
 
 	return result;
 }
@@ -660,7 +660,7 @@ static HANDLE game_state_open_persistent_storage(
 		{
 			game_state_get_persistent_storage_path(path);
 		}
-		strcat(path, "savegame.bin");
+		strcat(path, HALO2_ELSE((HALO2_MODE() ? halo2_save_file_name() : "savegame.bin"), "savegame.bin"));
 
 		/* port: the Load Game list asks about every profile. Only creating
 		a profile or saving over a checkpoint may resize another build's save. */
@@ -967,7 +967,7 @@ boolean game_state_read_persistent_storage_header_in(
 	strcpy(path, directory);
 	if (path[length - 1] != '\\')
 		strcat(path, "\\");
-	strcat(path, "savegame.bin");
+	strcat(path, HALO2_ELSE((HALO2_MODE() ? halo2_save_file_name() : "savegame.bin"), "savegame.bin"));
 	file = CreateFileA(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
 	if (file == INVALID_HANDLE_VALUE)
 		return FALSE;
@@ -1004,7 +1004,7 @@ void *game_state_read_persistent_storage_image(
 
 	if (!game_state_get_persistent_storage_path(path))
 		return NULL;
-	strcat(path, "savegame.bin");
+	strcat(path, HALO2_ELSE((HALO2_MODE() ? halo2_save_file_name() : "savegame.bin"), "savegame.bin"));
 	file = CreateFileA(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
 	if (file == INVALID_HANDLE_VALUE)
 		return NULL;

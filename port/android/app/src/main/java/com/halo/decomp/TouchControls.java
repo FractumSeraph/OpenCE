@@ -329,7 +329,7 @@ public final class TouchControls extends View implements SensorEventListener, In
         rotaryWeapon = preferences.getBoolean(KEY_ROTARY_WEAPON, false);
         refreshInputDevices();
         setFocusable(false);
-        setContentDescription("Halo touch controller");
+        setContentDescription("Chupathingy touch controls");
         setOnApplyWindowInsetsListener((view, insets) -> {
             // (only the toolbar moves: the fingers stay held as the system bars come and go)
             int right = insetRight;

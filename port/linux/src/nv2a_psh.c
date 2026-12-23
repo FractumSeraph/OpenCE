@@ -902,6 +902,10 @@ static void opensauce_lightmap_stage(struct xgpu_text *text, const struct nv2a_p
 		"\t}\n");
 }
 
+#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#include "h3_sky_layer.h"
+#endif
+
 char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 {
 	const DWORD *state = key->combiner_state;
@@ -949,6 +953,10 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 		xgpu_text_append(&text, "uniform %s tex%d;\n", sampler_declaration(key->sampler_type[stage]), stage);
 	if (key->source_blend)
 		xgpu_text_append(&text, "uniform vec4 blend_constant;\n");
+#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+	if (key->hdr > NUMBER_OF_XGPU_HDR_TAGS)
+		xgpu_text_append(&text, "%s", h3_sky_layer_functions);
+#endif
 	if (key->opensauce_lightmap)
 		opensauce_lightmap_declarations(&text);
 	if (key->opensauce_model && key->per_pixel_lighting)
@@ -1085,6 +1093,12 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 	}
 	if (*config_string("debug.gpu_debug_expression"))
 		xgpu_text_append(&text, "\tresult = vec4(vec3(%s), 1.0);\n", config_string("debug.gpu_debug_expression"));
+#ifdef HALO_HALO2
+	/* (a test) HALO_H3_MODEL_DEBUG_EXPR: a Halo 3 level's model draws only (the light-at-a-quarter ones, the float frame's
+	tag) - their output replaced by the expression (then times 4 as theirs is) */
+	else if (key->hdr == NUMBER_OF_XGPU_HDR_TAGS && getenv("HALO_H3_MODEL_DEBUG_EXPR") && *getenv("HALO_H3_MODEL_DEBUG_EXPR"))
+		xgpu_text_append(&text, "\tresult = vec4(vec3(%s), 1.0);\n", getenv("HALO_H3_MODEL_DEBUG_EXPR"));
+#endif
 	if (config_boolean("debug.gpu_debug_texture0"))
 		xgpu_text_append(&text, "\tresult = vec4(t0.rgb, 1.0);\n");
 	if (config_boolean("debug.gpu_debug_flat"))
@@ -1111,6 +1125,19 @@ char *nv2a_pixel_shader_to_glsl(const struct nv2a_pixel_shader_key *key)
 	else if (key->hdr == _xgpu_hdr_tag_light)
 		xgpu_text_append(&text, "\tfragment_color.rgb = hdr_glow(fragment_color.rgb, " XGPU_HDR_LIGHT_KNEE ", "
 			XGPU_HDR_LIGHT_CEILING ");\n");
+#ifdef HALO_HALO2
+	/* (a Halo 3 level's model drawn with its light at a quarter, into the float frame, not capped;
+	the tag after xgpu_tone_map.h's, d3d8_gl.c's h3 model scale) */
+	else if (key->hdr == NUMBER_OF_XGPU_HDR_TAGS)
+		xgpu_text_append(&text, "\tfragment_color.rgb *= 4.0;\n");
+#ifndef HALO_GL_ES
+	/* (a Halo 3 sky's layer through its own atmosphere, before it is blended: h3_sky_layer.h) */
+	else if (key->hdr == H3_SKY_LAYER_TAG)
+		xgpu_text_append(&text, "\tfragment_color.rgb = h3_sky_layer(fragment_color.rgb, true);\n");
+	else if (key->hdr == H3_SKY_LAYER_ADDED_TAG)
+		xgpu_text_append(&text, "\tfragment_color.rgb = h3_sky_layer(fragment_color.rgb, false);\n");
+#endif
+#endif
 	/* (port, this fork: a blend's source factor that is a constant, taken
 	into the shader: source_blend) */
 	if (key->source_blend)

@@ -360,8 +360,7 @@ public class LauncherActivity extends Activity {
         layout.addView(title);
 
         TextView message = new TextView(this);
-        message.setText("This phone's GPU, " + choice.gpu + ", can run the game's Vulkan renderer with Turnip, an "
-            + "open-source driver for Adreno GPUs. It downloads once, about "
+        message.setText("Downloading a graphics driver, about "
             + ((choice.driver.size + (1 << 19)) >> 20) + " MB.");
         message.setTextColor(Color.rgb(200, 205, 210));
         message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -414,7 +413,7 @@ public class LauncherActivity extends Activity {
         layout.setBackgroundColor(Color.rgb(12, 16, 20));
 
         TextView title = new TextView(this);
-        title.setText("Halo needs its game data");
+        title.setText("Add your Halo maps");
         title.setTextColor(Color.WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, round ? 16 : 24);
         title.setGravity(Gravity.CENTER);

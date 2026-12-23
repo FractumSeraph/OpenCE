@@ -403,6 +403,9 @@ short director_desired_perspective(
 				third_person_on_enter = TEST_FLAG(seat->flags, _unit_seat_third_person_on_enter_bit);
 				if (TEST_FLAG(seat->flags, _unit_seat_third_person_camera_bit))
 					following = TRUE;
+				HALO2({ /* port: every seat of a Halo 3 vehicle is third person (the Mongoose's
+					passenger seat, its stand-in's, was first person) */ boolean h3_vehicle_seat_third_person(long vehicle_index);
+					if (h3_vehicle_seat_third_person(unit->object.parent_object_index)) following = TRUE; })
 				if (third_person_on_enter)
 				{
 					if (unit->unit.animation.state == _unit_state_entering_seat)
@@ -434,6 +437,11 @@ short director_desired_perspective(
 		*perspective = _director_perspective_third_person;
 		following = TRUE;
 	}
+	/* port: a Halo 3 turret carried off its mount (missile pod,
+	flamethrower) seen from behind, as Halo 3 shows it: no first-person model
+	for it in the maps (h3_weapon_camera.c) */
+	HALO2({ boolean h3_weapon_camera_following(long unit_index); if (h3_weapon_camera_following(unit_index)) {
+		*perspective = _director_perspective_third_person; following = TRUE; } })
 	/* port: Stubbs mode's camera behind Stubbs, the same for drawing and
 	aiming (port/linux/game/stubbs_player.c) */
 	if (stubbs_mode_active() && stubbs_player_camera_following(unit_index, perspective))
@@ -716,6 +724,7 @@ static void director_rotate_cameras(
 	return;
 }
 
+HALO2(boolean h3_chase_camera_cut(long unit_index);)
 static void director_choose_game_perspective(
 	short local_player_index,
 	boolean force)
@@ -746,7 +755,7 @@ static void director_choose_game_perspective(
 				director_set_camera(
 					local_player_index,
 					(director_camera_update_proc)following_camera_update,
-					!force);
+					!force HALO2(&& !h3_chase_camera_cut(unit_index)));
 			}
 		}
 		else if (force || director->camera_proc == (director_camera_update_proc)following_camera_update)
@@ -1005,7 +1014,7 @@ static boolean director_update_controls(
 		}
 		else
 		{
-			byte ticks = gamepad->buttons[_gamepad_analog_button_black];
+			byte ticks = gamepad->buttons[_gamepad_analog_button_black]; HALO2({ /* port: not in Halo 3, where the button is RB (enter/leave a seat); h3_spec_vehicles.c */ boolean h3_camera_switch_by_pad(void); if (!h3_camera_switch_by_pad()) ticks = 0; })
 			/* The hold count is in 30 Hz ticks (input_xbox.c) and this runs
 			once a frame, several frames a tick: switch once per second held,
 			on the frame the count reaches it. */

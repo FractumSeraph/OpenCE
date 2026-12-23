@@ -188,6 +188,8 @@ def main() -> int:
     parser.add_argument("--window-rebase", action="store_true",
                         help="windows: the Xbox memory window wherever it fits (configure.py --window-rebase), "
                         "as Chupathingy32's Windows build has it")
+    parser.add_argument("--halo2", action="store_true",
+                        help="a 64-bit server with Halo 2 mode (configure.py --halo2), for a Halo 2 server's image")
     args = parser.parse_args()
     server = args.platform.startswith("server-")
     # (the repository whose releases are these builds, as GitHub names the one
@@ -201,10 +203,12 @@ def main() -> int:
     if args.config == "profile" and args.platform not in PROFILE_PLATFORMS:
         parser.error(f"{args.platform} has no profiling build (configure.py --profile): "
                      f"{', '.join(sorted(PROFILE_PLATFORMS))} have one")
+    if args.halo2 and args.platform not in ("server-x64", "server-arm64"):
+        parser.error("--halo2 is for the 64-bit servers (the desktop builds always have it)")
     if args.alpine:
         if not server:
             parser.error("--alpine builds the servers only")
-        return alpine_build(args.platform, args.config)
+        return alpine_build(args.platform, args.config, args.halo2)
 
     configure = [sys.executable, "configure.py", "--portable"]
     if server:
@@ -222,6 +226,10 @@ def main() -> int:
         configure += ["--compiler-launcher", launcher]
     if args.without_ragdolls:
         configure.append("--without-ragdolls")
+    # (the desktop 64-bit builds carry Halo 2 mode, which stays off until
+    # the player picks it: configure.py --halo2)
+    if args.platform in ("macos", "linux64", "windows64") or args.halo2:
+        configure.append("--halo2")
     if args.window_rebase:
         if args.platform != "windows":
             parser.error("--window-rebase builds the 32-bit Windows build only")
@@ -460,7 +468,7 @@ def ffmpeg_built(platform: str) -> bool:
                for path in folder.glob(pattern))
 
 
-def alpine_build(platform: str, config: str) -> int:
+def alpine_build(platform: str, config: str, halo2: bool = False) -> int:
     """the server, built by this script in Alpine's container of its
     architecture with the checkout mounted in it (and its compile cache,
     with CCACHE_DIR in the checkout)"""
@@ -477,7 +485,7 @@ def alpine_build(platform: str, config: str) -> int:
     # (the checkout's commit, which git in the container may not read: the
     # checkout's owner is another user there)
     environment += ["-e", f"HALO_COMMIT={commit()}"]
-    script = f"apk add --no-cache -q {' '.join(ALPINE_PACKAGES)} && python3 tools/ci_build.py {platform} {config}"
+    script = f"apk add --no-cache -q {' '.join(ALPINE_PACKAGES)} && python3 tools/ci_build.py {platform} {config}{' --halo2' if halo2 else ''}"
     # (--pull=always: the image is one tag for every architecture, and Docker
     # runs one already there as it is, so after an x86 build the x64 one
     # would build in the x86 container)

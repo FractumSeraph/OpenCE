@@ -227,6 +227,7 @@ static game_state_before_load_proc before_load_procs[] =
 	/* port: (and the inputs their functions were computed from are not
 	theirs: objects.c's object_function_inputs) */
 	object_function_inputs_forget,
+	HALO2(/* port: a Halo 2 level's physics props found again: their bodies are not these (ragdolls_props.c) */ ragdolls_props_reset,)
 #ifdef HALO_PORT_RAGDOLLS
 	/* port: the ragdolls let go: their bodies are not these
 	(port/linux/game/ragdolls.c) */
@@ -315,6 +316,8 @@ static void game_state_call_after_load_procs(
 	{
 		(*proc)();
 	}
+	HALO2({ void h3_spec_game_state_loaded(void); /* port: the Halo 3 spec rules' own tables forgotten at a load (h3_spec_rules.c) */ h3_spec_game_state_loaded(); })
+	HALO2({ void h2_vehicle_physics_game_state_loaded(void); /* port: the vehicle force model's state put back with its checkpoint (h2_vehicle_physics.c) */ h2_vehicle_physics_game_state_loaded(); })
 
 	return;
 }
@@ -422,6 +425,7 @@ void game_state_save(
 	void)
 {
 	game_state_call_before_save_procs();
+	HALO2({ void h2_vehicle_physics_game_state_saved(void); /* port: the vehicle force model's state kept with the checkpoint (h2_vehicle_physics.c) */ h2_vehicle_physics_game_state_saved(); })
 	/* port: syntax outside the CPU image must accompany saved threads, and
 	MCC's extra slots occupy only proven-unused CPU bytes in this image. A
 	state that cannot be taken is not saved: the previous checkpoint, if
@@ -440,7 +444,7 @@ void game_state_save(
 		network_coop_checkpoint_saved();
 	main_start_time();
 	game_state_note_event("checkpoint saved");
-	game_state_checkpoints_saved++;
+	game_state_checkpoints_saved++; HALO2(if (halo2_checkpoint_to_profile(TRUE)) { game_state_write_to_persistent_storage(game_state_globals.base_address, &game_state_globals.header->checksum, sizeof(*game_state_globals.header), GAME_STATE_SIZE); halo2_checkpoint_to_profile(FALSE); })
 
 	return;
 }
@@ -1178,7 +1182,7 @@ boolean game_state_image_accept(
 		struct data_array const *globals = game_state_image_pointer(image, hs_global_data);
 		/* (and OpenSauce's after the map's, on an OpenSauce map:
 		port/linux/game/opensauce_scripts.c) */
-		long scenario_count = global_scenario_get()->hs_globals.count + opensauce_script_global_count();
+		long scenario_count = global_scenario_get()->hs_globals.count + opensauce_script_global_count(); HALO2({ boolean halo2_hs_threads_on_demand(void); if (halo2_hs_threads_on_demand()) scenario_count = 0x400 - hs_external_global_count; })
 
 		if (!game_state_image_hs_globals_valid(globals->count, hs_external_global_count, scenario_count))
 		{

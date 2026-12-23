@@ -122,6 +122,13 @@ Switch's game thread for each such call in a busy firefight */
 #define MIX_PASS_FRAMES 256
 /* the frames a voice cut off fades out over (voice_cut): 5 ms */
 #define CUT_FADE_FRAMES 240
+/* (Halo 2 mode: Halo 2 let a stopped voice's envelope run out, a tenth of a
+second - cut_fade_frames) the longest fade */
+#ifdef HALO_HALO2
+#define CUT_FADE_MAXIMUM_FRAMES 4800
+#else
+#define CUT_FADE_MAXIMUM_FRAMES CUT_FADE_FRAMES
+#endif
 
 #include "dsound_xbox_types.h"
 
@@ -200,6 +207,12 @@ struct sdl_stream
 	float velocity[3];
 	/* port (ChupathingyCE's): SetConeAngles (degrees), SetConeOrientation
 	and SetConeOutsideVolume (millibels): voice_cone_gain */
+#ifdef HALO_HALO2
+	/* (port, Halo 2 mode: how much of Halo 2's Doppler shift the voice's
+	sound takes, its sound class's factor - dsound_sdl_stream_doppler_factor;
+	1 from the start) */
+	float doppler_factor;
+#endif
 	DWORD cone_inside, cone_outside;
 	float cone_orientation[3];
 	LONG cone_outside_volume;
@@ -244,9 +257,11 @@ struct sdl_stream
 	/* what the voice was playing when the game cut it off, faded out
 	(voice_cut): frames of output_channels floats and their room send, and
 	how many of them have played */
-	float cut[CUT_FADE_FRAMES * MAXIMUM_OUTPUT_CHANNELS];
-	float cut_send[CUT_FADE_FRAMES];
+	float cut[CUT_FADE_MAXIMUM_FRAMES * MAXIMUM_OUTPUT_CHANNELS];
+	float cut_send[CUT_FADE_MAXIMUM_FRAMES];
 	unsigned long cut_played;
+	/* (the fade's frames: cut_fade_frames when it was cut) */
+	unsigned long cut_frames;
 	/* being flushed (stream_flush): the mixer leaves the packets not yet
 	given back, which the cut has played already, while the game's callback
 	runs without the lock */
@@ -596,11 +611,40 @@ static float dot3(const float *a, const float *b)
 /* DirectSound's inverse distance law, held beyond the maximum distance. The
 game sets a voice's maximum distance before its minimum, so the maximum can
 be under the minimum for a moment: it is held at the minimum */
+#ifdef HALO_HALO2
+/* (port, Halo 2 mode: set while a Halo 2 level's sounds are loaded
+(h2_sound.c). The Xbox's Halo 2 sets DirectSound's rolloff to nothing and
+works out a sound's distance gain itself: inverse distance from the
+minimum distance, times a linear fade from 1 at the minimum to silence at
+the maximum (the game gives each voice its sound's maximum distance then,
+sound_manager.c) */
+int dsound_sdl_falloff_halo2;
+/* (and a stereo sound placed in the world: the Xbox's Halo 2 sends both of
+its channels, each at its sound mix's "stereo to 3D" gain, into the one 3D
+voice at the sound's place, so the two are summed there and placed as a
+mono sound is. The gain, 0 while there is none: each channel then goes to
+its own side by the pan, as before) */
+float dsound_sdl_stereo_3d_gain;
+#endif
+
 static float distance_attenuation(const struct sdl_stream *stream, float distance, float rolloff_factor)
 {
 	float minimum = stream->minimum_distance;
 	float maximum = stream->maximum_distance > minimum ? stream->maximum_distance : minimum;
 
+#ifdef HALO_HALO2
+	if (dsound_sdl_falloff_halo2 && minimum > 0.0f && maximum > minimum && maximum < 1.0e6f)
+	{
+		float fade;
+
+		if (distance <= minimum)
+			return 1.0f;
+		if (distance >= maximum)
+			return 0.0f;
+		fade = (maximum - distance) / (maximum - minimum);
+		return minimum / distance * fade;
+	}
+#endif
 	if (minimum <= 0.0f || distance <= minimum)
 		return 1.0f;
 	if (distance > maximum)
@@ -696,6 +740,34 @@ Recorded on an Xbox, a source passing at 40 units a second, its position set
 every 34 ms, stepped its pitch at each set; a glide over 80 ms (as the mixer
 had) was 166 cents off it, and 37 cents at 20 units a second. */
 
+#ifdef HALO_HALO2
+/* (port, Halo 2 mode: set while a Halo 2 level's sounds are loaded
+(h2_sound.c). The Xbox's Halo 2 leaves DirectSound's Doppler out and bends
+a moving sound's pitch itself: by (c + vl) / (c - vs), the speed of sound
+111.548553 of the game's units a second, the shift held between three
+octaves down and two up) */
+int dsound_sdl_doppler_halo2;
+#define DOPPLER_HALO2_SPEED_OF_SOUND 111.548553f
+#define DOPPLER_HALO2_MINIMUM 0.125f
+#define DOPPLER_HALO2_MAXIMUM 4.0f
+
+/* (offset: from the listener to the voice, distance its length) */
+static float doppler_ratio_halo2(const struct sdl_stream *stream, const float *offset, float distance)
+{
+	float away = DOPPLER_HALO2_SPEED_OF_SOUND + dot3(stream->velocity, offset) / distance;
+	float listener_speed = stream->mode == DS3DMODE_HEADRELATIVE ? 0.0f : dot3(listener.velocity, offset) / distance;
+	float ratio = (DOPPLER_HALO2_SPEED_OF_SOUND + listener_speed) / (away > 0.001f ? away : 0.001f);
+
+	ratio = ratio < DOPPLER_HALO2_MINIMUM ? DOPPLER_HALO2_MINIMUM :
+		ratio > DOPPLER_HALO2_MAXIMUM ? DOPPLER_HALO2_MAXIMUM : ratio;
+	/* (the shift, in cents, times the sound class's Doppler factor: none
+	for a class of 0, Halo 2's dialog) */
+	if (stream->doppler_factor <= 0.0f)
+		return 1.0f;
+	return stream->doppler_factor == 1.0f ? ratio : powf(ratio, stream->doppler_factor);
+}
+#endif
+
 static float doppler_ratio(const struct sdl_stream *stream)
 {
 	float offset[3], distance, source_speed, listener_speed = 0.0f, ratio, limit = DOPPLER_SPEED_OF_SOUND;
@@ -720,6 +792,10 @@ static float doppler_ratio(const struct sdl_stream *stream)
 	distance = sqrtf(dot3(offset, offset));
 	if (distance < 1.0e-4f)
 		return 1.0f;
+#ifdef HALO_HALO2
+	if (dsound_sdl_doppler_halo2)
+		return doppler_ratio_halo2(stream, offset, distance);
+#endif
 	source_speed = listener.doppler_factor * listener.distance_factor * dot3(stream->velocity, offset) / distance;
 	/* (head-relative: the voice's velocity is the listener's already) */
 	if (stream->mode != DS3DMODE_HEADRELATIVE)
@@ -1967,6 +2043,11 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 	float target_surround[2][MAXIMUM_OUTPUT_CHANNELS], surround_gains[2][MAXIMUM_OUTPUT_CHANNELS];
 	float ramp_surround[2][MAXIMUM_OUTPUT_CHANNELS], pair[2];
 	unsigned long speaker;
+#ifdef HALO_HALO2
+	/* a stereo 3D voice's channels summed at this gain (dsound_sdl_stereo_3d_gain) */
+	float stereo_3d_gain = stream->channels == 2 && stream->has_3d && stream->mode != DS3DMODE_DISABLE ?
+		dsound_sdl_stereo_3d_gain : 0.0f;
+#endif
 
 	if (stream->paused || stream->flushing || !stream->packet_count || !stream->sample_rate)
 		return;
@@ -2207,6 +2288,10 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 			if (stream->channels == 1)
 				sample_right = sample_left;
 		}
+#ifdef HALO_HALO2
+		if (stereo_3d_gain)
+			sample_left = sample_right = stereo_3d_gain * (sample_left + sample_right);
+#endif
 		/* the room send, with its own low pass, through the Xbox's resampler
 		(send_phases), not the mixer's: the reverb folds the send's top
 		octave onto its bottom one, and the Xbox's let through images and
@@ -2216,6 +2301,12 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 		if (room || ramp_room)
 		{
 			float mono = send_frame(stream);
+
+#ifdef HALO_HALO2
+			/* (send_frame's is the two channels' mean) */
+			if (stereo_3d_gain)
+				mono *= 2.0f * stereo_3d_gain;
+#endif
 
 			room_state = flush_denormal(mono + room_lowpass * (room_state - mono));
 			send[frame] += room_state * room;
@@ -2353,6 +2444,17 @@ static void mix_voice(struct sdl_stream *stream, float *output, float *send, uns
 	stream->ramp_frames = ramp_frames > frame ? ramp_frames - frame : 0;
 }
 
+/* (h2_sound.c, a Halo 2 level's sounds loaded) the frames a cut voice
+fades out over there, 0 this mixer's own (CUT_FADE_FRAMES) */
+unsigned long dsound_sdl_cut_fade_frames;
+
+static unsigned long cut_fade_frames(void)
+{
+	unsigned long frames = dsound_sdl_cut_fade_frames ? dsound_sdl_cut_fade_frames : CUT_FADE_FRAMES;
+
+	return frames < CUT_FADE_MAXIMUM_FRAMES ? frames : CUT_FADE_MAXIMUM_FRAMES;
+}
+
 /* The game cuts a voice off (Flush) to play the next sound on its channel:
 each shot of a weapon fired faster than its sound lasts takes the last's
 channel (sound classes allow one weapon_fire sound an object). Stopped dead,
@@ -2368,17 +2470,17 @@ it played (an HRTF's filters, a delay) must take the fade through itself
 too, or the cut jumps from the one to the other and clicks again. */
 static void voice_cut(struct sdl_stream *stream)
 {
-	static float output[CUT_FADE_FRAMES * MAXIMUM_OUTPUT_CHANNELS], send[CUT_FADE_FRAMES];
-	unsigned long frame, channel, left = CUT_FADE_FRAMES - stream->cut_played;
+	static float output[CUT_FADE_MAXIMUM_FRAMES * MAXIMUM_OUTPUT_CHANNELS], send[CUT_FADE_MAXIMUM_FRAMES];
+	unsigned long frame, channel, frames = cut_fade_frames(), left = stream->cut_frames - stream->cut_played;
 
 	if (stream->paused || !stream->packet_count || !stream->gains_valid)
 		return;
-	memset(output, 0, sizeof(output));
-	memset(send, 0, sizeof(send));
-	mix_voice(stream, output, send, CUT_FADE_FRAMES);
-	for (frame = 0; frame < CUT_FADE_FRAMES; frame++)
+	memset(output, 0, frames * output_channels * sizeof(float));
+	memset(send, 0, frames * sizeof(float));
+	mix_voice(stream, output, send, frames);
+	for (frame = 0; frame < frames; frame++)
 	{
-		float fade = 0.5f + 0.5f * (float)cos(3.14159265358979 * (double)(frame + 1) / CUT_FADE_FRAMES);
+		float fade = 0.5f + 0.5f * (float)cos(3.14159265358979 * (double)(frame + 1) / (double)frames);
 
 		/* (what is left of the earlier cut is read only where it is: past
 		it is whatever it was, a NaN perhaps, which no factor of 0 hides) */
@@ -2391,6 +2493,7 @@ static void voice_cut(struct sdl_stream *stream)
 			(frame < left ? stream->cut_send[stream->cut_played + frame] : 0.0f);
 	}
 	stream->cut_played = 0;
+	stream->cut_frames = frames;
 }
 
 /* a cut voice's fade out (voice_cut), into the mix */
@@ -2398,7 +2501,7 @@ static void mix_cut(struct sdl_stream *stream, float *output, float *send, unsig
 {
 	unsigned long frame, channel;
 
-	for (frame = 0; frame < frames && stream->cut_played < CUT_FADE_FRAMES; frame++, stream->cut_played++)
+	for (frame = 0; frame < frames && stream->cut_played < stream->cut_frames; frame++, stream->cut_played++)
 	{
 		for (channel = 0; channel < output_channels; channel++)
 			output[frame * output_channels + channel] += stream->cut[stream->cut_played * output_channels + channel];
@@ -3876,7 +3979,7 @@ HRESULT WINAPI IDirectSound_CreateSoundStream(LPDIRECTSOUND sound, LPCDSSTREAMDE
 	stream->sample_rate = format ? format->nSamplesPerSec : 0;
 	stream->frequency = stream->sample_rate;
 	/* (no cut playing: voice_cut) */
-	stream->cut_played = CUT_FADE_FRAMES;
+	stream->cut_played = stream->cut_frames = CUT_FADE_FRAMES;
 	stream->volume = 1.0f;
 	/* DirectSound's default mix bins: a mono voice to both fronts, a
 	stereo voice's channels to the front left and right */
@@ -3886,6 +3989,9 @@ HRESULT WINAPI IDirectSound_CreateSoundStream(LPDIRECTSOUND sound, LPCDSSTREAMDE
 	stream->surround_bins[stream->channels - 1][1] = 1.0f;
 	stream->has_3d = (description->dwFlags & DSSTREAMCAPS_CTRL3D) != 0;
 	stream->mode = DS3DMODE_NORMAL;
+#ifdef HALO_HALO2
+	stream->doppler_factor = 1.0f;
+#endif
 	stream->minimum_distance = DS3D_DEFAULTMINDISTANCE;
 	stream->maximum_distance = DS3D_DEFAULTMAXDISTANCE;
 	/* (port: DirectSound's defaults, no cone, facing +z) */
@@ -4013,6 +4119,22 @@ HRESULT WINAPI IDirectSoundStream_SetMaxDistance(LPDIRECTSOUNDSTREAM stream, FLO
 	(void)apply;
 	STREAM_SETTER(record->maximum_distance = distance)
 }
+
+#ifdef HALO_HALO2
+/* (port, Halo 2 mode: the Doppler factor of the sound a voice is about to
+play, its Halo 2 sound class's - sound_dsound_xbox.c gives it when the sound
+starts; doppler_ratio) */
+void dsound_sdl_stream_doppler_factor(void *stream, float factor)
+{
+	struct sdl_stream *record = stream_from_interface(stream);
+
+	if (!record || record->doppler_factor == factor)
+		return;
+	mixer_lock_take();
+	record->doppler_factor = factor;
+	pthread_mutex_unlock(&mixer_lock);
+}
+#endif
 
 HRESULT WINAPI IDirectSoundStream_SetI3DL2Source(LPDIRECTSOUNDSTREAM stream, LPCDSI3DL2BUFFER source, DWORD apply)
 {

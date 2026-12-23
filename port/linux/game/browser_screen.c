@@ -131,6 +131,8 @@ presses that button, and the right button is B.
 #endif
 #include "halo_ui_map_list.h"
 #include "halo_ui_pointer.h"
+#include "titles.h" /* port: port/linux/game/titles.c */
+#include "halo2_mode.h" /* port: port/linux/game/halo2_mode.c */
 #ifdef HALO_HOST_MAP_DOWNLOADS
 #include "map_share.h"
 #endif
@@ -2090,6 +2092,8 @@ static void password_button(
 	}
 }
 
+static boolean browser_screen_hidden(void);
+
 /* the picked game's host: its game joined once it is advertised, and its
 lobby opened */
 static void wait_for_host(
@@ -2163,7 +2167,7 @@ static void wait_for_host(
 	/* (a game under way: the lobby's preview of it first, with what the
 	list and the host say; JOIN THE GAME goes on, B gives the join up) */
 	if (browser_screen.connecting_advertised && browser_screen.connecting_advertisement.in_progress &&
-		!browser_screen.connecting_previewed)
+		!browser_screen.connecting_previewed && !browser_screen_hidden())
 	{
 		struct browser_game const *listed = NULL;
 		short index;
@@ -2552,6 +2556,10 @@ static char const *ce_map_blocker(
 	char file[BROWSER_MAP_LENGTH], display[BROWSER_MAP_LENGTH];
 	short family = map_file(game->map, file, sizeof(file));
 
+	/* (and in Halo 2 or Halo 3 mode, its own title's game on a map of its
+	own files) */
+	if (title_current() != TITLE_HALO1 && halo2_mode_title_of_map(game->map) == title_current())
+		return NULL;
 	/* (OpenCE's bare name of a map that may be either kind: said so, and
 	joined to find out) */
 	if (ce_map_ask_host(game))
@@ -3318,6 +3326,14 @@ void browser_screen_debug_workshop_offer(
 	}
 }
 
+/* (Halo 2 and 3 modes) this screen is never shown: their own front ends
+are the player's, and a join it makes for them goes on unseen */
+static boolean browser_screen_hidden(
+	void)
+{
+	return halo2_mode_active();
+}
+
 void browser_screen_process(
 	void)
 {
@@ -3355,6 +3371,14 @@ void browser_screen_process(
 		lobby_screen_process();
 		if (!lobby_screen_preview_active())
 			wait_for_host();
+	}
+	/* (Halo 2 mode: a join this screen makes is followed unseen, its
+presses dropped - Halo 2's own screens are the player's) */
+	if (browser_screen_hidden())
+	{
+		while (get_next_event(&event, NONE))
+			;
+		return;
 	}
 	while (browser_screen.active && !lobby_screen_preview_active() && get_next_event(&event, NONE))
 	{
@@ -5837,7 +5861,7 @@ void browser_screen_render(
 	/* (what the pointer may press, as this frame draws it) */
 	browser_screen.target_count = 0;
 	browser_screen.drawn_first = NONE;
-	if (!ui_overlay_available())
+	if (!ui_overlay_available() || browser_screen_hidden())
 		return;
 	/* (the password's on-screen keyboard: the menus' own, with nothing of
 	this screen over it) */

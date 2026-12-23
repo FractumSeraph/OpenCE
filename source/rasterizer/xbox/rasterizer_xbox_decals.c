@@ -731,6 +731,7 @@ void _rasterizer_decals_begin(
 void _rasterizer_decals_draw(
 	short cluster_index)
 {
+	HALO2(HALO2_DRAW_LABEL("decal", NULL))
 	long decal_index;
 	long decal_count, decal_order_index; /* port: (rasterizer_decals_draw_order) */
 

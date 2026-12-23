@@ -220,6 +220,55 @@ the default mode and `--mode <id>` that mode, neither asking. A player who
 never answered keeps what `game.pack_menus` says, and `HALO_PACK_MENUS` wins
 for its run.
 
+Play is a list by default. GAME LIST in the setup screen's SETTINGS (DISPLAY
+tab), `launcher.game_list = "shelf"`, shows it as a shelf instead: a banner
+for the title picked (the one played last from the shelf when Play opens)
+with its PLAY, or INSTALL FROM MAPS for one that isn't installed, and a
+banner for each title below, the installed ones first, four to a line. The
+D-pad, the arrow keys and the mouse move between them; A or Enter plays, and
+a click on the banner picked plays it too. Y (BANNERS FOLDER) makes the
+`banners` folder in the game data folder if it isn't there and opens it.
+
+Each banner is drawn in the title's own colors with its tag, unless there
+is a picture for it. Pictures are PNG or JPEG files you put in `banners`
+yourself, named for the title's mode id: `vanilla` for Halo, `cex` for Halo
+CE+ Xbox, `spv3`, `stubbs`, `s` for Shadowrun, `halo2` and `halo3`, or a
+pack's folder name without `maps_`:
+
+- `banners/<id>.png` (or `.jpg`): the small banner, about 460x215, and the
+  wide one too when there is no `_hero` file.
+- `banners/<id>_hero.png` (or `.jpg`): the wide banner over PLAY, about
+  1920x620.
+
+Pictures are cut to the banner's shape, never stretched, and read where
+they are each run. You can make your own or use community art (from
+SteamGridDB, for example); Chupathingy never comes with or hosts any. A
+title played from MCC's own files in a Steam
+library (Halo 2 and Halo 3 from your MCC install) with no picture of yours
+shows the art Steam's library already keeps for MCC on your computer, read
+in place from Steam's `appcache/librarycache` (its library hero for the
+wide banner, its header for the small one). Nothing is copied or downloaded
+for it. Titles played from your own Xbox files never use Steam's art. The
+title played last is kept in the save folder's `launcher_last_played.txt`.
+
+GET ART fetches a title's banners from SteamGridDB with your own API key.
+It is off until you add a key:
+
+1. Sign in at SteamGridDB and make an API key in your preferences.
+2. Copy the key, then pick STEAMGRIDDB KEY in the setup screen's SETTINGS
+   (DISPLAY tab, with GAME LIST on Shelf) and press A to paste it. The key
+   is kept in the save folder's `steamgriddb_key`, readable by you alone,
+   and is shown only by its last four letters. Y there forgets it.
+
+With a key, Y on the shelf is GET ART for Halo, Halo CE+ Xbox, Halo 2,
+Halo 3, Stubbs and SPV3. GET ART FROM STEAMGRIDDB asks SteamGridDB for the
+title's top banner and hero (no adult, joke or flashing art) and saves them
+in `banners` as `<id>` and `<id>_hero`. A picture already there is never
+replaced: delete it to get SteamGridDB's instead. Only the title's
+SteamGridDB game number and your key go to SteamGridDB; nothing about you
+is sent. The art is made by SteamGridDB's community and stays on your
+computer.
+
 Stubbs mode is in the Play section too, for testing, when an `assets_stubbs/maps/`
 folder beside `assets_halo` holds your own Stubbs the Zombie Xbox maps (no game
 files come with Chupathingy). It plays as a pack, `game.pack_menus =
@@ -916,7 +965,7 @@ the setting for one start of the game. It has priority over the file.
 | `display.reversed_depth` | `true` | `HALO_REVERSED_DEPTH` | Not on Android or in a browser. `true`: the depth buffers hold 32-bit floats, reversed (1 at the near plane, 0 at the far), so that depth is about as precise far away as near. With the Xbox's 24 bits and its near plane of 0.0625 world units, surfaces a few millimetres apart (the light strips on Blood Gulch's base, 0.0016 to 0.013 world units in front of their walls, with no depth bias) are run together past some tens of world units and flicker through each other, which the Xbox's 480 lines hid. The renderer turns the game's depth around (its tests, clears, depth range and polygon offsets), and the vertex programs take the reversed depth from their projection's rows (w's row less z's), not from w - z, which would lose the precision at a distance. A z bias (decals, and lights drawn on a model, such as the Pelican's) keeps the Xbox's 24-bit depth units, added by the vertex programs: a floating-point buffer's polygon offset measures its units by the depth itself, a hundredth of the Xbox's at ten world units, and those lights sank into the hull. With either setting, a z bias's slope term is taken across the game's 480-line pixels, as on the Xbox, not across the display's smaller ones. `false`: 24 bits, as the Xbox's. Read at start. |
 | `display.camo_weapon_fix` | `false` | `HALO_CAMO_WEAPON_FIX` | `true`: your camouflaged first-person weapon is drawn in the front of the depth range, so a wall close by never cuts it away. `false`: as on the Xbox, where it is drawn after the world and walls cut it. Drawing only. |
 | `display.plasma_sparks` | `false` | `HALO_PLASMA_SPARKS` | `true`: the blue sparks off a live plasma grenade are drawn, at any frame rate. On the Xbox they never showed: a particle that plays one short sequence ran its frame out in its first update, a whole tick, before it was drawn, so the native builds showed them only above 30 frames a second. `false`: as on the Xbox, at any frame rate (`source/effects/particles.c`). Settings: Video Setup, Advanced, and the Guide. |
-| `display.ragdolls` | `false` | `HALO_RAGDOLLS` | `true`: a character killed plays its death animation and falls limp partway through it, as in Halo 2 and Halo 3 (the ragdoll starts from the animated pose and motion as the body falls or meets the level, and is pulled toward the animation for a quarter second; a body an explosion, a melee blow or a vehicle's hit throws into the air plays its airborne death animation as it flies and goes limp as it meets the ground or a wall; one left on its feet goes limp at once), and comes to rest where it lands, instead of its death animation's last pose. Each body is a rigid body ragdoll on Jolt Physics (`port/third_party/jolt`), made from the dying character's own model, collision model and animation graph (`game/ragdolls.c`, `game/physics_jolt.cpp`). Only the picture: the body's place, hit boxes, saved games and the network are as before, and each machine simulates its own. Four fall at once at most, twelve are kept. If the physics runs out of memory, the bodies are laid down as on the Xbox and ragdolls stay off until the setting is turned off and on again; the game goes on. `false`: as on the Xbox. `debug.ragdolls` (`HALO_RAGDOLLS_DEBUG`) logs them and lets the console's `ragdolls` tests run. Builds with Jolt only (`HALO_PORT_RAGDOLLS`). Settings: Video Setup, Advanced, and the Guide. The idea is from jojoxdk's Halo 1 MCC Box3D Physics Mod. |
+| `display.ragdolls` | `false` | `HALO_RAGDOLLS` | `true`: a character killed plays its death animation and falls limp partway through it, as in Halo 2 and Halo 3 (the ragdoll starts from the animated pose and motion as the body falls or meets the level, and is pulled toward the animation for a quarter second; a body an explosion, a melee blow or a vehicle's hit throws into the air plays its airborne death animation as it flies and goes limp as it meets the ground or a wall; one left on its feet goes limp at once), and comes to rest where it lands, instead of its death animation's last pose. Each body is a rigid body ragdoll on Rukus, Chupathingy's physics module (Jolt Physics with a C interface, `port/third_party/rukus`), made from the dying character's own model, collision model and animation graph (`game/ragdolls.c`, `game/physics_jolt.cpp`). Only the picture: the body's place, hit boxes, saved games and the network are as before, and each machine simulates its own. Four fall at once at most, twelve are kept. If the physics runs out of memory, the bodies are laid down as on the Xbox and ragdolls stay off until the setting is turned off and on again; the game goes on. `false`: as on the Xbox. `debug.ragdolls` (`HALO_RAGDOLLS_DEBUG`) logs them and lets the console's `ragdolls` tests run. Builds with Jolt only (`HALO_PORT_RAGDOLLS`). Settings: Video Setup, Advanced, and the Guide. The idea is from jojoxdk's Halo 1 MCC Box3D Physics Mod. |
 | `display.doors_block_light` | `true` | `HALO_DOORS_BLOCK_LIGHT` | `true`: a closed door stops a dynamic light behind it (a plasma bolt, an explosion, a flashlight in the next room) from lighting the walls and objects on your side. Each door is matched with the level portals it covers once it has rested at each end of its travel; a moving door lets light through. Drawing only: the AI's sense of light and the network are unchanged (`source/objects/door_portals.c`). `false`: the light comes through the door, as on the Xbox. This replaces the old `debug.doors_pass_light` key, which is gone. |
 | `display.light_effects` | `"auto"` | `HALO_LIGHT_EFFECTS` | Light from projectiles, muzzle flashes, glowing emitters and held weapons, with soft falloff, blocked by walls. `"high"`: all of it. `"low"`: only the shots and muzzle flashes. `"off"`: the game's own lighting, as on the Xbox. `"auto"`: `"high"`, or `"off"` on a software renderer. Drawing only. Set by `display.lighting`. Based on chestahh's dynamic lighting in GulchCE (`port/linux/game/lighting_config.c`). Desktop only. |
 | `display.theme` | `"blue"` | `HALO_THEME` | The colors of the Delta Guide and the setup screen: `"blue"` (HALO BLUE), `"green"` (DASHBOARD GREEN), `"orange"` (VISOR ORANGE), `"live"` (LIVE ORANGE) or `"red"` (CHUPATHINGY RED). A change shows at once. |
@@ -996,6 +1045,7 @@ the setting for one start of the game. It has priority over the file.
 | `game.console_log` | `"none"` | `HALO_CONSOLE_LOG` | What the console shows on the screen. `"none"`: only the asserts that stop the game. `"important"`: bans, players that the host drops for cheating, the reasons that the game refuses a command, and the asserts that stop the game. `"all"`: all the lines. The output of a command always shows. `debug.txt` gets all the lines. The developer console's own output is drawn only while the console is open (`terminal_render 2`, the default); `terminal_render 1` draws it all the time and `0` never. |
 | `launcher.show_at_start` | `"when_needed"` | `HALO_LAUNCHER_SHOW` | When the setup screen opens before the game: `"when_needed"` (the first start, missing maps, `--setup`, or Shift or a controller's Back held at start) or `"always"`. Refer to "Start the game". |
 | `launcher.hold_to_open` | `true` | `HALO_LAUNCHER_HOLD` | `true`: Shift or a controller's Back held at start opens the setup screen. |
+| `launcher.game_list` | `"list"` | `HALO_LAUNCHER_GAME_LIST` | How the setup screen's Play shows the ways to play: `"list"` (rows) or `"shelf"` (banners, with pictures of your own from `banners/<id>.png` and `banners/<id>_hero.png` in the game data folder). GAME LIST in the setup screen's SETTINGS. Refer to "Start the game". |
 | `launcher.menu_entry` | `true` | `HALO_LAUNCHER_MENU_ENTRY` | `true`: ADVANCED SETUP in the menus' settings starts the game again on the setup screen. `false`: it is left out. |
 | `launcher.mode` | `"ask"` | `HALO_LAUNCHER_MODE` | With more than one way to play (a pack with its own menus): `"ask"` picks on the setup screen at each start, or the way to start in: `"vanilla"`, or a pack's id such as `"cex"`. Until v0.9.3 this was two settings, `launcher.mode_choice` (`"ask"` or `"default"`) and `launcher.default_mode`: a file that has them and not `launcher.mode` starts as they say. Their variables still work: while `HALO_LAUNCHER_MODE` isn't set, `HALO_LAUNCHER_MODE_CHOICE` decides whether it asks and `HALO_LAUNCHER_DEFAULT_MODE` the mode it names, over the file's `launcher.mode`. A pick on the setup screen writes `launcher.mode` and comments the older lines out (a mode, both; ALWAYS ASK, `mode_choice` only). With `"ask"`, Play shows an older file's `default_mode` first, and Steam Deck Game Mode plays it; once a mode has been picked and then ALWAYS ASK, that older line is gone, so Play shows Vanilla first and Game Mode plays it (or the pack `game.pack_menus` names). Refer to "Start the game". |
 | `game.language` | `""` | `HALO_LANGUAGE` | The language of the menus: `ja`, `de`, `fr`, `es` or `it`. Empty: English. |

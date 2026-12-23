@@ -133,7 +133,14 @@ indices are the console's */
 #define HALO_PORT_MAXIMUM_GAME_LOOPING_SOUNDS 1024
 
 #else
+#ifdef HALO_HALO2
+/* (Halo 2 mode's game state above its larger tag cache, 0x803A6000 + 64 MB:
+port/linux/game/halo2_mode.c; elsewhere the address below) */
+unsigned long halo2_mode_game_state_base(unsigned long halo_base);
+#define HALO_PORT_GAME_STATE_BASE_ADDRESS (halo2_mode_game_state_base(0x81A00000UL))
+#else
 #define HALO_PORT_GAME_STATE_BASE_ADDRESS 0x81A00000 /* (0x80061000) */
+#endif
 #ifdef HALO_64BIT
 /* (port, this fork) 3 MB more than the 32-bit builds' 0x15C0000: a 64-bit
 build's pools, of 8-byte pointers, filled about 19.6 MB before the glow

@@ -2084,6 +2084,9 @@ boolean network_game_server_handle_client_message(
 					}
 					break;
 				}
+				/* (port: Halo 2 mode's emblems, from any machine that joined, in
+				the lobby too: port/linux/game/halo2/h2_emblem_net.c) */
+				HALO2({ boolean h2_emblem_net_lobby_message(long, void const *, long); long machine_index; if (network_game_server_client_machine_is_joined_to_game(server, machine) && network_game_server_get_client_machine(server, machine, &machine_index) && h2_emblem_net_lobby_message(machine_index, message, message_buffer_size)) break; })
 				/* (port: OpenCE's lobby kinds, 108 to 112, from a machine that
 				joined: its lobby chat and lobby status between rounds,
 				network_distributed.h) */

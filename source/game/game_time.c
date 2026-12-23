@@ -659,6 +659,8 @@ void game_time_update(
 				break;
 			}
 			discard_leftover_time = TRUE;
+			/* port: a determinism check's game (debug.determinism) runs a tick a frame: what the scripts ask of the main loop (a BSP switch, a skip, a revert) happens between frames, after however many ticks the frame ran - one tick a frame, the same tick in every run (port/linux/game/determinism_check.c) */
+			HALO2(if (HALO2_MODE() && __extension__ ({ boolean determinism_check_tick_a_frame(void); determinism_check_tick_a_frame(); })) connection = 1;)
 
 		calculate_elapsed_ticks:
 			game_time = time_delta_sec + game_time_globals->leftover_dt;
@@ -765,7 +767,7 @@ void game_time_update(
 							game_time_globals->leftover_dt = 0.f;
 							break;
 						}
-						HALO_PERF_BEGIN(_halo_perf_tick);
+						HALO_PERF_BEGIN(_halo_perf_tick); HALO2({ void halo2_test_commands_tick(void); halo2_test_commands_tick(); }) /* (port: the test commands' tick-exact dispatch, main.c halo2_test_commands_update) */
 						game_tick();
 						HALO_PERF_END(_halo_perf_tick);
 						HALO_PERF_COUNT(_halo_perf_ticks, 1);
@@ -776,7 +778,7 @@ void game_time_update(
 						none of the game's) */
 						ragdolls_tick();
 #endif
-						profile_scope(game_time_render_interpolation_tick_section, render_interpolation_tick();)
+						HALO2({ void h2_phantoms_tick(void); void h2_explosives_tick(void); /* port: a Halo 2 level's physics props, then its vehicles' rigid hulls, a tick on (ragdolls_props.c, h2_jolt_hull.c) */ ragdolls_props_tick(); h2_jolt_hulls_tick(); h2_phantoms_tick(); h2_explosives_tick(); }) profile_scope(game_time_render_interpolation_tick_section, render_interpolation_tick();)
 						game_time_globals->server_time++;
 						game_time_globals->local_time++;
 						/* the distributed netcode's per-tick state (port: none of
