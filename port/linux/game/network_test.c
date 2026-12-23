@@ -2839,7 +2839,6 @@ static void network_test_probe_answer(
 	}
 }
 
-#ifdef HALO_GAME_BROWSER
 /* debug.network_test_kill's kill, credited to the player: the game's own (its
 falling damage, killing at once), or with a level whose globals have none
 (a Halo 2 level made in memory), the first damage effect killing at once */
@@ -2873,6 +2872,7 @@ static void network_test_kill(
 	network_damage_host_deal_for_player(&damage, unit_index);
 }
 
+#ifdef HALO_GAME_BROWSER
 /* debug.network_test_password: the host's game's password, as Server Setup's
 PASSWORD sets it (its invite link a locked one); a joining machine's, typed
 as the password dialog would once its locked invite asks for it
@@ -3034,6 +3034,10 @@ static boolean network_test_server_without_lobby(
 answers, else the first game heard. TRUE once the join is under way */
 static boolean network_test_join_game(void)
 {
+#ifndef HALO_GAME_BROWSER
+	/* (the browser build has no Direct IP) */
+	return network_game_client_join_first_available_game();
+#else
 	static boolean asked;
 	char const *address = getenv("HALO_NETWORK_TEST_ADDRESS");
 	unsigned int bytes[4];
@@ -3056,6 +3060,7 @@ static boolean network_test_join_game(void)
 		return FALSE;
 	network_game_client_search_address(0, 0);
 	return TRUE;
+#endif
 }
 
 void network_test_update(
