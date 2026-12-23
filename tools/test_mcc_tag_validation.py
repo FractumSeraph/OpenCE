@@ -54,6 +54,7 @@ typedef float real;
     # larger tag cache, which tag_validate.c's claims cover: 636d8b067)
     (directory / "cache/physical_memory_map.h").write_text(
         "#define TAG_CACHE_SIZE 0x01600000\n#define TAG_CACHE_MAXIMUM_SIZE 0x1648000\n"
+        "#define TAG_CACHE_LARGEST_SIZE TAG_CACHE_MAXIMUM_SIZE\n"
         "#define TAG_CACHE_ASIA_SIZE 0x167D000\n")
     # (ChupathingyCE's map_kind.h, which tag_validate.c asks the modes through:
     # no mode's data here, never Stubbs' tag layout, the Xbox's, and never
@@ -119,6 +120,7 @@ void validation_free(void *p) {
                # (tag_validate_globals names its first fields only, as ChupathingyCE's does)
                "-Wno-missing-field-initializers",
                "-Wno-multichar", "-fsanitize=undefined", "-fsanitize-trap=undefined",
+               "-include", str(ROOT / "port/linux/include/halo2_hooks.h"),
                f"-I{directory}", f"-I{GAME}",
                # (port, this fork: XBOX_POINTER and XPTR, and ChupathingyCE's tag_validate.c's errors.h,
                # after the test's own cseries.h and tag_groups.h)

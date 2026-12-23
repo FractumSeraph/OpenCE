@@ -13,7 +13,7 @@ JOINS = {
     "source/interface/ui_widget.c": "network_game_client_direct_join_lobby_take()",
     "port/linux/game/direct_join.c": "static void joined(void)",
     "port/linux/game/browser_screen.c": "network_game_client_join_invite_host(browser_screen.connecting_invite)",
-    "port/linux/game/network_test.c": "network_game_client_join_first_available_game()",
+    "port/linux/game/network_test.c": "!network_test.joined && network_test_join_game()",
 }
 
 

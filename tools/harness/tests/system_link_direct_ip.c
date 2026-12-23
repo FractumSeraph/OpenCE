@@ -45,6 +45,13 @@ static boolean network_game_client_advertised_game_is_valid(struct network_adver
 {
 	return game->valid;
 }
+/* (the games of the other titles, Halo 2's and Halo 3's, are not listed: none here) */
+static boolean network_game_client_advertised_game_own_title(struct network_game_client *c, struct network_advertised_game const *game)
+{
+	(void)c;
+	(void)game;
+	return TRUE;
+}
 static struct ui_widget_definition *ui_widget_definition_get(long tag)
 {
 	return tag == LIST_TAG ? &list_definition : &description_definition;

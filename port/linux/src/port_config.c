@@ -1861,6 +1861,12 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 	CONTROLS_GAME_KEY("voice_channel", "VOICE_CHANNEL")
 	CONTROLS_GAME_KEY("vehicle_secondary_fire", "VEHICLE_SECONDARY_FIRE")
 	CONTROLS_GAME_KEY("walk", "WALK")
+	/* (port, this fork: OpenCE's chat and votes, and the screenshot key) */
+	CONTROLS_GAME_KEY("screenshot", "SCREENSHOT")
+	CONTROLS_GAME_KEY("chat", "CHAT")
+	CONTROLS_GAME_KEY("team_chat", "TEAM_CHAT")
+	CONTROLS_GAME_KEY("vote_yes", "VOTE_YES")
+	CONTROLS_GAME_KEY("vote_no", "VOTE_NO")
 #undef CONTROLS_GAME_KEY
 #endif
 

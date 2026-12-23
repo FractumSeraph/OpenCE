@@ -105,6 +105,8 @@ typedef void (*LPFNXMEDIAOBJECTCALLBACK)(void *, void *, unsigned long);
     for name in ["MAXIMUM_STREAM_PACKETS", "RESAMPLER_HISTORY", "MAXIMUM_OUTPUT_CHANNELS", "HRTF_INPUT", "HRTF_MAXIMUM_TAPS",
                  "CUT_FADE_FRAMES"]:
         text += f"#define {name} {constant(backend, name)}\n"
+    # (the longest fade, without the Halo 2 mode's longer one)
+    text += "#define CUT_FADE_MAXIMUM_FRAMES CUT_FADE_FRAMES\n"
     for name in ["MAXIMUM_SOUND_CHANNELS", "NUMBER_OF_SOUND_CHANNEL_TYPES"]:
         text += f"#define {name} {constant(game, name)}\n"
     text += enum_with(game, "_sound_channel_idle") + "\n"

@@ -530,7 +530,7 @@ static void test_session(void)
 	CHECK(item_when("2886943774", STEAM_BRIDGE_ITEM_NONE, &item));
 	CHECK(fake.unsubscribe_calls == 2 && !item.subscribed);
 	/* steamcmd's calls without steamcmd */
-	CHECK(!steam_bridge_install_mcc());
+	CHECK(!steam_bridge_install_title(STEAM_TITLE_HALO1));
 	CHECK(!steam_bridge_sign_in_needed());
 	/* the tab closes: Steam shut down, the thread gone */
 	steam_bridge_close();

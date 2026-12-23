@@ -46,5 +46,7 @@ def test_each_section_is_one_run():
     listed = set(re.findall(r'\{ "([a-z_0-9]+)",', listed[:listed.index("\n};")]))
     # (the sections a split leaves are listed, so written once by their entry)
     runs = [name for index, name in enumerate(sections) if index == 0 or sections[index - 1] != name]
-    split = {name for name in runs if runs.count(name) > 1}
+    # (Halo 2 and Halo 3 modes' own keys are unlisted: in the file only once the
+    # player sets one, under a header of their own)
+    split = {name for name in runs if runs.count(name) > 1} - {"controls_halo2", "controls_halo3"}
     assert split <= listed, sorted(split - listed)

@@ -163,6 +163,8 @@ def build(test, generated, sources=()):
     # test_elevator_prediction)
     command = [os.environ.get("CC", "clang"), "-m32", "-msse2", "-mfpmath=sse", "-std=gnu99", "-O2", "-Wall", "-Werror", "-Wno-unused-function",
                "-Wno-unused-variable", "-I", str(HARNESS / "include"), "-I", str(ROOT / "source" / "cseries"),
+               # (the Halo 2 and 3 modes' hooks in the functions read: nothing here, as in every build without the modes)
+               "-include", str(ROOT / "port/linux/include/halo2_hooks.h"),
                "-I", str(work), str(HARNESS / "tests" / f"{test}.c"), *(str(work / source) for source in sources),
                "-o", str(executable)]
     # MSVC's runtime includes maths; there is no separate m.lib on Windows.

@@ -19,7 +19,8 @@ NEGATIVE_CONTROLS = {
     # a bump map sharpened as any other texture
     "bump-sharpened": (("!rendered && !palettized && ", "!rendered && "), "bump map"),
     # every texture kept from the setting
-    "none-sharpened": (("&& anisotropic_filtering() > 1)", "&& anisotropic_filtering() > 1 && palettized)"),
+    "none-sharpened": (("&& HALO2_ANISOTROPY_FLOOR(anisotropic_filtering()) > 1)",
+                        "&& HALO2_ANISOTROPY_FLOOR(anisotropic_filtering()) > 1 && palettized)"),
                        "base map"),
     # a render target sharpened
     "target-sharpened": (("!rendered && !palettized && ", "!palettized && "), "as before"),

@@ -48,7 +48,7 @@ static struct sdl_stream *voice_new(const short *samples, unsigned long frames, 
 {
 	struct sdl_stream *stream = calloc(1, sizeof(*stream));
 
-	stream->cut_played = CUT_FADE_FRAMES;
+	stream->cut_played = stream->cut_frames = CUT_FADE_FRAMES;
 	stream->reference_count = 1;
 	stream->channels = channels;
 	stream->sample_rate = rate;
@@ -905,7 +905,7 @@ int main(int argc, char **argv)
 			signal[n] = 0.5 * sin(2.0 * PI * 1000.0 * n / 48000.0);
 		quantize(signal, samples, exact, frames * 2);
 		stream = voice_new(samples, frames * 2, 1, 48000, 0);
-		stream->cut_played = CUT_FADE_FRAMES;
+		stream->cut_played = stream->cut_frames = CUT_FADE_FRAMES;
 		/* 100 cycles and a quarter: at the top */
 		render(stream, before, frames, FALSE);
 		last = before[frames - 1];
@@ -957,7 +957,7 @@ int main(int argc, char **argv)
 				stream->cut[n] = NAN;
 			for (n = 0; n < CUT_FADE_FRAMES; n++)
 				stream->cut_send[n] = NAN;
-			stream->cut_played = CUT_FADE_FRAMES;
+			stream->cut_played = stream->cut_frames = CUT_FADE_FRAMES;
 			stream->has_3d = rand() % 4 != 0;
 			stream->mode = rand() % 5 == 0 ? DS3DMODE_HEADRELATIVE : DS3DMODE_NORMAL;
 			for (n = 0; n < 3; n++)

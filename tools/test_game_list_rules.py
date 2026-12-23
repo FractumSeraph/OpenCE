@@ -65,7 +65,9 @@ def test_online_games_filters_its_games():
     # too: no network floor; a blocked name still left out)
     direct = BROWSER_C[BROWSER_C.index("static int add_direct("):]
     direct = direct[:direct.index("\n}\n")]
-    assert "browser_version_shown(listing->version)" in direct
+    # (its version as this copy's title reads it: titles.h)
+    assert "version = titles_version_for(listing->version," in direct
+    assert "browser_version_shown((int)version)" in direct
     assert "browser_name_blocked_text(listing->name_utf8)" in direct
     for source in (BROWSER_C, MENUS, RULES_H):
         assert "BROKER_MINIMUM" not in source and "broker_listed" not in source

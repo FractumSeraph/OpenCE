@@ -22,8 +22,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(DELTA_CONFIG_MOTD == GAME_FILES_KIND_MOTD && DELTA_CONFIG_TIPS == GAME_FILES_KIND_TIPS &&
-	DELTA_CONFIG_BAN_TEXTS == GAME_FILES_KIND_BAN_TEXTS, "the kinds' numbers are game_files.h's");
+_Static_assert((int)DELTA_CONFIG_MOTD == (int)GAME_FILES_KIND_MOTD && (int)DELTA_CONFIG_TIPS == (int)GAME_FILES_KIND_TIPS &&
+	(int)DELTA_CONFIG_BAN_TEXTS == (int)GAME_FILES_KIND_BAN_TEXTS, "the kinds' numbers are game_files.h's");
 
 /* ---------- constants */
 

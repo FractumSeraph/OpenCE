@@ -27,7 +27,7 @@ static const struct delta_title rows[DELTA_TITLE_ROWS] =
 };
 
 /* (titles.h's numbers are this table's first rows; Reach the one past) */
-typedef char delta_titles_rows_check[NUMBER_OF_TITLES == DELTA_TITLE_REACH && DELTA_TITLE_REACH == 7 ? 1 : -1];
+typedef char delta_titles_rows_check[(int)NUMBER_OF_TITLES == (int)DELTA_TITLE_REACH && DELTA_TITLE_REACH == 7 ? 1 : -1];
 
 const struct delta_title *delta_title(int title)
 {

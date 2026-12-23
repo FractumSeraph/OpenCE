@@ -13,7 +13,7 @@ CASES = ["finds-the-type", "fills-and-refuses", "frees-and-reuses", "failed-widg
 
 # a fault in widgets.c, the function it is in, and the case that must catch it
 NEGATIVE_CONTROLS = {
-    "keeps-a-failed-widgets-slot": (("datum_delete(widget_data, widget_index);", ";"), "widgets_new",
+    "keeps-a-failed-widgets-slot": (("\t\t\tdatum_delete(widget_data, widget_index);", ";"), "widgets_new",
                                     "failed-widget-frees-its-slot"),
     "never-frees-on-delete": (("datum_delete(widget_data, widget_index);", ";"), "widgets_delete", "frees-and-reuses"),
 }

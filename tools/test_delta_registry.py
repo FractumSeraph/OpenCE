@@ -123,7 +123,8 @@ def test_other_platform_lists_use_registered_keys():
     assert "registry.json" in conformance and "PLATFORMS = [" not in conformance
     icons = (ROOT / "tools" / "platform_icons_font.py").read_text()
     for key, numbers in re.findall(r'"(\w+)": \(([\d, ]+)\)', icons):
-        if key != "playstation":
+        # (two logos for several platforms of one maker, not keys)
+        if key not in ("playstation", "playstation4"):
             assert key in keys, key
     webui = (ROOT / "server" / "webui" / "app.js").read_text()
     devices = webui[webui.index("const DEVICES = {"):webui.index("};", webui.index("const DEVICES = {"))]

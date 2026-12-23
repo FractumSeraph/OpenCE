@@ -56,7 +56,8 @@ int main(void) {
     path = tmp_path / "avoidance.c"
     path.write_text(source)
     binary = tmp_path / ("avoidance.exe" if sys.platform == "win32" else "avoidance")
-    command = [compiler, "-std=gnu89", "-Wall", "-Werror", str(path), "-o", str(binary)]
+    command = [compiler, "-std=gnu89", "-Wall", "-Werror", "-include",
+               str(ROOT / "port/linux/include/halo2_hooks.h"), str(path), "-o", str(binary)]
     if sys.platform == "win32":
         command[1:1] = ["--target=i686-pc-windows-msvc", "-fuse-ld=lld"]
     result = subprocess.run(command,

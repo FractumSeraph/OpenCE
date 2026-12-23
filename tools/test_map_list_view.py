@@ -24,6 +24,7 @@ typedef int boolean;
 #define FALSE 0
 #define NONE -1
 #define MAXIMUM_MAP_LIST 16
+#define UI_MAP_LIST_HALO2_FIRST(row) FALSE /* (halo_ui_map_list.h, without the Halo 2 mode) */
 #define MAP_NAME_LENGTH 64
 #define DISPLAY_NAME_LENGTH 32
 #define _stricmp strcasecmp

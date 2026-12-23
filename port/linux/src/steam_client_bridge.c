@@ -820,7 +820,7 @@ void steam_bridge_test_reset(void)
 	bridge.status = STEAM_BRIDGE_OFF;
 	bridge.count = 0;
 	bridge.install_wanted = 0;
-	bridge.mcc_state = 0;
+	memset(bridge.title_state, 0, sizeof(bridge.title_state));
 	subscribed_here_count = 0;
 	pthread_mutex_unlock(&bridge_lock);
 }

@@ -100,6 +100,7 @@ struct platform_input_state {unsigned char keys[32],mouse_buttons[8];int mouse_r
 /* xinput_sdl.c's input scheme, which keyboard_gamepad updates */
 static int last_input_scheme = 1;
 static BOOL last_input_seen = FALSE;
+#define FIRST_PLAYER_USED(scheme) ((void)0) /* (what player 1 last used: the Halo 2 mode's) */
 '''
 
 MAIN = r'''

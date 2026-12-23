@@ -26,7 +26,7 @@ FUNCTIONS = (
     'network_game_server_have_all_machines_have_precached', 'network_game_server_pregame_load_timeout_milliseconds',
     'network_game_server_pregame_load_timeout', 'network_game_server_late_joiners_allocate',
     'network_game_server_late_joiners_free')
-STATICS = ('network_game_server_late_joiner_waiting',
+STATICS = ('network_game_server_late_joiner_waiting', 'network_game_server_client_machine_loaded_times',
            'network_game_server_late_joiner_first_added', 'network_game_server_frequent_updates_until',
            'network_game_server_pregame_load_held_since')
 STRUCTURES = ('message_server_begin_game', 'message_server_remove_player_ingame',

@@ -84,7 +84,7 @@ int main(int argc,char **argv) {
     input_path.write_text(source)
     binary = work / ("core_header.exe" if sys.platform == "win32" else "core_header")
     result = subprocess.run([compiler, "-m32", "-std=gnu89", "-O2", "-Wall", "-Werror", "-D_CRT_SECURE_NO_WARNINGS",
-        "-Wno-unused-variable", str(input_path), "-o", str(binary)], capture_output=True, text=True)
+        "-Wno-unused-variable", "-include", str(ROOT / "port/linux/include/halo2_hooks.h"), str(input_path), "-o", str(binary)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     return binary
 
@@ -678,7 +678,7 @@ int main(int argc,char **argv) {
     output = work / ("checkpoint.exe" if sys.platform == "win32" else "checkpoint")
     zlib_dir = ROOT / "port/third_party/zlib"
     command = [compiler, "-std=c99", "-Wall", "-Wextra", "-Werror", "-DZ_PREFIX",
-               "-Dz_errmsg=z_port_errmsg", "-I", str(work), "-I", str(zlib_dir), "-I", str(ROOT / "source/cseries"),
+               "-Dz_errmsg=z_port_errmsg", "-include", str(ROOT / "port/linux/include/halo2_hooks.h"), "-I", str(work), "-I", str(zlib_dir), "-I", str(ROOT / "source/cseries"),
                str(path), str(zlib_dir / "crc32.c"), "-o", str(output)]
     if sys.platform == "win32":
         command[1:1] = ["--target=i686-pc-windows-msvc", "-fuse-ld=lld", "-D_CRT_SECURE_NO_WARNINGS"]

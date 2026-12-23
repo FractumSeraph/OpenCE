@@ -343,7 +343,10 @@ def adpcm_code():
     start = mcc.index("struct mcc_ima {")
     code.append(mcc[start:mcc.index("static int mcc_ima_advance", start)])
     code.append(function(mcc, "mcc_ima_advance"))
-    code.append(function(mcc, "mcc_ima_quantize"))
+    # (MCC's quantizer is content_audio.c's since the Halo 2 mode uses it too:
+    # the same samples through it)
+    code.append("static unsigned mcc_ima_quantize(struct mcc_ima *state, int sample)\n"
+                "{ return content_ima_quantize(sample, &state->value, &state->step); }\n")
     if CONTENT_AUDIO.exists():
         code.insert(0, '#include "content_audio.h"')
     return "\n".join(code)

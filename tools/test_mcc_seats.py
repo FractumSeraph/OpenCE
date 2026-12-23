@@ -154,7 +154,7 @@ int main(int argc,char **argv){
     path = folder / "seats.c"
     path.write_text(source)
     exe = folder / ("seats.exe" if sys.platform == "win32" else "seats")
-    args = [clang, "-std=gnu89", str(path), "-o", str(exe)]
+    args = [clang, "-std=gnu89", "-include", str(ROOT / "port/linux/include/halo2_hooks.h"), str(path), "-o", str(exe)]
     if sys.platform == "win32":
         args[1:1] = ["--target=i686-pc-windows-msvc", "-fuse-ld=lld"]
     result = subprocess.run(args, capture_output=True, text=True)

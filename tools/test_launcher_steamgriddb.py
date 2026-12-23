@@ -287,7 +287,9 @@ def program(tmp_path_factory):
 	source = directory / "fetch.c"
 	source.write_text(PROGRAM % fetch_code())
 	binary = directory / "fetch"
-	subprocess.run([cc, "-std=gnu11", "-Wall", "-Werror", "-Wno-unused-function", "-I", str(STB), str(source),
+	subprocess.run([cc, "-std=gnu11", "-Wall", "-Werror", "-Wno-unused-function",
+		# (gcc: a refusal's words cut to their line)
+		"-Wno-format-truncation", "-I", str(STB), str(source),
 		"-o", str(binary), "-lm"], check=True)
 	return binary
 

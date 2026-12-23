@@ -472,6 +472,13 @@ static int read_address(const void *address, int address_length, struct address 
 	return 1;
 }
 
+/* (HALO_TEST_PORT_BASE, posix_net.c: test games side by side on one machine;
+each page has ports of its own here) */
+void posix_socket_set_port_base(int base)
+{
+	(void)base;
+}
+
 int posix_socket_bind(int descriptor, const void *address, int address_length)
 {
 	struct web_socket *socket;

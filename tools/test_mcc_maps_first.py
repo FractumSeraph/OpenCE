@@ -276,6 +276,7 @@ def register(tmp_path_factory):
         re.search(r"static struct\n\{\n\tboolean scanned;.*?\} mcc_menu_catalog;", SOURCE, re.S).group(0),
         function(package, "mcc_package_name"),
         function(SOURCE, "mcc_map_description_read"),
+        function(SOURCE, "mcc_maps_file_read"),
         function(SOURCE, "mcc_map_register")]) + REGISTER_DRIVER
     code = code.replace("char next_mission[64];", "char next_mission[64];")
     work = tmp_path_factory.mktemp("mcc-register")

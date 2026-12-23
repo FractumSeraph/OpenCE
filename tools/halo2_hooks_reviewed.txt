@@ -91,9 +91,9 @@ source/cache/xbox_sound_cache.c 7555a619c9c535fc
 source/cache/xbox_sound_cache.c b54ecb5a60942f90
 source/camera/camera_scripting.c 6e034e7b0682a6e1
 source/camera/director.c 3d6ba113f8b9fc85
-source/camera/director.c 891cbc7a022a3f97
 source/camera/director.c 90240c669098de7c
 source/camera/director.c 9dfcb14cbbd17cf5
+source/camera/director.c b37bb93682af589e
 source/camera/director.c e47442e3c3fad241
 source/camera/following_camera.c 2371144049295ddb
 source/camera/following_camera.c 6ff46f03cf6e8d35
@@ -140,10 +140,10 @@ source/game/game.c 39d882df7808c320
 source/game/game.c 4aa36f7f44a43342
 source/game/game.c 8422fd73ae13bf09
 source/game/game.c a28a214cf336e3be
-source/game/game.c d8775a6c511b642b
-source/game/game_engine.c 0345de4170c25d2b
+source/game/game.c c96a2129e50582e7
 source/game/game_engine.c 04f9c4de11cbadbf
 source/game/game_engine.c 136de276c143ff6d
+source/game/game_engine.c 20e07ddc044ebb96
 source/game/game_engine.c 23bbc21b18e35028
 source/game/game_engine.c 25103d9281f5493f
 source/game/game_engine.c 2b4f4e13124644ea
@@ -158,11 +158,11 @@ source/game/game_engine.c 43d98a8e676e5559
 source/game/game_engine.c 4549dd64139fffc3
 source/game/game_engine.c 4ac2b1a43798fa64
 source/game/game_engine.c 4f6d24029fe8d0e2
-source/game/game_engine.c 55396d352eede3f1
 source/game/game_engine.c 5b2291aadd46329f
 source/game/game_engine.c 5d9e09d7df6bc387
 source/game/game_engine.c 6023be0d5da7c613
 source/game/game_engine.c 667e0026239e3818
+source/game/game_engine.c 6b48e776eff3c348
 source/game/game_engine.c 71ec3e6c98c50140
 source/game/game_engine.c 76aa98698e236721
 source/game/game_engine.c 7a31fb5e72f8c887
@@ -227,9 +227,9 @@ source/game/game_statistics.c 36f9abb14051cd0d
 source/game/game_statistics.c 41d5356c6ff178eb
 source/game/game_statistics.c 4406b577bfc95b76
 source/game/game_statistics.c a2c29d1b9092b8b8
-source/game/game_time.c 1583f9b38aa84108
 source/game/game_time.c 9c2b6172e6b33ca8
 source/game/game_time.c c6641e7710fdfc6c
+source/game/game_time.c cf7aa918911682ed
 source/game/player_control.c 33f5a28cd59be83f
 source/game/player_control.c 34508caad0dd1087
 source/game/player_control.c 3cb58955a2e9e036
@@ -278,9 +278,9 @@ source/input/input_abstraction.c 31214ea8510e7c67
 source/input/input_abstraction.c 854d4bd0fed2df0a
 source/input/input_abstraction.c b141adc69777a69f
 source/input/input_abstraction.c d79a9354f4754d4b
-source/input/input_xbox.c 749426ba66bbc7c3
+source/input/input_xbox.c 8a18e95c980f6eaa
 source/input/input_xbox.c 92399afba9fb26af
-source/input/input_xbox.c da794e0d162992da
+source/input/input_xbox.c be4c5a8421ea67fd
 source/interface/attract_mode.c 14427e7bc674ddd0
 source/interface/first_person_weapons.c 1b84d0034d7a1bbd
 source/interface/first_person_weapons.c 237a650485ed5012
@@ -291,7 +291,6 @@ source/interface/first_person_weapons.c 2894ea39116244c5
 source/interface/first_person_weapons.c 2e72564cea0339ac
 source/interface/first_person_weapons.c 2f3dd8e8293654f9
 source/interface/first_person_weapons.c 3333f55a778cc9ca
-source/interface/first_person_weapons.c 33ad06c0efc40cbf
 source/interface/first_person_weapons.c 390bfd95790c6cb7
 source/interface/first_person_weapons.c 4e024d029591a108
 source/interface/first_person_weapons.c 4f993dbcb7ace639
@@ -304,6 +303,7 @@ source/interface/first_person_weapons.c 69d1f09abd33bdf9
 source/interface/first_person_weapons.c 6fd9a1a77a47c10e
 source/interface/first_person_weapons.c 7a99f5b0590cd2ca
 source/interface/first_person_weapons.c 847be63c42b7a5a7
+source/interface/first_person_weapons.c 8edf2542eba0ca50
 source/interface/first_person_weapons.c 98ddf17c5524375b
 source/interface/first_person_weapons.c 9d2d0e6548ce1313
 source/interface/first_person_weapons.c 9d62edaab64e9e1a
@@ -439,7 +439,7 @@ source/items/weapons.c f11a26511951c3af
 source/items/weapons.c f52465d4439e5333
 source/items/weapons.c f6dd2574f45bb3f5
 source/main/main.c 0c46ec70021cc57f
-source/main/main.c 109e73f526910e6c
+source/main/main.c 13006609b1fd600a
 source/main/main.c 1b856aa9625bfea4
 source/main/main.c 230b9c0443ac1445
 source/main/main.c 2b57c068b261990b
@@ -464,9 +464,9 @@ source/models/models.c 32683c3892fbf500
 source/models/models.c 8a96824f56349441
 source/networking/network_client_manager.c 9601722f9a2b0c4a
 source/networking/network_client_manager.c f1dee2d9e1acbff7
-source/networking/network_client_message_handler.c 44df4e5e0c3e517b
+source/networking/network_client_message_handler.c c419cf69052440a0
 source/networking/network_server_manager.c f1dee2d9e1acbff7
-source/networking/network_server_message_handler.c 2dd5c513070e18b6
+source/networking/network_server_message_handler.c 3e787619ce31e701
 source/objects/damage.c 00c9b1768b49bf67
 source/objects/damage.c 03e17e8ba3b88472
 source/objects/damage.c 06e1cdee42183730
@@ -559,7 +559,7 @@ source/objects/objects.c f1dee2d9e1acbff7
 source/objects/objects.c f45bb6cb72dbcc7e
 source/objects/scenery.c f1dee2d9e1acbff7
 source/objects/scenery.c f8c52053a590e72d
-source/objects/widgets/light_volumes.c 4832db7f446c9a09
+source/objects/widgets/light_volumes.c 8bb4572aa3ea4270
 source/objects/widgets/widgets.c 328adc66a2525f7a
 source/physics/breakable_surfaces.c cb6e235908e09d5b
 source/physics/breakable_surfaces.c cca3af9665ed4f5b
@@ -574,16 +574,17 @@ source/physics/collisions.c 6761946fa3d396af
 source/physics/collisions.c b15c37be75e7a6c6
 source/physics/collisions.c de40fc5a93781f05
 source/physics/collisions.c f1ec5f830f604e48
-source/physics/physics.c 0fe852b647d056f0
 source/physics/physics.c 1d99e6e4f2ac195d
 source/physics/physics.c 2a0f3d189f7768ab
 source/physics/physics.c 30bd17fea4d7a5ac
 source/physics/physics.c 328d33a2c2964e2f
 source/physics/physics.c 3651cd9d658ddd4b
+source/physics/physics.c 59ab1fcb6c5006ea
+source/physics/physics.c 63636921587d4be2
 source/physics/physics.c 7aa427f9bdcd699b
 source/physics/physics.c a19a0f598c27e6cf
-source/physics/physics.c b4625e17022f16ef
 source/physics/physics.c b7aab4a5ed9f59b0
+source/physics/physics.c de67817a87e3ba41
 source/physics/physics.c ded64a4057e5c490
 source/physics/physics.c f1dee2d9e1acbff7
 source/physics/point_physics.c a41c4bd4916284f2
@@ -642,29 +643,29 @@ source/render/render_objects.c 0f8dcb26400c87e9
 source/render/render_objects.c 59842f5d3e78df3a
 source/render/render_objects.c 71e299270478108e
 source/render/render_objects.c 841630c563e7d8ff
-source/render/render_objects.c a3e6b6c356c73e4a
 source/render/render_objects.c b4e1f3eba0b5d079
+source/render/render_objects.c b95073b1dc85cb05
 source/render/render_objects.c cec9b5633363b81c
 source/render/render_objects.c e3d284eb45e0398b
 source/render/render_objects.c f1dee2d9e1acbff7
 source/render/render_particles.c 07a18fd60e4fb585
 source/render/render_particles.c 1788bcb8a24120f7
-source/render/render_particles.c 1d333a8851c0ed9b
 source/render/render_particles.c 3596e079f6e3a3e3
-source/render/render_particles.c 412e445adfb1fefe
 source/render/render_particles.c 61772277e040b94a
 source/render/render_particles.c 70b7a6faabadd62f
 source/render/render_particles.c a54d868cff4ab424
 source/render/render_particles.c be1ff8a91d2f7e76
+source/render/render_particles.c e2b75d4bab4c8622
 source/render/render_particles.c f1dee2d9e1acbff7
+source/render/render_particles.c f40767de80401961
 source/render/render_sprite.c 0947c6c26b5f513a
 source/render/render_sprite.c 1fb5cb1c183a5bc1
 source/render/render_sprite.c 37ce690a4995df94
 source/render/render_sprite.c f95b7138bff4678f
 source/saved games/game_state.c 24d1c7c6a4c62f1a
 source/saved games/game_state.c 496e29409f8e5fe1
-source/saved games/game_state.c 6d63297efb8d653a
 source/saved games/game_state.c b708f6046e27493d
+source/saved games/game_state.c c462b9f1c13e77b8
 source/saved games/game_state.c cd4099de53dea21a
 source/saved games/game_state.c eb5edc8a2b51ad03
 source/saved games/game_state_xbox.c 1d9fa8f9dc8776a7
@@ -703,7 +704,6 @@ source/sound/sound_manager.c d7f0fa4ac325e61e
 source/sound/sound_manager.c f1dee2d9e1acbff7
 source/sound/sound_manager.c fb1a6ac53333e62f
 source/sound/sound_preferences.c f1dee2d9e1acbff7
-source/structures/structure_render.c 4013f6a28957daf1
 source/structures/structure_visibility.c 8ef5950766f73ec0
 source/structures/structure_visibility.c f1dee2d9e1acbff7
 source/structures/structures.c 151bfe7083f648ff

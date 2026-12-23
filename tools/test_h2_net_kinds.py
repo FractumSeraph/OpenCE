@@ -53,7 +53,8 @@ def test_no_send_passes_one_outside_the_modes():
     text = read(DISTRIBUTED)
     assert "if (distributed_held_back(type) HALO2(|| h2_net_kind_held_back(type)))" in function(text, "void distributed_send(\n")
     assert "HALO2(|| h2_net_kind_held_back(type)))\n\t\treturn;" in function(text, "void distributed_send_to_machine(\n")
-    assert "HALO2(if (h2_net_kind_held_back(type)) return;) distributed_fill_header(" in \
+    # (port, this fork: distributed_fill_header may refuse a message, so the guard is on a line of its own)
+    assert "HALO2(if (h2_net_kind_held_back(type)) return;)\n\tif (!distributed_fill_header(" in \
         function(text, "void distributed_send_to_machine_reliably(\n")
     # (those three are the only ways out for a message of a kind of its own;
     # the packers are the engine's own kinds')
