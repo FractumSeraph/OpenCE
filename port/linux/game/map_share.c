@@ -62,6 +62,7 @@ what it says it has grows.
 #include "text/font_group.h"
 #include "rasterizer/rasterizer.h"
 #include "network_distributed.h"
+#include "titles.h"
 #include "map_share_maps.h" /* port (this fork): its map families' */
 #include "halo_map_families.h"
 #include "map_share.h"
@@ -744,6 +745,10 @@ static boolean map_share_sending(
 {
 	struct network_game *game = map_share_network_game();
 
+	/* (another title's game sends no map: Halo 2 and Halo 3 modes play each
+	player's own files, titles.h) */
+	if (title_current() != TITLE_HALO1)
+		return FALSE;
 	if (!game || !custom_edition_level_name(game_level_name(game)) || network_game_client_get_local_machine_index() == NONE)
 		return FALSE;
 	return map_share_host() ? config_boolean("network.map_share") != 0 : config_boolean("network.map_seed") != 0;
@@ -1542,8 +1547,9 @@ boolean map_share_download_begin(
 	char const *name;
 	byte wanted;
 
-	/* (port: the game's name for the map, <name>@ce, as the protocol's) */
-	if (!level_name)
+	/* (port: the game's name for the map, <name>@ce, as the protocol's;
+	another title's maps are never asked for, titles.h) */
+	if (!level_name || title_current() != TITLE_HALO1)
 		return FALSE;
 	map_share_wire_level_name(level_name, wire_level_name);
 	level_name = wire_level_name;

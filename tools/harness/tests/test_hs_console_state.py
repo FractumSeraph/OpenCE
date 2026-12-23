@@ -115,6 +115,7 @@ def console_state_tool(tmp_path_factory, request):
     zlib = ROOT / "port/third_party/zlib"
     binary = work / ("console.exe" if os.name == "nt" else "console")
     command = [os.environ.get("CC", "clang"), "-m32", "-std=gnu89", "-O2", "-Wall", "-Werror",
+               "-include", str(ROOT / "port/linux/include/halo2_hooks.h"),
         "-Wno-unused-function", "-Wno-unused-variable", "-D_CRT_SECURE_NO_WARNINGS", "-DZ_PREFIX",
         "-Dz_errmsg=z_port_errmsg", "-I"+str(zlib), "-I"+str(ROOT / "source/cseries"), "-I"+str(work),
         str(ROOT / "tools/harness/tests/hs_console_state.c"), str(zlib / "crc32.c"), "-o", str(binary)]

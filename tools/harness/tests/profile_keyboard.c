@@ -20,6 +20,7 @@ static BOOL chat_typing;
 /* (the last input's scheme, for the button prompts: keyboard_gamepad sets it) */
 int last_input_scheme;
 BOOL last_input_seen;
+#define FIRST_PLAYER_USED(scheme) ((void)0) /* (what player 1 last used: the Halo 2 mode's) */
 static struct { boolean active, shift_active, caps_active, symbols_active;
     void *keyboard; short row, column; word buffer_size; short last_event, last_key,
     number_of_event_repeats, caption_index; boolean last_exit_saved_text, first_key_replaces_buffer;

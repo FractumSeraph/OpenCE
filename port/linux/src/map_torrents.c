@@ -40,6 +40,7 @@ web seeds and DHT of the [maps] settings, and stopped with the game.
 #include "posix.h"
 #include "port_config.h"
 #include "map_torrents.h"
+#include "titles.h"
 #include "map_archives.h"
 #include "map_list_index.h"
 #include "torrent.h"
@@ -1142,7 +1143,7 @@ int map_torrents_fetch(const char *level_name, unsigned long version, const char
 
 	char computed[256];
 
-	if (!config_boolean("maps.torrents") || !level_name)
+	if (!config_boolean("maps.torrents") || !level_name || title_current() != TITLE_HALO1)
 		return 0;
 	if (!files)
 	{
@@ -1665,7 +1666,8 @@ static const char *seed_wanted(unsigned long *version)
 	const char *policy = config_string("maps.seed");
 	int all = !strcmp(policy, "all");
 
-	if (!config_boolean("maps.torrents") || !strcmp(policy, "off"))
+	/* (Halo 2 and Halo 3 modes' maps are each player's own: never seeded) */
+	if (!config_boolean("maps.torrents") || !strcmp(policy, "off") || title_current() != TITLE_HALO1)
 		return NULL;
 	if (playing[0].level_name[0])
 	{

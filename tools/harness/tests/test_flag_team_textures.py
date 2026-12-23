@@ -16,9 +16,11 @@ def generated(fault=None):
     raster = "source/rasterizer/xbox/rasterizer_xbox_"
     camo = read(raster + "active_camouflage.c")
     draw = read(raster + "models.c")
+    # (without the Halo 2 mode's own passes, after a part: rasterizer_model_h2_pass_after_part)
+    draw = re.sub(r"^#ifdef HALO_HALO2\r?\n.*?^#endif", "", draw, flags=re.M | re.S)
     shadows = read(raster + "shadows.c")
     first = function(read("source/interface/first_person_weapons.c"), "first_person_weapon_draw")
-    weapon, hands = re.findall(r"render_model\([^;]*?first_person_weapon->weapon_index,\s*0,\s*([^;]*?)\);", first)
+    weapon, hands = re.findall(r"&model_effect,\s*first_person_weapon->weapon_index,\s*0,\s*([^;]*?)\);", first)
     transfer = re.search(r"model_parameters.geometry_flags \|= flags [^;]+;", models)[0]
     partial = re.search(r"parameters.geometry_flags = group->geometry_flags[^;]+;", camo)[0]
 
