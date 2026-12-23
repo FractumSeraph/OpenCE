@@ -21,12 +21,15 @@ def sources(tags=None):
         ("under_test.inc", "\n".join((
             function(tags, "hud_hires_mcc_match"),
             function(tags, "hud_hires_mcc_unit_sheet"),
+            function(tags, "hud_hires_mcc_panel_mixed"),
+            function(tags, "hud_hires_mcc_unit_panels_mixed"),
             function(tags, "hud_hires_mcc_tags_loaded"),
         ))),
     )
 
 
-@pytest.mark.parametrize("case", ["stock", "own_background", "own_meter", "no_meters", "own_numbers"])
+@pytest.mark.parametrize("case", ["stock", "own_background", "own_meter", "no_meters", "own_numbers", "own_panel",
+                                  "whole_own_panel"])
 def test_unit_sheets(case):
     status, output = run(build("hud_hires_mcc_units", sources()), case)
     assert status == 0, output
@@ -35,6 +38,8 @@ def test_unit_sheets(case):
 @pytest.mark.parametrize("case, before, after", [
     # each sheet on its own, as before: MCC's background with our meter
     ("own_background", "\t\t\t\tunit_sheet_own = 1;\n", ""),
+    # a panel of the map's own background over our meter (Mercury Rising's Warthog)
+    ("own_panel", "int unit_sheet_own = hud_hires_mcc_unit_panels_mixed();", "int unit_sheet_own = 0;"),
     # a sheet the map has not got taken for one of its own
     ("no_meters", "if (bitmap && hud_hires_mcc_unit_sheet(embedded->tag))", "if (hud_hires_mcc_unit_sheet(embedded->tag))"),
 ])

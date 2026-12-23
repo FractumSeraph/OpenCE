@@ -54,6 +54,43 @@ static void hud_hires_map_loaded(const long *assets, long count)
 }
 static struct { struct bitmap_data const *bitmap; long asset; } mcc_bitmaps[MAXIMUM_HIRES_BITMAPS];
 static long mcc_bitmap_count;
+
+/* the map's one unit HUD interface: a vehicle's health panel as its first
+auxilary meter, over the map's tags (3: a background of the map's own) */
+#define UNIT_HUD_INTERFACE_DEFINITION_TAG 0x756e6869
+#define OWN_BACKGROUND "vehicles\\rebelhog\\bitmaps\\warthog_healthbar_background"
+struct tag_reference { long index; };
+struct metered_panel_definition
+{
+    struct { struct tag_reference interface_bitmap; } background;
+    struct { struct tag_reference meter_bitmap; } meter;
+};
+struct auxilary_meter_definition { struct metered_panel_definition panel; };
+struct unit_hud_interface_definition
+{
+    struct metered_panel_definition shield_meter, health_meter;
+    struct { long count; struct auxilary_meter_definition *address; } auxilary_meters;
+};
+#define TAG_BLOCK_GET_ELEMENT(block, index, type) ((type *)&(block)->address[index])
+struct tag_iterator { int next; };
+#define tag_iterator_new(iterator, group) ((iterator)->next = 0)
+#define tag_iterator_next(iterator) ((iterator)->next++ == 0 ? 7 : NONE)
+static struct auxilary_meter_definition vehicle_panel;
+static struct unit_hud_interface_definition unit_hud;
+static struct unit_hud_interface_definition *unit_hud_interface_definition_get(long index)
+{
+    (void)index;
+    return &unit_hud;
+}
+static char const *tag_get_name(long index)
+{
+    return index == 7 ? "vehicles\\rebelhog\\rebelhog" : index == 3 ? OWN_BACKGROUND : map[index].tag;
+}
+static void panel(struct metered_panel_definition *definition, long background, long meter)
+{
+    definition->background.interface_bitmap.index = background;
+    definition->meter.meter_bitmap.index = meter;
+}
 #include "under_test.inc"
 
 static void sheets(void)
@@ -75,6 +112,11 @@ static void sheets(void)
         }
     }
     /* (the backgrounds' second bitmap is in no map here: bitmap 1 missing) */
+    panel(&unit_hud.shield_meter, 0, 1);
+    panel(&unit_hud.health_meter, NONE, 1);
+    panel(&vehicle_panel.panel, 0, 1);
+    unit_hud.auxilary_meters.count = 1;
+    unit_hud.auxilary_meters.address = &vehicle_panel;
 }
 
 static int has(long asset)
@@ -110,6 +152,15 @@ int main(int argc, char **argv)
         map[2].crc ^= 1;
         hud_hires_mcc_tags_loaded();
         CHECK(has(0) && has(1) && !has(2), "another sheet of the map's own leaves the unit sheets ours");
+    } else if (!strcmp(argv[1], "own_panel")) {
+        panel(&vehicle_panel.panel, 3, 1);
+        hud_hires_mcc_tags_loaded();
+        CHECK(!has(0) && !has(1), "a vehicle panel's own background over the stock meters keeps both sheets the map's");
+        CHECK(has(2) && loaded_count == 1, "the other sheets stay ours");
+    } else if (!strcmp(argv[1], "whole_own_panel")) {
+        panel(&vehicle_panel.panel, 3, 3);
+        hud_hires_mcc_tags_loaded();
+        CHECK(has(0) && has(1) && has(2), "a panel all the map's own leaves the stock sheets ours");
     } else
         CHECK(0, "a known case");
     return 0;
