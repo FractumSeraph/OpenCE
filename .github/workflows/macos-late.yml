@@ -122,6 +122,11 @@ jobs:
       CCACHE_MAXSIZE: 1G
     steps:
       - name: Install the toolchain
+        timeout-minutes: 10
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
         run: brew install ninja ccache
 
       - uses: actions/checkout@v4
@@ -181,7 +186,8 @@ jobs:
     needs: [find, macos]
     if: always() && needs.find.outputs.tag != '' && needs.macos.result != 'success'
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    # (four older cores: longer than Apple silicon's, more so without a cache)
+    timeout-minutes: 150
     env:
       HALO_VERSION: ${{ needs.find.outputs.version }}
       HALO_RELEASE_BUILD: "1"
@@ -191,8 +197,30 @@ jobs:
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_MAXSIZE: 1G
     steps:
+      # (Homebrew has no packages for Intel Macs since September 2026: it
+      # built ccache's whole tree from source, LLVM included, and used up the
+      # hour. The image has ninja; ccache is its project's own universal
+      # build, checked by its SHA-256. Without it the build runs uncached.)
       - name: Install the toolchain
-        run: brew install ninja ccache
+        timeout-minutes: 10
+        env:
+          CCACHE_VERSION: 4.14.4
+          CCACHE_SHA256: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
+        run: |
+          command -v ninja || python3 -m pip install --user --break-system-packages ninja
+          python3 -m site --user-base | sed 's|$|/bin|' >> "$GITHUB_PATH"
+          cd "$RUNNER_TEMP"
+          name="ccache-$CCACHE_VERSION-darwin"
+          if curl -fsSL --retry 3 -o ccache.tar.gz "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/$name.tar.gz" &&
+              echo "$CCACHE_SHA256  ccache.tar.gz" | shasum -a 256 -c - &&
+              mkdir ccache-files && tar -xzf ccache.tar.gz -C ccache-files &&
+              tool=$(find "$PWD/ccache-files" -type f -name ccache -perm -u+x | head -n 1) &&
+              [ -n "$tool" ] && "$tool" --version; then
+            dirname "$tool" >> "$GITHUB_PATH"
+          else
+            echo "::warning::no ccache: the build runs without a cache"
+            echo "CI_COMPILER_LAUNCHER=" >> "$GITHUB_ENV"
+          fi
 
       - uses: actions/checkout@v4
         with:
