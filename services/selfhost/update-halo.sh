@@ -9,6 +9,11 @@
 # Default: the fork's web-latest release (HALO_KIT_URL overrides it).
 set -eu
 cd "$(dirname "$0")"
+
+# (all of it in one block with its own exit, which the shell reads whole before
+# it runs any: the kit has a newer copy of this script, written over this one
+# while it runs, and the shell would go on reading in the middle of that one)
+{
 kit=${1:-${HALO_KIT_URL:-https://github.com/FractumSeraph/OpenCE/releases/download/web-latest/halo-server-linux-x64.zip}}
 port=$(sed -n 's/.*"http": *{[^}]*"port": *\([0-9]*\).*/\1/p' config.json 2>/dev/null | head -n 1)
 port=${port:-8765}
@@ -57,3 +62,5 @@ else
   answers && echo "the previous version answers again" >&2
   exit 1
 fi
+exit 0
+}
