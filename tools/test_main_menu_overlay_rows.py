@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The Chupathingy main menu on the overlay (port/linux/game/menu_main.c)
 draws a picture for each row of chupathingy/main_menu.xml's list, and
 DELTA's (menu_tags.c puts it in the list), where the list places them: a

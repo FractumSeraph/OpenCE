@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Delta List in the browser: ChupathingyCE's game list (halo.milenko.org's
 /v1/games), for the in-game Server Browser (menu_functions.c, HALO_BROWSER).
 See web_delta_list.c. Text crosses as UTF-16 (unsigned short): the game's

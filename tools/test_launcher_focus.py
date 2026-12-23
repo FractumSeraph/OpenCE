@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The launcher and the window's focus (launcher.c, sdl_platform.c). The
 launcher reads the window's events before the game does, the first focus
 gained among them; the game's input_state.focused was set only by that event,

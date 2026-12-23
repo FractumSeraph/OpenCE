@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* WebRTC for internet play (p2p_internal.h's p2p_webrtc_*) in this fork's
  * browser build: none. The native builds' (port/linux/src/p2p_webrtc.c, with
  * posix_dtls.c's DTLS) answers browsers on the tunnel's socket, and OpenCE's

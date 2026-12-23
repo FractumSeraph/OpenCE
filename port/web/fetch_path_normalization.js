@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Emscripten FetchFS currently joins its base URL to a root-level file path
  * with two slashes. Local development servers commonly normalize that path,
  * while object storage treats it as a different key. Install this tiny shim in

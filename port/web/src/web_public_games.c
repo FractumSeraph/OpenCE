@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The server browser's public games (Join Game > Server Browser) in a browser.
 
 Native hosts list their public games on internet play's MQTT brokers

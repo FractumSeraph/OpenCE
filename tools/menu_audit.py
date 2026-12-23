@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Find the menus' buttons that lead nowhere, from the game's own dump of
 them (HALO_MENU_DUMP=1: menu_tags.c's menu_dump, one "menu-dump:" log line
 a widget, after the menus are put into ui.map: the Xbox's widgets as this

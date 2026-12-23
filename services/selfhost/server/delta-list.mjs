@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Delta: ChupathingyCE's game list and services (https://halo.milenko.org,
 // its API at /api; the protocol in their repository's docs/delta.md).
 //

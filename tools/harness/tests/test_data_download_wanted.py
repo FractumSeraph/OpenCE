@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real choice of the files a first start downloads (port/linux/src/sdl_platform.c, data_download_wanted):
 Multiplayer only leaves out the campaign's ten maps and Halo MCC's shared sets; the campaign's later download takes
 those ten alone; MCC's shared files, when an MCC map needs them, take MCC's two sets alone; Everything takes every

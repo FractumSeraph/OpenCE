@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The approved map list as published between releases (port/linux/src/map_list_index.h):
 the index's serial as tools/map_torrents.py writes it, its signature as
 "map_torrents.py sign" makes it (the fork's key: a test key here), and the

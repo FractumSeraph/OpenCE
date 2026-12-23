@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Port (this fork): the approved map list (port/linux/src/map_torrents.c's
 map_torrents_approved_hash, map_torrents_approved and
 map_torrents_unapproved_text, as they are): the maps' torrent index's share

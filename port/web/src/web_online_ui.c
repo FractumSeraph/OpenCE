@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Browser invite-flow mailbox and game-thread menu integration. */
 
 #include "web_online_ui.h"

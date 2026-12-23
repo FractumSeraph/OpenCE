@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Each network game joined by code closes the overlay's menu screens
 (menu_screens_close_all) where it opens the pregame screen: a screen left up
 over it (QUIT, SETTINGS) took the frames, the pregame screen asked for none

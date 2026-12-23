@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The in-game server browser's public games (Join Game > Server Browser).
 //
 // Native OpenCE hosts publish a signed listing of each public game to

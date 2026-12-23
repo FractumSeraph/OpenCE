@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real filter of the shared ban lists (port/linux/src/shared_bans.c): a list another host publishes puts only ban
 lines (a hardware id or an address, printable, short) in this host's shared_bans.txt, each with its list's name."""
 

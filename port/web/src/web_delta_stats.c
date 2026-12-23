@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Delta Stats in the browser (ChupathingyCE's game list, halo.milenko.org;
 port/web/src/DELTA.md): a joined game's report (game_engine.c, HALO_BROWSER)
 handed to the page, which sends it (online_client.js, deltaGameReport) with

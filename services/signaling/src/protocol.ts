@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 export const SIGNALING_PROTOCOL_VERSION = 1 as const;
 export const MAX_HTTP_BODY_BYTES = 4_096;
 export const MAX_WEBSOCKET_MESSAGE_CHARACTERS = 65_536;

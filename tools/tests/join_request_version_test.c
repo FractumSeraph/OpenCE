@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* join_request_version_test.c: the join request a dedicated server's own
 player sends its game (fs.00253). ChupathingyCE's dedicated server hosts a
 game and then joins it itself through 127.0.0.1, a host whose version its

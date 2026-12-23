@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """cseries.h makes malloc, realloc and free the game's own heap, but not
 calloc, which stays the C library's: a file that has cseries.h's free must
 not give it memory from calloc. shield_look.c did, and the game ended the

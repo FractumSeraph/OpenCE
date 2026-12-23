@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The torrents of the Custom Edition maps, and their index
 (port/assets/network/map_torrents.txt), which the game reads to download a
 map it lacks when joining a game on it (port/linux/src/map_torrents.c): over

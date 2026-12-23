@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* WebRTC transport for the browser socket adapter.
 
    The public API is window.HaloWebTransport.  Signalling is deliberately

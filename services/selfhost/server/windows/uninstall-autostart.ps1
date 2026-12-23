@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Stops the Halo server and removes its start-at-boot task. Run as administrator.
 $ErrorActionPreference = "Stop"
 $taskName = "Halo Web Server"

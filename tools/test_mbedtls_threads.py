@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Mbed TLS used by several threads at once, as the game uses it: the game
 thread's DTLS with browsers (port/linux/src/posix_dtls.c) beside the other
 threads' HTTPS (tools/mbedtls_threads_check.c), built as the builds build it

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real reading of an index line's archive columns (port/linux/src/map_archives.c, archive_source): the
 BLAKE2b-256's column after the info hash (tools/map_torrents.py) is no archive's, and the archives' zips after it
 are found."""

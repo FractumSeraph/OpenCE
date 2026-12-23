@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /*
   halomap.js: a Halo map (a cache file) read in the browser, for the replay
   viewer (index.html): a Custom Edition map (engine version 609), a Halo PC

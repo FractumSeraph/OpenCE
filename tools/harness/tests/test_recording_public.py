@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real filter of a recording's public copy (port/linux/game/network_recording.c, public_records): no player's
 hardware id or address, no fair play verdict and no refused move reaches what anyone may watch; the rest is kept."""
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Tests of the maps' torrents tool (tools/map_torrents.py): the torrents and
 the index it makes of a folder of Custom Edition maps, what it leaves out,
 and the index it checks.

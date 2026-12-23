@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Virtual IPv4 sockets for the browser build.
 
 Local traffic stays entirely in process.  Remote peers are represented by

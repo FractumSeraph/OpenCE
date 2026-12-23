@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 
 /* The map prefetch (fetch_path_normalization.js, HaloMapPrefetch): a map

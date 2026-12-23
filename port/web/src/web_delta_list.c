@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Delta List in the browser: ChupathingyCE's game list (halo.milenko.org's
 GET /v1/games; their docs/delta.md, "Delta List"), for the in-game Server
 Browser.

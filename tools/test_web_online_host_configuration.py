@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Guard the browser host map/mode ABI and its game-thread application."""
 
 import re

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Self-hosted Halo web server.
 //
 // One process serves everything the browser build needs, from this folder,

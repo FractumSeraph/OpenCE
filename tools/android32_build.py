@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Ninja rules for the native 32-bit ARM Android build (``ninja android32``).
 
 For a device whose Android is 32-bit only (``ro.product.cpu.abilist`` is

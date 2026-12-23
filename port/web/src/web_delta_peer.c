@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Delta Peer in the browser (ChupathingyCE's docs/delta.md, "Delta Peer";
 port/web/src/DELTA.md here): the client's side alone, as their
 delta_peer_game.c has it, over a UDP socket of the game's own Winsock layer

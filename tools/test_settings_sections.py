@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """config.toml keeps each section's settings together. A section written
 twice would be a second table of the same name, which TOML (and the game
 reading the file back) refuses. The settings table (port/linux/src/

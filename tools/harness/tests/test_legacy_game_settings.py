@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """An older host's game settings record on a client of this version (36): before 35 its PC options were their first
 0x1C bytes (the record 16 bytes shorter), widened with OpenCE's options zeroed; before 33 no ALLY FRIENDLY FIRE bit."""
 import sys

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Starts the Halo web server from this folder (Linux x64). Ctrl+C stops it.
 cd "$(dirname "$0")" || exit 1
 

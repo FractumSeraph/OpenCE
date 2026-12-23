@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Browser-only filesystem mounts and small OpenGL ES host helpers. */
 
 #include "platform.h"

@@ -103,7 +103,8 @@ working version. Nothing it sends over the network differs from theirs.
 | Android app | "Fractum Halo" (`net.fractumseraph.halo`), installs beside the others | OpenCE's app | ChupathingyCE's app |
 | Releases | Every build of `main` that passes on every platform; the game updates from them | Every build of `main` that passes | Tested releases, and a nightly |
 | Public servers | FractumFFA and FractumKing, which update themselves when empty, and an internet-play broker | OpenCE Fleet (Zenith Hosting) | Its own servers around the clock |
-| Licence | AGPL-3.0 or later (ChupathingyCE's files stay GPL-3.0 or later) | AGPL-3.0 or later | GPL-3.0 or later |
+| Halo 2 and Halo 3 | ChupathingyCE's modes (Beta), on 64-bit Windows, Mac and Linux, with your own copy ([docs/halo2.md](docs/halo2.md)) | No | Its modes (Beta), on 64-bit Windows, Mac and Linux |
+| Licence | AGPL-3.0 or later as a whole; the fork's own code is GPL-3.0 or later, so ChupathingyCE can use it ([docs/license.md](docs/license.md#this-forks-own-code)) | AGPL-3.0 or later | GPL-3.0 or later |
 
 ### How the projects play together
 
@@ -465,6 +466,13 @@ Public License as published by the Free Software Foundation, either version
   3.0 or later from the merge of OpenCE's change (2026-10-20). Before that
   merge the fork was GPL-3.0-or-later (from 2026-10-16), and before that CC0
   1.0 (its releases up to v0.7.5c-fs.00131); each stays so.
+- **This fork's own code is GPL-3.0-or-later**, with the
+  [console SDK permission](#console-sdk-permission) below, so that
+  ChupathingyCE (and anyone else under the GPL) can take it: the files that
+  exist only here, and this fork's changes to files from either project.
+  What stays under the AGPL is OpenCE's own code. Which is which, and a tool
+  that tells them apart in a file both have worked on:
+  [docs/license.md](docs/license.md#this-forks-own-code).
 - **What they build on.** The Halo CE decompilation
   ([punpckhdq/halo](https://github.com/punpckhdq/halo), under the AGPL 3.0
   from 17 October 2026 and CC0 1.0 before, and

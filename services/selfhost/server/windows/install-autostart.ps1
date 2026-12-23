@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Starts the Halo server automatically when Windows boots (before anyone logs
 # in), as a scheduled task named "Halo Web Server", then starts it now. Run
 # as administrator once; safe to run again (it replaces the task, e.g. after

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Private-room signalling and the browser "Play online" experience.
 
    Gameplay never passes through the room service.  It only exchanges room

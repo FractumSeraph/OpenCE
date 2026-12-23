@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "harness.h"
 /* network_game_layout.c's network_game_layout_from_version: an older host's
 game settings record made this version's (network version 36's) on a client

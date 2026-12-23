@@ -99,7 +99,7 @@ static const struct about_entry page[] =
 static const struct about_entry licenses[] =
 {
 	{ _line_heading, "LICENSES" },
-	{ _line_text, "Fractum Halo: AGPL-3.0 or later. ChupathingyCE's code: GPL-3.0 or later." },
+	{ _line_text, "Fractum Halo as a whole: AGPL-3.0 or later. Its own code and ChupathingyCE's: GPL-3.0 or later." },
 	{ _line_gap, NULL },
 	{ _line_text, "SDL3: zlib License." },
 	{ _line_text, "stb: MIT or public domain." },

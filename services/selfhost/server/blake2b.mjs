@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // BLAKE2b (RFC 7693) with a digest of any length up to 64 bytes, in plain
 // JavaScript: Node's crypto has BLAKE2b-512 alone, and Delta's map identity
 // (ChupathingyCE's docs/delta.md, "Map identity") is BLAKE2b-256 of a

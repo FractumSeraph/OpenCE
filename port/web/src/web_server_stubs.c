@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The browser build's stand-ins for what ChupathingyCE's MCC lobby switch
  * (source/networking/network_server_manager.c, from its 38aae92ee) calls of
  * the native builds: there is no dedicated server in a browser

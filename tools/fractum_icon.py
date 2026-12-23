@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Makes this fork's icons (Fractum Halo's) from its artwork,
 port/assets/icon/fractum-halo.png (a ring and its moon on a starfield,
 1024x1024):

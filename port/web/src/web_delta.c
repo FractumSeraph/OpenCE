@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Delta's legacy table in the browser (ChupathingyCE's network family:
 docs/delta.md, and port/linux/src/delta.c, which the browser build compiles
 as the native builds do).

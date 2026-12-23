@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The dedicated server's own player is not refused (fs.00253).
 
 ChupathingyCE's dedicated server (port/linux/host, chupathingyce-server) hosts a

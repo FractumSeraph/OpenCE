@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Ninja rules for the browser build (``ninja browser``).
 
 The browser port is the same 32-bit game code and SDL platform layer used by

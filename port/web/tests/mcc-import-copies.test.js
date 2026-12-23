@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 'use strict';
 // (this fork's browser build) The page's "Add MCC maps" (shell.html) runs
 // OpenCE's MCC importer from port/web/assets/mcc-import, which every way of

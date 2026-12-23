@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Package the self-hosting kit: the game, its server, and everything they run on.
 
     python tools/selfhost_package.py --platform linux-x64 \

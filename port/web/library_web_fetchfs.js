@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /**
  * The maps' file system (WasmFS's fetch backend: web_platform.c mounts the
  * Xbox maps and the Custom Edition maps with it), Emscripten's own

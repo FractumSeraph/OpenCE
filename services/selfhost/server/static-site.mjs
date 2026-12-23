@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Writes what server.mjs makes of the game's files as plain files, for a web
 // host that serves files only, with this server (on a VPS) running the
 // services: see HOSTING-STATIC.md.

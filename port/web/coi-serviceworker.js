@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* The site's service worker.
  *
  * - Cross-origin isolation on static hosts that cannot configure headers:

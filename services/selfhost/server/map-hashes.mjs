@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // The Custom Edition maps' BLAKE2b-256 hashes, for Delta's map identity
 // (ChupathingyCE's docs/delta.md, "Map identity"): a ChupathingyCE host tells
 // its clients the size and hash of its map's file, and a client whose file

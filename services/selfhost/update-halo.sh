@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Updates this folder (the Linux kit, run by the systemd service "halo" as in
 # HOSTING-VPS.md) to the newest kit, keeping config.json and data/. If the
 # server does not answer afterwards, the previous version is put back.

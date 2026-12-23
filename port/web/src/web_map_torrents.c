@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Custom Edition maps for the browser build: no BitTorrent (a web page cannot
  * open the TCP and UDP sockets it needs: map_torrents.c and the torrent_*.c
  * client are left out of the build, tools/browser_build.py), as the browser has

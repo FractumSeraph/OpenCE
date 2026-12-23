@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Stage the browser runtime without copyrighted Halo game data.
 
 Players select an XISO made from their own Xbox disc. The browser validates it

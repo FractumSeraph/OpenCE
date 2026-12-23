@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real Custom Edition HUD conversion of ce_hud.c: the placements drawn at half their scale (Halo PC's high
 resolution scale flag, a bitmap's half HUD scale and force HUD high resolution scale flags, ChupathingyCE's: a
 placement given the bitmap it draws), numbers halved by their own flag (their digits by their bitmap's flags:

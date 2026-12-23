@@ -1,5 +1,53 @@
 # License
 
+This page is ChupathingyCE's, for its own code. For this fork as a whole
+(AGPL-3.0-or-later) see the [README](../README.md#license); for the code this
+fork wrote, the next section.
+
+## This fork's own code
+
+FractumSeraph's own code in this repository is licensed under the GNU
+General Public License, version 3 or (at your option) any later version
+(`GPL-3.0-or-later`), with the
+[console SDK permission](#console-sdk-permission) below. That is the license
+ChupathingyCE asks of contributions, so ChupathingyCE can use all of it, as
+can any project under the GPL. It holds for what was committed before this
+page said so, too.
+
+It covers:
+
+- the files that exist only in this fork, such as the BitTorrent map
+  downloads (`port/linux/src/torrent*.c`, `map_torrents.c`), the fair play
+  checks (`network_fairplay.c`), the game recordings (`network_recording.c`)
+  and the replay viewer, Watch (`sightjack.c`), the shared ban lists, the
+  browser build (`port/web`) and the self-hosting kit (`services`). The code
+  files say so on their first line (`SPDX-License-Identifier`);
+- this fork's changes to files that came from ChupathingyCE or OpenCE,
+  whatever the rest of the file is under.
+
+It doesn't cover, because it isn't ours to license:
+
+- **OpenCE's code from 2026-10-19 on** (its commit `4b09168e7`), which is
+  AGPL-3.0-or-later. A few whole files here came that way
+  (`port/linux/game/ce_locale.h`, for one), and many files both projects
+  have worked on hold some of it. To see which lines, for any file:
+
+      git fetch https://github.com/OpenCommunityEdition/OpenCE main:refs/upstream/opence
+      git fetch https://github.com/ChupathingyCE/chupathingyce main:refs/upstream/chupa
+      python tools/opence_lines.py port/linux/game/network_distributed.c
+
+- code others wrote and gave to this fork under their own terms: the browser
+  build began as [web-halo](https://github.com/ecumene/web-halo) and its touch
+  controls as [Halo Mobile](https://github.com/OMG-Guest/Halo-Mobile)'s, both
+  CC0 1.0, so nothing stands in the way of using them under the GPL either;
+- third-party code, fonts and art, and anything of Halo's.
+
+The game built from all of it together, and each release of it, stays under
+the AGPL-3.0-or-later, because OpenCE's code is in it. The GPL and the AGPL
+allow that combination (section 13 of each).
+
+## Chupathingy's
+
 Chupathingy is free software: you can redistribute it and modify it under
 the terms of the GNU General Public License as published by the Free Software
 Foundation, either version 3 of the License or (at your option) any later

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // What the server makes of the game's files rather than serving them as
 // they are: the page (with the lobby's address and the analytics put in) and
 // the Custom Edition maps' list. server.mjs answers them as they are asked

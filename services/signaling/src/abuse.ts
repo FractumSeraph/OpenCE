@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 import type { RuntimeEnv } from "./env";
 
 const ACTOR_ID_PATTERN = /^[0-9a-f]{32}$/u;

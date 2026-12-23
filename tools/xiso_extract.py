@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extract Halo's ``maps`` directory from an Xbox XDVDFS disc image.
 
 The extractor deliberately writes into a temporary sibling directory and

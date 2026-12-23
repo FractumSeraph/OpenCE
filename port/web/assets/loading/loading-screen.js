@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 /* Halo's loading screen, as the game draws a map's download
 (source/interface/progress_bar.c, progress_bar_render; the fork's
 port/linux/game/download_screen.c): a light sweeping from left to right over

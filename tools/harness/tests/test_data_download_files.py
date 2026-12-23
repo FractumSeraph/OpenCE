@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """The real download of the site's files into a data root (port/linux/src/sdl_platform.c, data_download), the site a
 folder and the download a copy: Halo MCC's shared sets go into maps_mcc/_shared/<set> (mcc_maps/_shared where only
 that folder is), a set's file the player has is kept, the multiplayer set is copied from maps_ce when maps.txt's

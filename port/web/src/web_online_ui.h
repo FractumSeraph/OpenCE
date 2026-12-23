@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Browser invite-flow commands and game-side state.
 
 The JavaScript shell runs on the browser thread while Halo runs on an

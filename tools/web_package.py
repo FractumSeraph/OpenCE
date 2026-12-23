@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Package a finished `ninja browser` build as a zip that runs anywhere.
 
     python tools/web_package.py [--output dist/halo-web.zip]

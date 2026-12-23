@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Replaces the native gateway binaries with new ones while the "Halo Web
 # Server" task is stopped, then starts it again. Run it as the account the server runs as (or as administrator for a server installed with -AsSystem):
 #
