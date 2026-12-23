@@ -12714,7 +12714,7 @@ static GLuint h3t4_sampler_get(int code)
 {
 	static GLuint samplers[27];
 	static DWORD anisotropy_of[27];
-	DWORD anisotropy = forced_anisotropy();
+	DWORD anisotropy = anisotropic_filtering();
 	int filter, u, v;
 	static GLenum const address[3] = { GL_REPEAT, GL_CLAMP_TO_EDGE, GL_MIRRORED_REPEAT };
 
@@ -12749,7 +12749,7 @@ static int h3t4_texture_bind(int slot, int id, unsigned long generation, int sam
 	if (!h3t4_gl.names[id] || h3t4_gl.generation[id] != generation)
 		return 0;
 	{
-		DWORD anisotropy = forced_anisotropy();
+		DWORD anisotropy = anisotropic_filtering();
 
 		if (anisotropy != halo2_custom_extra_state.anisotropy)
 		{

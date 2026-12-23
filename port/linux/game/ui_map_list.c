@@ -3135,7 +3135,7 @@ void ui_map_list_refresh(
 		if (index == XBOX_MAP_COUNT)
 			add_pack_entry(found.names[file], NONE);
 	}
-	counts[_map_family_pack] = found.count; UI_MAP_LIST_HALO2_ROWS(found);
+	counts[_map_family_pack] = found.count; UI_MAP_LIST_HALO2_ROWS(&found);
 	(void)family;
 	ui_map_list_found_multiplayer = ui_map_list_count_value;
 	site_pictures_mark();

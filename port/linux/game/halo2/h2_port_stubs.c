@@ -502,12 +502,7 @@ boolean menus_campaign_profile_ensure(void)
 	return player_ui_get_active_player_profile_index(0) != NONE;
 }
 
-/* (Ark's bots.c: no multiplayer bots on this engine yet) */
-int bots_machine_is_bot(long machine_index)
-{
-	(void)machine_index;
-	return 0;
-}
+/* (Ark's bots_machine_is_bot is not stubbed here: this fork's bots.c has it) */
 
 /* (Ark's test pad: none here - the main menu is ready at once) */
 int test_input_main_menu_ready(void)

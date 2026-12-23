@@ -8,7 +8,9 @@ Upstream: https://github.com/mattconte/tlsf, commit
 `2a0f8cfc9cfe6114ccdc6cf22339059440b16f1149b5107bead4ae4c3a0d50e2`) and
 `tlsf.h` (SHA-256
 `f7f73c48810ba60203095667c226e5a600a6ea0f69afba48efff6efbaa628d4f`) are kept,
-unchanged.
+unchanged but for one name: tlsf.c's tlsf_static_assert makes its types'
+names from tlsf_assertion_ here, not static_assert, which Windows' assert.h
+defines as a macro (Halo 2 mode builds this file there).
 
 The Vita's shader compiler (SceShaccCg) allocates from a TLSF heap in a
 memory block of its own (`port/vita/host/vita_gxm.c`, the shader

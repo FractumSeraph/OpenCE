@@ -1310,8 +1310,9 @@ the game's layout, as every distributed message does: OpenCE's 42 on (4
 bytes, the epoch). The layout in the lobby too, where game_connection says
 nothing yet: the host's by the number it announces, a client's by its
 host's. (ChupathingyCE's map sharing widens its messages with these too;
-this fork's map sharing is OpenCE's and doesn't: only the narrowing the
-lobby needs is here, file-local) */
+this fork's map sharing is OpenCE's and doesn't: these are the lobby's and
+the Halo 2 and Halo 3 modes' messages', h2_emblem_net.c, h2_lobby_info.c,
+h3_appearance.c) */
 static void distributed_share_layout(
 	boolean hosting,
 	struct network_rules_layout *layout)
@@ -1320,7 +1321,30 @@ static void distributed_share_layout(
 		layout);
 }
 
-static int network_distributed_share_narrow(
+#ifdef HALO_HALO2
+int network_distributed_share_widen(
+	boolean hosting,
+	void const *message,
+	int size,
+	void *out,
+	int room)
+{
+	struct network_rules_layout layout;
+
+	distributed_share_layout(hosting, &layout);
+	if (!layout.header_extra)
+	{
+		if (size < 0 || size > room)
+			return 0;
+		csmemcpy(out, message, (size_t)size);
+		return size;
+	}
+	return network_rules_header_expand((uint8_t const *)message, size, (uint8_t *)out, room, layout.header_extra,
+		layout.epoch_kind != 0, distributed_epoch);
+}
+#endif
+
+int network_distributed_share_narrow(
 	boolean hosting,
 	void const *message,
 	int size,

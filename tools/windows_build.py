@@ -699,6 +699,8 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
         if use_halo2:
             for source in halo2_sources():
                 add_object(source, f"{game_cflags} -I{posix_include} -DHALO2_UNIT {' '.join(HALO2_WMA_FLAGS)} "
+                           # (this fork: the port's own zlib, not one an FFmpeg brings)
+                           f"-I{ZLIB_DIR} {' '.join(ZLIB_DEFINES)} "
                            f"-iquote {HALO2_DIR} -include {HALO2_PORT_HEADER} " + " ".join(ffmpeg_cflags),
                            ffmpeg_inputs)
             add_object(WMA_DIR / "wma_decoder.c", f"{abi} -std=gnu11 -O2 -w")
