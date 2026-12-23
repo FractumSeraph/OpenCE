@@ -20,8 +20,11 @@ assets_halo/
 assets_stubbs/
   maps/        Stubbs the Zombie's Xbox maps
 assets_shadowrun/  Shadowrun's maps (also assets_shadowrun_2005 and assets_shadowrun_r6)
-maps_halo2/    Halo 2: MCC's halo2/h2_maps_win64_dx11, or the Xbox game's maps
-maps_halo3/    Halo 3: MCC's halo3/maps, or the Xbox 360 game's maps
+maps_halo2_mcc/      Halo 2: MCC's halo2/h2_maps_win64_dx11
+maps_halo2_xbox/     Halo 2: the Xbox game's maps
+maps_halo3_mcc/      Halo 3: MCC's halo3/maps
+maps_halo3_xbox360/  Halo 3: the Xbox 360 game's maps
+                     (the older maps_halo2/ and maps_halo3/, with either set, still work)
 maps_ark/      the older --ark test build of Project Ark
 ```
 

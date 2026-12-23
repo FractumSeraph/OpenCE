@@ -12,7 +12,10 @@ Halo CE engine. None of Halo 2's files ship: bring your own copy.
 
 1. Have Halo 2 in MCC on Steam, or copy MCC's
    `halo2/h2_maps_win64_dx11` folder beside `maps` and name it
-   `maps_halo2`. The original Xbox game's maps folder works there too. The
+   `maps_halo2_mcc`. The original Xbox game's maps folder works too, as
+   `maps_halo2_xbox`. (The older single folder, `maps_halo2`, with either
+   set in it, still works. With both sets here MCC's plays, unless the
+   `HALO_FILES_SET` environment variable says `xbox`.) The
    game reads the files where they are and never copies or changes them.
    MCC's maps need `shared.map`, `textures.dat` and the sound banks beside
    them. With MCC on Steam, the setup screen's **Maps** page can also get
@@ -86,10 +89,11 @@ multiplayer.
 Halo 3 is a mode the same way, from the same units:
 
 1. Have Halo 3 in MCC on Steam, or copy MCC's `halo3/maps` folder (with its
-   `info` folder) beside `maps` and name it `maps_halo3`.
+   `info` folder) beside `maps` and name it `maps_halo3_mcc`.
 2. **Play** lists **Halo 3 (Beta)** once the files are found (`--mode
    halo3`, `launcher.mode = "halo3"`). The Xbox 360 game's maps
-   work in `maps_halo3` too.
+   work too, in `maps_halo3_xbox360`, and `maps_halo3` still works with
+   either. With both here MCC's plays, unless `HALO_FILES_SET` is `xbox360`.
 3. Halo 3's own front end is drawn from a `mainmenu.map`: its main menu,
    the campaign, custom games and Forge lobbies and its settings.
    Matchmaking and Theater are left off. Custom games host and join

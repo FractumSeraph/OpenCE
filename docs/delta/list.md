@@ -37,13 +37,15 @@ From them the site lists each game's `platform`, `hosting` (`official`: our
 `[C]` servers, by their hosts; `dedicated`; `player`), `protocol` (`delta`,
 `opence`), `family` (`xbox`, `ce`, `pc`, `md`, by the map's suffix) and
 `machines`; OpenCE's public games (the brokers) are `opence` and nothing
-more. The game's browser reads them from `/v1/games.txt?fields=28&coop=1` (field
+more. The game's browser reads them from `/v1/games.txt?fields=30&coop=1&title=all` (field
 13 the region; 14 to 17: platform, hosting, protocol, machines; 18 an
 OpenCE game's gametype; 19 the announced capabilities; 20 to 22 an Xbox map
 pack's map name, pack and tag; 23 the playlist; 24 `opence_server` for an
 OpenCE dedicated server's game; 25 `1` when the host's joins are locked; 26
 and 27 a server badge and its label; 28 the server key its certificate
-names; `coop=1` asks for co-op games too, which the
+names; 29 the game's title; 30 the files a Halo 2 or Halo 3 game plays,
+`mcc`, `xbox` or `xbox360`; `title=all` asks for every title's games;
+`coop=1` asks for co-op games too, which the
 list leaves out unless asked). A list from before a field sends fewer, and
 the browser reads what it gets. It shows them: the Online
 Games screen's rows (a platform tag before the name, `SRV` for a server), its details (a Host line; the machines beside IN GAME;
