@@ -362,6 +362,8 @@ class Lp64Build:
                 # FFmpeg's define and headers: Halo 3's sounds are XMA2, decoded
                 # by the movies' FFmpeg, h3_sound.c)
                 add(lp64(source), f"{game_cflags} -DHALO2_UNIT {' '.join(HALO2_WMA_FLAGS)} "
+                    # (this fork: the port's own zlib, not the system's)
+                    f"-I{ZLIB_DIR} {' '.join(ZLIB_DEFINES)} "
                     f"-iquote {_quote(HALO2_DIR)} -include {_quote(lp64(HALO2_PORT_HEADER))} "
                     + " ".join(host.ffmpeg_cflags))
             add(WMA_DIR / "wma_decoder.c", " ".join([*host.target_flags, "-std=gnu11", "-O2", "-w"]), native=True)
