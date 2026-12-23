@@ -1891,7 +1891,7 @@ static void halo2_mode_switch_update(
 		asked = TRUE;
 		platform_log("halo2: the game list's server left: asking whether to go back");
 		invite_prompt_ask_words(halo2_mode_game() == 3 ? "HALO 3 (BETA)" : "HALO 2 (BETA)", "Back to the game list?",
-			"Chupathingy restarts in Halo: Combat Evolved.", "YES", "STAY",
+			"Fractum Halo restarts in Halo: Combat Evolved.", "YES", "STAY",
 			halo2_mode_switch_answer);
 		return;
 	}

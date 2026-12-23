@@ -625,7 +625,7 @@
 		<string text="What stats and reports are sent."/>
 		<string text="Check for a new version at startup."/>
 		<string text="Testing gets new features first and may have bugs.\nGoing back waits for the next release."/>
-		<string text="Download the new version. Chupathingy restarts."/>
+		<string text="Download the new version. Fractum Halo restarts."/>
 		<string text="Text chat with other players."/>
 		<string text="Choose whose chat lines show."/>
 		<string text="Mask, hide or show blocked words."/>

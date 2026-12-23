@@ -641,7 +641,7 @@ static void data_check_maps(void)
 		}
 #endif
 		if (!quiet)
-			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Chupathingy", HALO2_FILES_KIT_NEEDED, NULL);
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fractum Halo", HALO2_FILES_KIT_NEEDED, NULL);
 		exit(EXIT_FAILURE);
 	}
 #endif

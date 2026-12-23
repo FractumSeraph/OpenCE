@@ -10,7 +10,7 @@
 
 /* the version its settings show */
 #ifndef HALO_VITA_VERSION_SHOWN
-#define HALO_VITA_VERSION_SHOWN "Chupathingy"
+#define HALO_VITA_VERSION_SHOWN "Fractum Halo"
 #endif
 
 /* (Ark's p2p.h: its online lobby's listing, as the menu reads it; its id

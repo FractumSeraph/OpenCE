@@ -317,7 +317,7 @@ static void *game_main(void *unused)
 	share_save_tree(save_root);
 	if (!directory_has_maps(data_root))
 	{
-		host_fatal("Chupathingy needs your Halo maps. Import them from the launcher.");
+		host_fatal("Fractum Halo needs your Halo maps. Import them from the launcher.");
 	}
 
 	environment_set(&environment, "HOME", save_root);

@@ -125,9 +125,9 @@ static void h2_net_stamp_say(boolean newer)
 	char text[160];
 
 	if (newer)
-		snprintf(text, sizeof(text), "This server runs a newer version of %s for Chupathingy. Update the game to join it.", title);
+		snprintf(text, sizeof(text), "This server runs a newer version of the %s mode. Update the game to join it.", title);
 	else
-		snprintf(text, sizeof(text), "This server runs an older version of %s for Chupathingy. Pick another game.", title);
+		snprintf(text, sizeof(text), "This server runs an older version of the %s mode. Pick another game.", title);
 	if (halo2_mode_game() == 2)
 	{
 		platform_log("%s: %s", JOIN_FAILED_TITLE, text);

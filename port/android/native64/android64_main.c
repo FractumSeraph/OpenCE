@@ -243,7 +243,7 @@ __attribute__((visibility("default"))) int SDL_main(int argc, char *argv[])
 	nftw(save_root, share_entry, 16, FTW_PHYS);
 	if (!directory_has_maps(data_root))
 	{
-		fatal("Chupathingy needs your Halo maps. Import them from the launcher.");
+		fatal("Fractum Halo needs your Halo maps. Import them from the launcher.");
 	}
 	setenv("HOME", save_root, 1);
 	setenv("HALO_DATA_ROOT", data_root, 1);

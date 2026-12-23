@@ -65,7 +65,7 @@ class Action(tuple):
 # update.h's UPDATER_GAMESCOPE_WHERE names the page: Settings > Network Setup >
 # Updates (the two must agree)
 INSTALL_UPDATE = Action("INSTALL UPDATE:", "install_update", "port update install",
-                        "Download the new version. Chupathingy restarts.", "desktop")
+                        "Download the new version. Fractum Halo restarts.", "desktop")
 
 # A row's platform: None for every platform, else the names it is on,
 # separated by spaces (port/linux/src/menu_files.c): "desktop", "android",

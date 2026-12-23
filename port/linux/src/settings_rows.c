@@ -2255,7 +2255,7 @@ static const struct
 	/* ---- discord */
 	{ "discord.accept_join_requests", "JOIN REQUESTS", "Accept every Ask to Join for your public game.", NULL,
 	  NULL, NULL },
-	{ "discord.register_launch", "DISCORD JOIN", "Tell Discord how to start Chupathingy.", NULL, NULL, NULL },
+	{ "discord.register_launch", "DISCORD JOIN", "Tell Discord how to start Fractum Halo.", NULL, NULL, NULL },
 };
 
 #define NUMBER_OF_ALL_SETTINGS ((int)(sizeof(all_settings) / sizeof(all_settings[0])))

@@ -4711,7 +4711,8 @@ static void *browser_thread(void *unused)
 			}
 			update_clip_upload();
 			/* (Delta's game files: the message of the day, tips) */
-			delta_adapter_game_files_poll();
+			if (allowed)
+				delta_adapter_game_files_poll();
 		}
 		Sleep(THREAD_INTERVAL);
 	}

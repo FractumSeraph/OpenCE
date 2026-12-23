@@ -1218,7 +1218,7 @@ static void line_shown(
 				value[index] = (char)(value[index] - 'a' + 'A');
 		}
 		*help = state != UPDATER_INSTALL_IDLE && line_text[0] ? line_text :
-			"Download the new version. Chupathingy restarts.";
+			"Download the new version. Fractum Halo restarts.";
 	}
 #endif
 		break;
