@@ -66,7 +66,7 @@ def opence_only(opence, chupa):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="*")
     parser.add_argument("--opence", default="refs/upstream/opence", help="OpenCE's main")
     parser.add_argument("--chupa", default="refs/upstream/chupa", help="ChupathingyCE's main")
@@ -74,6 +74,10 @@ def main():
     arguments = parser.parse_args()
     if not arguments.files and not arguments.headers:
         parser.error("name a file, or --headers")
+    for revision in (arguments.opence, arguments.chupa):
+        if subprocess.run(["git", "rev-parse", "-q", "--verify", f"{revision}^{{commit}}"], stdout=subprocess.DEVNULL).returncode:
+            parser.error(f"{revision} is not here: fetch both upstreams first (--help says how), "
+                         "or name them with --opence and --chupa")
     theirs = opence_only(arguments.opence, arguments.chupa)
     for path in arguments.files:
         text = open(path, "rb").read().decode("utf-8", "replace").split("\n")
