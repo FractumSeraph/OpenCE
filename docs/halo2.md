@@ -6,7 +6,9 @@ you pick it, and nothing in Halo changes with it off.
 
 It comes from Project Ark, which plays the Halo 2 and Halo 3 maps of Halo:
 The Master Chief Collection, and of the Xbox and Xbox 360 games, on the
-Halo CE engine. None of Halo 2's files ship: bring your own copy.
+Halo CE engine. None of Halo 2's files ship: bring your own copy, or, in
+this fork, download MCC's
+([Maps](maps.md#halo-2-and-halo-3-files), "From the site").
 
 ## Playing it
 
@@ -43,7 +45,16 @@ Halo CE engine. None of Halo 2's files ship: bring your own copy.
 ## What works
 
 - The 64-bit macOS, Linux and Windows builds, and the 32-bit Linux build
-  made with `configure.py --halo2`.
+  made with `configure.py --halo2`. This fork adds the two below.
+- 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**
+  and **Get Halo 3 (Beta)**, and the app asks which game to play once the
+  files are here. It is built and checked, but not yet played on many
+  devices: tell us how it goes.
+- The browser version, alone: no online or system link games, and Halo 2's
+  menu has **Split Screen** where **Live** is. **Game settings**, **Game**
+  picks Halo, Halo 2 or Halo 3 (the page loads again), and a level is read
+  from the site as it loads. A Halo 2 map takes a few seconds; a Halo 3 one
+  can take up to a minute. It needs a computer's graphics and memory.
 - Online: Halo 2 games show in Halo 2's own game list, a
   Halo 2 game hosts other machines, and a 64-bit dedicated server built
   with `configure.py --halo2` can run one (the release's server downloads

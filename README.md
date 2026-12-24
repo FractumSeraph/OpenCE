@@ -36,6 +36,12 @@ Neither OpenCE nor ChupathingyCE has these.
   ChupathingyCE has none; this one joins and hosts games with OpenCE and
   ChupathingyCE players on Windows, Mac, Linux and Android, from the game's
   own menus or an invite link, with voice chat and ChupathingyCE's stats.
+- **Halo 2 and Halo 3 in the browser and on Android, and their files to
+  download.** ChupathingyCE's Halo 2 (Beta) and Halo 3 (Beta) modes need a
+  64-bit computer and your own copy. This fork also plays them alone in the
+  browser (**Game settings**, **Game**) and has them in the 64-bit Android
+  app, and gets MCC's files for you, with permission: the setup screen's
+  MAPS on a computer, **Options** on Android ([docs/halo2.md](docs/halo2.md)).
 - **Watch games live, or again.** Servers can keep a public copy of every
   game (`network.record_public`): each player's moves, aim and kills, with
   no address or hardware id, held back 30 seconds so that no one watching
@@ -103,7 +109,7 @@ working version. Nothing it sends over the network differs from theirs.
 | Android app | "Fractum Halo" (`net.fractumseraph.halo`), installs beside the others | OpenCE's app | ChupathingyCE's app |
 | Releases | Every build of `main` that passes on every platform; the game updates from them | Every build of `main` that passes | Tested releases, and a nightly |
 | Public servers | FractumFFA and FractumKing, which update themselves when empty, and an internet-play broker | OpenCE Fleet (Zenith Hosting) | Its own servers around the clock |
-| Halo 2 and Halo 3 | ChupathingyCE's modes (Beta), on 64-bit Windows, Mac and Linux, with your own copy ([docs/halo2.md](docs/halo2.md)) | No | Its modes (Beta), on 64-bit Windows, Mac and Linux |
+| Halo 2 and Halo 3 | ChupathingyCE's modes (Beta), on 64-bit Windows, Mac, Linux and Android, and in the browser (alone); your own copy, or downloaded ([docs/halo2.md](docs/halo2.md)) | No | Its modes (Beta), on 64-bit Windows, Mac and Linux |
 | Licence | AGPL-3.0 or later as a whole; the fork's own code is GPL-3.0 or later, so ChupathingyCE can use it ([docs/license.md](docs/license.md#this-forks-own-code)) | AGPL-3.0 or later | GPL-3.0 or later |
 
 ### How the projects play together

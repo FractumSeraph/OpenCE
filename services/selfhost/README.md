@@ -215,9 +215,11 @@ replaced. Only shared files are downloaded this way, never maps.
 
 ### Halo 2's and Halo 3's files
 
-The 64-bit desktop games' Halo 2 (Beta) and Halo 3 (Beta) modes can download
-their files from the site too. **This is off by default. Turn it on only if
-you may share the files.** Each set has a folder of its own in
+The Halo 2 (Beta) and Halo 3 (Beta) modes can get their files from the site
+too: the 64-bit desktop games and the 64-bit Android app download them, and
+the browser version reads them as it plays (its **Game settings** then have a
+**Game** choice). **This is off by default. Turn it on only if you may share
+the files.** Each set has a folder of its own in
 **`title_files/`**, beside `config.json` (never in `public/`):
 
 | Set | What goes in `title_files/<set>/` |
@@ -241,6 +243,11 @@ setup screen's MAPS page then has a DOWNLOAD row for each set the player
 doesn't have. A set that isn't named is refused, even when its folder is
 there. Taking a set out of `sets` takes the download away again.
 `titleFiles.folder` names another folder than `title_files`.
+
+The browser version needs `halo2_mcc` or `halo3_mcc` and a web server that
+answers range requests: it reads a level's parts out of files of up to a few
+gigabytes. A web host you upload to should have the files before the list
+names them.
 
 ### The loading screen's picture
 

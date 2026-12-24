@@ -17,7 +17,7 @@ Halo 1 MCC package folders. Importing uploads nothing.
 - A desktop browser: Chrome or Edge, or Firefox. Safari 17 or later may
   work. The page checks what it needs and says what is missing, including
   Web Locks for coordinating storage between tabs.
-- A 64-bit browser that gives the page 2.1 GB of memory (the Xbox's memory
+- A 64-bit browser that gives the page 2.3 GB of memory (the Xbox's memory
   window is at its top: "How it operates"). Desktop browsers do; a phone's
   may not (the page says so), and iPhones are untried.
 - About 3 GB of the browser's storage: the maps (about 2 GB), and the
@@ -182,6 +182,23 @@ For testing, the page's address takes:
 | `?map=<level>` | Starts a level: `a10`, or `levels\test\bloodgulch\bloodgulch`. The page writes `init.txt` for it, and removes it at the next visit without `?map=`. |
 | `?play` | Starts the game at once (when the game data is there). |
 
+### Halo 2 and Halo 3 (Beta)
+
+This fork's browser build has ChupathingyCE's Halo 2 and Halo 3 modes
+([docs/halo2.md](../../docs/halo2.md)), when the site shares MCC's files of
+them ([services/selfhost/README.md](../../services/selfhost/README.md),
+"Halo 2's and Halo 3's files"). **Game settings** then has **Game**: Halo,
+Halo 2 or Halo 3, or `?game=halo2` and `?game=halo3` in the address. They are
+played alone; the page's online panel is hidden in them.
+
+The files are gigabytes, so nothing is downloaded first. `library_web_fetchfs.js`
+gives the game each file as if it were there, and reads the parts it asks for
+with range requests, a few ahead at once, keeping the last 192 MB. The game
+reads a level's file in the order of its pages (`h3_cache.c`), so that few
+requests bring it. While a level loads, the game's thread is busy and draws no
+frame: the page shows the progress itself, from the game's memory
+(`platform_web_title_load_progress`, `web_halo2.c`).
+
 ## Updates
 
 `version.json` names each build (a hash of the site's files, the build
@@ -202,6 +219,7 @@ reloads.
   unsupported-feature checks. Import storage tests do not substitute for
   gameplay and networking tests.
 - No Bink videos (as on the other ports).
+- Halo 2 and Halo 3 (Beta) are played alone (below).
 - The browser's WebGL 2 is OpenGL ES 3.0 without its 3.1 and 3.2 additions:
   the visibility tests (lens flares) report whether anything was drawn, a
   frame late; supersampling and SMAA are not offered (FXAA and MSAA are).
@@ -319,8 +337,9 @@ multiply-adds). `tools/web_build.py` writes the graph.
   app (its touch overlay, its window, its files): in a browser, the menus,
   the mouse and the keyboard are the desktop's.
 - **Memory.** The game expects the Xbox's memory window at `0x80000000`
-  (`port/linux/src/platform.h`), 128 MB as on Android. The WebAssembly
-  memory is made `0x88000000` bytes, so that the window is its top 128 MB;
+  (`port/linux/src/platform.h`), 256 MB: Halo 3's levels need more than the
+  128 MB Halo does. The WebAssembly memory starts as `0x90000000` bytes, so
+  that the window is its top 256 MB;
   `port/web/src/web_memory.c` keeps the C heap below CE's fixed tag window
   at `0x40440000`, also leaving MCC's accepted fixed windows outside the
   allocator. Ordinary allocations share roughly 1 GiB with static data and

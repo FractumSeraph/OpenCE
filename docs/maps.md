@@ -104,11 +104,15 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
 - **From the site.** This fork can also download a set, when the site it gets
   its maps from (`data.download_url`) offers one. MAPS then has a DOWNLOAD row
   for each set you don't have, such as DOWNLOAD HALO 2 (MCC). Without a row,
-  the site offers none. You can play while it downloads. Press the row again
+  the site offers none. FractumSeraph's site offers MCC's Halo 2 (3.4 GB) and
+  Halo 3 (9.5 GB), with permission. You can play while it downloads. Press the row again
   to stop, and once more to go on from there, also after a restart. The files
   wait in `maps_halo2_mcc.download` until all are here and checked, then the
   pick shows Ready. A folder that already has files is left as it is. Internet
-  play (`network.online`) has to be on.
+  play (`network.online`) has to be on. On Android the same sets are in the
+  touch controls' Options ([port/android/README.md](../port/android/README.md)),
+  and the browser version reads them from the site as it plays, with nothing
+  to download first.
 
 - **A `maps` folder inside works too.** Copy the disc's or MCC's `maps`
   folder whole into the pick's folder (`maps_halo3_xbox360/maps/shared.map`)
@@ -253,7 +257,7 @@ It has five sections: **PLAY**, **MAPS**, **SETTINGS**, **LOGS & HELP** and **AB
 - SPV3, and OpenSauce mods with their own menus, on the 64-bit desktop builds.
 - Stubbs the Zombie (Beta), if you put your own Stubbs Xbox maps in `assets_stubbs/maps`.
 - Shadowrun, if you add your own Shadowrun maps.
-- Halo 2 (MCC), Halo 2 (Xbox), Halo 3 (MCC) and Halo 3 (Xbox 360), on the 64-bit Windows, Mac and Linux builds
+- Halo 2 (MCC), Halo 2 (Xbox), Halo 3 (MCC) and Halo 3 (Xbox 360), on the 64-bit Windows, Mac, Linux and Android builds
   ([below](#halo-2-and-halo-3-files)).
 
 Once you have more than one, the game asks once whether to pick each time or always play the one you have.

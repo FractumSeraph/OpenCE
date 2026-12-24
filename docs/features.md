@@ -52,8 +52,8 @@ Xbox game's maps, and a `bloodgulch.map` from your Halo CE. [How](halo2.md).
   textures and sounds, and MCC's files, if you have them, come second. In our
   tests today, Cairo Station and Metropolis were played to the end on the
   Xbox files.
-- Windows, Mac and Linux, 64-bit. Not on Android, the 32-bit builds or the
-  consoles.
+- Windows, Mac and Linux, 64-bit; in this fork also 64-bit Android and the
+  browser (alone). Not on the 32-bit builds or the consoles.
 
 ### The glitches people love
 
@@ -86,8 +86,8 @@ game's maps. [How](halo2.md#halo-3-beta).
   Matchmaking and Theater are left off.
 - Online: custom games host and join from Halo 3's own game list.
 - The campaign opens from Halo 3's own menu. It is early.
-- Windows, Mac and Linux, 64-bit. Not on Android, the 32-bit builds or the
-  consoles.
+- Windows, Mac and Linux, 64-bit; in this fork also 64-bit Android and the
+  browser (alone). Not on the 32-bit builds or the consoles.
 
 ## Stubbs the Zombie
 
