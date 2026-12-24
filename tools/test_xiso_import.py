@@ -272,13 +272,13 @@ def test_never_over_files(tool, tmp_path):
 # ---------- Halo's import as it was
 
 def test_halo_import(tool, tmp_path):
-    """Halo's maps into assets_halo/maps (loading.tga as xbox_loading.tga),
-    its movies into assets_halo/bink."""
+    """Halo's maps into assets_halo/maps (port, this fork: loading.tga by its
+    own name, which the fork's loading screen reads), its movies into
+    assets_halo/bink."""
     image = Image(halo_tree(), XGD1).write(tmp_path / "halo.iso")
     assert run(tool, "halo", image, tmp_path / "root") == "ok"
     maps = files_of(tmp_path / "root" / "assets_halo" / "maps")
     expected = flatten(halo_tree()["maps"])
-    expected["xbox_loading.tga"] = expected.pop("loading.tga")
     assert maps == expected
     assert files_of(tmp_path / "root" / "assets_halo" / "bink") == {"intro.bik": b"i" * 4000}
 
