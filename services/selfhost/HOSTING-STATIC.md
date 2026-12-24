@@ -55,6 +55,10 @@ node server/static-site.mjs static --signaling-url https://services.example.com/
 
 writes them into `static/` (`index.html`, `halo.html`,
 `assets/custom_maps/index.json`; hashing new maps takes a while once).
+With `titleFiles` set in `config.json` (the README's "Halo 2's and Halo 3's
+files": off by default), it puts those sets and their list in
+`static/assets/title_files/` too, as links to the files here where the disk
+can, so they take no more room.
 Upload `public/` to the web host, then `static/` over it. Run it again, and
 upload again, whenever the game or the maps change.
 

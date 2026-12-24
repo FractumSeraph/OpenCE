@@ -196,6 +196,9 @@ enum
 	_action_add_shadowrun,
 	/* a game's files from the player's own MCC (argument: STEAM_TITLE_*) */
 	_action_get_title,
+	/* (port, this fork: a set of Halo 2's or Halo 3's files from the site,
+	when it lists them: title_download.c) */
+	_action_download_title,
 	_action_send_logs,
 	_action_open_logs,
 	_action_open_crashes,
@@ -777,6 +780,7 @@ struct xbox_mod_map
 #include "ark_files.h"
 #include "ark_names.h"
 #include "halo2_files.h"
+#include "title_download.h"
 #ifdef HALO_HALO2
 #include "steam_client_bridge.h"
 #include "steam_workshop.h"
@@ -2968,6 +2972,90 @@ static void spv3_update_rows(void)
 }
 #endif
 
+#ifdef HALO_HALO2
+/* (port, this fork) looks for the site's list of Halo 2's and Halo 3's files
+(title_download.c), with internet play on, or a test's site on this computer;
+not for runs nobody is watching */
+static void title_downloads_look(void)
+{
+	const char *url = config_string("data.download_url");
+	int here = !strncmp(url, "http://127.0.0.1:", 17);
+
+	if (here || (config_boolean("network.online") && !config_boolean("debug.hidden_window")))
+		title_download_look(url);
+}
+
+/* a pick's set that the site lists and the player doesn't have: its size, 0
+for none */
+static unsigned long long title_download_size(const struct launcher_title *title)
+{
+	if (halo2_files_set_folder(title->delta_title, title->set, NULL, PATH_SIZE))
+		return 0;
+	return title_download_offered(title->delta_title, title->set);
+}
+
+/* a row for each set the site lists that isn't here: none for a site that
+lists none */
+static void title_download_rows(void)
+{
+	const double gigabyte = 1024.0 * 1024.0 * 1024.0;
+	int index, first = 1;
+
+	for (index = 0; index < (int)(sizeof(launcher_titles) / sizeof(*launcher_titles)); index++)
+	{
+		const struct launcher_title *title = &launcher_titles[index];
+		unsigned long long size = title_download_size(title), done, total;
+		char text[64], error[256];
+		struct row *row;
+
+		if (!size)
+			continue;
+		snprintf(text, sizeof(text), "DOWNLOAD %s", title->title);
+		upper(text);
+		row = row_add(_action_download_title, text);
+		row->argument = index;
+		row->gap = first;
+		row->value_color = COLOR_AMBER;
+		first = 0;
+		switch (title_download_state(title->delta_title, title->set, &done, &total, error, sizeof(error)))
+		{
+		case TITLE_DOWNLOAD_RUNNING:
+			snprintf(row->value, sizeof(row->value), "%.1f / %.1f GB", (double)done / gigabyte, (double)total / gigabyte);
+			row->value_color = COLOR_GREEN;
+			snprintf(row->help, sizeof(row->help), "Press again to stop. It goes on from where it stopped.");
+			break;
+		case TITLE_DOWNLOAD_STOPPED:
+			snprintf(row->value, sizeof(row->value), "Stopped");
+			snprintf(row->help, sizeof(row->help), "Press to go on from where it stopped.");
+			break;
+		case TITLE_DOWNLOAD_FAILED:
+			snprintf(row->value, sizeof(row->value), "Failed");
+			snprintf(row->help, sizeof(row->help), "%s", error);
+			break;
+		default:
+			snprintf(row->value, sizeof(row->value), "%.1f GB", (double)size / gigabyte);
+			snprintf(row->help, sizeof(row->help), "Downloads its files into %s.", title->set_folder);
+			break;
+		}
+	}
+}
+
+static void title_download_press(const struct launcher_title *title)
+{
+	char error[256];
+
+	if (title_download_state(title->delta_title, title->set, NULL, NULL, NULL, 0) == TITLE_DOWNLOAD_RUNNING)
+	{
+		title_download_stop();
+		set_status(COLOR_AMBER, "Stopping. Press it again to go on.");
+	}
+	else if (title_download_begin(launcher.root, title->delta_title, title->set, error, sizeof(error)))
+		set_status(COLOR_GREEN, "Downloading %s. You can play while it does.", title->title);
+	else
+		set_status(COLOR_AMBER, "%s", error);
+}
+#endif
+
 static void build_rows(void)
 {
 	struct row *row;
@@ -3009,7 +3097,8 @@ static void build_rows(void)
 
 					if (title)
 						snprintf(row->help, sizeof(row->help), "Put the %s folder's files in %s, beside " GAME_ASSETS_HALO
-							".%s", title->files, title->set_folder, strcmp(title->set, HALO2_FILES_SET_MCC) ?
+							".%s", title->files, title->set_folder, title_download_size(title) ?
+							" Or download them in MAPS." : strcmp(title->set, HALO2_FILES_SET_MCC) ?
 							" Or add your disc image in MAPS." : "");
 				}
 #endif
@@ -3132,7 +3221,7 @@ static void build_rows(void)
 			{
 			case WORKSHOP_TITLE_GET:
 				snprintf(row->value, sizeof(row->value), "%s", known->size);
-				snprintf(row->help, sizeof(row->help), "Downloads its maps from your MCC on Steam. We never host them.");
+				snprintf(row->help, sizeof(row->help), "Downloads its maps from your MCC on Steam.");
 				break;
 			case WORKSHOP_TITLE_LINK:
 				snprintf(row->value, sizeof(row->value), "Link Steam first");
@@ -3163,6 +3252,9 @@ static void build_rows(void)
 				break;
 			}
 		}
+#endif
+#ifdef HALO_HALO2
+		title_download_rows();
 #endif
 		row = row_add(_action_add_file, "ADD MAPS FROM A FILE");
 		row->gap = !launcher.old_folders;
@@ -5425,6 +5517,10 @@ static void upload_finished(int state)
 
 static void enter_screen(int screen)
 {
+#ifdef HALO_HALO2
+	if (screen == _screen_maps || screen == _screen_play)
+		title_downloads_look();
+#endif
 	if (screen == _screen_about && launcher.screen != _screen_about)
 		about_reset(&launcher.about);
 	launcher.screen = screen;
@@ -5758,7 +5854,9 @@ static void act(const struct row *row)
 #ifdef HALO_HALO2
 			const struct launcher_title *title = launcher_title_find(launcher.modes[row->argument].id);
 
-			if (title && !strcmp(title->set, HALO2_FILES_SET_MCC) &&
+			if (title && title_download_size(title))
+				set_status(COLOR_AMBER, "Download %s below, or put your own files in %s.", title->title, title->set_folder);
+			else if (title && !strcmp(title->set, HALO2_FILES_SET_MCC) &&
 				workshop_browser_title(steam_bridge_title_find(title->game_id), NULL, 0) != WORKSHOP_TITLE_OFF)
 				set_status(COLOR_AMBER, "Get %s from your MCC below, or put its maps folder's files in %s, beside "
 					GAME_ASSETS_HALO ".", title->game, title->set_folder);
@@ -5785,6 +5883,11 @@ static void act(const struct row *row)
 		else if (workshop_browser_title_press(row->argument) &&
 			workshop_browser_title(row->argument, NULL, 0) == WORKSHOP_TITLE_GETTING)
 			set_status(COLOR_GREEN, "Getting %s's files from your MCC.", steam_bridge_title(row->argument)->name);
+		break;
+#endif
+#ifdef HALO_HALO2
+	case _action_download_title:
+		title_download_press(&launcher_titles[row->argument]);
 		break;
 #endif
 	case _action_family:
@@ -6846,6 +6949,16 @@ static void shadowrun_maps_picked(const char *picked)
 
 static void poll_work(void)
 {
+#ifdef HALO_HALO2
+	/* (a set of Halo 2's or Halo 3's files just downloaded: its pick is
+	Ready now) */
+	if (title_download_finished())
+	{
+		halo2_files_forget();
+		scan();
+		set_status(COLOR_GREEN, "The files are in. Pick the game in Play.");
+	}
+#endif
 	if (launcher.dialog == _dialog_picking && SDL_GetAtomicInt(&current_chooser()->done))
 	{
 		struct chooser *chooser = current_chooser();
@@ -7075,6 +7188,9 @@ static void run(void)
 	launcher.script_next = SDL_GetTicks() + 700;
 	platform_mouse_capture(FALSE);
 	SDL_ShowCursor();
+#ifdef HALO_HALO2
+	title_downloads_look();
+#endif
 	scan();
 	modes_find();
 	if (launcher.mode < 0 || launcher.mode >= launcher.mode_count || !launcher.modes[launcher.mode].installed)

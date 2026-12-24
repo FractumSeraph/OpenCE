@@ -101,6 +101,15 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
   6 GB, and the copy needs that much free space. The pick shows Ready when
   it's done.
 
+- **From the site.** This fork can also download a set, when the site it gets
+  its maps from (`data.download_url`) offers one. MAPS then has a DOWNLOAD row
+  for each set you don't have, such as DOWNLOAD HALO 2 (MCC). Without a row,
+  the site offers none. You can play while it downloads. Press the row again
+  to stop, and once more to go on from there, also after a restart. The files
+  wait in `maps_halo2_mcc.download` until all are here and checked, then the
+  pick shows Ready. A folder that already has files is left as it is. Internet
+  play (`network.online`) has to be on.
+
 - **A `maps` folder inside works too.** Copy the disc's or MCC's `maps`
   folder whole into the pick's folder (`maps_halo3_xbox360/maps/shared.map`)
   and it's found.
@@ -125,7 +134,7 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
 
 Both games need one file of Halo's: `bloodgulch.map` from your Halo Xbox
 maps, in `assets_halo/maps`. Its effects and sounds are the kit both games
-use. Custom Edition's and MCC's `bloodgulch.map` can't make the kit yet.
+use. Without it, Custom Edition's or MCC's `bloodgulch.map` makes the kit too.
 Nothing else of Halo's is needed. The setup screen opens without Halo's
 Xbox maps, and the picks say what they're missing.
 
@@ -143,7 +152,7 @@ that play here have a row. The row's value says where it is:
 
 | Value | What it means |
 | --- | --- |
-| a size (About 5.3 GB) | Press to download. We never host these files. |
+| a size (About 5.3 GB) | Press to download. It comes from Steam, not from the site. |
 | Link Steam first | Play, open the Guide, then SETTINGS > STEAM ACCOUNT > LINK. |
 | In Steam | Steam gets it: in Steam, MCC > Properties > DLC, tick that game's multiplayer. |
 | Not owned | This Steam account doesn't own MCC. Press to open its store page. |

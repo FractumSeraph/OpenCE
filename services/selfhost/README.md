@@ -213,7 +213,38 @@ background and without asking, the shared files of these three
 `data.shared_files` (desktop) turns that off. A player's own copy is never
 replaced. Only shared files are downloaded this way, never maps.
 
-Put the loading screen's picture beside them as `loading.tga`, and the game
+### Halo 2's and Halo 3's files
+
+The 64-bit desktop games' Halo 2 (Beta) and Halo 3 (Beta) modes can download
+their files from the site too. **This is off by default. Turn it on only if
+you may share the files.** Each set has a folder of its own in
+**`title_files/`**, beside `config.json` (never in `public/`):
+
+| Set | What goes in `title_files/<set>/` |
+| --- | --- |
+| `halo2_mcc` | the files of MCC's `halo2/h2_maps_win64_dx11` |
+| `halo2_xbox` | the Xbox disc's `maps` folder |
+| `halo3_mcc` | the files of MCC's `halo3/maps`, with its `info` folder |
+| `halo3_xbox360` | the Xbox 360 disc's `maps` folder |
+
+Then name the sets to offer in `config.json`, and start the server again (or
+run `static-site.mjs` again and upload):
+
+```json
+"titleFiles": { "sets": ["halo2_mcc", "halo3_mcc"] }
+```
+
+A set needs its `shared.map`, and a mode plays only the levels that are there.
+The server lists the files as `assets/title_files/files.txt`, with each one's
+size and SHA-256 (hashed once, kept in `data/title-file-hashes.json`), and the
+setup screen's MAPS page then has a DOWNLOAD row for each set the player
+doesn't have. A set that isn't named is refused, even when its folder is
+there. Taking a set out of `sets` takes the download away again.
+`titleFiles.folder` names another folder than `title_files`.
+
+### The loading screen's picture
+
+Put the loading screen's picture beside the maps as `loading.tga`, and the game
 draws the Xbox's loading screen (the Halo ring and LOADING...) instead of
 clouds of its own. No disc has it as a file: the game's `default.xbe` holds
 it, and `python tools/xiso_extract.py <disc image> --loading-tga loading.tga`

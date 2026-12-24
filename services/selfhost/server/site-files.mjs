@@ -183,3 +183,91 @@ export function gameMapList(folder) {
   }
   return lines.length ? lines.join("\n") + "\n" : "";
 }
+
+// ---------- Halo 2's and Halo 3's files (config.titleFiles)
+//
+// What the 64-bit desktop games' Halo 2 (Beta) and Halo 3 (Beta) modes play
+// (port/linux/src/title_download.c): offered only for the sets named in
+// config.titleFiles.sets, for a site whose owner may share them. None are
+// named by default, and then there is no list, the games offer no download,
+// and the files are refused even where they are on the disk.
+//
+// They are kept outside public, in title_files/<set>/ beside config.json
+// (config.titleFiles.folder), and served as assets/title_files/<set>/...
+// with their list, assets/title_files/files.txt: a line each, the file's
+// path (<set>/<name>, or <set>/<folder>/<name>), a tab, its size, a tab, its
+// SHA-256. The set's name is its folder's in the games less maps_.
+export const TITLE_FILE_SETS = ["halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360"];
+export const TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
+// (as the games read it: title_download.c's MAXIMUM_FILES and so on)
+const TITLE_FILES_MOST = 512;
+const TITLE_FILE_DEPTH = 3;
+const titleFileName = (name) => /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}$/.test(name) && !name.endsWith(".") &&
+  !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(name);
+
+export function titleFilesFolder(root, config) {
+  return path.resolve(root, (config.titleFiles && config.titleFiles.folder) || "title_files");
+}
+
+export function titleFileSets(config) {
+  const sets = [].concat((config.titleFiles && config.titleFiles.sets) || []);
+  return TITLE_FILE_SETS.filter((set) => sets.includes(set));
+}
+
+// The files of the sets offered: [{ name, file, stat }]. A set without its
+// shared.map, or with a file the games would refuse, is left out whole.
+export function titleFiles(folder, sets, log = () => {}) {
+  const files = [];
+  for (const set of sets) {
+    const found = [];
+    let refused = "";
+    const walk = (below, depth) => {
+      for (const entry of fs.readdirSync(path.join(folder, set, below), { withFileTypes: true })) {
+        const name = below ? `${below}/${entry.name}` : entry.name;
+        if (!titleFileName(entry.name)) refused ||= `${name} is a name the games refuse`;
+        else if (entry.isDirectory() && depth < TITLE_FILE_DEPTH) walk(name, depth + 1);
+        else if (!entry.isFile()) refused ||= `${name} is no file, or too deep`;
+        else {
+          const file = path.join(folder, set, name);
+          const stat = fs.statSync(file);
+          if (stat.size) found.push({ name: `${set}/${name}`, file, stat });
+        }
+      }
+    };
+    try {
+      walk("", 1);
+    } catch (error) {
+      refused = error.code === "ENOENT" ? "its folder isn't there" : error.message;
+    }
+    if (!refused && !found.some((file) => file.name.toLowerCase() === `${set}/shared.map`)) refused = "it has no shared.map";
+    if (!refused && files.length + found.length > TITLE_FILES_MOST) refused = "too many files";
+    if (refused) log("titles", `${set} is not offered: ${refused}`);
+    else files.push(...found.sort((a, b) => (a.name < b.name ? -1 : 1)));
+  }
+  return files;
+}
+
+// Their list. The SHA-256s (gigabytes of files) are kept in cacheFile by
+// each file's size and time, and made again only when those change.
+export function titleFileList(folder, sets, cacheFile, log) {
+  const files = titleFiles(folder, sets, log);
+  if (!files.length) return "";
+  let known = {};
+  try {
+    known = JSON.parse(fs.readFileSync(cacheFile, "utf8"));
+  } catch {
+    // (none yet)
+  }
+  const kept = {};
+  const lines = files.map(({ name, file, stat }) => {
+    const key = `${stat.size}|${Math.floor(stat.mtimeMs)}`;
+    const sha256 = known[name] && known[name].key === key ? known[name].sha256 : fileSha256(file, stat);
+    kept[name] = { key, sha256 };
+    return `${name}\t${stat.size}\t${sha256}`;
+  });
+  if (JSON.stringify(kept) !== JSON.stringify(known)) {
+    fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+    fs.writeFileSync(cacheFile, JSON.stringify(kept));
+  }
+  return [TITLE_FILES_HEADER, ...lines].join("\n") + "\n";
+}

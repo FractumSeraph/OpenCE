@@ -908,6 +908,7 @@ port/linux/src/talking_timer_audio.c                                modes       
 port/linux/src/test_virtual_pad.c                                   modes/halo2       platform        not-server
 port/linux/src/text_hires.c                                         render            platform        stb-beside
 port/linux/src/thread_stop.c                                        platform/core     platform
+port/linux/src/title_download.c                                     modes/halo2       platform
 port/linux/src/title_overrides.c                                    config            platform
 port/linux/src/title_tool.c                                         ui                platform
 port/linux/src/torrent.c                                            content           platform

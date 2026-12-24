@@ -2,7 +2,7 @@
 HALO2_FILES.H
 
 Where the player's own Halo 2 files are (halo2_files.c), for Halo 2 mode
-(port/linux/game/halo2_mode.c): never shipped, never downloaded, read in
+(port/linux/game/halo2_mode.c): never shipped, never taken from a host, read in
 place.
 */
 

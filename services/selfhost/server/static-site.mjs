@@ -15,6 +15,11 @@
 //   assets/custom_maps/index.json    the Custom Edition maps' list, with
 //                                    their BLAKE2b hashes (hashed once, kept
 //                                    in ../data like the server's)
+//   assets/title_files/              the Halo 2 and Halo 3 files that
+//                                    config.titleFiles offers (none by
+//                                    default) and their list; the files as
+//                                    links to the ones here where the disk
+//                                    can, so they take no more room
 //
 // Put these over a copy of ../public on the web host.
 
@@ -23,7 +28,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { MapHashes } from "./map-hashes.mjs";
-import { customMapList, gameMapList, pageHtml } from "./site-files.mjs";
+import {
+  customMapList, gameMapList, pageHtml, titleFileList, titleFiles, titleFilesFolder, titleFileSets,
+} from "./site-files.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -78,3 +85,22 @@ await hashes.settled();
 const maps = customMapList(CUSTOM_MAPS_DIR, hashes);
 write("assets/custom_maps/index.json", JSON.stringify(maps));
 console.log(`${maps.length} Custom Edition files listed; lobby at ${config.lobby.externalUrl}`);
+
+const titleFolder = titleFilesFolder(ROOT, config);
+const titleSets = titleFileSets(config);
+const titleList = titleFileList(titleFolder, titleSets, path.join(ROOT, "data", "title-file-hashes.json"), log);
+if (titleList) {
+  for (const { name, file } of titleFiles(titleFolder, titleSets)) {
+    const to = path.join(output, "assets", "title_files", name);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.rmSync(to, { force: true });
+    try {
+      fs.linkSync(file, to);
+    } catch {
+      fs.copyFileSync(file, to);
+      const { atime, mtime } = fs.statSync(file);
+      fs.utimesSync(to, atime, mtime);
+    }
+  }
+  write("assets/title_files/files.txt", titleList);
+}

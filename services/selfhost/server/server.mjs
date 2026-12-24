@@ -34,7 +34,9 @@ import selfsigned from "selfsigned";
 import { PublicGames } from "./public-games.mjs";
 import { DeltaList } from "./delta-list.mjs";
 import { MapHashes } from "./map-hashes.mjs";
-import { customMapList, gameMapList, pageHtml } from "./site-files.mjs";
+import {
+  customMapList, gameMapList, pageHtml, titleFileList, titleFiles, titleFilesFolder, titleFileSets,
+} from "./site-files.mjs";
 
 const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SERVER_DIR, "..");
@@ -82,6 +84,11 @@ const DEFAULT_CONFIG = {
   // it go through this server, which has no CORS to work around. Empty url
   // or enabled false: none (the game then plays with its built-in numbers).
   delta: { enabled: true, url: "https://halo.milenko.org" },
+  // Halo 2's and Halo 3's files, for the 64-bit desktop games' Halo 2 and
+  // Halo 3 modes to download: only for a site whose owner may share them.
+  // sets: any of "halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360",
+  // each from <folder>/<set>/ (beside this file). Empty: none is offered.
+  titleFiles: { folder: "title_files", sets: [] },
   // optional page-view analytics: an Umami instance's tracker script (e.g.
   // "https://umami.example.com/script.js") and the site's website ID in it.
   // Empty = none. (It must send Access-Control-Allow-Origin, as Umami does:
@@ -509,6 +516,9 @@ function serveCustomMapList(req, res) {
   res.end(req.method === "HEAD" ? undefined : body);
 }
 
+// (Halo 2's and Halo 3's files' SHA-256s: site-files.mjs)
+const TITLE_HASHES_FILE = path.join(DATA_DIR, "title-file-hashes.json");
+
 function serveStatic(req, res, config) {
   const url = new URL(req.url, "http://localhost");
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -526,7 +536,22 @@ function serveStatic(req, res, config) {
     res.end(req.method === "HEAD" ? undefined : body);
     return;
   }
-  const found = resolveStatic(url.pathname);
+  let found;
+  const title = /\/assets\/title_files\/(.*)$/.exec(url.pathname);
+  if (title) {
+    // (never from public: only the sets config.titleFiles names)
+    const folder = titleFilesFolder(ROOT, config);
+    if (title[1] === "files.txt") {
+      const body = Buffer.from(titleFileList(folder, titleFileSets(config), TITLE_HASHES_FILE, log));
+      isolationHeaders(res);
+      res.writeHead(body.length ? 200 : 404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" });
+      res.end(req.method === "HEAD" ? undefined : body);
+      return;
+    }
+    found = titleFiles(folder, titleFileSets(config)).find((file) => file.name === title[1]);
+  } else {
+    found = resolveStatic(url.pathname);
+  }
   if (!found) {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }).end("Not found");
     return;
