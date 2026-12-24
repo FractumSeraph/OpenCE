@@ -51,7 +51,10 @@ $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
 
 # the game's files in public\ (the maps and lobby artwork are not among them)
 $gameItems = @("index.html", "halo.html", "halo.js", "halo.wasm", "coi-serviceworker.js",
-    "manifest.webmanifest", "assets\pwa", "assets\touch", "assets\android", "assets\replay", "assets\loading", "watch")
+    "manifest.webmanifest", "watch")
+# (and every folder of the kit's public\assets but these, which hold the
+# site's own files: added once the kit is unpacked, below)
+$ownAssets = @("maps", "custom_maps", "ui", "title_files", "mcc_shared")
 $topItems = @("README.md", "HOSTING-VPS.md", "Start Halo (Windows).bat", "start-halo.sh")
 
 function Stop-Halo {
@@ -146,6 +149,12 @@ try {
     if (-not (Test-Path (Join-Path $new "server\server.mjs")) -or
         -not (Test-Path (Join-Path $new "server\runtime\win32-x64\node.exe"))) {
         throw "$Kit is not a Windows Halo kit (no halo-server\server with Node.js for Windows)"
+    }
+
+    $kitAssets = Join-Path $new "public\assets"
+    if (Test-Path $kitAssets) {
+        $gameItems += @(Get-ChildItem $kitAssets -Directory | Where-Object { $ownAssets -notcontains $_.Name } |
+            ForEach-Object { "assets\" + $_.Name })
     }
 
     # 2. stop, and move what is replaced to the backup
