@@ -425,6 +425,49 @@ H3_ALIGN static boolean requests_feed(struct h3_page_request **requests, long co
 	return TRUE;
 }
 
+/* (requests_feed) the offset of the first of the requests whose bytes from at
+on are still to come, 0xFFFFFFFF none: what is before it no one wants */
+H3_ALIGN static unsigned long requests_next(struct h3_page_request **requests, long count, long first, unsigned long at)
+{
+	long i;
+
+	for (i = first; i < count; i++)
+	{
+		if (!requests[i]->got && requests[i]->offset + requests[i]->size > at)
+			return requests[i]->offset;
+	}
+	return 0xFFFFFFFFUL;
+}
+
+/* a page's inflating begun at one of its access points: the file (whose page
+begins at offset) at the point's compressed bytes, the stream given its last
+byte's bits and its window, the window also the circle's (the output's last
+H3_ACCESS_WINDOW bytes, each at its offset modulo that) */
+H3_ALIGN static boolean access_begin(FILE *file, unsigned long offset, struct h3_access_point const *from, z_stream *stream,
+	unsigned char *circle)
+{
+	if (fseek(file, (long)(offset + from->in - (from->bits ? 1 : 0)), SEEK_SET) != 0)
+		return FALSE;
+	if (from->bits)
+	{
+		int c = fgetc(file);
+
+		if (c == EOF || inflatePrime(stream, from->bits, c >> (8 - from->bits)) != Z_OK)
+			return FALSE;
+	}
+	if (from->window_size)
+	{
+		unsigned long n = from->window_size, start = (from->out - n) % H3_ACCESS_WINDOW;
+		unsigned long part = H3_ACCESS_WINDOW - start < n ? H3_ACCESS_WINDOW - start : n;
+
+		if (inflateSetDictionary(stream, from->window, (uInt)n) != Z_OK)
+			return FALSE;
+		memcpy(circle + start, from->window, part);
+		memcpy(circle, from->window + part, n - part);
+	}
+	return TRUE;
+}
+
 /* one translation of a 360 map's tag section shared by the caches open on
 it at once: the level keeps one open for its native bitmaps' reads while a
 structure BSP's part is made on the worker with another. Each made its own
@@ -1580,28 +1623,37 @@ H3_ALIGN boolean h3_cache_pages_read(struct h3_cache *cache, struct h3_page_requ
 			{
 				at = from->out;
 				read = from->in;
-				if (fseek(file->file, (long)(offset + from->in - (from->bits ? 1 : 0)), SEEK_SET) != 0)
-					ok = FALSE;
-				if (ok && from->bits)
-				{
-					int c = fgetc(file->file);
-
-					ok = c != EOF && inflatePrime(&stream, from->bits, c >> (8 - from->bits)) == Z_OK;
-				}
-				if (ok && from->window_size)
-				{
-					unsigned long n = from->window_size, start = (at - n) % H3_ACCESS_WINDOW;
-					unsigned long part = H3_ACCESS_WINDOW - start < n ? H3_ACCESS_WINDOW - start : n;
-
-					ok = inflateSetDictionary(&stream, from->window, (uInt)n) == Z_OK;
-					memcpy(circle + start, from->window, part);
-					memcpy(circle, from->window + part, n - part);
-				}
+				ok = access_begin(file->file, offset, from, &stream, circle);
 			}
 			else if (fseek(file->file, (long)offset, SEEK_SET) != 0)
 				ok = FALSE;
 			while (ok && at < end && status != Z_STREAM_END)
 			{
+				/* (this fork) a gap no request wants passed over, where an
+				access point lies in it: a model's meshes and bitmaps are
+				scattered over a page of a hundred MB, and each model's read
+				inflated all of it between its first and last */
+				if (a && a->count && a->points[a->count - 1].out > at)
+				{
+					unsigned long wanted = requests_next(sorted, last, next, at);
+
+					for (i = a->count - 1; wanted != 0xFFFFFFFFUL && i >= 0 && a->points[i].out > wanted; i--)
+						;
+					if (wanted != 0xFFFFFFFFUL && i >= 0 && a->points[i].out > at)
+					{
+						struct h3_access_point const *skip = &a->points[i];
+
+						if (inflateReset(&stream) != Z_OK || !access_begin(file->file, offset, skip, &stream, circle))
+						{
+							ok = FALSE;
+							break;
+						}
+						stream.avail_in = 0;
+						at = skip->out;
+						read = skip->in;
+						status = Z_OK;
+					}
+				}
 				if (stream.avail_in == 0)
 				{
 					unsigned long n = compressed - read < H3_WINDOW ? compressed - read : H3_WINDOW;
