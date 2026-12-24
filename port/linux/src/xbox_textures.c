@@ -1798,8 +1798,22 @@ GLuint xgpu_texture_get(const DWORD *resource, const D3DCOLOR *palette, GLenum *
 	if (platform_is_contiguous((void *)entry->address) &&
 		platform_is_contiguous((void *)(entry->address + entry->size - 1)))
 	{
+		BOOL pc_layout = (resource[0] & D3DCOMMON_PORT_PC_LAYOUT) != 0;
+		BOOL pc_meter = (resource[0] & D3DCOMMON_PORT_PC_METER) != 0;
+		BOOL pc_multipurpose = (resource[0] & D3DCOMMON_PORT_PC_MULTIPURPOSE) != 0;
 		BOOL changed = !entry->generation;
 
+		/* (port, this fork: whose layout, as the bitmap now here is laid out:
+		without it a Custom Edition map's uncompressed bitmaps, in rows, were
+		rearranged as the Xbox's - its HUD drawn garbled) */
+		if (entry->description.pc_layout != pc_layout || entry->description.pc_meter != pc_meter ||
+			entry->description.pc_multipurpose != pc_multipurpose)
+		{
+			entry->description.pc_layout = pc_layout;
+			entry->description.pc_meter = pc_meter;
+			entry->description.pc_multipurpose = pc_multipurpose;
+			changed = TRUE;
+		}
 		if (changed || no_cache || texture_frame - entry->content_hash_frame >=
 			(entry->content_hash_interval ? entry->content_hash_interval : 1))
 		{
