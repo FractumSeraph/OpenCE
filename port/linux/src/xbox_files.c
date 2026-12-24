@@ -88,7 +88,9 @@ not needed for Halo 2 mode (halo2_files.c finds them once the data root
 is known) */
 static BOOL has_halo2_files(const char *directory)
 {
-	static const char *const folders[] = { HALO2_FILES_FOLDER_MCC, HALO2_FILES_FOLDER_XBOX, HALO2_FILES_FOLDER };
+	/* (Halo 3's too: its pick says what it needs of Halo's, launcher.c) */
+	static const char *const folders[] = { HALO2_FILES_FOLDER_MCC, HALO2_FILES_FOLDER_XBOX, HALO2_FILES_FOLDER,
+		HALO3_FILES_FOLDER_MCC, HALO3_FILES_FOLDER_XBOX360, HALO3_FILES_FOLDER };
 	char on_disk[256], folder[STEAM_WORKSHOP_PATH_SIZE + 300];
 	size_t index;
 
@@ -103,8 +105,10 @@ static BOOL has_halo2_files(const char *directory)
 				return TRUE;
 		}
 	}
-	return steam_workshop_mcc_folder(HALO2_FILES_MCC_FOLDER, folder, sizeof(folder)) &&
-		posix_find_entry_case_insensitive(folder, "shared.map", on_disk, sizeof(on_disk));
+	return (steam_workshop_mcc_folder(HALO2_FILES_MCC_FOLDER, folder, sizeof(folder)) &&
+		posix_find_entry_case_insensitive(folder, "shared.map", on_disk, sizeof(on_disk))) ||
+		(steam_workshop_mcc_folder(HALO3_FILES_MCC_FOLDER, folder, sizeof(folder)) &&
+		posix_find_entry_case_insensitive(folder, "shared.map", on_disk, sizeof(on_disk)));
 }
 #endif
 
@@ -225,7 +229,7 @@ const char *platform_data_root(void)
 				still needs) */
 				else if (!has_maps(root) && destination[0] && has_halo2_files(destination))
 				{
-					platform_log("no maps/ folder, but Halo 2's files are here: no Welcome");
+					platform_log("no maps/ folder, but Halo 2's or Halo 3's files are here: no Welcome");
 					snprintf(root, sizeof(root), "%s", destination);
 				}
 #endif
@@ -265,7 +269,15 @@ const char *platform_data_root(void)
 			/* (the folders from before 0.9.3 into each game's: game_assets.h.
 			Not on a dedicated server, whose data folder several images and
 			pinned servers share: it reads the old folders where they are) */
-			assets_move(root, logs_before);
+			/* (nor on a dedicated server run of this build, HALO_DEDICATED:
+			the same shared data folders) */
+			if (getenv("HALO_DEDICATED") && getenv("HALO_DEDICATED")[0])
+				platform_log("map folders: a dedicated server: every folder stays where it is and plays there");
+			else
+				assets_move(root, logs_before);
+			/* (then Halo 2's and Halo 3's older single folders into their
+			folders by set, each start: halo2_files.c) */
+			halo2_files_move_sets(root);
 		}
 #endif
 	}
@@ -780,9 +792,9 @@ static void translate_halo2(const char *cursor, char *resolved, unsigned long si
 	translate_game_folder(cursor, resolved, size, rest, HALO3_FILES_FOLDER, halo3_files_in_place, halo3_files_folder);
 }
 
-/* mcc\... (the Halo content folder Halo 2 mode's kit looks in for MCC's own
-bloodgulch.map, h2_level.c) where the data root has no mcc folder: MCC's
-install in the player's Steam library, read in place. Halo 2 mode only */
+/* mcc\... (the Halo content folder Halo 2 and Halo 3 modes' kit looks in for
+MCC's own bloodgulch.map, h2_level.c) where the data root has no mcc folder:
+MCC's install in the player's Steam library, read in place. Those modes only */
 static void translate_mcc_install(const char *cursor, char *resolved, unsigned long size, const char **rest)
 {
 	const char *pack = config_string("game.pack_menus");
@@ -790,7 +802,7 @@ static void translate_mcc_install(const char *cursor, char *resolved, unsigned l
 
 	while (*cursor == '\\' || *cursor == '/')
 		cursor++;
-	if (!pack || (strcasecmp(pack, HALO2_FILES_MODE_ID) && strcasecmp(pack, HALO2_FILES_FOLDER)))
+	if (!pack || !halo2_files_pick(pack, NULL))
 		return;
 	if (strncasecmp(cursor, "mcc", 3) || (cursor[3] && cursor[3] != '\\' && cursor[3] != '/'))
 		return;

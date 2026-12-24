@@ -268,19 +268,6 @@ boolean player_profile_emblem_set(long player_profile_index, byte const *values)
 	return title_profile_set(player_profile_index, TITLE_PROFILE_HALO2, "appearance", text);
 }
 
-/* (Ark's scene_pack_ce.c: Custom Edition maps as scene packs - this mode builds
-its kit from an Xbox map) */
-boolean (*scene_pack_ce_mcc_sound_open)(unsigned long combined_offset, unsigned long bank_bytes, char *reason,
-	long reason_size) = NULL;
-void (*scene_pack_ce_mcc_sound_close)(void) = NULL;
-
-char const *scene_pack_ce_tag_name(struct scene_pack_ce *ce, long source_index, char const *name)
-{
-	(void)ce;
-	(void)source_index;
-	return name;
-}
-
 /* (Ark's physical_memory_map.c) the large tag cache's relocation bits: this
 engine has no large tag cache */
 unsigned char *physical_memory_tag_cache_relocation_bits(void)
@@ -405,6 +392,12 @@ int h2_menu_offline_entry(int index, struct p2p_lobby_entry *entry)
 	snprintf(entry->files, sizeof(entry->files), "%s", browser_files_tag(game->files) ? browser_files_tag(game->files) : "");
 	if (!game->joins_locked && browser_files_differ(game, TITLE_HALO2, entry->rules, (int)sizeof(entry->rules)))
 		entry->compatible = 0;
+	/* (files this copy has too, under their own pick: joined by starting
+	again in it, h2_menu_offline_join) */
+	else if (!game->joins_locked)
+		browser_files_switch(game, TITLE_HALO2, entry->rules, (int)sizeof(entry->rules));
+	if (!entry->rules[0])
+		snprintf(entry->rules, sizeof(entry->rules), "%s", game->gametype[0] ? game->gametype : "Halo 2");
 	entry->locked = game->locked;
 	entry->halo2 = 1;
 	entry->engine = game->engine;
@@ -422,10 +415,39 @@ int h2_menu_offline_status(char *text, int size)
 	return 0;
 }
 
+/* a listed game on the other set of this title's files, which this copy has
+too (browser.h's browser_files_switch): started again in that set's pick,
+which joins it, and 1; 0 for any other game (joined here as ever) */
+char const *p2p_invite_link_digits(char const *text);
+
+int halo2_mode_join_switches(char const *invite)
+{
+	static struct browser_game games[BROWSER_MAXIMUM_GAMES];
+	char const *digits;
+	int count, k, title = halo2_mode_game();
+
+	if (!invite || !invite[0] || !title)
+		return 0;
+	digits = p2p_invite_link_digits(invite) ? p2p_invite_link_digits(invite) : invite;
+	count = browser_get_games(games, BROWSER_MAXIMUM_GAMES);
+	for (k = 0; k < count; k++)
+	{
+		char const *pick;
+
+		if (strcmp(games[k].invite, digits) && strcmp(games[k].invite, invite))
+			continue;
+		pick = browser_files_switch(&games[k], title, NULL, 0);
+		return pick && halo2_mode_switch_to_files(pick, games[k].invite, 0);
+	}
+	return 0;
+}
+
 int h2_menu_offline_join(char const *id, char const *password)
 {
 	(void)password;
-	return id && id[0] && browser_join(id, 0);
+	if (!id || !id[0])
+		return 0;
+	return halo2_mode_join_switches(id) || browser_join(id, 0);
 }
 
 /* (Ark's carnage_report.c: its postgame statistics, which this engine

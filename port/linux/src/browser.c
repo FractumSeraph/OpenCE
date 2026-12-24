@@ -83,6 +83,12 @@ int halo2_mode_title_has_map(int title, const char *map_name);
 int network_recording_public_name(char *name, int size);
 void network_recording_public_report(char const *name, char const *report_url);
 
+#include "halo_port_features.h"
+#if HALO_MPBOTS
+/* (mpbots_lobby.c's) the hosted game's players who are bots */
+long mpbots_lobby_bot_players(void);
+#endif
+
 /* an Xbox map pack's map's name, pack and tag (port/linux/game/map_packs.c) */
 int map_pack_listing(char const *map, char *title, int title_size, char *pack, int pack_size, char *tag, int tag_size);
 
@@ -163,7 +169,10 @@ struct hosted_game
 	unsigned short name[BROWSER_NAME_LENGTH];
 	char map[BROWSER_MAP_LENGTH];
 	short engine;
+	/* its people (the multiplayer bots apart: the game list's, and the
+	tools that wait for an empty server, count people) and its bots */
 	short players;
+	short bots;
 	short maximum_players;
 	int open;
 	short score_limit;
@@ -2928,6 +2937,31 @@ static unsigned long files_kind(const char *files)
 	return 0;
 }
 
+/* a set's Play pick as players read it ("Halo 2 (Xbox)") */
+static void files_pick_name(int title, const char *files, char *text, size_t size)
+{
+	snprintf(text, size, "Halo %d (%s)", title == TITLE_HALO3 ? 3 : 2, browser_files_tag(files) ?
+		(!strcmp(files, HALO2_FILES_SET_XBOX360) ? "Xbox 360" : browser_files_tag(files)) : files);
+}
+
+const char *browser_files_switch(const struct browser_game *game, int title, char *text, int size)
+{
+	unsigned long host = files_kind(game->files), mine = files_kind(browser_files_set(title));
+	const char *pick;
+
+	if (text && size > 0)
+		text[0] = 0;
+	if (!host || !mine || host == mine || (title != TITLE_HALO2 && title != TITLE_HALO3))
+		return NULL;
+	pick = halo2_files_pick_id(title, game->files);
+	if (!pick || !halo2_files_set_folder(title, game->files, NULL, 1024))
+		return NULL;
+	if (text && size > 0)
+		snprintf(text, (size_t)size, "Joins with your %s files.", !strcmp(game->files, HALO2_FILES_SET_XBOX360) ?
+			"Xbox 360" : browser_files_tag(game->files));
+	return pick;
+}
+
 int browser_files_differ(const struct browser_game *game, int title, char *text, int size)
 {
 	unsigned long host = files_kind(game->files), mine = files_kind(browser_files_set(title));
@@ -2937,10 +2971,22 @@ int browser_files_differ(const struct browser_game *game, int title, char *text,
 	/* (either not said: nothing to tell, the join's own check stands) */
 	if (!host || !mine || host == mine)
 		return 0;
+	/* (its files are here too, under their own pick: joined by starting
+	again in it, browser_files_switch) */
+	if (browser_files_switch(game, title, NULL, 0))
+		return 0;
 	if (text && size > 0)
 	{
+		char pick[32];
+		int used;
+
 		delta_content_refusal(title, DELTA_CONTENT_OTHER_FILES, host << DELTA_CONTENT_KIND_SHIFT,
 			mine << DELTA_CONTENT_KIND_SHIFT, NULL, text, size);
+		/* (and the pick that plays them, for a player who gets them) */
+		files_pick_name(title, game->files, pick, sizeof(pick));
+		used = (int)strlen(text);
+		if (used < size - 1)
+			snprintf(text + used, (size_t)(size - used), " They play in %s.", pick);
 	}
 	return 1;
 }
@@ -2992,7 +3038,13 @@ static void announce(const char *invite, const struct hosted_game *game)
 	snprintf(text, sizeof(text), "%d", game->players);
 	form_add(form, sizeof(form), "players", text);
 	snprintf(text, sizeof(text), "%d", game->maximum_players);
-	form_add(form, sizeof(form), "maximum_players", text); SERVER_BOTS(if (server_bots_count() > 0) { snprintf(text, sizeof(text), "%ld", server_bots_count()); form_add(form, sizeof(form), "bots", text); })
+	form_add(form, sizeof(form), "maximum_players", text);
+	if (game->bots > 0)
+	{
+		snprintf(text, sizeof(text), "%d", game->bots);
+		form_add(form, sizeof(form), "bots", text);
+	}
+	SERVER_BOTS(if (server_bots_count() > 0) { snprintf(text, sizeof(text), "%ld", server_bots_count()); form_add(form, sizeof(form), "bots", text); })
 	form_add(form, sizeof(form), "open", game->open ? "1" : "0");
 	snprintf(text, sizeof(text), "%d", game->score_limit);
 	form_add(form, sizeof(form), "score_limit", text);
@@ -4893,6 +4945,11 @@ void browser_host_update(const unsigned short *name, const char *map, short engi
 	snprintf(game.map, sizeof(game.map), "%s", map);
 	game.engine = engine;
 	game.players = players;
+#if HALO_MPBOTS
+	/* (the multiplayer bots of a game this machine hosts: mpbots_lobby.c) */
+	game.bots = (short)mpbots_lobby_bot_players();
+	game.players = game.players > game.bots ? (short)(game.players - game.bots) : 0;
+#endif
 	game.maximum_players = maximum_players;
 	game.open = open != 0;
 	game.score_limit = score_limit;

@@ -428,6 +428,15 @@ alone, without the game's allocator (tools/map_validate.c,
 tools/test_mcc_tag_validation.py); unset, no room is made */
 extern void *(*tag_validate_other_tags_allocate)(unsigned long size);
 extern void (*tag_validate_other_tags_release)(void *memory);
+/* the same for tags of another layout (Halo 2 mode's kit from a Custom
+Edition map: port/linux/game/halo2/h2_ce_check.c); the room is
+tag_validate_other_tags_room's when it was made, else this check's own */
+boolean tag_validate_other_tags_layout(
+	struct tag_schema_layout const *layout,
+	void *tag_header,
+	long tag_data_size,
+	long file_length,
+	char const *map_name);
 
 /* the layout of the tags being checked (for checks: what differs between
 them, tag_schema_layout_flags) */

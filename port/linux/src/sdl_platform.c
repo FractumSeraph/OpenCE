@@ -106,6 +106,16 @@ static struct
 #endif
 
 static struct platform_input_state input_state;
+/* another window took the focus, and it hasn't come back (FALSE before the
+first focus event: a window shown without the focus, a test's hidden one) */
+static BOOL window_unfocused;
+
+/* whether the game's window lost the focus to another (attract_mode.c:
+its countdown waits while the player is away) */
+BOOL platform_window_unfocused(void)
+{
+	return window_unfocused;
+}
 /* keys pressed since the last read, so a press and release between two
 reads still counts as a press (input injected on Android, or a slow frame) */
 static unsigned char keys_pressed[SDL_SCANCODE_COUNT];
@@ -562,12 +572,19 @@ void console_setup_after_data(const char *data_root);
 game.pack_menus for it: --mode, else HALO_PACK_MENUS, else launcher.mode
 (launcher.c's mode_default and mode_apply, in their order), else
 game.pack_menus */
-static BOOL halo2_mode_is_id(const char *id)
+static int halo2_mode_is_id(const char *id)
 {
-	return id && (!SDL_strcasecmp(id, HALO2_FILES_MODE_ID) || !SDL_strcasecmp(id, HALO2_FILES_FOLDER));
+	/* (a pick by its set, halo2_xbox ..., or the bare id: halo2_files.h;
+	and ODST's, which Halo 3 mode plays) */
+	if (!id)
+		return 0;
+	if (!SDL_strcasecmp(id, HALO3ODST_FILES_MODE_ID))
+		return 3;
+	return halo2_files_pick(id, NULL);
 }
 
-static BOOL halo2_mode_wanted(void)
+/* 2 for Halo 2 mode, 3 for Halo 3 mode, 0 for another */
+static int halo2_mode_wanted(void)
 {
 #ifdef HALO_LAUNCHER
 	char argument[512];
@@ -579,13 +596,68 @@ static BOOL halo2_mode_wanted(void)
 		if (!strncmp(argument, "--mode=", 7))
 			return halo2_mode_is_id(argument + 7);
 		if (!strcmp(argument, "--mode"))
-			return posix_command_line_argument(index + 1, argument, sizeof(argument)) && halo2_mode_is_id(argument);
+			return posix_command_line_argument(index + 1, argument, sizeof(argument)) ? halo2_mode_is_id(argument) : 0;
 	}
 	named = config_launcher_mode_named();
 	if (!getenv("HALO_PACK_MENUS") && named && named[0])
 		return halo2_mode_is_id(named);
 #endif
 	return halo2_mode_is_id(config_string("game.pack_menus"));
+}
+
+/* the maps folder (d:\maps) a Halo 2 or Halo 3 pick plays with, made empty
+when the data root has none: the game's cache stops with "no valid map
+directory exists" without one (cache_files.c), though neither mode reads
+Halo's maps from it. Made where it is not there only: an existing folder is
+left as it is. FALSE when it isn't there and can't be made (a data root
+that can't be written to), folder saying where */
+static BOOL title_maps_folder_make(int title, char *where, size_t where_size)
+{
+	struct posix_file_information information;
+	char folder[1100], *slash;
+
+	platform_translate_path("d:\\maps", folder, sizeof(folder));
+	if (where && where_size)
+		snprintf(where, where_size, "%s", folder);
+	if (posix_stat(folder, &information) == 0)
+		return TRUE;
+	if ((slash = strrchr(folder, '/')) && slash > folder)
+	{
+		*slash = 0;
+		if (posix_stat(folder, &information) != 0)
+			posix_make_directory(folder);
+		*slash = '/';
+	}
+	if (posix_make_directory(folder) != 0 && posix_stat(folder, &information) != 0)
+	{
+		platform_log("maps folder: %s could not be made: Halo %d mode needs it, even empty", folder, title);
+		return FALSE;
+	}
+	platform_log("maps folder: %s made, empty (Halo %d mode needs none of its maps but the kit's)", folder, title);
+	return TRUE;
+}
+
+/* once the run's pick is final - after the setup screen, where it may be
+picked; title switching, --mode and HALO_PACK_MENUS start the game again
+with it set, data_check_maps -, a Halo 2 or Halo 3 pick's maps folder made
+(title_maps_folder_make). Halo: Combat Evolved's picks need the Xbox maps
+there, the setup screen's MAPS says so: none made for them. One that can't
+be made is said plainly, rather than the cache's halt */
+static void title_maps_folder_ready(void)
+{
+	char folder[1100], message[1400];
+	int title = halo2_mode_is_id(config_string("game.pack_menus"));
+
+	if (!title || title_maps_folder_make(title, folder, sizeof(folder)))
+		return;
+	snprintf(message, sizeof(message),
+		"Fractum Halo can't make the folder %s. Halo %d needs it there, even empty.\n\n"
+		"Make that folder, or let Fractum Halo write to its game folder, then start it again.",
+		folder, title);
+	platform_log("maps folder: quitting: %s", message);
+	if (!platform_run_is_quiet())
+		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fractum Halo", message, NULL);
+	exit(EXIT_FAILURE);
 }
 #endif
 
@@ -623,26 +695,39 @@ static void data_check_maps(void)
 	platform_maps_folder_check(&maps);
 #ifdef HALO_HALO2
 	/* (Halo 2 mode never loads Halo's ui.map: with the player's Halo 2 files
-	it needs only a bloodgulch.map for its kit, h2_level.c's kit_open - an
-	Xbox, Custom Edition or MCC one) */
-	if (maps.state != _maps_folder_xbox && halo2_mode_wanted() && halo2_files_folder(NULL, 1024))
+	it needs only a bloodgulch.map for its kit (the Xbox's, Custom Edition's
+	or MCC's: halo2_files_kit_source, h2_level.c's kit_open). Halo 3 mode
+	likewise with Halo 3's: with no ui.map its main menu's map is the maps
+	folder's bloodgulch.map, else one of Halo 3's own levels, halo2_mode.c's
+	halo3_mode_without_ui_map) */
 	{
-		if (halo2_files_kit_source())
+		int title = maps.state != _maps_folder_xbox ? halo2_mode_wanted() : 0;
+		const char *needed = title == 3 ? HALO3_FILES_HALO_NEEDED(GAME_ASSETS_SHOWN_XBOX) :
+			HALO2_FILES_KIT_NEEDED(GAME_ASSETS_SHOWN_XBOX);
+
+		if (title && (title == 3 ? halo3_files_folder(NULL, 1024) : halo2_files_folder(NULL, 1024)))
 		{
-			platform_log("maps folder: %s is not the Xbox maps, but Halo 2 mode doesn't need them", maps.maps_folder);
-			return;
-		}
-		platform_log("maps folder: Halo 2 mode: %s", HALO2_FILES_KIT_NEEDED);
+			/* (no maps folder at all - a data root with only Halo 2's or Halo 3's files -: an empty one made.
+			One that can't be made is said once the pick is final: title_maps_folder_ready) */
+			title_maps_folder_make(title, NULL, 0);
+			if (halo2_files_kit_source())
+			{
+				platform_log("maps folder: %s is not the Xbox maps, but Halo %d mode doesn't need them", maps.maps_folder,
+					title);
+				return;
+			}
+			platform_log("maps folder: Halo %d mode: %s", title, needed);
 #ifdef HALO_LAUNCHER
-		if (!quiet)
-		{
-			launcher_open_on_maps_saying(HALO2_FILES_KIT_NEEDED);
-			return;
-		}
+			if (!quiet)
+			{
+				launcher_open_on_maps_saying(needed);
+				return;
+			}
 #endif
-		if (!quiet)
-			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fractum Halo", HALO2_FILES_KIT_NEEDED, NULL);
-		exit(EXIT_FAILURE);
+			if (!quiet)
+				SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fractum Halo", needed, NULL);
+			exit(EXIT_FAILURE);
+		}
 	}
 #endif
 	snprintf(where, sizeof(where),
@@ -1262,6 +1347,8 @@ enum
 	_data_halo_pc_disc = PLATFORM_IMPORT_HALO_PC_DISC,
 	_data_custom_edition_installer = PLATFORM_IMPORT_CE_INSTALLER,
 	_data_spv3 = PLATFORM_IMPORT_SPV3,
+	_data_halo2_disc = PLATFORM_IMPORT_HALO2_DISC,
+	_data_halo3_disc = PLATFORM_IMPORT_HALO3_DISC,
 };
 
 #ifdef _WIN32
@@ -1817,6 +1904,19 @@ static void *data_extraction_thread(void *context)
 		succeeded = spv3_installer_install(extraction->image, extraction->destination, data_extraction_progress,
 			extraction, extraction->error, sizeof(extraction->error)) != 0;
 		break;
+	case _data_halo2_disc:
+	case _data_halo3_disc:
+	{
+		/* (the disc's maps folder whole, into the folder of its set beside
+		assets_halo: halo2_files.h) */
+		char folder[sizeof(extraction->destination) + 64];
+
+		snprintf(folder, sizeof(folder), "%s/%s", extraction->destination,
+			extraction->kind == _data_halo2_disc ? HALO2_FILES_FOLDER_XBOX : HALO3_FILES_FOLDER_XBOX360);
+		succeeded = xiso_copy_folder(extraction->image, "maps", folder, data_extraction_progress, extraction,
+			extraction->error, sizeof(extraction->error)) != 0;
+		break;
+	}
 	default:
 		succeeded = xiso_extract_maps(extraction->image, extraction->destination, data_extraction_progress,
 			extraction, extraction->error, sizeof(extraction->error)) != 0;
@@ -1926,6 +2026,7 @@ static BOOL data_extract(int kind, const char *image, const char *url, const cha
 		wanted == DATA_MAPS_MCC_SHARED ? "Downloading MCC's shared files..." : "Downloading the maps folder...") :
 		kind == _data_halo_pc_disc ? "Importing Halo PC maps..." :
 		kind == _data_custom_edition_installer ? "Importing Custom Edition maps..." :
+		kind == _data_halo2_disc ? "Importing Halo 2 maps..." : kind == _data_halo3_disc ? "Importing Halo 3 maps..." :
 		"Extracting the maps folder...";
 	SDL_Window *window;
 	SDL_Renderer *renderer = NULL;
@@ -2081,7 +2182,22 @@ system too, so it is looked for first) */
 int platform_import_kind(const char *path)
 {
 	if (xiso_is_image(path))
+	{
+#ifdef HALO_HALO2
+		/* (Halo 2's and Halo 3's discs, by their maps folder; any other
+		Xbox disc is Halo's, which says what it lacks) */
+		switch (xiso_game(path))
+		{
+		case XISO_GAME_HALO2:
+			return _data_halo2_disc;
+		case XISO_GAME_HALO3:
+			return _data_halo3_disc;
+		default:
+			break;
+		}
+#endif
 		return _data_xbox_disc;
+	}
 	if (ce_installer_is_installer(path))
 		return _data_custom_edition_installer;
 	if (pc_disc_is_image(path))
@@ -2341,6 +2457,20 @@ static BOOL data_offer_message_boxes(const char *destination)
 		{
 			platform_log("extracted the maps folder");
 			return TRUE;
+		}
+		if (kind == _data_halo2_disc || kind == _data_halo3_disc)
+		{
+			const char *folder = kind == _data_halo2_disc ? HALO2_FILES_FOLDER_XBOX : HALO3_FILES_FOLDER_XBOX360;
+			char done[400];
+
+			platform_log("imported %llu MB of maps into %s/%s", written >> 20, destination, folder);
+			halo2_files_forget();
+			snprintf(done, sizeof(done), "The %s maps are in %s.%s", kind == _data_halo2_disc ? "Halo 2" : "Halo 3",
+				folder, data_has_xbox_maps(destination) ? "" : "\n\nNext, add the Xbox maps: choose Xbox disc image.");
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Fractum Halo", done, NULL);
+			if (data_has_xbox_maps(destination))
+				return TRUE;
+			continue;
 		}
 		{
 			const char *folder = kind == _data_halo_pc_disc ? GAME_ASSETS_SHOWN_PC : GAME_ASSETS_SHOWN_CE;
@@ -4388,6 +4518,10 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 	{
 		platform_event_thread = SDL_GetCurrentThreadID();
 		platform_log("renderer: vulkan (the window is made; the backend starts with the device)");
+#if defined(HALO_HALO2) && !defined(HALO_ANDROID)
+		/* (the pick final now: a Halo 2 or Halo 3 pick's maps folder) */
+		title_maps_folder_ready();
+#endif
 #ifdef HALO_ARK
 		platform_ark_game_logged();
 #endif
@@ -4403,6 +4537,10 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 #ifdef HALO_LAUNCHER
 		/* (the launcher starts bgfx itself to draw: xgpu_bgfx_launcher_frame) */
 		launcher_at_start();
+#endif
+#if defined(HALO_HALO2) && !defined(HALO_ANDROID)
+		/* (the pick final now: a Halo 2 or Halo 3 pick's maps folder) */
+		title_maps_folder_ready();
 #endif
 #ifdef HALO_ARK
 		platform_ark_game_logged();
@@ -4552,6 +4690,10 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 	/* the launcher, before the game draws or loads anything, when it was
 	asked for (--setup, a key held, the maps not right) */
 	launcher_at_start();
+#endif
+#if defined(HALO_HALO2) && !defined(HALO_ANDROID)
+	/* (the pick final now: a Halo 2 or Halo 3 pick's maps folder) */
+	title_maps_folder_ready();
 #endif
 #ifdef HALO_ARK
 	platform_ark_game_logged();
@@ -6582,6 +6724,7 @@ void platform_pump_events(void)
 			memset(mouse_buttons_pressed, 0, sizeof(mouse_buttons_pressed));
 			gamepad_presses_clear();
 			input_state.focused = FALSE;
+			window_unfocused = TRUE;
 			/* (the scoreboard's pointer goes; the mouse is taken back for
 			the aim as the window has the focus again) */
 			scoreboard_pointer_active = FALSE;
@@ -6599,6 +6742,7 @@ void platform_pump_events(void)
 			break;
 		case SDL_EVENT_WINDOW_FOCUS_GAINED:
 			input_state.focused = TRUE;
+			window_unfocused = FALSE;
 			look_at_clipboard = TRUE;
 #if !defined(HALO_ANDROID) || defined(HALO_BROWSER)
 			if (!input_state.mouse_released && !input_state.ui_pointer && !scoreboard_pointer_active)
@@ -6896,6 +7040,23 @@ void platform_test_pointer_event(float x, float y, int button, int wheel)
 	SDL_PushEvent(&event);
 	event.type = SDL_EVENT_MOUSE_BUTTON_UP;
 	event.button.down = FALSE;
+	SDL_PushEvent(&event);
+}
+
+/* ... and one button only pressed (down) or let go of, at a point of the
+window, so a test can drag between the two */
+void platform_test_pointer_button(float x, float y, int button, int down)
+{
+	SDL_Event event;
+
+	memset(&event, 0, sizeof(event));
+	event.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+	event.button.windowID = platform_window ? SDL_GetWindowID(platform_window) : 0;
+	event.button.button = (Uint8)button;
+	event.button.down = down != 0;
+	event.button.clicks = 1;
+	event.button.x = x;
+	event.button.y = y;
 	SDL_PushEvent(&event);
 }
 
