@@ -38,7 +38,8 @@ def tool(tmp_path_factory):
     if not cc:
         pytest.skip("no C compiler")
     binary = tmp_path_factory.mktemp("xiso") / "xiso_tool"
-    flags = ["-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O1", "-g", "-DHALO_EXTRACTOR_STANDALONE"]
+    # (_GNU_SOURCE: posix_files.c's dladdr)
+    flags = ["-std=gnu11", "-D_GNU_SOURCE", "-Wall", "-Wextra", "-Werror", "-O1", "-g", "-DHALO_EXTRACTOR_STANDALONE"]
     build = subprocess.run([cc, *flags, "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                             *map(str, SOURCES), "-o", str(binary)], capture_output=True, text=True)
     if build.returncode != 0:

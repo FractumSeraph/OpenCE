@@ -198,6 +198,13 @@ struct tag_schema_group const *const tag_schema_shadowrun_group_lists[] = {NULL}
 struct tag_schema_group const tag_schema_custom_edition_groups[] = {{0, {0, 0}, NULL}};
 struct tag_schema_layout const tag_schema_xbox_layout = {"Xbox", tag_schema_group_lists, NULL, 0x1600000, 0};
 void tag_validate_report(char const *message) { (void)message; }
+/* (what ChupathingyCE's check of another map's tags, tag_validate_other_tags_layout, takes:
+the C library's own, which map_validate has too) */
+#undef malloc
+#undef free
+void error(short level, char const *text, ...) { (void)level; (void)text; }
+void *validation_malloc(size_t size) { return malloc(size); }
+void validation_free(void *pointer) { free(pointer); }
 int main(void) { return tag_validate_corrections() != 0; }
 ''')
     legacy_binary = directory / ("legacy.exe" if os.name == "nt" else "legacy")
