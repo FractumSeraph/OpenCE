@@ -21,8 +21,9 @@ int halo_thread_index(void)
 microseconds, for the level builder's timings */
 /* (the C library's struct timespec: two longs of the host's - 64-bit on the
 64-bit builds, whose copies of these units spell long as int) */
-#ifdef _WIN32
-/* (Windows: the platform layer's clock_gettime and struct timespec) */
+#if defined(_WIN32) || defined(__ANDROID__)
+/* (Windows: the platform layer's clock_gettime and struct timespec; Android:
+its own, which its pthread.h brings) */
 #include <time.h>
 #define h2_timespec timespec
 #define seconds tv_sec
@@ -34,6 +35,10 @@ struct h2_timespec
 #ifdef HALO_64BIT
 	long long seconds;
 	long long nanoseconds;
+#elif defined(__EMSCRIPTEN__)
+	/* (port, this fork: WebAssembly's seconds are 64 bits, its longs 32) */
+	long long seconds;
+	long nanoseconds;
 #else
 	long seconds;
 	long nanoseconds;
@@ -55,7 +60,7 @@ unsigned long long vita_host_time_us(void)
 		return 0;
 	return (unsigned long long)now.seconds * 1000000ULL + (unsigned long long)(now.nanoseconds / 1000);
 }
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
 #undef h2_timespec
 #undef seconds
 #undef nanoseconds
@@ -284,7 +289,7 @@ void matrix4x3_multiply_orientation(real_matrix4x3 const *parent, real_orientati
 	matrix4x3_multiply(parent, result, result);
 }
 
-#ifdef __linux__
+#if defined(__linux__) && !defined(__ANDROID__)
 /* (glibc 2.33's mallinfo2, which the level builder's memory log asks for: the
 portable build's glibc 2.31 has only mallinfo, whose counts are int) */
 struct h2_port_mallinfo2 { size_t arena, ordblks, smblks, hblks, hblkhd, usmblks, fsmblks, uordblks, fordblks, keepcost; };

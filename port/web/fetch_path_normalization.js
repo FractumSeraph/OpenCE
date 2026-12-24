@@ -94,6 +94,23 @@
     return customMapIndex.then(entries => entries.get(safeDecode(path.split("/").pop()).toLowerCase()) || null);
   }
 
+  /* Halo 2's and Halo 3's files (assets/title_files, web_platform.c's
+   * web_title_files_mount): their list, files.txt, gives each one's size and
+   * SHA-256, its version here, so their HEADs cost no request either. */
+  let titleFileIndex = null;
+  function titleFileEntry(path) {
+    const at = path.indexOf("/assets/title_files/") + "/assets/title_files/".length;
+    if (!titleFileIndex) {
+      titleFileIndex = nativeFetch(scope.location.origin + path.slice(0, at) + "files.txt", { cache: "no-cache" })
+        .then(response => response.ok ? response.text() : "")
+        .then(text => new Map(text.split("\n").map(line => line.split("\t"))
+          .filter(line => line.length === 3 && /^\d+$/.test(line[1]) && /^[0-9a-f]{64}$/.test(line[2].trim()))
+          .map(line => [line[0], { size: Number(line[1]), etag: line[2].trim() }])))
+        .catch(() => { titleFileIndex = null; return new Map(); });
+    }
+    return titleFileIndex.then(entries => entries.get(safeDecode(path.slice(at))) || null);
+  }
+
   /* the size of a map kept here, for FetchFS when the server is unreachable */
   async function offlineHead(path) {
     const storage = cacheStorage();
@@ -357,13 +374,14 @@
       : resource && resource.url;
     let isMapRequest = false;
     let isCustomMapRequest = false;
+    let isTitleFileRequest = false;
 
     if (originalUrl) {
       const normalizedUrl = new URL(originalUrl, scope.location.href);
       const canonicalPath = normalizedUrl.pathname.replace(
         /\/assets\/(custom_)?maps\/{2,}/g,
         (_, custom) => `/assets/${custom || ""}maps/`
-      );
+      ).replace(/(\/assets\/title_files\/[^/]+)\/{2,}/, "$1/");
       if (canonicalPath !== normalizedUrl.pathname) {
         normalizedUrl.pathname = canonicalPath;
         resource = resource instanceof Request
@@ -373,13 +391,14 @@
       isMapRequest = canonicalPath.includes("/assets/maps/");
       /* (Custom Edition maps: no XISO fallback, as no XISO has them) */
       isCustomMapRequest = canonicalPath.includes("/assets/custom_maps/");
+      isTitleFileRequest = canonicalPath.includes("/assets/title_files/") && !canonicalPath.endsWith("/files.txt");
     }
 
     const method = String(
       options && options.method || resource instanceof Request && resource.method || "GET"
     ).toUpperCase();
 
-    const mapPath = (isMapRequest || isCustomMapRequest) ? canonicalMapPath(new URL(
+    const mapPath = (isMapRequest || isCustomMapRequest || isTitleFileRequest) ? canonicalMapPath(new URL(
       typeof resource === "string" ? resource : resource.url, scope.location.href).pathname) : null;
     const range = mapPath && (options && options.headers && new Headers(options.headers).get("Range") ||
       resource instanceof Request && resource.headers.get("Range")) || "";
@@ -388,8 +407,8 @@
       if (kept) return kept;
       if (isCustomMapRequest && !readsHeaderOnly(range)) prefetchCustomMap(mapPath);
     }
-    if (isCustomMapRequest && method === "HEAD") {
-      const entry = await customMapEntry(mapPath);
+    if ((isCustomMapRequest || isTitleFileRequest) && method === "HEAD") {
+      const entry = await (isTitleFileRequest ? titleFileEntry : customMapEntry)(mapPath);
       if (entry) {
         await keepVersion(mapPath, entry.etag, entry.size);
         return new Response(null, { status: 200, headers: {

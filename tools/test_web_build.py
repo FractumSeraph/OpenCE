@@ -135,7 +135,7 @@ def test_the_memory_layout_agrees_with_the_sources():
     base = int(re.search(r"#define PLATFORM_CONTIGUOUS_BASE (0x[0-9A-Fa-f]+)", platform).group(1), 16)
     # (the native 64-bit Android build, HALO_64BIT, has none: ChupathingyCE 0.7.5a)
     # (and the Xbox 360's window, HALO_WINDOW_TRANSLATED, in the same branch: an outer parenthesis)
-    sizes = re.search(r"#if \(?\(?defined\(HALO_ARM64_GUEST\) \|\| defined\(HALO_WEB\)\)?(?: && !defined\(HALO_64BIT\))?.*?#define PLATFORM_CONTIGUOUS_SIZE "
+    sizes = re.search(r"#(?:el)?if \(?\(?defined\(HALO_ARM64_GUEST\) \|\| defined\(HALO_WEB\)\)?(?: && !defined\(HALO_64BIT\))?.*?#define PLATFORM_CONTIGUOUS_SIZE "
                       r"(0x[0-9A-Fa-f]+)", platform, re.S)
     assert sizes, "platform.h gives the web build the 128 MB window"
     assert web_build.WEB_MEMORY_BYTES == base + int(sizes.group(1), 16)

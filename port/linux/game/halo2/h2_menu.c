@@ -3061,6 +3061,12 @@ static boolean h2_menu_item_unavailable(short screen, char const *id)
 		if (unavailable[k].screen == screen && !strcmp(unavailable[k].id, id))
 			return TRUE;
 	}
+#ifdef HALO_BROWSER
+	/* (port, this fork: the browser plays the modes alone, on this computer:
+	SPLIT SCREEN's games, with no LIVE to look for others') */
+	if (screen == H2_MENU_SCREEN_MAIN && (!strcmp(id, "splitscreen") || !strcmp(id, "xbox_live")))
+		return !strcmp(id, "xbox_live");
+#endif
 	if (screen == H2_MENU_SCREEN_MAIN && h2_menu_beta() && ((!strcmp(id, "campaign") && !h2_menu_campaign_asked()) || !strcmp(id, "splitscreen") ||
 		!strcmp(id, "systemlink") || !strcmp(id, "ark_media") || !strcmp(id, "ark_modes")))
 	{

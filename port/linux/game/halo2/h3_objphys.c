@@ -1798,12 +1798,22 @@ static void op_step(struct op_body *body)
 reads it) */
 static struct { long ticks; double total_us, most_us; long awake_sum; } op_perf;
 
+#ifdef HALO_JOLT
 unsigned int physics_jolt_clock_us(void);
 
 static double op_now_us(void)
 {
 	return (double)physics_jolt_clock_us();
 }
+#else
+/* (port, this fork: a build without Jolt, a phone's or the browser's) */
+unsigned long long vita_host_time_us(void);
+
+static double op_now_us(void)
+{
+	return (double)vita_host_time_us();
+}
+#endif
 
 static void op_tick(void);
 

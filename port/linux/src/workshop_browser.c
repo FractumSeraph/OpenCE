@@ -30,9 +30,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 #include "browser_http.h"
 #include "http_url_rules.h"
 #include "build_identity.h"
+#endif
 #ifdef HALO_HALO2
 #include "halo2_files.h"
-#endif
 #endif
 #ifndef HALO_GAME_BROWSER
 /* (this fork: the browser build has no posix_ui_font.c, whose decoder is

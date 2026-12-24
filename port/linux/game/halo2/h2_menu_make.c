@@ -469,6 +469,15 @@ loaded yet: a join's lobby made first) */
 	/* (the Xbox's: the disc's fonts folder in the maps folder - h2_map_source.h) */
 	if (h2_map_source_fonts_folder(resolved, out, out_size))
 		return TRUE;
+	/* (port, this fork: MCC's own h2_fonts folder inside the maps folder, where
+	the site's download of the set has it: title_download.c) */
+	snprintf(out, (size_t)out_size, "%s/h2_fonts", resolved);
+	snprintf(host, sizeof(host), "%s/font_table.txt", out);
+	if ((file = fopen(host, "rb")) != NULL)
+	{
+		fclose(file);
+		return TRUE;
+	}
 	if (!(slash = strrchr(resolved, '/')) && !(slash = strrchr(resolved, '\\')))
 		return FALSE;
 	*slash = 0;

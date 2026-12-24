@@ -181,6 +181,9 @@ def generate_android64_build(n: Writer, sln: Any) -> None:
                       # the Vulkan renderer's backend
                       *modules.units("android-host", tag="vulkan")],
         ffmpeg_cflags=ffmpeg_cflags,
+        # (port, this fork: Halo 2's and Halo 3's modes, configure.py --halo2;
+        # no Jolt here, so the mode's props move by its own particle solver)
+        halo2=getattr(sln, "halo2", False),
     )
     generated_sources = (hud_assets_build(n, "android64", build_dir / "generated" / "hud_hires_assets.c")
                          + ui_fonts_build(n, "android64", build_dir / "generated" / "ui_fonts.c", sln,

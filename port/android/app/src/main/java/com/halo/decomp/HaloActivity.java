@@ -339,6 +339,81 @@ public class HaloActivity extends SDLActivity {
     }
 
     /**
+     * Halo 2's or Halo 3's files (MapsDownloader.HALO2, HALO3), for that game's
+     * mode of the native 64-bit build: the touch controls' Options. Asked
+     * first, with the size: they are gigabytes. It goes on where it stopped,
+     * and once the files are here the app asks which game to play at each start
+     * (LauncherActivity.modes).
+     */
+    public void downloadTitle(String set) {
+        java.io.File dataRoot = getExternalFilesDir(null);
+        if (dataRoot == null)
+            return;
+        String title = MapsDownloader.titleName(set);
+        if (MapsDownloader.haveTitle(dataRoot, set)) {
+            Toast.makeText(this, title + " is here: close the app and start it again to play it.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "Asking for " + title + "'s files...", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            java.util.List<String[]> files;
+            try {
+                files = MapsDownloader.titleFiles(set);
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "The list of files did not come: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show());
+                return;
+            }
+            long missing = MapsDownloader.titleMissing(dataRoot, set, files);
+            runOnUiThread(() -> {
+                if (files.isEmpty()) {
+                    Toast.makeText(this, title + "'s files are not offered now.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                new AlertDialog.Builder(this)
+                    .setTitle(title + " (Beta)")
+                    .setMessage(String.format(java.util.Locale.ROOT, "Download %s's maps: %.1f GB. Use Wi-Fi. You can play on "
+                        + "while they download, and a download that stops goes on the next time.", title, missing / 1e9))
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Download", (question, which) -> downloadTitleFiles(dataRoot, set, files))
+                    .show();
+            });
+        }).start();
+    }
+
+    private void downloadTitleFiles(java.io.File dataRoot, String set, java.util.List<String[]> files) {
+        String title = MapsDownloader.titleName(set);
+        Thread[] thread = new Thread[1];
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Downloading " + title)
+            .setMessage("Starting...")
+            .setPositiveButton("Hide", null)
+            .setNegativeButton("Stop", (stopped, which) -> thread[0].interrupt())
+            .create();
+        thread[0] = new Thread(() -> {
+            String said;
+            try {
+                MapsDownloader.downloadTitle(dataRoot, set, files,
+                    (text, permille) -> runOnUiThread(() -> dialog.setMessage(text)));
+                said = title + " is downloaded: close the app and start it again to play it.";
+            } catch (java.io.InterruptedIOException e) {
+                said = "stopped".equals(e.getMessage()) ? title + "'s download stopped. It goes on from here the next time."
+                    : "Downloading " + title + " failed: " + e.getMessage();
+            } catch (Exception e) {
+                said = "Downloading " + title + " failed: " + e.getMessage();
+            }
+            String result = said;
+            runOnUiThread(() -> {
+                if (!isFinishing())
+                    dialog.dismiss();
+                Toast.makeText(this, result, Toast.LENGTH_LONG).show();
+            });
+        }, "title-files");
+        dialog.show();
+        thread[0].start();
+    }
+
+    /**
      * Halo MCC's shared files (MapsDownloader.MCC_SHARED: its bitmaps.map and
      * sounds.map, which Workshop maps that leave textures and sounds to MCC's
      * need), downloaded while the game runs: the touch controls' Options, as

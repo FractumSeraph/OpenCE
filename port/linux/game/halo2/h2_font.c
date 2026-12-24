@@ -263,6 +263,15 @@ static boolean h2f_fonts_directory(char *out, long out_size)
 		h2f_fonts_units = 2;
 		return TRUE;
 	}
+	/* (port, this fork: MCC's own h2_fonts folder inside the maps folder, where
+	the site's download of the set has it: title_download.c) */
+	snprintf(out, (size_t)out_size, "%s/h2_fonts", resolved);
+	snprintf(host, sizeof(host), "%s/font_table.txt", out);
+	if ((file = fopen(host, "rb")) != NULL)
+	{
+		fclose(file);
+		return TRUE;
+	}
 	if (!(slash = strrchr(resolved, '/')) && !(slash = strrchr(resolved, '\\')))
 		return FALSE;
 	*slash = 0;

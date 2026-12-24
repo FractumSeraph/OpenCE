@@ -341,6 +341,95 @@ static void web_custom_maps_mount(void)
 	free(url);
 }
 
+#ifdef HALO_HALO2
+/* (port, this fork) Halo 2's and Halo 3's modes: the files of the set the
+page picked (HALO_PACK_MENUS: "halo2_mcc", "halo3_mcc"), which a site whose
+owner may share them serves as assets/title_files/<set>/... with their list
+files.txt (services/selfhost/server/site-files.mjs, as the native games'
+downloads read it: title_download.c). Mounted as the set's folder beside
+maps, maps_<set> (halo2_files.c), and read as the game reads them, a piece
+at a time: nothing is downloaded whole. Only the picked set: Halo's own
+games mount none. */
+#define TITLE_FILE_PIECE_BYTES (1024 * 1024)
+
+static void web_title_files_mount(void)
+{
+	const char *set = getenv("HALO_PACK_MENUS");
+	char folder[64];
+	backend_t files;
+	char *url, *list, *name, *next;
+	int count = 0;
+
+	if (!set || (strcmp(set, "halo2_mcc") && strcmp(set, "halo2_xbox") && strcmp(set, "halo3_mcc") &&
+		strcmp(set, "halo3_xbox360")))
+	{
+		return;
+	}
+	url = (char *)EM_ASM_PTR({
+		return stringToNewUTF8(new URL("assets/title_files/" + UTF8ToString($0), scriptDirectory).href);
+	}, set);
+	/* (the set's files, one a line, without the set's own name) */
+	list = (char *)EM_ASM_PTR({
+		try
+		{
+			const set = UTF8ToString($0) + "/";
+			const request = new XMLHttpRequest();
+			request.open("GET", new URL("assets/title_files/files.txt", scriptDirectory).href, false);
+			request.send();
+			const newline = String.fromCharCode(10);
+			return stringToNewUTF8(request.status !== 200 ? "" : request.responseText.split(newline)
+				.map(line => line.split(String.fromCharCode(9))[0])
+				.filter(name => name.startsWith(set)).map(name => name.slice(set.length))
+				.filter(name => name.split("/").every(part => /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(part)))
+				.join(newline));
+		}
+		catch (error)
+		{
+			return stringToNewUTF8("");
+		}
+	}, set);
+	snprintf(folder, sizeof(folder), "/assets/maps_%s", set);
+	files = wasmfs_create_fetch_backend(url, TITLE_FILE_PIECE_BYTES);
+	{
+		/* (writable, or no folder can be made in it) */
+		int made = wasmfs_create_directory(folder, 0755, files);
+
+		if (made != 0 && made != -EEXIST)
+			platform_log("web: cannot mount %s (%d)", folder, made);
+	}
+	for (name = list; name && *name; name = next)
+	{
+		char path[256];
+		char *slash;
+		int descriptor;
+
+		next = strchr(name, '\n');
+		if (next)
+			*next++ = '\0';
+		else
+			next = name + strlen(name);
+		if (snprintf(path, sizeof(path), "%s/%s", folder, name) >= (int)sizeof(path))
+			continue;
+		/* (the folders it is in: info, fonts, h2_fonts) */
+		for (slash = strchr(path + strlen(folder) + 1, '/'); slash; slash = strchr(slash + 1, '/'))
+		{
+			*slash = '\0';
+			wasmfs_create_directory(path, 0755, files);
+			*slash = '/';
+		}
+		descriptor = wasmfs_create_file(path, 0444, files);
+		if (descriptor >= 0)
+		{
+			close(descriptor);
+			count++;
+		}
+	}
+	platform_log("web: %s: %d files from %s", folder, count, url);
+	free(list);
+	free(url);
+}
+#endif
+
 void platform_web_initialize(void)
 {
 	backend_t root = wasmfs_get_backend_by_path("/");
@@ -397,6 +486,9 @@ void platform_web_initialize(void)
 	}
 
 	web_custom_maps_mount();
+#ifdef HALO_HALO2
+	web_title_files_mount();
+#endif
 
 	/* Origin-private storage persists configuration, cache files, profiles
 	and saves without asking the browser to hold them in linear memory. */

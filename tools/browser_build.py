@@ -24,10 +24,15 @@ from .embed_assets import hud_assets_build, hud_configure_inputs
 from .linux_build import (
     EXPAT_DIR,
     EXPAT_SOURCES,
+    HALO2_DEFINES,
+    HALO2_DIR,
+    HALO2_PORT_HEADER,
+    HALO2_WMA_FLAGS,
     KCP_DIR,
     MONOCYPHER_DIR,
     MUSL_MATH_DIR,
     TOML_DIR,
+    WMA_DIR,
     XDK_INCLUDE,
     ZLIB_DEFINES,
     ZLIB_DIR,
@@ -35,6 +40,7 @@ from .linux_build import (
     compile_launcher,
     game_defines_and_includes,
     game_sources,
+    halo2_sources,
     musl_math_sources,
     opus_cflags,
     opus_sources,
@@ -122,6 +128,8 @@ BROWSER_SOURCES = (
     "web_delta_list.c",
     "web_delta_peer.c",
     "web_delta_stats.c",
+    # (Halo 2's and Halo 3's modes: empty without configure.py --halo2)
+    "web_halo2.c",
     "web_loopback_net.c",
     "web_map_torrents.c",
     "web_online_ui.c",
@@ -276,8 +284,12 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
 
     release = getattr(sln, "port_release", False)
     release_flags = ["-DHALO_RELEASE"] if release else []
+    # (port, this fork: Halo 2's and Halo 3's modes, configure.py --halo2, as
+    # the 32-bit Linux build has them: linux_build.py, HALO2_DIR. No Jolt here:
+    # the mode's props move by its own particle solver)
+    halo2 = bool(getattr(sln, "halo2", False))
     debug_flags = [] if release else ["-g"]
-    abi_flags = " ".join([*WEB_ABI_FLAGS, *release_flags, *debug_flags])
+    abi_flags = " ".join([*WEB_ABI_FLAGS, *release_flags, *debug_flags, *(HALO2_DEFINES if halo2 else [])])
     sdk_flags = f"-idirafter {XDK_INCLUDE}"
     implicit_headers = [
         *xdk_headers(),
@@ -308,6 +320,7 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
             f"-I{port_include}",
             # the headers of the port's own game units (port/linux/game)
             f"-iquote {Path(config['game_sources'])}",
+            *([f"-iquote {HALO2_DIR}"] if halo2 else []),
             game_defines_and_includes(config),
             sdk_flags,
         ]
@@ -319,6 +332,12 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
         add_object(source, cflags)
     for source in sorted(Path(config["game_sources"]).glob("*.c")):
         add_object(source, game_cflags)
+    if halo2:
+        for source in halo2_sources():
+            add_object(source, f"{game_cflags} -DHALO2_UNIT {' '.join(HALO2_WMA_FLAGS)} "
+                               # (the port's zlib, its names prefixed: lp64_build.py)
+                               f"-I{ZLIB_DIR} {' '.join(ZLIB_DEFINES)} -include {HALO2_PORT_HEADER}")
+        add_object(WMA_DIR / "wma_decoder.c", f"{abi_flags} -std=gnu11 -w")
 
     platform_cflags = " ".join(
         [

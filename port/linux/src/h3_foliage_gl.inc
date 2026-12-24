@@ -322,6 +322,7 @@ static void h3_foliage_gl_draw(struct halo_h3_foliage_frame const *frame)
 	if (!bind_targets(&has_depth))
 		return;
 	apply_raster_state(has_depth);
+#ifndef HALO_GL_ES   /* (OpenGL ES has no timer queries of its own) */
 	/* (the GPU's time for the draws, read a frame later: HALO_H3_FOLIAGE_LOG) */
 	if (frame->debug < 0)
 	{
@@ -345,6 +346,7 @@ static void h3_foliage_gl_draw(struct halo_h3_foliage_frame const *frame)
 		}
 		glBeginQuery(GL_TIME_ELAPSED, h3_foliage_gl.query);
 	}
+#endif
 	glUseProgram(h3_foliage_gl.program);
 	glBindVertexArray(h3_foliage_gl.vertex_array);
 	glDisable(GL_BLEND);
@@ -409,11 +411,13 @@ static void h3_foliage_gl_draw(struct halo_h3_foliage_frame const *frame)
 	}
 	if (!h3_foliage_glDrawArraysInstancedBaseInstance)
 		h3_foliage_instances_point(0);
+#ifndef HALO_GL_ES
 	if (frame->debug < 0)
 	{
 		glEndQuery(GL_TIME_ELAPSED);
 		h3_foliage_gl.query_pending = TRUE;
 	}
+#endif
 	glBindSampler(0, 0);
 	glDisable(GL_CULL_FACE);
 	glFrontFace(GL_CCW);

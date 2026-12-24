@@ -1056,6 +1056,7 @@
       translate: -50% 0;
     }
     #campaign-loading[hidden] { display: none; }
+    body[data-title-game] #player-sidebar { display: none; }
     #campaign-loading-label {
       min-width: 0;
       overflow: hidden;
@@ -1637,6 +1638,12 @@
             <div class="game-settings-panel">
               <label class="game-settings-option"><input id="disable-player-magnetism" type="checkbox"> Disable aim magnetism</label>
               <p id="player-magnetism-note">Automatically off for keyboard and mouse, and on for a controller.</p>
+              <label id="title-game-row" class="game-settings-option game-settings-select" hidden>Game
+                <select id="title-game">
+                  <option value="">Halo</option>
+                </select>
+              </label>
+              <p id="title-game-note" hidden>Halo 2 and Halo 3 are in beta, for playing alone in the browser: the page loads again to change games.</p>
               <label class="game-settings-option game-settings-select">Resolution
                 <select id="resolution-setting">
                   <option value="auto">Automatic</option>
@@ -2571,6 +2578,19 @@
     }
 
     function updateCampaignLoading() {
+      // (a Halo 2 or Halo 3 level: read and made for up to a minute)
+      if (titleGame()) {
+        const made = typeof Module !== "undefined" && Module._platform_web_title_load_progress;
+        const progress = typeof made === "function" ? made() : -1;
+        campaignLoadingElement.hidden = !(progress >= 0);
+        if (progress >= 0) {
+          const percent = Math.min(100, Math.round(progress * 100));
+          campaignLoadingLabel.textContent = titleGame() === "halo3" ? "Loading Halo 3…" : "Loading Halo 2…";
+          campaignLoadingPercent.textContent = `${percent}%`;
+          campaignLoadingProgress.value = percent;
+        }
+        return;
+      }
       const progressFunction = typeof Module !== "undefined" &&
         Module._platform_web_campaign_load_progress;
       const indexFunction = typeof Module !== "undefined" &&
@@ -3081,6 +3101,35 @@
         applyCanvasSize();
       });
     }
+    // Halo 2's and Halo 3's modes, where the site has their files
+    // (assets/title_files/files.txt, services/selfhost/README.md): picked
+    // here, or with ?game=halo2 or ?game=halo3 in the address. Played alone:
+    // online play here is Halo's.
+    {
+      const pick = document.getElementById("title-game");
+      const names = { halo2: "Halo 2 (Beta)", halo3: "Halo 3 (Beta)" };
+      const now = titleGame();
+      const offer = game => { if (![...pick.options].some(option => option.value === game)) pick.add(new Option(names[game], game)); };
+      if (now) {
+        offer(now);
+        pick.value = now;
+        document.body.dataset.titleGame = now;
+        document.getElementById("online").hidden = true;
+      }
+      const show = () => { for (const id of ["title-game-row", "title-game-note"]) document.getElementById(id).hidden = pick.options.length < 2; };
+      show();
+      fetch("assets/title_files/files.txt", { cache: "no-cache" }).then(answer => answer.ok ? answer.text() : "").then(text => {
+        if (!text.startsWith("# Halo 2 and Halo 3 files")) return;
+        for (const game of Object.keys(names)) if (text.includes(`\n${game}_mcc/shared.map\t`)) offer(game);
+        show();
+      }).catch(() => {});
+      pick.addEventListener("change", () => {
+        const address = new URL(location.href);
+        if (pick.value) address.searchParams.set("game", pick.value);
+        else address.searchParams.delete("game");
+        location.href = address.href;
+      });
+    }
     // The maps kept on this device (fetch_path_normalization.js keeps what
     // the game downloads): how much, and clearing them. Shown when the game
     // settings open.
@@ -3472,17 +3521,23 @@
        settings that have an environment variable, from a short list: voice
        chat's test tone, and its mode, and a player's own recordings
        (network.record_my_games); port/linux/src/port_config.c) */
+    function titleGame() {
+      const game = new URLSearchParams(location.search).get("game") || "";
+      return game === "halo2" || game === "halo3" ? game : "";
+    }
+
     function setTestEnvironment() {
+      if (titleGame()) ENV.HALO_PACK_MENUS = `${titleGame()}_mcc`;
       /* (and for tools/menu_audit.py: which menus, display.menus, and
          their dump, HALO_MENU_DUMP: menu_tags.c) */
       const allowed = new Set(["HALO_VOICE_TEST", "HALO_VOICE_CHAT", "HALO_NET_RECORD_MY_GAMES", "HALO_MENUS",
-        "HALO_MENU_DUMP"]);
+        "HALO_MENU_DUMP", "HALO_NETWORK_TEST", "HALO_NETWORK_TEST_START", "HALO_H3_START_MISSION"]);
       const wanted = new URLSearchParams(location.search).get("halo-env") || "";
       for (const pair of wanted.split(",")) {
         const at = pair.indexOf("=");
         const name = at > 0 ? pair.slice(0, at) : "";
         const value = pair.slice(at + 1);
-        if (allowed.has(name) && /^[A-Za-z0-9_.]{1,32}$/.test(value)) ENV[name] = value;
+        if (allowed.has(name) && /^[A-Za-z0-9_.:@]{1,48}$/.test(value)) ENV[name] = value;
       }
     }
 

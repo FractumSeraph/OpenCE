@@ -58,7 +58,7 @@ int android_texture_fixes = 1;
 int android_render_chip = _android_chip_unknown;
 #endif
 #include "xgpu_tone_map.h"
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 #include "h3_sky_layer.h"
 /* (h3_frame.c: the draws now are a Halo 3 sky's layer's with an atmosphere of its own, and its values) */
 extern int halo_h3_sky_layer;
@@ -135,7 +135,7 @@ static BOOL bg_hdr10(void);
 /* display.glow's bloom over a window's 3D view (modern_lighting.c's
 halo_ml_bloom, drawn by bgfx) */
 static void bg_glow(short x0, short y0, short x1, short y1);
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 /* a Halo 3 level's frame pass drawn by bgfx (h3_frame_bgfx.inl) */
 struct halo_h3_frame_parameters;
 static int bg_h3_frame_capable(void);
@@ -229,6 +229,9 @@ and entry points used below that ES lacks */
 #define glClearDepth glClearDepthf
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84fe
+#endif
+#ifndef GL_TEXTURE_MAX_ANISOTROPY
+#define GL_TEXTURE_MAX_ANISOTROPY GL_TEXTURE_MAX_ANISOTROPY_EXT
 #endif
 #ifndef GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84ff
@@ -1095,7 +1098,7 @@ struct vertex_shader_object
 	unsigned char plasma_tried;
 	/* as shader[], handing on attribute 3's length (nv2a_vertex_extra_output) for Halo 3 mode's object
 	program (h3_obj8.inc: the per-vertex occlusion); the packed mask each was made for, plus one (0 not made) */
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 	GLuint extra_shader[2];
 	unsigned long extra_mask_plus_one[2];
 #endif
@@ -2529,9 +2532,27 @@ GLuint xgpu_compile_shader(GLenum type, const char *source, const char *what)
 	/* (Halo 2 mode's own shaders are written with 4.5's #version line: on a
 	context that takes an older one (macOS's 4.1, an older driver) they take
 	its line instead - they use nothing past 4.1) */
-	if (!strncmp(source, "#version 450 core\n", 18) && strcmp(XGPU_GL_VERSION_LINE, "#version 450 core\n"))
+#ifdef HALO_GL_ES
+	/* (port, this fork: and OpenGL ES's own line, a phone's and the browser's,
+	with the precisions its fragment programs must name) */
+	char es_line[1024];
+
+	/* (textureQueryLod, which it lacks, by the derivatives) */
+	snprintf(es_line, sizeof(es_line), "#version %s\nprecision highp float;\nprecision highp int;\n"
+		"precision highp sampler2D;\nprecision highp samplerCube;\nprecision highp sampler3D;\n%s",
+		xgpu_capabilities.shading_language, !strstr(source, "textureQueryLod(") ? "" :
+		"vec2 textureQueryLod(sampler2D map, vec2 at)\n{\n"
+		"	vec2 texels = at * vec2(textureSize(map, 0));\n"
+		"	vec2 across = dFdx(texels), down = dFdy(texels);\n"
+		"	float level = 0.5 * log2(max(max(dot(across, across), dot(down, down)), 1e-12));\n"
+		"	return vec2(max(level, 0.0), level);\n}\n");
+#define HALO2_SHADER_LINE es_line
+#else
+#define HALO2_SHADER_LINE XGPU_GL_VERSION_LINE
+#endif
+	if (!strncmp(source, "#version 450 core\n", 18) && strcmp(HALO2_SHADER_LINE, "#version 450 core\n"))
 	{
-		const char *parts[4];
+		const char *parts[5];
 		int count = 0;
 		/* (a pass's vertex program that makes the screen position from the
 		Xbox's viewport as the translated programs do: on a context without
@@ -2540,7 +2561,7 @@ GLuint xgpu_compile_shader(GLenum type, const char *source, const char *what)
 		boolean screen = type == GL_VERTEX_SHADER && XGPU_GL_LEGACY && strstr(source, "viewport_offset") &&
 			strstr(source, "void main()");
 
-		parts[count++] = XGPU_GL_VERSION_LINE;
+		parts[count++] = HALO2_SHADER_LINE;
 		if (screen)
 			parts[count++] = "#define main halo2_pass_main\n";
 		parts[count++] = source + 18;
@@ -3377,7 +3398,7 @@ static void gl_initialize(void)
 	xgpu_shader_cache_warm(program_adopt);
 	xgpu_gl_state_invalidate();
 	device.gl_ready = TRUE;
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 	{
 		void halo2_custom_fragment_install(void);
 
@@ -4617,7 +4638,7 @@ void WINAPI D3DDevice_SetTextureState_BumpEnv(DWORD stage, D3DTEXTURESTAGESTATET
 		D3D__TextureState[stage][type] = value;
 }
 
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 /* Halo 3 mode's substitutes (port/linux/game/halo2/h3_tex4.inc): a stage's texture header drawn from a texture
 of the store instead (h3t4_stage_set), until another is set there (D3DDevice_SetTexture) */
 static struct
@@ -4631,7 +4652,7 @@ void WINAPI D3DDevice_SetTexture(DWORD stage, D3DBaseTexture *texture)
 {
 	if (stage < D3DTSS_MAXSTAGES)
 		device.textures[stage] = texture;
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 	if (stage < D3DTSS_MAXSTAGES && h3t4_stages[stage].texture != texture)
 		h3t4_stages[stage].texture = NULL;
 #endif
@@ -5946,7 +5967,7 @@ static void bind_textures(struct nv2a_pixel_shader_key *key, float texture_scale
 				const D3DCOLOR *palette = device.palettes[stage] && device.palettes[stage]->Data ?
 					(const D3DCOLOR *)PLATFORM_PHYSICAL_TO_VIRTUAL(device.palettes[stage]->Data) : NULL;
 
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 				if (h3t4_stages[stage].texture == texture && h3t4_stages[stage].name)
 				{
 					memset(&description, 0, sizeof(description));
@@ -6735,10 +6756,8 @@ static struct program_entry *prepare_draw(BOOL immediate)
 	{
 		key.hdr = NUMBER_OF_XGPU_HDR_TAGS;
 	}
-#ifndef HALO_GL_ES
 	if (halo_h3_sky_layer && key.hdr == _xgpu_hdr_tag_none)
 		key.hdr = (unsigned char)H3_SKY_LAYER_DRAW_TAG();
-#endif
 #endif
 	/* the textures before the targets: a render target the draw samples
 	has its multisampled pixels resolved by a blit (render_target_resolve),
@@ -12376,7 +12395,7 @@ HRESULT WINAPI D3DDevice_PersistDisplay(void)
 #include "d3d8_draw_hash.inl"
 #endif
 
-#if defined(HALO_HALO2) && !defined(HALO_GL_ES)
+#ifdef HALO_HALO2
 /* (port) Halo 2 mode: a pass's own fragment program (Project Ark's
 d3d8_gl.c custom_fragment) - the draws while one is set keep their
 translated vertex program, its outputs xD0..xT3 and xFog, and use the
@@ -13191,7 +13210,6 @@ struct program_entry *halo2_custom_program_entry(struct vertex_shader_object *pr
 }
 
 
-#ifndef HALO_GL_ES
 /* (a Halo 3 sky's layer: its program's values - h3_sky_layer.h; the viewport the draw's) */
 static BOOL h3_sky_layer_uniforms(struct program_entry *entry)
 {
@@ -13209,17 +13227,14 @@ static BOOL h3_sky_layer_uniforms(struct program_entry *entry)
 	glUniform4fv(location, H3_SKY_LAYER_VALUES, &halo_h3_sky_values[0][0]);
 	return TRUE;
 }
-#endif
 
 void halo2_custom_uniforms(struct program_entry *entry)
 {
 	GLint location = -1;
 	int i;
 
-#ifndef HALO_GL_ES
 	if (h3_sky_layer_uniforms(entry))
 		return;
-#endif
 	/* (a pair's uniforms as the caller gave them) */
 	if (halo2_custom_pair.vertex_source && entry && entry->fragment_shader == halo2_custom_pair.fragment &&
 		entry->vertex_shader == halo2_custom_pair.vertex)
@@ -14246,7 +14261,12 @@ static BOOL h3_frame_ready(GLsizei width, GLsizei height)
 		glBindTexture(GL_TEXTURE_2D, h3_frame_state.meter);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, H3_FRAME_METER_LEVEL);
 		for (i = 0; i <= H3_FRAME_METER_LEVEL; i++)
+#ifdef HALO_GL_ES
+			/* (its mips are made by the driver, which OpenGL ES does for half floats only) */
+			glTexImage2D(GL_TEXTURE_2D, i, GL_RGBA16F, H3_FRAME_METER_SIDE >> i, H3_FRAME_METER_SIDE >> i, 0, GL_RGBA, GL_HALF_FLOAT, NULL);
+#else
 			glTexImage2D(GL_TEXTURE_2D, i, GL_RGBA32F, H3_FRAME_METER_SIDE >> i, H3_FRAME_METER_SIDE >> i, 0, GL_RGBA, GL_FLOAT, NULL);
+#endif
 	}
 	if (h3_frame_state.width != width || h3_frame_state.height != height)
 	{
@@ -14509,7 +14529,19 @@ static void h3_frame_pass(struct halo_h3_frame_parameters const *parameters, flo
 	{
 		float texel[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 
+#ifdef HALO_GL_ES
+		/* (port, this fork: OpenGL ES reads no texture back: its last mip through a framebuffer) */
+		static GLuint reader;
+
+		if (!reader)
+			glGenFramebuffers(1, &reader);
+		glBindFramebuffer(GL_FRAMEBUFFER, reader);
+		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, h3_frame_state.meter, H3_FRAME_METER_LEVEL);
+		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
+			glReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, texel);
+#else
 		glGetTexImage(GL_TEXTURE_2D, H3_FRAME_METER_LEVEL, GL_RGBA, GL_FLOAT, texel);
+#endif
 		if (texel[2] > 1e-6f)
 		{
 			measured[0] = texel[0] / texel[2];

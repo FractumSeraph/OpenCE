@@ -193,6 +193,15 @@ static int protection_to_host(DWORD protect)
 #endif
 
 #ifdef HALO_BROWSER
+/* the texture cache (halo_port_capacity.h): larger in Halo 2's and Halo 3's
+modes, whose textures are, and for which the window has the room */
+unsigned long web_texture_cache_size(void)
+{
+	const char *mode = getenv("HALO_PACK_MENUS");
+
+	return mode && (!strncmp(mode, "halo2", 5) || !strncmp(mode, "halo3", 5)) ? 0x6000000UL : 0x2C00000UL;
+}
+
 /* WebAssembly has one already-reserved linear address space: the web link
 keeps its initial memory above the Xbox window, so fixed guest pointers such
 as 0x803a6000 are usable at once. Custom Edition maps' tag cache
@@ -234,6 +243,18 @@ static void contiguous_arena_reserve(void)
 		platform_ce_conversion_room = PLATFORM_CE_CONVERSION_ROOM_SIZE;
 #endif
 		platform_mcc_windows_ready = TRUE;
+		/* (and the Xbox window kept from the allocator the same way: past
+		0x80000000 its break would have gone on into the game's own memory.
+		It goes on above the window, where the memory grows) */
+		{
+			void *between = malloc(PLATFORM_CONTIGUOUS_BASE - end - 0x200000);
+			uintptr_t window_end = (uintptr_t)PLATFORM_CONTIGUOUS_BASE + PLATFORM_CONTIGUOUS_SIZE;
+
+			brk = (uintptr_t)sbrk(0);
+			if (!between || brk > PLATFORM_CONTIGUOUS_BASE || sbrk((intptr_t)(window_end - brk)) == (void *)-1)
+				platform_log("cannot keep the Xbox window's memory from the heap (it is at %p)", (void *)brk);
+			free(between);
+		}
 	}
 	else
 	{

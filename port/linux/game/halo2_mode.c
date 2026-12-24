@@ -2212,6 +2212,15 @@ static boolean h3_shell_standing_in(void)
 
 void halo2_mode_menu_update(void)
 {
+#if defined(HALO_BROWSER) && defined(HALO_HALO2)
+	/* (a pass of the main loop: no level's load holds it, the page's bar down -
+	h2_loading.c's game_loading_screen_frame) */
+	{
+		void web_title_load_progress_set(float progress);
+
+		web_title_load_progress_set(-1.0f);
+	}
+#endif
 #ifdef HALO_HALO2
 	/* (the mode picked, its files gone: Halo: Combat Evolved plays, and the
 	menus say why, once) */

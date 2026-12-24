@@ -925,8 +925,19 @@ void game_loading_screen_frame(real progress)
 	if (!h2c.active && system_milliseconds() - h2e.last_frame < 16)
 		return;
 	h2e.last_frame = system_milliseconds();
+#ifdef HALO_BROWSER
+	/* (a browser shows no frame drawn before this thread's pass of the main
+	loop ends: the page shows the progress - web_halo2.c -, none drawn here) */
+	{
+		void web_title_load_progress_set(float progress);
+		real shown = h3_loading_active() ? h3_load_progress() : h2e_progress();
+
+		web_title_load_progress_set((float)(shown > h2e.progress ? shown : h2e.progress));
+	}
+#else
 	main_pregame_render();
 	main_present_frame();
+#endif
 	/* (the level in: the game's own frames counted from this one, h3_loading_watch) */
 	if (h3e.in)
 		h3e.frame = render.frame_index;

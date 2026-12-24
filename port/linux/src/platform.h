@@ -307,7 +307,14 @@ extra going to the texture cache (halo_port_capacity.h) */
 #define PLATFORM_CONTIGUOUS_MAXIMUM 0x20000000UL
 #endif
 #else
-#if ((defined(HALO_ARM64_GUEST) || defined(HALO_WEB)) && !defined(HALO_64BIT)) || defined(HALO_WINDOW_TRANSLATED)
+#if defined(HALO_BROWSER)
+/* (port, this fork: the browser build's: twice a development kit's, up to
+the end of the WebAssembly memory it starts with (tools/browser_build.py's
+INITIAL_MEMORY, 0x90000000). Halo 3's mode has 96 MB of tags at its start;
+what a page doesn't touch costs it nothing) */
+#define PLATFORM_CONTIGUOUS_SIZE 0x10000000U
+#define PLATFORM_CONTIGUOUS_MAXIMUM PLATFORM_CONTIGUOUS_SIZE
+#elif ((defined(HALO_ARM64_GUEST) || defined(HALO_WEB)) && !defined(HALO_64BIT)) || defined(HALO_WINDOW_TRANSLATED)
 /* a 128 MB development kit's: Android's guest image (HALO_ARM64_GUEST, which
 every HALO_ANDROID guest build, this fork's browser build too, defines) is
 linked just above it (port/android/include/halo_android_abi.h), and OpenCE's

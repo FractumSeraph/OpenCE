@@ -891,7 +891,7 @@ static struct
 	/* a console's build: the host takes players, but on more machines than
 	this build has room for (add_advertised_game) */
 	boolean over_console_limit;
-#ifdef HALO_GAME_BROWSER
+#if defined(HALO_GAME_BROWSER) || defined(HALO_HALO2)
 	/* the address the advertisement came from (first byte highest; 0: not
 	known), which a host behind a router is reached at rather than its
 	XNADDR's own (network_game_client_join_address) */

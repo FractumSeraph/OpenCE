@@ -226,9 +226,9 @@ def main() -> int:
         configure += ["--compiler-launcher", launcher]
     if args.without_ragdolls:
         configure.append("--without-ragdolls")
-    # (the desktop 64-bit builds carry Halo 2 mode, which stays off until
+    # (the 64-bit builds of the desktop, and this fork's of Android, carry Halo 2 mode, which stays off until
     # the player picks it: configure.py --halo2)
-    if args.platform in ("macos", "linux64", "windows64") or args.halo2:
+    if args.platform in ("macos", "linux64", "windows64", "android64") or args.halo2:
         configure.append("--halo2")
     if args.window_rebase:
         if args.platform != "windows":

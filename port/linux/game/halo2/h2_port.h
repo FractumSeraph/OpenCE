@@ -189,8 +189,9 @@ glibc heap tuning; h2_host_compat.c's, under the names the units declare) */
 #define mallopt h2_host_mallopt
 #endif
 
-#if !defined(__linux__)
-/* (a host without Linux's anonymous memory files, fopencookie and glibc's
+#if !defined(__linux__) || defined(__ANDROID__)
+/* (port, this fork: bionic too, whose C library has none of them)
+(a host without Linux's anonymous memory files, fopencookie and glibc's
 heap calls: h2_host_compat.c's, under the names the units declare) */
 #define memfd_create h2_host_memfd_create
 #define pread64 h2_host_pread64

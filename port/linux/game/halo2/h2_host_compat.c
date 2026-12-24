@@ -66,7 +66,8 @@ int h2_host_mallopt(int parameter, int value)
 }
 #endif
 
-#if !defined(__linux__)
+/* (port, this fork: Android's bionic too) */
+#if !defined(__linux__) || defined(__ANDROID__)
 
 #define H2_HOST_COMPAT_IMPLEMENTATION
 /* (no cseries.h: the C library's own allocator, as the units' files are
@@ -111,7 +112,11 @@ char *h2_port_realpath(char const *path, char *resolved)
 #else
 int close(int fd);
 #endif
-#ifndef _WIN32
+#ifdef __EMSCRIPTEN__
+/* (port, this fork: the browser build's C library, musl's, has fopencookie
+and no funopen; its cookie_io_functions_t is h2_host_cookie_functions, a
+64-bit offset too) */
+#elif !defined(_WIN32)
 FILE *funopen(const void *cookie, int (*readfn)(void *, char *, int), int (*writefn)(void *, const char *, int),
 	fpos_t (*seekfn)(void *, fpos_t, int), int (*closefn)(void *));
 #endif
@@ -399,6 +404,13 @@ int h2_host_fclose(FILE *stream)
 		result = EOF;
 	kept.functions.close(kept.cookie);
 	return result;
+}
+#elif defined(__EMSCRIPTEN__)
+FILE *h2_host_fopencookie(void *cookie, char const *mode, struct h2_host_cookie_functions functions)
+{
+	extern FILE *fopencookie(void *cookie, char const *mode, struct h2_host_cookie_functions functions);
+
+	return fopencookie(cookie, mode, functions);
 }
 #else
 static int host_cookie_read(void *context, char *buffer, int size)

@@ -1060,9 +1060,11 @@ static void text_draw(boolean title, float size, float x, float y, int align, un
 		color.blue = (real)((rgba >> 8) & 0xFF) / 255.0f;
 		r.x0 = (short)(align == UI_ALIGN_LEFT ? x : align == UI_ALIGN_CENTER ? x - 320.0f : x - 640.0f);
 		r.x1 = (short)(align == UI_ALIGN_LEFT ? x + 640.0f : align == UI_ALIGN_CENTER ? x + 320.0f : x);
-		r.y0 = (short)y;
+		/* (this font is taller than the overlay's: its rows' middle kept) */
+		r.y0 = (short)(title ? y : y - 5.0f);
 		r.y1 = (short)(y + size + 12.0f);
-		draw_string_set_draw_mode(font, NONE, (short)align, 0, &color);
+		draw_string_set_draw_mode(font, NONE, (short)(align == UI_ALIGN_LEFT ? 0 :
+			align == UI_ALIGN_CENTER ? 2 : 1), 0, &color); /* (draw_string.c's left, right 1, center 2) */
 		rasterizer_draw_unicode_string(&r, NULL, NULL, 0, wide);
 	}
 }
@@ -1095,7 +1097,7 @@ static float prompt_draw(float x, float y, int button, char const *key, char con
 
 		snprintf(line, sizeof(line), "%s: %s", key, text);
 		text_draw(FALSE, 10.0f, x, y, UI_ALIGN_LEFT, BASIC_TEXT, line);
-		x += 110.0f;
+		x += 170.0f;
 	}
 	return x;
 }

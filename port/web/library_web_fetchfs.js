@@ -2,7 +2,7 @@
 /**
  * The maps' file system (WasmFS's fetch backend: web_platform.c mounts the
  * Xbox maps and the Custom Edition maps with it), Emscripten's own
- * (src/lib/libwasmfs_fetch.js, MIT, as of 6.0.11) with two changes. A user
+ * (src/lib/libwasmfs_fetch.js, MIT, as of 6.0.11) with three changes. A user
  * JS library is linked after Emscripten's, so this one replaces it.
  *
  * - A file's size alone (getSize: stat, the game looking for a file) costs
@@ -17,6 +17,13 @@
  *   read from that copy on every read: Emscripten's, past the first read,
  *   counted its chunks at the mount's chunk size against the whole file's
  *   length and asked again for pieces it had.
+ * - Halo 2's and Halo 3's files (assets/title_files, gigabytes) keep only
+ *   their last pieces read in memory, TITLE_FILE_KEEP_BYTES in all: the
+ *   others come again from the browser's storage, where the page keeps them.
+ *   Read piece after piece, the next ones (twice as many as were read so
+ *   far, TITLE_AHEAD_PIECES at most) are fetched at the same time, ahead of
+ *   the reads: one at a time, a level of a few hundred pieces waited a round
+ *   trip to the server for each.
  */
 
 addToLibrary({
@@ -69,7 +76,9 @@ addToLibrary({
           wasmFS$JSMemoryRanges[file] = {
             size,
             chunks: [],
-            chunkSize: chunkSize
+            chunkSize: chunkSize,
+            lastRead: -2,
+            run: 0
           };
         } else if (known && len === 0) {
           // (kept whole once read: its size for now)
@@ -112,6 +121,10 @@ addToLibrary({
           break;
         }
       }
+      if (url.includes('/assets/title_files/')) {
+        await titleRange(file, url, info, firstChunk, lastChunk);
+        return;
+      }
       if (allPresent) {
         return;
       }
@@ -126,6 +139,86 @@ addToLibrary({
       var bytes = new Uint8Array(await response.arrayBuffer());
       for (i = firstChunk; i <= lastChunk; i++) {
         info.chunks[i] = bytes.slice(i*chunkSize-start,(i+1)*chunkSize-start);
+      }
+    }
+
+    // one piece of a Halo 2 or Halo 3 file, fetched once at a time
+    function titlePiece(file, url, info, i) {
+      if (info.chunks[i]) return Promise.resolve();
+      info.pending ??= new Map();
+      if (!info.pending.has(i)) {
+        var start = i * info.chunkSize;
+        info.pending.set(i, (async () => {
+          try {
+            var response = await fetch(url, {headers:{'Range': `bytes=${start}-${start + info.chunkSize - 1}`}});
+            if (!response.ok) {
+              throw response;
+            }
+            var bytes = new Uint8Array(await response.arrayBuffer());
+            // (a server without ranges answers with the file whole)
+            if (response.status === 200 && bytes.length > info.chunkSize) {
+              bytes = bytes.slice(start, start + info.chunkSize);
+            }
+            if (wasmFS$JSMemoryRanges[file] === info) {
+              info.chunks[i] = bytes;
+              titlePiecesUsed(file, i, i);
+            }
+          } finally {
+            info.pending.delete(i);
+          }
+        })());
+      }
+      return info.pending.get(i);
+    }
+
+    // the pieces firstChunk to lastChunk there, and the next ones asked for
+    async function titleRange(file, url, info, firstChunk, lastChunk) {
+      if (firstChunk === info.lastRead + 1) {
+        info.run += lastChunk - firstChunk + 1;
+      } else if (firstChunk !== info.lastRead) {
+        info.run = lastChunk - firstChunk;
+      } else {
+        info.run += lastChunk - firstChunk;
+      }
+      info.lastRead = lastChunk;
+      var pieces = Math.ceil(info.size / info.chunkSize);
+      var ahead = Math.min(lastChunk + Math.min(info.run * 2, TITLE_AHEAD_PIECES), pieces - 1);
+      var wanted = [];
+      for (var i = firstChunk; i <= lastChunk; i++) {
+        if (!info.chunks[i]) wanted.push(titlePiece(file, url, info, i));
+      }
+      for (; i <= ahead; i++) {
+        if (!info.chunks[i]) titlePiece(file, url, info, i).catch(() => { /* (asked for again by its read) */ });
+      }
+      if (wanted.length) {
+        await Promise.all(wanted);
+        // (one let go of again meanwhile, for the others')
+        for (i = firstChunk; i <= lastChunk; i++) {
+          while (!info.chunks[i]) await titlePiece(file, url, info, i);
+        }
+      }
+    }
+
+    var TITLE_AHEAD_PIECES = 8;
+    var TITLE_FILE_KEEP_BYTES = 192 * 1024 * 1024;
+    var titlePieces = new Map();   // "file/chunk" to its size, the oldest read first
+    var titleBytes = 0;
+    function titlePiecesUsed(file, firstChunk, lastChunk) {
+      var info = wasmFS$JSMemoryRanges[file];
+      for (var i = firstChunk; i <= lastChunk; i++) {
+        var key = file + '/' + i;
+        var had = titlePieces.get(key);
+        titlePieces.delete(key);
+        titlePieces.set(key, info.chunks[i].length);
+        titleBytes += info.chunks[i].length - (had || 0);
+      }
+      for (var [key, size] of titlePieces) {
+        if (titleBytes <= TITLE_FILE_KEEP_BYTES) break;
+        var [oldFile, oldChunk] = key.split('/');
+        if (oldFile == file && oldChunk >= firstChunk && oldChunk <= lastChunk) continue;
+        if (wasmFS$JSMemoryRanges[oldFile]) delete wasmFS$JSMemoryRanges[oldFile].chunks[oldChunk];
+        titlePieces.delete(key);
+        titleBytes -= size;
       }
     }
 
@@ -165,6 +258,9 @@ addToLibrary({
           var end = Math.min(chunkStart+chunkSize, offset+length);
           HEAPU8.set(chunk.subarray(start-chunkStart, end-chunkStart), buffer+(start-offset));
           readLength = end - offset;
+        }
+        if (!fileInfo.whole && fileUrl(file).includes('/assets/title_files/')) {
+          titlePiecesUsed(file, firstChunk, lastChunk);
         }
         return readLength;
       },

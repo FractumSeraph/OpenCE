@@ -1,0 +1,293 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/*
+WEB_HALO2.C
+
+This fork's: Halo 2's and Halo 3's modes in the browser (configure.py
+--halo2; port/linux/game/halo2_mode.c). The page picks the mode before the
+game starts (HALO_PACK_MENUS, shell.html) and web_platform.c mounts the
+site's files of its set. Here are stand-ins for what the modes ask of the
+native builds' setup screen, server browser and Delta, which the page has
+none of: a page can't start itself again in another mode, its public games
+are the page's own (online_client.js), and nobody is signed in.
+*/
+
+#ifdef HALO_HALO2
+
+#include "platform.h"
+#include "browser.h"
+#include "launcher.h"
+#include "delta_services/delta_services.h"
+#include "delta_services/delta_social.h"
+#include "delta_services/delta_config_files.h"
+#include "delta_services/delta_identity.h"
+#include "delta_services/delta_playlists.h"
+#include "delta_services/delta_content.h"
+
+#include <string.h>
+
+#include <emscripten.h>
+
+static int text_none(char *text, int size)
+{
+	if (text && size > 0)
+		text[0] = 0;
+	return 0;
+}
+
+/* ---------- a level's load, for the page's bar (shell.html) */
+
+/* (read by the page's own thread while the game's is in the load) */
+static volatile float web_title_progress = -1.0f;
+
+void web_title_load_progress_set(float progress)
+{
+	web_title_progress = progress;
+}
+
+/* 0 to 1, below 0 while no level loads */
+EMSCRIPTEN_KEEPALIVE float platform_web_title_load_progress(void)
+{
+	return web_title_progress;
+}
+
+/* ---------- the setup screen (launcher.c) */
+
+int launcher_restart_to_setup(void)
+{
+	return 0;
+}
+
+int launcher_switch_title(const char *mode, const char *link, const char *address)
+{
+	(void)mode;
+	(void)link;
+	(void)address;
+	return 0;
+}
+
+int launcher_title_switched(void)
+{
+	return 0;
+}
+
+void launcher_title_return(void)
+{
+}
+
+/* ---------- the server browser (browser.c, direct_join.c) */
+
+int browser_get_games(struct browser_game *games, int maximum_count)
+{
+	(void)games;
+	(void)maximum_count;
+	return 0;
+}
+
+int browser_game_shown(const struct browser_game *game)
+{
+	(void)game;
+	return 0;
+}
+
+int browser_join(const char *invite, int open)
+{
+	(void)invite;
+	(void)open;
+	return 0;
+}
+
+const char *browser_files_tag(const char *files)
+{
+	(void)files;
+	return NULL;
+}
+
+int browser_files_differ(const struct browser_game *game, int title, char *text, int size)
+{
+	(void)game;
+	(void)title;
+	return text_none(text, size);
+}
+
+const char *browser_files_switch(const struct browser_game *game, int title, char *text, int size)
+{
+	(void)game;
+	(void)title;
+	text_none(text, size);
+	return NULL;
+}
+
+unsigned char direct_join_active(void)
+{
+	return 0;
+}
+
+unsigned char direct_join_command_line_pending(void)
+{
+	return 0;
+}
+
+unsigned char invite_prompt_active(void)
+{
+	return 0;
+}
+
+unsigned char ui_online_games_start_network(void)
+{
+	return 0;
+}
+
+long network_game_client_join_invite_host(char const *invite)
+{
+	(void)invite;
+	return -1;
+}
+
+/* ---------- this fork's game modes (game_modes.c): the stock ones */
+
+unsigned char const *game_mode_options_get(void)
+{
+	/* (none asked for: network_rules.h's extended options, all zero) */
+	static unsigned char const none[256];
+
+	return none;
+}
+
+long game_mode_active(void)
+{
+	return 0;
+}
+
+struct game_variant;
+long game_mode_kind(struct game_variant const *variant, unsigned char const *options)
+{
+	(void)variant;
+	(void)options;
+	return 0;
+}
+
+/* ---------- Delta (delta_services): nobody signed in */
+
+void delta_services_use(const struct delta_services_backend *backend)
+{
+	(void)backend;
+}
+
+void delta_adapter_live_backend(struct delta_services_backend *backend)
+{
+	memset(backend, 0, sizeof(*backend));
+}
+
+const char *delta_service_not_yet(int service)
+{
+	(void)service;
+	return "Not in the browser.";
+}
+
+const char *delta_service_result_text(int result)
+{
+	(void)result;
+	return "Not in the browser.";
+}
+
+int delta_social_friends(int title, struct delta_social_friend *rows, int most)
+{
+	(void)title;
+	(void)rows;
+	(void)most;
+	return 0;
+}
+
+void delta_social_summarize(struct delta_social_summary *summary)
+{
+	memset(summary, 0, sizeof(*summary));
+	summary->state = DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_summary_line(const struct delta_social_summary *summary, char *text, int size)
+{
+	(void)summary;
+	return text_none(text, size);
+}
+
+void delta_social_screen(int open)
+{
+	(void)open;
+}
+
+int delta_social_join(int title, const char *handle, char *line, int size)
+{
+	(void)title;
+	(void)handle;
+	text_none(line, size);
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_join_answer(char *link, int size, char *line, int line_size)
+{
+	text_none(link, size);
+	text_none(line, line_size);
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_config_motd(int title, char *heading, int heading_size, char *line, int line_size, unsigned int *serial)
+{
+	(void)title;
+	text_none(heading, heading_size);
+	text_none(line, line_size);
+	if (serial)
+		*serial = 0;
+	return 0;
+}
+
+int delta_config_tip(int title, unsigned int pick, char *text, int size)
+{
+	(void)title;
+	(void)pick;
+	return text_none(text, size);
+}
+
+int delta_identity_user(int title, int local, const char *local_name, struct delta_identity_user *user)
+{
+	(void)title;
+	(void)local;
+	(void)local_name;
+	if (user)
+		memset(user, 0, sizeof(*user));
+	return 0;
+}
+
+int delta_playlists_line(int title, char *text, int size)
+{
+	(void)title;
+	return text_none(text, size);
+}
+
+/* (a host's files are not known to differ from this page's: the game's own
+map checks still hold) */
+int delta_content_check(int title, unsigned long host, unsigned long mine)
+{
+	(void)title;
+	(void)host;
+	(void)mine;
+	return 0;
+}
+
+int delta_content_refused(int verdict)
+{
+	(void)verdict;
+	return 0;
+}
+
+int delta_content_refusal(int title, int verdict, unsigned long host, unsigned long mine, const char *map_title,
+	char *text, int size)
+{
+	(void)title;
+	(void)verdict;
+	(void)host;
+	(void)mine;
+	(void)map_title;
+	return text_none(text, size);
+}
+
+#endif

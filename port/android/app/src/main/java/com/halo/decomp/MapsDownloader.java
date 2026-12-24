@@ -281,6 +281,144 @@ final class MapsDownloader {
         }
     }
 
+    /* ---------- Halo 2's and Halo 3's files (the modes of the native 64-bit build) */
+
+    /** the sets of files the site can share, each into maps_<set> (port/linux/src/title_download.c, halo2_files.c) */
+    static final String HALO2 = "halo2_mcc";
+    static final String HALO3 = "halo3_mcc";
+    private static final String TITLE_FILES_URL = "https://halo.fractumseraph.net/assets/title_files/";
+    private static final String TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
+
+    static String titleName(String set) {
+        return set.equals(HALO2) ? "Halo 2" : "Halo 3";
+    }
+
+    /** whether a set is here and whole: its shared.map, which a download puts in place last */
+    static boolean haveTitle(File dataRoot, String set) {
+        return new File(dataRoot, "maps_" + set + "/shared.map").isFile();
+    }
+
+    /** a set's files as the site lists them (name, size, SHA-256), shared.map last; none when it shares none */
+    static List<String[]> titleFiles(String set) throws IOException {
+        List<String[]> files = new ArrayList<>();
+        String[] sharedMap = null;
+        HttpURLConnection list = open(TITLE_FILES_URL + "files.txt");
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(
+                new java.io.InputStreamReader(list.getInputStream(), "UTF-8"))) {
+            if (!TITLE_FILES_HEADER.equals(reader.readLine()))
+                return files;
+            String line;
+            while ((line = reader.readLine()) != null) {
+                String[] parts = line.split("\t");
+                if (parts.length != 3 || !parts[0].startsWith(set + "/")
+                        || !parts[1].matches("[0-9]{1,12}") || !parts[2].matches("[0-9a-f]{64}"))
+                    continue;
+                String name = parts[0].substring(set.length() + 1);
+                if (!name.matches("([A-Za-z0-9_][A-Za-z0-9_.-]{0,62}/){0,2}[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}"))
+                    continue;
+                String[] file = { name, parts[1], parts[2] };
+                if (name.equals("shared.map"))
+                    sharedMap = file;
+                else
+                    files.add(file);
+            }
+        } finally {
+            list.disconnect();
+        }
+        if (sharedMap == null)
+            files.clear();
+        else
+            files.add(sharedMap);
+        return files;
+    }
+
+    /** the bytes of a set still to come */
+    static long titleMissing(File dataRoot, String set, List<String[]> files) {
+        long missing = 0;
+        for (String[] file : files) {
+            File here = new File(dataRoot, "maps_" + set + "/" + file[0]);
+            File partial = new File(here.getPath() + ".partial");
+            long size = Long.parseLong(file[1]);
+            if (here.length() != size)
+                missing += size - Math.min(size, partial.length());
+        }
+        return missing;
+    }
+
+    /**
+     * Downloads a set, or goes on with one: a file that stopped part way goes on from there, and
+     * each is checked against the list's SHA-256 before it is put in place. The progress' thread
+     * being interrupted stops it, keeping what is here.
+     */
+    static synchronized void downloadTitle(File dataRoot, String set, List<String[]> files, Progress progress)
+            throws IOException {
+        File folder = new File(dataRoot, "maps_" + set);
+        long total = 0;
+        for (String[] file : files)
+            total += Long.parseLong(file[1]);
+        if (titleMissing(dataRoot, set, files) + (256L << 20) > dataRoot.getUsableSpace())
+            throw new IOException("there is not enough room on this device: "
+                + (titleMissing(dataRoot, set, files) >> 20) + " MB are needed");
+        long done = 0;
+        byte[] buffer = new byte[1 << 16];
+        for (String[] entry : files) {
+            File file = new File(folder, entry[0]);
+            long size = Long.parseLong(entry[1]);
+            if (file.isFile() && file.length() == size) {
+                done += size;
+                continue;
+            }
+            file.getParentFile().mkdirs();
+            File partial = new File(file.getPath() + ".partial");
+            if (partial.length() > size)
+                partial.delete();
+            long have = partial.length();
+            if (have < size) {
+                HttpURLConnection connection = (HttpURLConnection) new URL(TITLE_FILES_URL + set + "/" + entry[0]).openConnection();
+                connection.setConnectTimeout(20000);
+                connection.setReadTimeout(60000);
+                connection.setRequestProperty("User-Agent", "OpenCE");
+                connection.setRequestProperty("Accept-Encoding", "identity");
+                if (have > 0)
+                    connection.setRequestProperty("Range", "bytes=" + have + "-");
+                int answer = connection.getResponseCode();
+                if (answer != HttpURLConnection.HTTP_OK && answer != HttpURLConnection.HTTP_PARTIAL)
+                    throw new IOException(entry[0] + ": the site answered " + answer);
+                boolean goesOn = have > 0 && answer == HttpURLConnection.HTTP_PARTIAL;
+                if (!goesOn)
+                    have = 0;
+                try (InputStream in = connection.getInputStream();
+                     OutputStream out = new FileOutputStream(partial, goesOn)) {
+                    long reported = have;
+                    int read;
+                    while (have < size && (read = in.read(buffer)) > 0) {
+                        out.write(buffer, 0, read);
+                        have += read;
+                        if (have - reported >= (1 << 20)) {
+                            reported = have;
+                            progress.report(entry[0] + " (" + ((done + have) >> 20) + " of " + (total >> 20) + " MB)",
+                                (int) ((done + have) * 1000 / total));
+                            if (Thread.interrupted())
+                                throw new java.io.InterruptedIOException("stopped");
+                        }
+                    }
+                } finally {
+                    connection.disconnect();
+                }
+            }
+            if (partial.length() != size)
+                throw new IOException(entry[0] + " did not arrive whole");
+            if (!entry[2].equals(sha256(partial))) {
+                partial.delete();
+                throw new IOException(entry[0] + " arrived damaged");
+            }
+            file.delete();
+            if (!partial.renameTo(file))
+                throw new IOException("could not put " + entry[0] + " in place");
+            done += size;
+        }
+    }
+
     /** a file's SHA-256, in lowercase hex */
     private static String sha256(File file) throws IOException {
         java.security.MessageDigest digest;

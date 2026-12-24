@@ -53,6 +53,7 @@ port/android/host/steam_seal.c                                      steam       
 port/android/host/steam_unpack.c                                    steam             android-host
 
 # port/android/native64
+port/android/native64/android64_halo2.c                             modes/halo2       android64
 port/android/native64/android64_main.c                              platform/android  android64
 port/android/native64/android64_spv3.c                              modes/spv3        android64
 port/android/native64/android64_vulkan.c                            platform/android  android64

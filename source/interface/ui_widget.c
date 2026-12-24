@@ -11301,6 +11301,9 @@ void render_ui_widgets(
 		guide_render();
 #endif
 	}
+#else
+	/* (the browser, without the menus above: the modes' lobby and front end) */
+	HALO2_HOOK_UI_LOBBY(first_players_render);
 #endif
 	/* port: a map's download screen, over the menus */
 	if (first_players_render)

@@ -283,6 +283,12 @@ public class LauncherActivity extends Activity {
         if (new File(dataRoot, "assets_stubbs/maps/ui.map").isFile()
             || new File(dataRoot, "maps_stubbs/ui.map").isFile())
             modes.add(new String[] { "stubbs", "Stubbs the Zombie (Beta)" });
+        // (this fork: Halo 2's and Halo 3's modes, with MCC's files of theirs here: the
+        // touch controls' Options download them, HaloActivity.downloadTitle)
+        for (String set : new String[] { MapsDownloader.HALO2, MapsDownloader.HALO3 }) {
+            if (MapsDownloader.haveTitle(dataRoot, set))
+                modes.add(new String[] { set, MapsDownloader.titleName(set) + " (Beta)" });
+        }
         return modes;
     }
 

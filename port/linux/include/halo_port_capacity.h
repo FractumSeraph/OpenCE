@@ -286,6 +286,13 @@ extern unsigned long platform_contiguous_size;
 #define HALO_PORT_TEXTURE_CACHE_MAXIMUM_SIZE 0x8000000
 /* (the size is known only at start-up: cache/xbox_texture_cache.c) */
 #define HALO_PORT_TEXTURE_CACHE_SIZE_VARIES
+#elif defined(HALO_BROWSER)
+/* (port, this fork: the browser build's (xbox_memory.c): Android's 44 MB, and
+96 MB in Halo 2's and Halo 3's modes) */
+unsigned long web_texture_cache_size(void);
+#define HALO_PORT_TEXTURE_CACHE_SIZE web_texture_cache_size() /* (0x1600000) */
+#define HALO_PORT_TEXTURE_CACHE_MAXIMUM_SIZE 0x6000000
+#define HALO_PORT_TEXTURE_CACHE_SIZE_VARIES
 #elif (defined(HALO_ANDROID) && !defined(HALO_64BIT)) || defined(HALO_WEB)
 #define HALO_PORT_TEXTURE_CACHE_SIZE 0x2C00000 /* (0x1600000) */
 #elif defined(HALO_64BIT) && !defined(HALO_SERVER) && !defined(HALO_CONSOLE) && !defined(HALO_XBOX_CONSOLE) && \
