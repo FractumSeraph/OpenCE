@@ -402,6 +402,14 @@ boolean halo2_mode_direct_header(
 
 	if (!halo2_mode_active() || !(name = halo2_mode_file_name(map_name, file, sizeof(file))))
 		return FALSE;
+#ifdef HALO_BROWSER
+	/* (port, this fork: what it reads is fetched ahead: web_platform.c) */
+	{
+		void web_title_level_set(char const *name);
+
+		web_title_level_set(name);
+	}
+#endif
 	if (halo3_mode_active())
 	{
 		void game_loading_screen_h3_begin(char const *name);

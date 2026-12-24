@@ -23,13 +23,23 @@
  *   Read piece after piece, the next ones (twice as many as were read so
  *   far, TITLE_AHEAD_PIECES at most) are fetched at the same time, ahead of
  *   the reads: one at a time, a level of a few hundred pieces waited a round
- *   trip to the server for each.
+ *   trip to the server for each. And what a menu or a level is known to
+ *   read comes ahead of the game's reads, TITLE_PREFETCH_AT_ONCE pieces at
+ *   a time (assets/title-reads/<set>.json, made by
+ *   port/web/tools/title-reads.mjs): the game reads a dozen files by turns,
+ *   which read-ahead in one file cannot guess. A piece no list has is
+ *   fetched as it is read, so an old list costs time alone. These requests
+ *   pass the browser's HTTP cache by (no-store), which answers one request
+ *   for an address at a time, ranges of it too: the page keeps the pieces
+ *   itself (fetch_path_normalization.js).
  */
 
 addToLibrary({
   $wasmFS$JSMemoryRanges: {},
 
   _wasmfs_create_fetch_backend_js__deps: [
+    'platform_web_title_level',
+    '$UTF8ToString',
     '$wasmFS$backends',
     '$wasmFS$JSMemoryRanges',
     '_wasmfs_fetch_get_file_url',
@@ -148,9 +158,18 @@ addToLibrary({
       info.pending ??= new Map();
       if (!info.pending.has(i)) {
         var start = i * info.chunkSize;
+        titleListStart(url, info.chunkSize);
         info.pending.set(i, (async () => {
           try {
-            var response = await fetch(url, {headers:{'Range': `bytes=${start}-${start + info.chunkSize - 1}`}});
+            var early = await titlePrefetched(url, i);
+            if (early) {
+              if (wasmFS$JSMemoryRanges[file] === info) {
+                info.chunks[i] = early;
+                titlePiecesUsed(file, i, i);
+              }
+              return;
+            }
+            var response = await fetch(url, {cache: 'no-store', headers:{'Range': `bytes=${start}-${start + info.chunkSize - 1}`}});
             if (!response.ok) {
               throw response;
             }
@@ -197,6 +216,94 @@ addToLibrary({
           while (!info.chunks[i]) await titlePiece(file, url, info, i);
         }
       }
+    }
+
+    // what a set's menu (its list "") and levels (the lists named by their
+    // files) read, "file number:piece file number:piece ...": the pieces of
+    // the list under way, asked for before the game does
+    var TITLE_PREFETCH_AT_ONCE = 6;     // (the browser's connections to a site)
+    var TITLE_PREFETCH_UNREAD = 96;     // pieces fetched that the game has not read yet
+    var titleLists = new Map();         // a set's address to its lists, once here
+    var titleEarly = new Map();         // "address#piece" to the promise of its bytes
+    var titleQueue = [];
+    var titleUnderWay = 0;
+    var titleListNow = '';
+    var titleAsked = new Set();         // the pieces the game's own reads have asked for
+    // (an address with its double slashes, a mount's, made one)
+    function titleAddress(url) {
+      return url.replace(/([^:/])\/{2,}/g, '$1/');
+    }
+    function titleSplit(url) {
+      var at = url.lastIndexOf('/');
+      var folder = url.slice(0, at);
+      // (a file in a folder of the set's, info/: in no list)
+      var root = /^(.*\/assets\/)title_files\/([^/]+)$/.exec(folder);
+      return root && {folder, lists: `${root[1]}title-reads/${root[2]}.json`};
+    }
+    function titleListStart(url, chunkSize) {
+      url = titleAddress(url);
+      var where = titleSplit(url);
+      if (!where) return;
+      if (!titleLists.has(where.folder)) {
+        titleLists.set(where.folder, null);
+        fetch(where.lists).then((response) => response.ok ? response.json() : null).then((lists) => {
+          if (!lists || lists.piece !== chunkSize) return;
+          titleLists.set(where.folder, lists);
+          titleListRun(where.folder, lists, titleLevelList());
+        }).catch(() => { /* (each piece as it is read) */ });
+        return;
+      }
+      var lists = titleLists.get(where.folder);
+      var name = titleLevelList();
+      if (lists && titleListNow !== `${where.folder}/${name}`) titleListRun(where.folder, lists, name);
+    }
+    // the list of the level the game last began to load (web_platform.c)
+    function titleLevelList() {
+      var level = UTF8ToString(_platform_web_title_level()).toLowerCase();
+      return level && level !== 'mainmenu' ? `${level}.map` : '';
+    }
+    function titleListRun(folder, lists, name) {
+      titleListNow = `${folder}/${name}`;
+      titleEarly.clear();
+      titleQueue = (lists.reads[name] || '').split(' ').filter(Boolean).map((read) => {
+        var [file, piece] = read.split(':');
+        return {url: `${folder}/${lists.files[file]}`, piece: Number(piece), size: lists.piece};
+      }).filter((next) => !titleAsked.has(`${next.url}#${next.piece}`));
+      titleQueueGo();
+    }
+    function titleQueueGo() {
+      while (titleQueue.length && titleUnderWay < TITLE_PREFETCH_AT_ONCE && titleEarly.size < TITLE_PREFETCH_UNREAD) {
+        var {url, piece, size} = titleQueue.shift();
+        titleUnderWay++;
+        titleEarly.set(`${url}#${piece}`, titleFetchEarly(url, piece, size));
+      }
+    }
+    async function titleFetchEarly(url, piece, size) {
+      try {
+        // (its size and version, which the page keeps pieces by: no request)
+        await fetch(url, {method: 'HEAD'});
+        var response = await fetch(url, {cache: 'no-store', headers: {'Range': `bytes=${piece * size}-${(piece + 1) * size - 1}`}});
+        return response.status === 206 ? new Uint8Array(await response.arrayBuffer()) : null;
+      } catch (_e) {
+        return null;
+      } finally {
+        titleUnderWay--;
+        titleQueueGo();
+      }
+    }
+    // a piece the list fetched, or is fetching; none: it is the read's to fetch
+    function titlePrefetched(url, i) {
+      url = titleAddress(url);
+      var key = `${url}#${i}`;
+      var early = titleEarly.get(key);
+      titleAsked.add(key);
+      if (early) {
+        titleEarly.delete(key);
+        titleQueueGo();
+      } else if (titleQueue.length) {
+        titleQueue = titleQueue.filter((next) => next.piece !== i || next.url !== url);
+      }
+      return early;
     }
 
     var TITLE_AHEAD_PIECES = 8;

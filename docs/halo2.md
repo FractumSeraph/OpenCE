@@ -53,8 +53,10 @@ this fork, download MCC's
 - The browser version, alone: no online or system link games, and Halo 2's
   menu has **Split Screen** where **Live** is. **Game settings**, **Game**
   picks Halo, Halo 2 or Halo 3 (the page loads again), and a level is read
-  from the site as it loads. A Halo 2 map takes a few seconds; a Halo 3 one
-  can take up to a minute. It needs a computer's graphics and memory.
+  from the site as it loads: on a fast connection about 20 seconds and
+  100 MB for a Halo 2 map, and a minute or two and 500 to 800 MB for most
+  Halo 3 ones. The browser keeps what it can for the next time. It needs a
+  computer's graphics and memory.
 - Online: Halo 2 games show in Halo 2's own game list, a
   Halo 2 game hosts other machines, and a 64-bit dedicated server built
   with `configure.py --halo2` can run one (the release's server downloads

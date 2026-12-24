@@ -1545,6 +1545,13 @@ H2_ALIGN static void h2m_level_items(struct build *build, struct h2_menu_file *m
 	long l, k, first_item = screen->item_count;
 	long sort_orders[H2_MENU_MAXIMUM_ITEMS];
 
+#ifdef HALO_BROWSER
+	/* (port, this fork: every level's file comes from the site, some 100 MB
+	of them for a level select no menu opens: CAMPAIGN is off, as
+	h2_menu_campaign_asked has it) */
+	if (!multiplayer && !(getenv("HALO_H2_CAMPAIGN") && !strcmp(getenv("HALO_H2_CAMPAIGN"), "1")))
+		return;
+#endif
 	for (l = 0; l < name_count && screen->item_count < H2_MENU_MAXIMUM_ITEMS; l++)
 	{
 		char why[H2_CACHE_WHY_SIZE];

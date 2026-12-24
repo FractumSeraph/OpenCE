@@ -193,9 +193,15 @@ played alone; the page's online panel is hidden in them.
 
 The files are gigabytes, so nothing is downloaded first. `library_web_fetchfs.js`
 gives the game each file as if it were there, and reads the parts it asks for
-with range requests, a few ahead at once, keeping the last 192 MB. The game
-reads a level's file in the order of its pages (`h3_cache.c`), so that few
-requests bring it. While a level loads, the game's thread is busy and draws no
+with range requests of 1 MB, a few ahead at once, keeping the last 192 MB. The
+game reads a level's file in the order of its pages (`h3_cache.c`), so that few
+requests bring it. A level is still some hundred of them, spread over a dozen
+files, and each waits for the server: so the page also fetches what a menu or a
+level is known to read before the game asks, six at a time, by the lists in
+`assets/title-reads/` (file names and piece numbers, none of the files'
+contents). `tools/title-reads.mjs` makes them from a run of each level; make
+them again when what the modes read has changed much. A piece no list has is
+fetched as it is read. While a level loads, the game's thread is busy and draws no
 frame: the page shows the progress itself, from the game's memory
 (`platform_web_title_load_progress`, `web_halo2.c`).
 

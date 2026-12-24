@@ -352,6 +352,21 @@ at a time: nothing is downloaded whole. Only the picked set: Halo's own
 games mount none. */
 #define TITLE_FILE_PIECE_BYTES (1024 * 1024)
 
+/* the level the game last began to load (halo2_mode.c), whose pieces
+library_web_fetchfs.js then fetches ahead of the game's reads, on the thread
+that reads the files; none yet: the main menu's */
+static char web_title_level[64];
+
+void web_title_level_set(const char *name)
+{
+	snprintf(web_title_level, sizeof(web_title_level), "%s", name);
+}
+
+EMSCRIPTEN_KEEPALIVE const char *platform_web_title_level(void)
+{
+	return web_title_level;
+}
+
 static void web_title_files_mount(void)
 {
 	const char *set = getenv("HALO_PACK_MENUS");
