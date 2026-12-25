@@ -407,7 +407,7 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
     # (copies of the sources: a quoted include looks beside its file first,
     # where the game's own library header is)
     # (map_pack_maplist_find, static in the game, public in the copy: the harness's)
-    packs = (ROOT / "port/common/content/game/map_packs.c").read_text()
+    packs = (ROOT / "port/common/content/game/map_packs.c").read_text().replace("../../../linux/game/", "")
     assert packs.count("static boolean map_pack_maplist_find(") == 1
     (work / "map_packs.c").write_text(packs.replace("static boolean map_pack_maplist_find(",
                                                     "boolean map_pack_maplist_find(", 1))

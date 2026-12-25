@@ -185,8 +185,7 @@ if pytest:
 
 # (ce_vorbis.c's and mcc_vorbis.c's, or their one home once it is there: #1766)
 VORBIS_BUILD = ["-DGOLDEN_VORBIS", "-DHALO_CUSTOM_EDITION", "-DHALO_MCC=1", f"-I{STB}", f"-I{GAME}",
-                *(str(GAME / name) for name in ("ce_vorbis.c", "mcc_vorbis.c", "content_vorbis.c")
-                  if (GAME / name).exists())]
+                str(ROOT / "port" / "common" / "content" / "game" / "content_vorbis.c")]
 
 # what each decoder gave on the code before the cleanup (--print)
 VORBIS_GOLDEN = """

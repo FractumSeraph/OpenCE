@@ -186,7 +186,7 @@ def ready(tmp_path_factory):
         rewrite(ROOT / "port/linux/src" / name, work / "src" / name)
     binary = work / "ready"
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-variable", "-Wno-format",
-                    "-DHALO_CUSTOM_EDITION", "-I", str(work), "-I", str(work / "include"), str(work / "harness.c"),
+                    "-DHALO_CUSTOM_EDITION", "-I", str(ROOT / "port/common/content/game"), "-I", str(work), "-I", str(work / "include"), str(work / "harness.c"),
                     str(work / "game/map_families.c"), "-o", str(binary)], check=True)
 
     def run(root):

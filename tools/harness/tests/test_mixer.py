@@ -94,8 +94,8 @@ def generated(source=None, fault=None, scalar=False):
     audio_text = audio.read_text(encoding="utf-8")
     extra = ()
     if fault and fault[0] not in code and fault[0] in audio_text:
-        header = (audio.parent / "content_audio.h").as_posix()
-        audio_text = audio_text.replace('#include "content_audio.h"', f'#include "{header}"')
+        header = (audio.parents[3] / "linux/game/content_audio.h").as_posix()
+        audio_text = audio_text.replace('#include "../../../linux/game/content_audio.h"', f'#include "{header}"')
         extra = (("content_audio_fault.c", mutated(audio_text, *fault)),)
     elif fault:
         code = mutated(code, *fault)

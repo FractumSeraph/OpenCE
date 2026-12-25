@@ -705,7 +705,7 @@ def test_config_has_each_section_once(tmp_path):
     # (the limits it includes, and theirs, as tools/test_port_config.py copies
     # them: port/linux/include's stdio.h and the like are the game's)
     for name in ("halo_port_limits.h", "halo_port_capacity.h", "halo_port_features.h", "halo_console_memory.h",
-                 "halo_console_features.h", "server_bots_hooks.h", "ark_hooks.h"):
+                 "halo_console_features.h", "server_bots_hooks.h"):
         shutil.copy(root / "port/linux/include" / name, stubs / name)
     (tmp_path / "main.c").write_text(CONFIG_PROGRAM)
     program = tmp_path / "config_program"

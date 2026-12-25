@@ -75,6 +75,10 @@ static boolean network_objects_reconcile(long index, real_point3d const *positio
 	return TRUE;
 }
 
+/* (this fork: what a refused speed is noted as, for the servers' watch) */
+enum { _host_evidence_vehicle };
+static void host_evidence_note(long machine_index, short kind) { }
+
 #include "under_test.inc"
 
 /* (client_claim: a speed it says it goes and does not) */

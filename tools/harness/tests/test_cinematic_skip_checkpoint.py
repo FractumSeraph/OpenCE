@@ -105,7 +105,7 @@ def test_a_checkpoint_gone_back_to_is_noted():
     revert = function(state, "game_state_revert")
     assert revert.index("game_state_read_from_file()") < revert.index("game_state_call_after_load_procs();")
     assert revert.index("game_state_call_after_load_procs();") < revert.index("cinematic_port_skip_note_loaded();")
-    loads = re.findall(r"game_state_call_after_load_procs\(\);\n(?:\s*/\*[^*]*\*/)?\s*"
+    loads = re.findall(r"game_state_call_after_load_procs\(\);\n(?:\s*HALO2\([^\n]*\n)?(?:\s*/\*[^*]*\*/)?\s*"
                        r"cinematic_port_skip_note_loaded\(\);", state)
     assert len(loads) >= 2, "a revert's and a core's load each note the skip's checkpoint"
 

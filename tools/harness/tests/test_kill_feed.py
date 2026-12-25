@@ -21,14 +21,14 @@ def generated(fault=None):
     engine = read('source/game/game_engine.c')
     killed = function(engine, 'game_engine_player_killed')
     # (from where the death is announced: what it does before is the respawn's and the teams')
-    announce = killed[killed.index('\tif (!dead_player->quit_out_of_game)\n\t{\n\t\tif (killing_player_index == NONE)'):]
+    announce = killed[killed.index('\tHALO2(extern boolean h2_hud_kill_told('):]
     code = '\n'.join([
         *(function(engine, name) for name in ('multiplayer_message', 'game_show_score_one_player',
                                               'game_show_score_extended', 'game_engine_kill_feed_enabled',
                                               'game_engine_kill_feed_show')),
         'static void announce(long killing_player_index, long killing_object_index, long dead_player_index,\n'
         '\tboolean friendly_fire)\n{\n\tstruct player_datum *dead_player = player_get(dead_player_index);\n'
-        '\tlong message = NONE;\n', announce])
+        '\tlong message = NONE;\n\tboolean team_change = FALSE;\n', announce])
     if fault:
         code = mutated(code, *fault)
     return (('messages.inc', enum_with(engine, '_game_engine_message_welcome = 0,')), ('under_test.inc', code))
@@ -160,8 +160,8 @@ def test_deaths_negative_control(case, fault):
 def test_setting_and_menu():
     assert re.search(r'"display\.kill_feed", _config_boolean, "false", "HALO_KILL_FEED"',
                      read('port/linux/src/port_config.c'))
-    menu = read('port/assets/menus/ce/main_menu.settings_select.player_setup.player_profile_edit.video_settings.'
-                'user_interface.xml')
+    # (this fork's menus: tools/port_settings.py makes the pages from settings_rows.c)
+    menu = read('port/assets/menus/ce/main_menu.settings_select.player_setup.player_profile_edit.video_settings.xml')
     assert 'setting="display.kill_feed" values="true|false"' in menu
     # (an AI enemy's kill is told in the map's own words)
     assert 'killed by a guardian' not in read('source/game/game_engine.c')
@@ -171,12 +171,5 @@ def test_host_setting_and_menu():
     config = read('port/linux/src/port_config.c')
     assert re.search(r'"network\.kill_feed", _config_boolean, "true", "HALO_NET_KILL_FEED"', config)
     assert '"network.kill_feed"' in read('port/linux/game/server_commands.c')
-    folder = 'port/assets/menus/ce/'
-    page = 'main_menu.settings_select.multiplayer_setup.indicator_options_edit'
-    assert '/op_kill_feed" x="54"' in read(f'{folder}{page}.xml')
-    # (its words in the order of menu_functions.c's values, its helps after the rows' above it)
-    words = read(f'{folder}{page}.port.xml')
-    assert words.index("PLAYER'S CHOICE") < words.index('FORCED OFF')
-    assert '"network.kill_feed", { "true", "false" }' in read('port/linux/game/menu_functions.c')
-    helps = read(f'{folder}strings.xml').split('/cap_indicator_options"')[1].split('</strings>')[0]
-    assert 'own kills and deaths."/>' in helps.strip().splitlines()[-1]
+    # (this fork's menus: a row of the settings pages, settings_rows.c)
+    assert '{ "network.kill_feed", "KILL FEED IN MY GAMES",' in read('port/linux/src/settings_rows.c')

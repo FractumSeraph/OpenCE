@@ -137,7 +137,7 @@ def binaries(tmp_path_factory):
             rewrite(ROOT / "port/linux/src" / file, work / "src" / file)
         binary = work / "installed"
         subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-variable", "-Wno-unused-function",
-                        "-Wno-format", "-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST", *defines, "-I", str(work),
+                        "-Wno-format", "-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST", *defines, "-I", str(ROOT / "port/common/content/game"), "-I", str(work),
                         "-I", str(work / "include"),
                         str(work / "harness.c"), str(work / "game/map_families.c"), "-o", str(binary)], check=True)
         built[name] = binary

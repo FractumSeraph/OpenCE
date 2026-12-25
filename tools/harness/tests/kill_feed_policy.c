@@ -1,5 +1,14 @@
 #include "harness.h"
 #include "enums.inc"
+/* (this fork: the policy's other words are network_rules.h's and opence_wire.h's) */
+#include "../../../port/linux/game/network_rules.h"
+int opence_wire_shield_look_allowed(void) { return 1; }
+unsigned int network_game_client_host_network_version(void) { return 45; }
+void network_rules_layout(unsigned version, struct network_rules_layout *layout)
+{
+	network_rules_layout_built_in(version, layout);
+}
+void network_rules_layout_built_in(unsigned version, struct network_rules_layout *layout) { memset(layout, 0, sizeof(*layout)); }
 
 /* the host's say over the kill feed (network.kill_feed:
 port/linux/game/network_host_policy.c): told to each client at its ready and

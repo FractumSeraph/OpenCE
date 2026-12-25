@@ -13,7 +13,7 @@ tools/test_controller_layout.py.
 /* (the unit itself, for its glyph table: ChupathingyCE removed
 controller_layout_button_glyph in ef97adf5b, nothing in the game calling it;
 the test's own copy below reads the table) */
-#include "controller_layout.c"
+#include "../../common/input/host/controller_layout.c"
 
 #include <stdio.h>
 #include <string.h>

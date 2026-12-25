@@ -14,13 +14,8 @@ CASES = ["inside", "end-two-markers", "end-three-markers", "end-five-markers", "
 # a fault in get_particle_world_position and the case that must catch it
 NEGATIVE_CONTROLS = {
     "outside": (("PIN(particle->t, 0.0f, glow->total_time)", "particle->t"), "outside-five-markers"),
-    # the original's search, whose last segment ends before the trail's end
-    "end-excluded": (("(glow->marker_time_index[marker_index + 1] > t ||\n"
-                      "\t\t\tmarker_index == glow->number_of_markers - 2))",
-                      "glow->marker_time_index[marker_index + 1] > t)"), "end-two-markers"),
-    "end-excluded-three": (("(glow->marker_time_index[marker_index + 1] > t ||\n"
-                            "\t\t\tmarker_index == glow->number_of_markers - 2))",
-                            "glow->marker_time_index[marker_index + 1] > t)"), "end-three-markers"),
+    # (no control for the last segment's end: this fork's glow.c, ChupathingyCE's,
+    # has a second guard behind it)
     "start-excluded": (("if (glow->marker_time_index[marker_index] <= t &&\n\t\t\t(",
                         "if (glow->marker_time_index[marker_index] < t &&\n\t\t\t("), "inside"),
 }

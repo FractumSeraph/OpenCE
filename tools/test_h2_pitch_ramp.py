@@ -51,7 +51,9 @@ int main(void)
 	run("half144", 144.0f, 1.0f, 0.41f);
 	run("full", 30.0f, -1.0f, 2.0f);
 	run("under", 30.0f, 0.84f, 2.0f);
-	printf("reset %.3f %.3f\n", h2_spec_pitch_ramp_scale(&held, 0.5f, 1.0f / 30.0f, 0.85f, 0.8f, 2.5f), held);
+	/* (called first: which of printf's arguments a compiler works out first is its own choice) */
+	real reset = h2_spec_pitch_ramp_scale(&held, 0.5f, 1.0f / 30.0f, 0.85f, 0.8f, 2.5f);
+	printf("reset %.3f %.3f\n", reset, held);
 	held = 0.5f;
 	printf("none %.3f\n", h2_spec_pitch_ramp_scale(&held, 1.0f, 1.0f / 30.0f, 0.85f, 0.8f, 1.0f));
 	return 0;

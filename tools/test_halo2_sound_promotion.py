@@ -50,7 +50,7 @@ static void stage(int k, short range, short count, float duration, long threshol
 }
 int main(void)
 {
-	long now, i;
+	long now, i, stage_now;
 	boolean held;
 
 	rocks.definition.stage_count = 3;
@@ -58,14 +58,16 @@ int main(void)
 	stage(1, 0, 10, 0.f, 5820, 597);
 	stage(2, 1, 0, 2.f, 0, 1150);
 	rocks.active_stage = NONE;
+	/* (the call before the printf: which argument a compiler works out first is its own choice) */
 	/* one rock a second: always the first stage */
 	for (now = 1000; now <= 20000; now += 1000)
-		printf("slow %ld %d\n", promotion_check(&rocks, now, &held), held);
+		stage_now = promotion_check(&rocks, now, &held), printf("slow %ld %d\n", stage_now, held);
 	/* a shower, one every 15 ms for 6 s: the later stages, and the last holds */
 	for (now = 30000, i = 0; i < 400; i++, now += 15)
-		printf("shower %ld %d\n", promotion_check(&rocks, now, &held), held);
+		stage_now = promotion_check(&rocks, now, &held), printf("shower %ld %d\n", stage_now, held);
 	/* a second after it: back to the first */
-	printf("after %ld %d\n", promotion_check(&rocks, now + 3000, &held), held);
+	stage_now = promotion_check(&rocks, now + 3000, &held);
+	printf("after %ld %d\n", stage_now, held);
 	return 0;
 }
 """

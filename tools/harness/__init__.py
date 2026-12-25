@@ -165,6 +165,8 @@ def build(test, generated, sources=()):
                "-Wno-unused-variable", "-I", str(HARNESS / "include"), "-I", str(ROOT / "source" / "cseries"),
                # (the Halo 2 and 3 modes' hooks in the functions read: nothing here, as in every build without the modes)
                "-include", str(ROOT / "port/linux/include/halo2_hooks.h"),
+               # (the units ChupathingyCE keeps in port/common, copied into the work folder: their "../../../linux/..." headers)
+               "-I", str(ROOT / "port/common/content/game"), "-I", str(ROOT / "port/common/input/host"),
                "-I", str(work), str(HARNESS / "tests" / f"{test}.c"), *(str(work / source) for source in sources),
                "-o", str(executable)]
     # MSVC's runtime includes maths; there is no separate m.lib on Windows.

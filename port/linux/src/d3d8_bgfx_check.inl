@@ -454,6 +454,7 @@ static void bg_check_backend(const char *backend, const struct xgpu_program_key 
 	SDL_CreateDirectory(path);
 
 	bg_check_shader(bg_blit_vertex_source, FALSE, 0, "blit_vertex");
+	bg_check_shader(bg_h2_occlusion_fragment_source, TRUE, 0, "halo2_corners_shade_pixel");
 	bg_check_shader(bg_blit_fragment_source, TRUE, 0, "blit_pixel");
 	bg_check_shader(bg_tone_map_fragment_source, TRUE, 0, "tone_map_pixel");
 	bg_check_shader(bg_glow_bright_fragment_source, TRUE, 0, "glow_bright_pixel");

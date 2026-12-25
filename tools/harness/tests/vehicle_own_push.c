@@ -27,7 +27,11 @@ struct unit_datum
 	struct { long player_index, driver_object_index; unsigned long flags; } unit;
 };
 #define object_datum unit_datum
-struct player_datum { short telefrag_timeout; boolean quit_out_of_game; long unit_index; };
+struct player_datum
+{
+	short telefrag_timeout; boolean quit_out_of_game; long unit_index;
+	struct { byte machine_index; } network_player_data;
+};
 struct distributed_hit_report
 {
 	long object_index, host_time; struct damage_data damage;
@@ -83,6 +87,14 @@ static boolean static_target(long index) { return FALSE; }
 static int noted;
 static void network_objects_note_own_push(long index) { noted += index == 2; }
 static long static_target_near(real_point3d const *point, real reach) { return NONE; }
+/* (this fork: the static targets' rules by network version, and a virtual machine's players: none here) */
+enum { NETWORK_RULES_STATIC_SHIELDS_VERSION = 34 };
+static boolean network_rules_of_version(int version) { return FALSE; }
+static real network_rules_static_event_reach(int area, real radius) { return radius; }
+static long static_target_nearest(real_point3d const *point, real reach) { return NONE; }
+enum { DAMAGE_PART_COUNT = 32, MAXIMUM_OBJECTS_PER_MAP = 2048 };
+static boolean network_game_server_machine_reports_static_damage(long machine_index) { return FALSE; }
+boolean network_game_server_port_machine_is_virtual(long machine_index) { return FALSE; }
 static boolean static_target_damage(struct damage_data const *damage) { return FALSE; }
 static boolean tag_index_is_group(long index, long tag) { return FALSE; }
 static struct damage_effect_definition *damage_effect_definition_get(long index) { return &boost; }

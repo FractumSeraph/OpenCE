@@ -26,6 +26,8 @@ static struct object_datum *object_try_and_get(long index) { return index >= 0 &
 static struct object_datum *object_get(long index) { return &objects[index]; }
 static struct player_datum *distributed_player(short index) { return &killer; }
 static void server_event_player_killed(long player, long object, long dead, boolean friendly) {}
+/* (this fork: a server's recording notes each kill too, network_recording.c) */
+static void network_recording_kill_seen(long killer_index, long dead_index) {}
 
 #include "under_test.inc"
 

@@ -279,7 +279,7 @@ enum
 	_damage_source_attached_bit,
 };
 
-/* struct distributed_damage_event kill_flags */
+/* struct distributed_damage_event kill flags */
 enum
 {
 	_damage_event_friendly_fire_bit = 0,

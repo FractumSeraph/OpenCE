@@ -33,6 +33,7 @@ import chimera_compress  # noqa: E402
 from tools import fuzz_support  # noqa: E402
 
 SOURCE = ROOT / "port" / "linux" / "src"
+HOST = ROOT / "port" / "common" / "content" / "host"
 ZSTD = ROOT / "port" / "third_party" / "zstd"
 TEST = ROOT / "port" / "linux" / "tests" / "map_compressed_test.c"
 SANITIZERS = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
@@ -72,7 +73,7 @@ def harness(tmp_path_factory):
         objects.append(obj)
     result = subprocess.run(
         [cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-O1", "-g", *sanitize, "-DHALO_COMPRESSED_MAPS",
-         f"-I{SOURCE}", f"-I{ZSTD / 'lib'}", str(TEST), str(SOURCE / "map_compressed.c"),
+         f"-I{SOURCE}", f"-I{ZSTD / 'lib'}", str(TEST), str(HOST / "map_compressed.c"),
          *map(str, objects), "-o", str(binary)], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
     return binary
@@ -280,7 +281,7 @@ def test_only_desktop_builds_have_it():
 
 def test_reader_is_gated_whole():
     for name in ("map_compressed.c", "map_compressed_files.c"):
-        lines = [line for line in (SOURCE / name).read_text(encoding="utf-8").splitlines() if line.startswith("#")]
+        lines = [line for line in (HOST / name).read_text(encoding="utf-8").splitlines() if line.startswith("#")]
         assert lines[0] == "#ifdef HALO_COMPRESSED_MAPS" and lines[-1] == "#endif", name
     families = (ROOT / "port" / "common" / "content" / "game" / "map_families.c").read_text(encoding="utf-8")
     assert families.count("map_compressed_file_resolve(") == 1

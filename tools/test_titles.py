@@ -267,7 +267,7 @@ def test_back_prompt_names_the_title_it_restarts_in():
     ask = mode[mode.index("static void halo2_mode_switch_update("):]
     ask = ask[:ask.index("halo2_mode_switch_answer);")]
     assert "launcher_title_return_name(back, sizeof(back));" in ask
-    assert '"Chupathingy restarts in %s."' in ask
+    assert '"Fractum Halo restarts in %s."' in ask
     assert "Chupathingy restarts in Halo: Combat Evolved." not in ask
     launcher = (ROOT / "port/linux/src/launcher.c").read_text(encoding="utf-8")
     name = launcher[launcher.index("void launcher_title_return_name("):]
