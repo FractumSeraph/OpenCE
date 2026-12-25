@@ -8,7 +8,7 @@ const path = require('node:path');
 const webDirectory = path.join(__dirname, '..');
 const shell = fs.readFileSync(path.join(webDirectory, 'shell.html'), 'utf8');
 const xinput = fs.readFileSync(
-  path.join(webDirectory, '..', 'linux', 'src', 'xinput_sdl.c'), 'utf8');
+  path.join(webDirectory, '..', 'common', 'input', 'host', 'xinput_sdl.c'), 'utf8');
 const dsound = fs.readFileSync(
   path.join(webDirectory, '..', 'linux', 'src', 'dsound_sdl.c'), 'utf8');
 const repository = path.join(webDirectory, '..', '..');
