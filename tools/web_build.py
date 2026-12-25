@@ -47,6 +47,7 @@ from .embed_assets import hud_assets_build, hud_configure_inputs
 from .linux_build import (CUSTOM_EDITION_DEFINES, GAME_FLAGS, NO_BUILTIN_WCS_FLAGS, THIRD_PARTY_INCLUDES, XDK_INCLUDE,
                           common_third_party_objects, compile_launcher, configuration_defines,
                           game_defines_and_includes, game_sources, quote_path, updater_defines, xdk_headers)
+from .modules import manifest
 from .ninja_syntax import Writer
 from . import talking_timer_pack
 
@@ -237,7 +238,10 @@ def generate_web_build(n: Writer, sln: Any) -> None:
             # (port/web/src/web_main.c)
             cflags += " -Dmain=halo_game_main"
         add_object(source, cflags)
-    for source in sorted(Path(config["game_sources"]).glob("*.c")):
+    # (the port's own units: the manifest's sets, tools/modules.txt, as in
+    # tools/browser_build.py)
+    modules = manifest()
+    for source in modules.units("port-game"):
         add_object(source, game_cflags)
 
     # ---------- the platform layer and the web runtime
@@ -254,8 +258,8 @@ def generate_web_build(n: Writer, sln: Any) -> None:
     posix_cflags = " ".join([
         abi, "-std=gnu11", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64", "-w", f"-I{platform_dir}",
     ])
-    for source in sorted(platform_dir.glob("*.c")):
-        if source.name in WEB_EXCLUDE:
+    for source in modules.units("platform"):
+        if source.name in WEB_EXCLUDE or "delta_services" in source.parts:
             continue
         add_object(source, posix_cflags if source.name.startswith("posix_") else platform_cflags)
     for source in hud_assets_build(n, "web", build_dir / "generated" / "hud_hires_assets.c"):
