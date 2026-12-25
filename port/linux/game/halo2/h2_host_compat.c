@@ -81,8 +81,7 @@ int h2_host_memfd_create(char const *name, unsigned int flags)
 #endif
 #endif
 
-/* (port, this fork: Android's bionic too) */
-#if !defined(__linux__) || defined(__ANDROID__)
+#if !defined(__linux__)
 
 #define H2_HOST_COMPAT_IMPLEMENTATION
 /* (no cseries.h: the C library's own allocator, as the units' files are

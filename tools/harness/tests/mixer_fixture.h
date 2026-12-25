@@ -125,7 +125,7 @@ or a negative control's faulty copy of it, test_mixer.py) */
 #if __has_include("content_audio_fault.c")
 #include "content_audio_fault.c"
 #else
-#include "../../../port/linux/game/content_audio.c"
+#include "../../../port/common/content/game/content_audio.c"
 #endif
 #include "under_test.inc"
 

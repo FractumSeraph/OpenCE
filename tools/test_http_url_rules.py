@@ -82,7 +82,7 @@ def test_documents_get_a_short_body_deadline_and_no_second_open():
     assert body.index("owner_get() == thread_token()") < body.index("posix_browser_lock();")
     close = re.search(r"^void posix_browser_download_close\(.*?^\}", text, re.M | re.S).group(0)
     assert close.index("owner_put(0);") < close.index("download_unlock();")
-    art = (SOURCE / "map_art.c").read_text()
+    art = (ROOT / "port" / "common" / "content" / "host" / "map_art.c").read_text()
     assert "DEADLINE_MILLISECONDS = 30 * 1000" in art
     assert "posix_browser_download_deadline(handle, DEADLINE_MILLISECONDS)" in art
     # (the owner only through relaxed atomics, never read or written bare)

@@ -126,7 +126,7 @@ void validation_free(void *p) {
                # after the test's own cseries.h and tag_groups.h)
                f"-I{ROOT / 'source/cseries'}", f"-I{ROOT / 'source'}",
                str(GAME / "mcc_tag_validate.c"),
-               str(GAME / "tag_validate.c"), str(GAME / "mcc_diagnostics.c"), str(ROOT / "tools/harness/tests/mcc_tag_validation.c"), str(allocator),
+               str(ROOT / "port" / "common" / "content" / "game" / "tag_validate.c"), str(GAME / "mcc_diagnostics.c"), str(ROOT / "tools/harness/tests/mcc_tag_validation.c"), str(allocator),
                "-o", str(binary)]
     if hud:
         declarations = []
@@ -135,7 +135,7 @@ void validation_free(void *p) {
                      "source/bitmaps/bitmap_group.h"]:
             header = (ROOT / path).read_text()
             declarations.extend(structure(header, name) for name in re.findall(r"^struct (\w+)\s*\{", header, re.M))
-        effects = (GAME / "tag_schema_effects.c").read_text()
+        effects = (ROOT / "port" / "common" / "content" / "game" / "tag_schema_effects.c").read_text()
         for name in ["weapon_hud_overlay_item", "weapon_hud_overlay_definition",
                      "weapon_hud_overlays_element", "weapon_hud_crosshair_definition",
                      "weapon_hud_crosshairs_element", "weapon_hud_crosshair_item"]:
@@ -209,7 +209,7 @@ int main(void) { return tag_validate_corrections() != 0; }
 ''')
     legacy_binary = directory / ("legacy.exe" if os.name == "nt" else "legacy")
     standalone = command[:command.index(str(GAME / "mcc_tag_validate.c"))] + [
-        str(GAME / "tag_validate.c"), str(legacy), "-o", str(legacy_binary)]
+        str(ROOT / "port" / "common" / "content" / "game" / "tag_validate.c"), str(legacy), "-o", str(legacy_binary)]
     linked = subprocess.run(standalone, capture_output=True, text=True)
     assert linked.returncode == 0, linked.stdout + linked.stderr
     assert subprocess.run([str(legacy_binary)], timeout=30).returncode == 0

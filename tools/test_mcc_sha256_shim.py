@@ -44,6 +44,6 @@ def test_sizes_of_zero_or_less_add_nothing(tmp_path):
     (tmp_path / "driver.c").write_text(DRIVER)
     binary = tmp_path / "driver"
     subprocess.run([cc, "-std=gnu89", "-Wall", "-Werror", f"-I{GAME}", str(tmp_path / "driver.c"),
-                    str(GAME / "content_sha256.c"), "-o", str(binary)], check=True)
+                    str(ROOT / "port" / "common" / "content" / "game" / "content_sha256.c"), "-o", str(binary)], check=True)
     out = subprocess.run([str(binary)], capture_output=True, text=True, check=True).stdout.strip()
     assert out == hashlib.sha256(b"abc").hexdigest()

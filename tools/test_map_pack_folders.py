@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "port" / "linux" / "src"
-UNIT = SRC / "map_pack_folders.c"
+UNIT = ROOT / "port" / "common" / "content" / "host" / "map_pack_folders.c"
 TEST = ROOT / "port" / "linux" / "tests" / "map_pack_folders_test.c"
 DOCS = ROOT / "docs" / "maps.md"
 DOCS_URL = "https://github.com/ChupathingyCE/chupathingyce/blob/main/docs/maps.md"

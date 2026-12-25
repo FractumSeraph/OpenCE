@@ -12,7 +12,7 @@ nonzero on a failure.
 /* (the unit itself, for its folders table: ChupathingyCE removed
 map_pack_folder_name and map_pack_folder_readme in f95baae48, nothing in the
 game calling them; the test's own copies below read the table) */
-#include "../src/map_pack_folders.c"
+#include "../../common/content/host/map_pack_folders.c"
 
 #include <stdio.h>
 #include <string.h>

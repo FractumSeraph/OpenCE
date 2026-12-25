@@ -122,7 +122,7 @@ SHA256_BUILDS = {
 
 
 # the one SHA-256 every copy becomes a wrapper of, once it is there (#1763)
-CONTENT_SHA256 = GAME / "content_sha256.c"
+CONTENT_SHA256 = ROOT / "port" / "common" / "content" / "game" / "content_sha256.c"
 if CONTENT_SHA256.exists():
     for _units in SHA256_BUILDS.values():
         _units += [f"-I{GAME}", str(CONTENT_SHA256)]
@@ -354,7 +354,7 @@ def adpcm_code():
 
 # the one IMA ADPCM table and step, once they are there (#1767): the mixer's
 # step is then content_audio.c's
-CONTENT_AUDIO = GAME / "content_audio.c"
+CONTENT_AUDIO = ROOT / "port" / "common" / "content" / "game" / "content_audio.c"
 ADPCM_EXPAND = "content_ima_expand" if CONTENT_AUDIO.exists() else "ima_expand"
 ADPCM_UNITS = [f"-I{GAME}", str(CONTENT_AUDIO)] if CONTENT_AUDIO.exists() else []
 
