@@ -1382,8 +1382,8 @@ unsigned int text_hires_atlas_texture(unsigned long data)
 	int kind = fields_wanted();
 	unsigned long width = ATLAS_SIZE, height = ATLAS_SIZE;
 
-	/* (this fork: and not before the GL context is: xgpu_gl_ready) */
-	if (!data || data != placeholder_data || !xgpu_gl_ready())
+	/* (this fork: and not before the renderer is: xgpu_textures_ready) */
+	if (!data || data != placeholder_data || !xgpu_textures_ready())
 		return 0;
 #ifdef TEXT_FIELDS
 	if (kind)

@@ -2101,6 +2101,19 @@ int xgpu_gl_ready(void)
 	return device.gl_ready;
 }
 
+int xgpu_textures_ready(void)
+{
+#ifdef HALO_BGFX
+	if (xgpu_bgfx)
+		return bg_active();
+#endif
+#ifdef HALO_VULKAN
+	if (xgpu_vulkan)
+		return vk_active();
+#endif
+	return device.gl_ready;
+}
+
 void xgpu_gl_state_invalidate(void)
 {
 	memset(&gl_state, 0xff, sizeof(gl_state));

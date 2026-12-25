@@ -678,16 +678,8 @@ static unsigned int png_pixels_texture(unsigned char *pixels, unsigned long widt
 	unsigned long largest;
 	GLuint texture;
 
-	/* (no OpenGL: a null renderer's postgame scoreboard asks for its icons) */
-	if (!pixels || !xgpu_gl_ready())
-	{
-		free(pixels);
-		return 0;
-	}
-	/* (port, this fork: GL's own name, as mcc_texture_bridge.c's; OpenCE's
-	xgpu_texture_name_new pool is not here) */
-	glGenTextures(1, &texture);
-	if (!texture)
+	/* (no renderer: a null renderer's postgame scoreboard asks for its icons) */
+	if (!pixels || !xgpu_textures_ready())
 	{
 		free(pixels);
 		return 0;
@@ -983,7 +975,7 @@ unsigned int hud_hires_override_texture(long asset, unsigned long *levels)
 {
 	const struct hud_hires_embedded *embedded;
 
-	if (!xgpu_gl_ready())
+	if (!xgpu_textures_ready())
 		return 0;
 #ifdef HALO_TITLE_CHOICE
 	if (asset >= GENERATED && asset - GENERATED < hud_hires_asset_count())

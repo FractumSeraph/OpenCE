@@ -119,8 +119,14 @@ must call this afterwards. */
 
 void xgpu_gl_state_invalidate(void);
 /* whether there is an OpenGL context (not with debug.null_renderer, a
-dedicated server's): textures are made only then */
+dedicated server's): OpenGL is called only then */
 int xgpu_gl_ready(void);
+/* whether the renderer drawing now, OpenGL, bgfx or Vulkan, can make a
+texture (none does with debug.null_renderer): what the modules that make
+the port's own textures ask (hud_hires.c, text_hires.c). Not xgpu_gl_ready,
+which is false under bgfx and Vulkan: asked there, it left the menus and the
+HUD without their text on every build that draws with bgfx */
+int xgpu_textures_ready(void);
 /* a texture about to be deleted: the binding shadows forget it, since GL
 may give its name to a new texture (call before glDeleteTextures) */
 void xgpu_gl_texture_deleted(unsigned int texture);
