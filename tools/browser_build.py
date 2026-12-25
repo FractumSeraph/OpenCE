@@ -46,6 +46,7 @@ from .linux_build import (
     opus_sources,
     xdk_headers,
 )
+from .modules import manifest
 from .ninja_syntax import Writer
 
 
@@ -335,7 +336,10 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
         if source.as_posix() in VARIADIC_PROTOTYPE_FILES:
             cflags += f" -include {ANDROID_DIR}/include/halo_android_variadic_prototypes.h"
         add_object(source, cflags)
-    for source in sorted(Path(config["game_sources"]).glob("*.c")):
+    # the port's own game units and platform layer: the manifest's sets
+    # (tools/modules.txt), wherever each one sits
+    modules = manifest()
+    for source in modules.units("port-game"):
         add_object(source, game_cflags)
     if halo2:
         for source in halo2_sources():
@@ -381,8 +385,9 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
             f"-I{platform_dir}",
         ]
     )
-    for source in sorted(platform_dir.glob("*.c")):
-        if source.name in WEB_EXCLUDED_PLATFORM_SOURCES:
+    for source in modules.units("platform"):
+        # (Delta's services: port/web/src/web_delta*.c stand in for them)
+        if source.name in WEB_EXCLUDED_PLATFORM_SOURCES or "delta_services" in source.parts:
             continue
         add_object(source, posix_cflags if source.name.startswith("posix_") else platform_cflags)
 

@@ -2135,7 +2135,7 @@ static void halo2_mode_switch_update(
 		char back[64], detail[96];
 
 		launcher_title_return_name(back, sizeof(back));
-		snprintf(detail, sizeof(detail), "Chupathingy restarts in %s.", back);
+		snprintf(detail, sizeof(detail), "Fractum Halo restarts in %s.", back);
 		asked = TRUE;
 		platform_log("halo2: the game list's server left: asking whether to go back (to %s)", back);
 		invite_prompt_ask_words(halo2_mode_game() == 3 ? "HALO 3 (BETA)" : "HALO 2 (BETA)", "Back to the game list?",
