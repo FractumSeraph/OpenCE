@@ -850,6 +850,14 @@ int halo2_files_kit_source(void)
 	return 0;
 }
 
+int halo3odst_files_kit_source(void)
+{
+	char folder[STEAM_WORKSHOP_PATH_SIZE + 32];
+
+	platform_translate_path("d:\\maps", folder, sizeof(folder));
+	return (has_file(folder, "ui.map") || has_file(folder, HALO2_FILES_KIT_MAP)) && halo2_files_kit_source();
+}
+
 /* (with ODST's id picked, never: Halo 3 mode's maps_halo3 paths are then
 always given ODST's folder, the data root's maps_halo3odst or MCC's) */
 int halo3_files_local(void)
@@ -1071,6 +1079,11 @@ int halo2_files_mcc_install(char *path, unsigned long size)
 }
 
 int halo2_files_kit_source(void)
+{
+	return 0;
+}
+
+int halo3odst_files_kit_source(void)
 {
 	return 0;
 }

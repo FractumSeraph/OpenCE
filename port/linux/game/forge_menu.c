@@ -85,7 +85,7 @@ static boolean forge_menu_halo3_shown(void);   /* (forge_menu_halo3.inc) */
 static boolean forge_menu_halo3_handle(unsigned int pressed);
 static void forge_menu_halo3_type(void);           /* (forge_menu_halo3.inc) */
 static void forge_menu_halo3_closed(void);         /* (forge_menu_halo3.inc) */
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 static boolean forge_menu_halo3_prompts_draw(struct forge_hud_prompt const *prompts, short count);
 
 /* ---------- constants */

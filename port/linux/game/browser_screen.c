@@ -970,7 +970,7 @@ int p2p_hosting_status(char *text, int size);
 answered, but no connection got through; p2p.h's P2P_JOIN_NO_CONNECTION) */
 int p2p_join_failure(void);
 int platform_clipboard_get(char *text, int size);
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 void platform_log(char const *format, ...);
 int config_boolean(char const *name);
 char const *config_string(char const *name);
@@ -1983,7 +1983,7 @@ static void password_open(
 	/* (the keys typed before it do not count) */
 	while (input_get_key(&key))
 		;
-	platform_text_field(TRUE);
+	platform_text_field(TRUE, FALSE);
 }
 
 static void password_close(
@@ -1995,7 +1995,7 @@ static void password_close(
 	csmemset(browser_screen.password_keyboard_text, 0, sizeof(browser_screen.password_keyboard_text));
 	browser_screen.password_keyboard = FALSE;
 	browser_screen.password_open = FALSE;
-	platform_text_field(FALSE);
+	platform_text_field(FALSE, FALSE);
 }
 
 /* the keys typed since the last frame */

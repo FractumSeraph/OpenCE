@@ -186,7 +186,8 @@ export function gameMapList(folder) {
 
 // ---------- Halo 2's and Halo 3's files (config.titleFiles)
 //
-// What the 64-bit desktop games' Halo 2 (Beta) and Halo 3 (Beta) modes play
+// What the 64-bit desktop games' Halo 2 (Beta), Halo 3 (Beta) and Halo 3: ODST
+// (Alpha) modes play
 // (port/linux/src/title_download.c): offered only for the sets named in
 // config.titleFiles.sets, for a site whose owner may share them. None are
 // named by default, and then there is no list, the games offer no download,
@@ -196,8 +197,10 @@ export function gameMapList(folder) {
 // (config.titleFiles.folder), and served as assets/title_files/<set>/...
 // with their list, assets/title_files/files.txt: a line each, the file's
 // path (<set>/<name>, or <set>/<folder>/<name>), a tab, its size, a tab, its
-// SHA-256. The set's name is its folder's in the games less maps_.
-export const TITLE_FILE_SETS = ["halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360"];
+// SHA-256. The set's name is its folder's in the games less maps_; halo1_kit
+// is Halo's own bloodgulch.map alone, which every one of those modes needs.
+export const TITLE_FILE_SETS = ["halo1_kit", "halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360", "halo3odst"];
+const titleFileNeeded = (set) => (set === "halo1_kit" ? "bloodgulch.map" : "shared.map");
 export const TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
 // (as the games read it: title_download.c's MAXIMUM_FILES and so on)
 const TITLE_FILES_MOST = 512;
@@ -215,7 +218,7 @@ export function titleFileSets(config) {
 }
 
 // The files of the sets offered: [{ name, file, stat }]. A set without its
-// shared.map, or with a file the games would refuse, is left out whole.
+// shared.map (halo1_kit: bloodgulch.map, and nothing else), or with a file the games would refuse, is left out whole.
 export function titleFiles(folder, sets, log = () => {}) {
   const files = [];
   for (const set of sets) {
@@ -239,7 +242,8 @@ export function titleFiles(folder, sets, log = () => {}) {
     } catch (error) {
       refused = error.code === "ENOENT" ? "its folder isn't there" : error.message;
     }
-    if (!refused && !found.some((file) => file.name.toLowerCase() === `${set}/shared.map`)) refused = "it has no shared.map";
+    if (!refused && !found.some((file) => file.name.toLowerCase() === `${set}/${titleFileNeeded(set)}`)) refused = `it has no ${titleFileNeeded(set)}`;
+    if (!refused && set === "halo1_kit" && found.length > 1) refused = "it holds more than bloodgulch.map";
     if (!refused && files.length + found.length > TITLE_FILES_MOST) refused = "too many files";
     if (refused) log("titles", `${set} is not offered: ${refused}`);
     else files.push(...found.sort((a, b) => (a.name < b.name ? -1 : 1)));

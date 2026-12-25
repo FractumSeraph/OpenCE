@@ -31,8 +31,8 @@ def test_opens_by_itself_only_off_gamescope():
 
 def test_gamescope_gate_in_launcher_at_start():
     start = body("void launcher_at_start(void)")
-    gate = start.index("if ((always || asked || asks) && !launcher_opens_by_itself())")
-    cleared = start.index("always = asked = asks = 0;", gate)
+    gate = start.index("start_open_reasons(reasons, launcher_opens_by_itself(), config_launcher_mode_asks_chosen())")
+    cleared = start.index("asks = (kept & START_ASKS) != 0;", gate)
     # (the reasons it opens by itself are read before the gate and used after it)
     assert start.index('int always = !strcmp(config_string("launcher.show_at_start"), "always");') < gate
     assert start.index("if (always)", cleared) > cleared

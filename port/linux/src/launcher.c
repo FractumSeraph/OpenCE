@@ -1494,6 +1494,19 @@ static const struct launcher_title launcher_titles[] =
 		HALO3_FILES_FOLDER_XBOX360, "Xbox 360 maps", 0, HALO3_FILES_HALO_NEEDED(GAME_ASSETS_SHOWN_XBOX) },
 };
 
+/* (this fork) Halo 3: ODST's pick, which is none of launcher_titles (it plays
+offline, and Delta's lists have no part in it): for its download and its line
+on the Play list alone */
+#define LAUNCHER_ODST_NAME "Halo 3: ODST (Alpha)"
+static const struct launcher_title launcher_odst =
+	{ TITLE_DOWNLOAD_ODST, HALO3ODST_FILES_MODE_ID, LAUNCHER_ODST_NAME, "ODST", "Halo 3: ODST", HALO3ODST_FILES_MODE_ID,
+		HALO2_FILES_SET_MCC, HALO3ODST_FILES_FOLDER, "MCC maps", 0, HALO3_FILES_HALO_NEEDED(GAME_ASSETS_SHOWN_XBOX) };
+
+#define LAUNCHER_TITLE_COUNT ((int)(sizeof(launcher_titles) / sizeof(*launcher_titles)))
+/* (whether the player has what the picks need of Halo's: launcher_title_ready's;
+-1 to look again, once a download may have brought it) */
+static int launcher_kit = -1, launcher_odst_kit = -1;
+
 static const struct launcher_title *launcher_title_find(const char *id)
 {
 	size_t index;
@@ -1511,17 +1524,21 @@ static const struct launcher_title *launcher_title_find(const char *id)
 static int launcher_title_ready(const char *id)
 {
 	const struct launcher_title *title = launcher_title_find(id);
-	/* (asked once a run: the kit's sources don't come and go here) */
-	static int kit = -1;
 
 	/* (Halo 3: ODST's pick, below: Halo 3's needs) */
 	if (!title && SDL_strcasecmp(id, HALO3ODST_FILES_MODE_ID))
 		return -1;
 	if (title && title->needs_ui && !xbox_maps_ready())
 		return 0;
-	if (kit < 0)
-		kit = halo2_files_kit_source();
-	return kit;
+	if (!title)
+	{
+		if (launcher_odst_kit < 0)
+			launcher_odst_kit = halo3odst_files_kit_source();
+		return launcher_odst_kit;
+	}
+	if (launcher_kit < 0)
+		launcher_kit = halo2_files_kit_source();
+	return launcher_kit;
 }
 
 /* what a title's pick still needs, in words; NULL for a mode that is no
@@ -1569,8 +1586,7 @@ static const char *mode_game_id(const char *id)
 #define mode_game_id(id) (id)
 #endif
 
-/* (Halo 3: ODST's pick, an Alpha, and its line on the Play list) */
-#define LAUNCHER_ODST_NAME "Halo 3: ODST (Alpha)"
+/* (Halo 3: ODST's pick, an Alpha: its line on the Play list) */
 #define LAUNCHER_ODST_HELP "Early. Expect rough edges. Campaign and Firefight, offline."
 
 static struct mode *mode_add(const char *id, const char *name, const char *tag, const char *folder, int installed)
@@ -1715,10 +1731,11 @@ static void modes_find(void)
 			launcher_titles[index].set, NULL, 1024));
 	}
 	/* (Halo 3: ODST, an Alpha: Halo 3 mode on ODST's maps, offline,
-	halo2_mode.c. Listed only with the player's own ODST files here, in
-	maps_halo3odst or MCC's halo3odst/maps; never offered to get) */
-	if (halo3odst_files_folder(NULL, 1024))
-		mode_add(HALO3ODST_FILES_MODE_ID, LAUNCHER_ODST_NAME, "ODST", HALO3ODST_FILES_FOLDER, 1);
+	halo2_mode.c: its files in maps_halo3odst or MCC's halo3odst/maps.
+	This fork lists it without them too, as the others: the site may have
+	them, title_download.c) */
+	mode_add(HALO3ODST_FILES_MODE_ID, LAUNCHER_ODST_NAME, "ODST", HALO3ODST_FILES_FOLDER,
+		halo3odst_files_folder(NULL, 1024));
 #endif
 	for (index = 0; index < sizeof(xbox_mod_packs) / sizeof(*xbox_mod_packs); index++)
 	{
@@ -2964,29 +2981,98 @@ static void title_downloads_look(void)
 		title_download_look(url);
 }
 
+/* the titles there may be a download of: launcher_titles, then ODST's */
+static const struct launcher_title *title_download_title(int index)
+{
+	return index < LAUNCHER_TITLE_COUNT ? &launcher_titles[index] : &launcher_odst;
+}
+
+static int title_here(const struct launcher_title *title)
+{
+	return title == &launcher_odst ? halo3odst_files_folder(NULL, PATH_SIZE) :
+		halo2_files_set_folder(title->delta_title, title->set, NULL, PATH_SIZE);
+}
+
 /* a pick's set that the site lists and the player doesn't have: its size, 0
 for none */
 static unsigned long long title_download_size(const struct launcher_title *title)
 {
-	if (halo2_files_set_folder(title->delta_title, title->set, NULL, PATH_SIZE))
-		return 0;
-	return title_download_offered(title->delta_title, title->set);
+	return title_here(title) ? 0 : title_download_offered(title->delta_title, title->set);
+}
+
+/* the size of Halo's bloodgulch.map when a pick needs it and the site lists
+it (title NULL: any pick whose files are here), else 0 */
+static unsigned long long title_download_kit_size(const struct launcher_title *title)
+{
+	int index;
+
+	if (title)
+		return launcher_title_ready(title->id) ? 0 : title_download_offered(TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET);
+	for (index = 0; index <= LAUNCHER_TITLE_COUNT; index++)
+	{
+		title = title_download_title(index);
+		if (title_here(title) && title_download_kit_size(title))
+			return title_download_kit_size(title);
+	}
+	return 0;
+}
+
+/* a download's row: how far it is, or its size */
+static void title_download_row(struct row *row, int game, const char *set, unsigned long long size, const char *folder)
+{
+	const double gigabyte = 1024.0 * 1024.0 * 1024.0;
+	unsigned long long done, total;
+	char error[256];
+
+	row->value_color = COLOR_AMBER;
+	switch (title_download_state(game, set, &done, &total, error, sizeof(error)))
+	{
+	case TITLE_DOWNLOAD_RUNNING:
+		snprintf(row->value, sizeof(row->value), "%.1f / %.1f GB", (double)done / gigabyte, (double)total / gigabyte);
+		row->value_color = COLOR_GREEN;
+		snprintf(row->help, sizeof(row->help), "Press again to stop. It goes on from where it stopped.");
+		break;
+	case TITLE_DOWNLOAD_STOPPED:
+		snprintf(row->value, sizeof(row->value), "Stopped");
+		snprintf(row->help, sizeof(row->help), "Press to go on from where it stopped.");
+		break;
+	case TITLE_DOWNLOAD_FAILED:
+		snprintf(row->value, sizeof(row->value), "Failed");
+		snprintf(row->help, sizeof(row->help), "%s", error);
+		break;
+	default:
+		if (size < 100ULL << 20)
+			snprintf(row->value, sizeof(row->value), "%.0f MB", (double)size / (1024.0 * 1024.0));
+		else
+			snprintf(row->value, sizeof(row->value), "%.1f GB", (double)size / gigabyte);
+		snprintf(row->help, sizeof(row->help), "Downloads its files into %s.", folder);
+		break;
+	}
 }
 
 /* a row for each set the site lists that isn't here: none for a site that
 lists none */
 static void title_download_rows(void)
 {
-	const double gigabyte = 1024.0 * 1024.0 * 1024.0;
+	unsigned long long size = title_download_kit_size(NULL);
 	int index, first = 1;
+	struct row *row;
 
-	for (index = 0; index < (int)(sizeof(launcher_titles) / sizeof(*launcher_titles)); index++)
+	/* (a pick's own files here, but not Halo's map they need) */
+	if (size)
 	{
-		const struct launcher_title *title = &launcher_titles[index];
-		unsigned long long size = title_download_size(title), done, total;
-		char text[64], error[256];
-		struct row *row;
+		row = row_add(_action_download_title, "DOWNLOAD BLOODGULCH.MAP");
+		row->argument = -1;
+		row->gap = 1;
+		first = 0;
+		title_download_row(row, TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET, size, GAME_ASSETS_SHOWN_XBOX);
+	}
+	for (index = 0; index <= LAUNCHER_TITLE_COUNT; index++)
+	{
+		const struct launcher_title *title = title_download_title(index);
+		char text[64];
 
+		size = title_download_size(title);
 		if (!size)
 			continue;
 		snprintf(text, sizeof(text), "DOWNLOAD %s", title->title);
@@ -2994,42 +3080,29 @@ static void title_download_rows(void)
 		row = row_add(_action_download_title, text);
 		row->argument = index;
 		row->gap = first;
-		row->value_color = COLOR_AMBER;
 		first = 0;
-		switch (title_download_state(title->delta_title, title->set, &done, &total, error, sizeof(error)))
-		{
-		case TITLE_DOWNLOAD_RUNNING:
-			snprintf(row->value, sizeof(row->value), "%.1f / %.1f GB", (double)done / gigabyte, (double)total / gigabyte);
-			row->value_color = COLOR_GREEN;
-			snprintf(row->help, sizeof(row->help), "Press again to stop. It goes on from where it stopped.");
-			break;
-		case TITLE_DOWNLOAD_STOPPED:
-			snprintf(row->value, sizeof(row->value), "Stopped");
-			snprintf(row->help, sizeof(row->help), "Press to go on from where it stopped.");
-			break;
-		case TITLE_DOWNLOAD_FAILED:
-			snprintf(row->value, sizeof(row->value), "Failed");
-			snprintf(row->help, sizeof(row->help), "%s", error);
-			break;
-		default:
-			snprintf(row->value, sizeof(row->value), "%.1f GB", (double)size / gigabyte);
-			snprintf(row->help, sizeof(row->help), "Downloads its files into %s.", title->set_folder);
-			break;
-		}
+		title_download_row(row, title->delta_title, title->set, size + title_download_kit_size(title), title->set_folder);
 	}
 }
 
-static void title_download_press(const struct launcher_title *title)
+/* index: title_download_title's, -1 for Halo's bloodgulch.map alone */
+static void title_download_press(int index)
 {
-	char error[256];
+	const struct launcher_title *title = index >= 0 ? title_download_title(index) : NULL;
+	int game = title ? title->delta_title : TITLE_DOWNLOAD_KIT;
+	const char *set = title ? title->set : TITLE_DOWNLOAD_KIT_SET;
+	char error[256], kit_folder[PATH_SIZE];
+	int kit = title_download_kit_size(title) != 0;
 
-	if (title_download_state(title->delta_title, title->set, NULL, NULL, NULL, 0) == TITLE_DOWNLOAD_RUNNING)
+	if (kit)
+		platform_translate_path("d:\\maps", kit_folder, sizeof(kit_folder));
+	if (title_download_state(game, set, NULL, NULL, NULL, 0) == TITLE_DOWNLOAD_RUNNING)
 	{
 		title_download_stop();
 		set_status(COLOR_AMBER, "Stopping. Press it again to go on.");
 	}
-	else if (title_download_begin(launcher.root, title->delta_title, title->set, error, sizeof(error)))
-		set_status(COLOR_GREEN, "Downloading %s. You can play while it does.", title->title);
+	else if (title_download_begin(launcher.root, game, set, kit ? kit_folder : NULL, error, sizeof(error)))
+		set_status(COLOR_GREEN, "Downloading %s. You can play while it does.", title ? title->title : HALO2_FILES_KIT_MAP);
 	else
 		set_status(COLOR_AMBER, "%s", error);
 }
@@ -3072,7 +3145,8 @@ static void build_rows(void)
 #ifdef HALO_HALO2
 				/* (a pick by its set: the folder its files go in) */
 				{
-					const struct launcher_title *title = launcher_title_find(mode->id);
+					const struct launcher_title *title = !strcmp(mode->id, launcher_odst.id) ? &launcher_odst :
+						launcher_title_find(mode->id);
 
 					if (title)
 						snprintf(row->help, sizeof(row->help), "Put the %s folder's files in %s, beside " GAME_ASSETS_HALO
@@ -3093,6 +3167,9 @@ static void build_rows(void)
 				row->value_color = COLOR_AMBER;
 				snprintf(row->help, sizeof(row->help), "%s", mode_maps_wanted((int)index));
 #ifdef HALO_HALO2
+				/* (this fork: the site may have it) */
+				if (!strcmp(row->value, "bloodgulch.map needed") && title_download_kit_size(NULL))
+					snprintf(row->help, sizeof(row->help), "Get Halo's bloodgulch.map in MAPS.");
 				/* (and what the pick's own files lack, after it) */
 				{
 					char missing[sizeof(row->help)];
@@ -5872,7 +5949,8 @@ static void act(const struct row *row)
 			launcher.section = _section_maps;
 			enter_screen(_screen_maps);
 #ifdef HALO_HALO2
-			const struct launcher_title *title = launcher_title_find(launcher.modes[row->argument].id);
+			const struct launcher_title *title = !strcmp(launcher.modes[row->argument].id, launcher_odst.id) ? &launcher_odst :
+				launcher_title_find(launcher.modes[row->argument].id);
 
 			if (title && title_download_size(title))
 				set_status(COLOR_AMBER, "Download %s below, or put your own files in %s.", title->title, title->set_folder);
@@ -5907,7 +5985,7 @@ static void act(const struct row *row)
 #endif
 #ifdef HALO_HALO2
 	case _action_download_title:
-		title_download_press(&launcher_titles[row->argument]);
+		title_download_press(row->argument);
 		break;
 #endif
 	case _action_family:
@@ -6975,6 +7053,7 @@ static void poll_work(void)
 	if (title_download_finished())
 	{
 		halo2_files_forget();
+		launcher_kit = launcher_odst_kit = -1;
 		scan();
 		set_status(COLOR_GREEN, "The files are in. Pick the game in Play.");
 	}
@@ -7488,6 +7567,14 @@ void launcher_at_start(void)
 				halo2_files_none_why(game, set ? set : HALO2_FILES_SET_MCC));
 			platform_log("launcher: the %s pick has no files here: %s", named, picked_why);
 			if (index >= 0)
+				launcher.mode = index;
+		}
+		/* (this fork: Halo 3: ODST's the same, now that it is listed without them) */
+		if (named && !SDL_strcasecmp(named, HALO3ODST_FILES_MODE_ID) && !halo3odst_files_folder(NULL, PATH_SIZE))
+		{
+			snprintf(picked_why, sizeof(picked_why), "Halo 3: ODST's files aren't here. Get them in MAPS.");
+			platform_log("launcher: the %s pick has no files here", named);
+			if ((index = mode_find(named)) >= 0)
 				launcher.mode = index;
 		}
 	}

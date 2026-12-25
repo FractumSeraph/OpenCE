@@ -344,7 +344,7 @@ static void forge_menu_halo3_type(
 	if (!forge_menu_halo3_shown() || forge_menu.tab != _game_tab_layouts)
 	{
 		forge_menu_halo3.naming = FALSE;
-		platform_text_field(FALSE);
+		platform_text_field(FALSE, FALSE);
 		return;
 	}
 	while (input_get_key(&key))
@@ -369,7 +369,7 @@ static void forge_menu_halo3_closed(
 	void)
 {
 	if (forge_menu_halo3.naming)
-		platform_text_field(FALSE);
+		platform_text_field(FALSE, FALSE);
 	forge_menu_halo3.naming = FALSE;
 }
 
@@ -380,7 +380,7 @@ static void forge_menu_halo3_naming_end(
 	struct key_stroke key;
 
 	forge_menu_halo3.naming = FALSE;
-	platform_text_field(FALSE);
+	platform_text_field(FALSE, FALSE);
 	while (input_get_key(&key))
 		;
 	if (keep)
@@ -519,7 +519,7 @@ static boolean forge_menu_halo3_editor_handle(
 			forge_menu_halo3.capitals = FALSE;
 			while (input_get_key(&key))
 				;
-			platform_text_field(TRUE);
+			platform_text_field(TRUE, FALSE);
 			sound(SOUND_FORWARD);
 			platform_log("forge: Halo 3's name screen (SAVE AS NEW MAP...)");
 			return TRUE;

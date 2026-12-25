@@ -1085,7 +1085,8 @@ public final class TouchControls extends View implements SensorEventListener, In
 
     private void showOptions() {
         String[] items = {"General", "Edit buttons layout", "Look sensitivity", LauncherActivity.IMPORT_LABEL,
-            "Download campaign maps", "Download MCC shared files", "Get Halo 2 (Beta)", "Get Halo 3 (Beta)"};
+            "Download campaign maps", "Download MCC shared files", "Get Halo 2 (Beta)", "Get Halo 3 (Beta)",
+            "Get Halo 3: ODST (Alpha)"};
         // (this fork: Halo 2's and Halo 3's modes are the native 64-bit build's)
         if (!Updater.native64())
             items = java.util.Arrays.copyOf(items, 6);
@@ -1106,7 +1107,8 @@ public final class TouchControls extends View implements SensorEventListener, In
                     // (this fork: the campaign's maps a Multiplayer only first start left out)
                     ((HaloActivity) getContext()).downloadCampaignMaps();
                 } else if (which >= 6) {
-                    ((HaloActivity) getContext()).downloadTitle(which == 6 ? MapsDownloader.HALO2 : MapsDownloader.HALO3);
+                    ((HaloActivity) getContext()).downloadTitle(which == 6 ? MapsDownloader.HALO2
+                        : which == 7 ? MapsDownloader.HALO3 : MapsDownloader.ODST);
                 } else {
                     // (this fork: Halo MCC's shared files, which some Workshop maps need)
                     ((HaloActivity) getContext()).downloadMccShared();

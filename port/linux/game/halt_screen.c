@@ -37,7 +37,7 @@ int platform_run_is_unwatched(void);
 int platform_on_event_thread(void);
 void platform_chat_typing(int typing);
 void platform_text_typing(int typing);
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 void console_close(void);
 char const *config_string(char const *name);
 #if !defined(__ANDROID__)
@@ -299,7 +299,7 @@ int halt_screen_choose(void)
 	console_close();
 	platform_chat_typing(0);
 	platform_text_typing(0);
-	platform_text_field(0);
+	platform_text_field(0, FALSE);
 	halt_screen.way_count = 0;
 #ifdef HALO_LAUNCHER
 	halt_screen.ways[halt_screen.way_count++] = _halt_way_restart;

@@ -39,7 +39,7 @@ the buttons. The pointer picks, a click is A, a right click B.
 #include <string.h>
 
 boolean input_get_key(struct key_stroke *key);
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 int platform_clipboard_get(char *text, int size);
 void pc_menu_direct_ip_open(void);
 void pc_menu_direct_ip_frame(void);
@@ -140,7 +140,7 @@ static void typing_end(
 	if (!menu_direct_ip.typing)
 		return;
 	menu_direct_ip.typing = FALSE;
-	platform_text_field(FALSE);
+	platform_text_field(FALSE, FALSE);
 	while (input_get_key(&key))
 		;
 	if (keep)
@@ -208,7 +208,7 @@ static void direct_ip_accept(
 			menu_direct_ip.typing = TRUE;
 			while (input_get_key(&key))
 				;
-			platform_text_field(TRUE);
+			platform_text_field(TRUE, FALSE);
 		}
 		else
 			pc_menu_direct_ip_keyboard();

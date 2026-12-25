@@ -213,9 +213,9 @@ background and without asking, the shared files of these three
 `data.shared_files` (desktop) turns that off. A player's own copy is never
 replaced. Only shared files are downloaded this way, never maps.
 
-### Halo 2's and Halo 3's files
+### Halo 2's, Halo 3's and Halo 3: ODST's files
 
-The Halo 2 (Beta) and Halo 3 (Beta) modes can get their files from the site
+The Halo 2 (Beta), Halo 3 (Beta) and Halo 3: ODST (Alpha) modes can get their files from the site
 too: the 64-bit desktop games and the 64-bit Android app download them, and
 the browser version reads them as it plays (its **Game settings** then have a
 **Game** choice). **This is off by default. Turn it on only if you may share
@@ -228,15 +228,19 @@ the files.** Each set has a folder of its own in
 | `halo2_xbox` | the Xbox disc's `maps` folder |
 | `halo3_mcc` | the files of MCC's `halo3/maps`, with its `info` folder |
 | `halo3_xbox360` | the Xbox 360 disc's `maps` folder |
+| `halo3odst` | the files of MCC's `halo3odst/maps`, with its `info` folder |
+| `halo1_kit` | Halo's own `bloodgulch.map` from the Xbox disc, and nothing else |
 
 Then name the sets to offer in `config.json`, and start the server again (or
 run `static-site.mjs` again and upload):
 
 ```json
-"titleFiles": { "sets": ["halo2_mcc", "halo3_mcc"] }
+"titleFiles": { "sets": ["halo1_kit", "halo2_mcc", "halo3_mcc", "halo3odst"] }
 ```
 
 A set needs its `shared.map`, and a mode plays only the levels that are there.
+All of the modes also need Halo's `bloodgulch.map`: with `halo1_kit` offered, a
+player who has none gets it with the set they download.
 The server lists the files as `assets/title_files/files.txt`, with each one's
 size and SHA-256 (hashed once, kept in `data/title-file-hashes.json`), and the
 setup screen's MAPS page then has a DOWNLOAD row for each set the player
@@ -244,7 +248,7 @@ doesn't have. A set that isn't named is refused, even when its folder is
 there. Taking a set out of `sets` takes the download away again.
 `titleFiles.folder` names another folder than `title_files`.
 
-The browser version needs `halo2_mcc` or `halo3_mcc` and a web server that
+The browser version needs `halo2_mcc`, `halo3_mcc` or `halo3odst` and a web server that
 answers range requests: it reads a level's parts out of files of up to a few
 gigabytes. A web host you upload to should have the files before the list
 names them.

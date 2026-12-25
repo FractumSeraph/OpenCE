@@ -7,7 +7,7 @@
 // has changed much, or for other files of a set: an old list still works, and
 // what it lacks is fetched as it is read.
 //
-//   node title-reads.mjs <site> <halo2|halo3> <out.json> [<at once>] [<level>...]
+//   node title-reads.mjs <site> <halo2|halo3|halo3odst> <out.json> [<at once>] [<level>...]
 //
 // <site> is a running self-hosted server (services/selfhost) of this build that
 // shares the set, best on this computer. Needs playwright-core and Chrome.
@@ -16,7 +16,7 @@ import http from "node:http";
 import { chromium } from "playwright-core";
 
 const [site, game, out, atOnce = "3", ...only] = process.argv.slice(2);
-const set = `${game}_mcc`, PIECE = 1048576, SECONDS = 240;
+const set = game === "halo3odst" ? game : `${game}_mcc`, PIECE = 1048576, SECONDS = 240;
 const chrome = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome"].find(p => fs.existsSync(p));
 const upstream = new URL(site), agent = new http.Agent({ keepAlive: true });
 const listed = (await (await fetch(new URL(`assets/title_files/files.txt`, site))).text()).split("\n")
@@ -72,7 +72,7 @@ const notLevels = /^(shared|single_player_shared|campaign|mainmenu)\.map$/;
 const levels = only.length ? only : listed.filter(name => name.endsWith(".map") && !notLevels.test(name)).map(name => name.slice(0, -4));
 await Promise.all(Array.from({ length: Number(atOnce) }, async () => {
   for (let level; (level = levels.shift());) {
-    const mission = /^\d\d/.test(level);
+    const mission = game === "halo3odst" || /^\d\d/.test(level);
     if (mission && game === "halo2") continue; // (its campaign is off in the browser)
     const reads = await record("&halo-env=" + (mission ? `HALO_H3_START_MISSION=${level}` :
       `HALO_NETWORK_TEST=local:${level}@${game},HALO_NETWORK_TEST_START=3`), mission ? /h3 campaign: checkpoint|lights: .* dynamic lights a frame/ : /network test: tick/);

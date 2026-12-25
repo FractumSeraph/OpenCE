@@ -132,7 +132,8 @@ int main(int argc, char **argv)
 	char error[256];
 	int game, state, waited;
 
-	if (argc != 5)
+	/* (a sixth: the folder Halo's bloodgulch.map is wanted in) */
+	if (argc != 5 && argc != 6)
 		return 2;
 	site_folder = argv[1];
 	title_download_look("ftp://nowhere/maps/");
@@ -143,14 +144,16 @@ int main(int argc, char **argv)
 		printf("offered %d mcc %llu\n", game, title_download_offered(game, "mcc"));
 		printf("offered %d other %llu\n", game, title_download_offered(game, game == 2 ? "xbox" : "xbox360"));
 	}
+	printf("offered odst %llu\n", title_download_offered(TITLE_DOWNLOAD_ODST, "mcc"));
+	printf("offered kit %llu\n", title_download_offered(TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET));
 	game = atoi(argv[3]);
-	if (!title_download_begin(argv[2], game, argv[4], error, sizeof(error)))
+	if (!title_download_begin(argv[2], game, argv[4], argc == 6 ? argv[5] : NULL, error, sizeof(error)))
 	{
 		printf("refused: %s\n", error);
 		return 0;
 	}
 	/* (one at a time) */
-	if (title_download_begin(argv[2], game, argv[4], error, sizeof(error)))
+	if (title_download_begin(argv[2], game, argv[4], argc == 6 ? argv[5] : NULL, error, sizeof(error)))
 		printf("began twice\n");
 	for (waited = 0; waited < 6000; waited++)
 	{

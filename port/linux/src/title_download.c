@@ -2,9 +2,9 @@
 /*
 TITLE_DOWNLOAD.C
 
-This fork's: a set of Halo 2's or Halo 3's files, downloaded from the site
-the game's other files come from (data.download_url), for the Halo 2 (Beta)
-and Halo 3 (Beta) modes. Only a site that lists them has any
+This fork's: a set of Halo 2's, Halo 3's or Halo 3: ODST's files, downloaded
+from the site the game's other files come from (data.download_url), for the
+Halo 2 (Beta), Halo 3 (Beta) and Halo 3: ODST (Alpha) modes. Only a site that lists them has any
 (services/selfhost, config.titleFiles: none unless its owner may share them
 and says so), and nothing is fetched until the player asks for it.
 
@@ -19,6 +19,10 @@ game's end loses a piece at most, and the next try goes on from there) into
 <name>.part, named <name> once its SHA-256 is right. When all are here the
 folder takes its own name: the modes never see part of a set. A folder of
 that name with files in it is the player's: nothing is downloaded over it.
+
+Every one of them needs Halo's own bloodgulch.map too (halo2_files.h), the
+Xbox's: the list's halo1_kit/bloodgulch.map. A player without one gets it
+first, into Halo's maps folder, where a map already there is left alone.
 */
 
 #ifdef HALO_HALO2
@@ -75,12 +79,19 @@ static const struct
 {
 	int game;
 	const char *set;
+	/* (NULL: halo2_files.h's names for the pick) its name in the list, and
+	its folder in the data root */
+	const char *name;
+	const char *folder;
 } sets[] =
 {
-	{ 2, HALO2_FILES_SET_MCC },
-	{ 2, HALO2_FILES_SET_XBOX },
-	{ 3, HALO2_FILES_SET_MCC },
-	{ 3, HALO2_FILES_SET_XBOX360 },
+	{ 2, HALO2_FILES_SET_MCC, NULL, NULL },
+	{ 2, HALO2_FILES_SET_XBOX, NULL, NULL },
+	{ 3, HALO2_FILES_SET_MCC, NULL, NULL },
+	{ 3, HALO2_FILES_SET_XBOX360, NULL, NULL },
+	{ TITLE_DOWNLOAD_ODST, HALO2_FILES_SET_MCC, HALO3ODST_FILES_MODE_ID, HALO3ODST_FILES_FOLDER },
+	/* (one map, into the maps folder: download_kit) */
+	{ TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET, "halo1_kit", NULL },
 };
 #define SET_COUNT (int)(sizeof(sets) / sizeof(*sets))
 
@@ -109,6 +120,8 @@ static struct
 	unsigned long long total;
 	int finished;
 	char root[PATH_MOST / 2];
+	/* (where the kit's map goes; "" for not wanted) */
+	char kit_folder[PATH_MOST / 2];
 	char error[256];
 } current;
 static volatile int stop_asked;
@@ -128,7 +141,18 @@ static int set_index(int game, const char *set)
 /* a set's name in the list: its pick's id (halo2_mcc and the rest) */
 static const char *set_name(int index)
 {
-	return halo2_files_pick_id(sets[index].game, sets[index].set);
+	return sets[index].name ? sets[index].name : halo2_files_pick_id(sets[index].game, sets[index].set);
+}
+
+static const char *set_folder_name(int index)
+{
+	return sets[index].folder ? sets[index].folder : halo2_files_set_folder_name(sets[index].game, sets[index].set);
+}
+
+/* the file a set is no set without */
+static const char *set_needs(int index)
+{
+	return sets[index].game == TITLE_DOWNLOAD_KIT ? HALO2_FILES_KIT_MAP : "shared.map";
 }
 
 /* ---------- the list */
@@ -273,12 +297,12 @@ static int list_parse(char *text, struct title_set found[SET_COUNT])
 	}
 	for (index = 0; index < SET_COUNT; index++)
 	{
-		for (file = 0; file < found[index].count && strcasecmp(found[index].files[file].name, "shared.map"); file++)
+		for (file = 0; file < found[index].count && strcasecmp(found[index].files[file].name, set_needs(index)); file++)
 			;
-		if (found[index].files && (bad[index] || file == found[index].count))
+		if (found[index].files && (bad[index] || file == found[index].count ||
+			(sets[index].game == TITLE_DOWNLOAD_KIT && found[index].count != 1)))
 		{
-			platform_log("halo %d files: the site's list of %s isn't one this reads; not offered", sets[index].game,
-				set_name(index));
+			platform_log("title files: the site's list of %s isn't one this reads; not offered", set_name(index));
 			set_clear(&found[index]);
 		}
 	}
@@ -309,8 +333,8 @@ static void *look_thread(void *unused)
 		offered[index] = found[index];
 		if (found[index].count)
 		{
-			platform_log("halo %d files: the site offers %s: %d files, %llu MB", sets[index].game, set_name(index),
-				found[index].count, found[index].size >> 20);
+			platform_log("title files: the site offers %s: %d files, %llu MB", set_name(index), found[index].count,
+				found[index].size >> 20);
 		}
 	}
 	looked = answered && response.status < 500 ? LOOK_DONE : LOOK_NOT;
@@ -540,12 +564,52 @@ static int list_same(const char *path, const struct title_set *set)
 	return index == set->count;
 }
 
-static int download(const struct title_set *set, int index)
+/* Halo's bloodgulch.map into the maps folder; done: the bytes here before
+it. One already there is the player's, and stays */
+static int download_kit(const struct title_set *set, int index)
+{
+	const struct title_file *file = &set->files[0];
+	char path[PATH_MOST], part[PATH_MOST + 8], url[1400], *slash;
+
+	snprintf(path, sizeof(path), "%s", current.kit_folder);
+	if ((slash = strrchr(path, '/')) != NULL && slash > path)
+	{
+		*slash = 0;
+		posix_make_directory(path);
+	}
+	posix_make_directory(current.kit_folder);
+	snprintf(path, sizeof(path), "%s/%s", current.kit_folder, HALO2_FILES_KIT_MAP);
+	if (size_of(path) >= 0)
+	{
+		if (hash_matches(path, file))
+			return 1;
+		return stop_asked ? 0 : fail("The %s here is another game's. Move it aside, then try again.", HALO2_FILES_KIT_MAP);
+	}
+	snprintf(part, sizeof(part), "%s.part", path);
+	snprintf(url, sizeof(url), "%s%s/%s", site, set_name(index), file->name);
+	platform_log("downloading %s", url);
+	if (!fetch(url, part, file, 0))
+		return 0;
+	if (!hash_matches(part, file))
+	{
+		if (stop_asked)
+			return 0;
+		update_delete_file(part);
+		return fail("%s did not arrive whole. Press to try again.", file->name);
+	}
+	if (rename(part, path) != 0)
+		return fail("Could not put %s in place.", file->name);
+	note_done(file->size);
+	return 1;
+}
+
+/* a set into its folder; done: the bytes here before it (the kit's) */
+static int download(const struct title_set *set, int index, unsigned long long done)
 {
 	char folder[PATH_MOST], partial[PATH_MOST + 16], path[PATH_MOST * 2], part[PATH_MOST * 2 + 8], url[1400];
 	posix_ulong free_low, free_high, total_low, total_high;
-	unsigned long long done = 0, needed = 0;
-	const char *folder_name = halo2_files_set_folder_name(sets[index].game, sets[index].set);
+	unsigned long long needed = 0;
+	const char *folder_name = set_folder_name(index);
 	FILE *stream;
 	int which, same;
 
@@ -634,21 +698,25 @@ static void *download_thread(void *unused)
 {
 	int index = current.set;
 	/* (offered[] stays as it is once found: LOOK_DONE looks no more) */
-	int succeeded = download(&offered[index], index);
+	int kit = set_index(TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET);
+	int succeeded = !current.kit_folder[0] || download_kit(&offered[kit], kit);
+
+	if (succeeded && index != kit)
+		succeeded = download(&offered[index], index, current.kit_folder[0] ? offered[kit].size : 0);
 
 	(void)unused;
 	pthread_mutex_lock(&lock);
 	current.state = succeeded ? TITLE_DOWNLOAD_DONE : current.error[0] ? TITLE_DOWNLOAD_FAILED : TITLE_DOWNLOAD_STOPPED;
 	current.finished = succeeded;
-	platform_log("halo %d files: %s %s%s%s", sets[index].game, set_name(index), succeeded ? "are here" :
+	platform_log("title files: %s %s%s%s", set_name(index), succeeded ? "are here" :
 		current.error[0] ? "failed" : "stopped", current.error[0] ? ": " : "", current.error);
 	pthread_mutex_unlock(&lock);
 	return NULL;
 }
 
-int title_download_begin(const char *root, int game, const char *set, char *error, int error_size)
+int title_download_begin(const char *root, int game, const char *set, const char *kit_folder, char *error, int error_size)
 {
-	int index = set_index(game, set);
+	int index = set_index(game, set), kit = set_index(TITLE_DOWNLOAD_KIT, TITLE_DOWNLOAD_KIT_SET);
 	int began = 0;
 
 	pthread_mutex_lock(&lock);
@@ -656,7 +724,9 @@ int title_download_begin(const char *root, int game, const char *set, char *erro
 		snprintf(error, (size_t)error_size, "The site doesn't have these files.");
 	else if (current.state == TITLE_DOWNLOAD_RUNNING)
 		snprintf(error, (size_t)error_size, "Another download is running. Stop it first, or wait for it.");
-	else if (strlen(root) >= sizeof(current.root))
+	else if (index == kit && !kit_folder)
+		snprintf(error, (size_t)error_size, "%s is here already.", HALO2_FILES_KIT_MAP);
+	else if (strlen(root) >= sizeof(current.root) || (kit_folder && strlen(kit_folder) >= sizeof(current.kit_folder)))
 		snprintf(error, (size_t)error_size, "The data folder's path is too long.");
 	else
 	{
@@ -664,6 +734,11 @@ int title_download_begin(const char *root, int game, const char *set, char *erro
 		current.set = index;
 		current.total = offered[index].size;
 		snprintf(current.root, sizeof(current.root), "%s", root);
+		if (kit_folder && offered[kit].count)
+		{
+			snprintf(current.kit_folder, sizeof(current.kit_folder), "%s", kit_folder);
+			current.total += index == kit ? 0 : offered[kit].size;
+		}
 		stop_asked = 0;
 		current.state = TITLE_DOWNLOAD_RUNNING;
 		began = thread_start(download_thread);

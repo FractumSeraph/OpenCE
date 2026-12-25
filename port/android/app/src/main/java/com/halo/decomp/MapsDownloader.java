@@ -283,14 +283,15 @@ final class MapsDownloader {
 
     /* ---------- Halo 2's and Halo 3's files (the modes of the native 64-bit build) */
 
-    /** the sets of files the site can share, each into maps_<set> (port/linux/src/title_download.c, halo2_files.c) */
+    /** the sets of files the site can share (ODST's is this fork's Halo2Files.ODST_FOLDER), each into maps_<set> (port/linux/src/title_download.c, halo2_files.c) */
     static final String HALO2 = "halo2_mcc";
     static final String HALO3 = "halo3_mcc";
+    static final String ODST = "halo3odst";
     private static final String TITLE_FILES_URL = "https://halo.fractumseraph.net/assets/title_files/";
     private static final String TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
 
     static String titleName(String set) {
-        return set.equals(HALO2) ? "Halo 2" : "Halo 3";
+        return set.equals(HALO2) ? "Halo 2" : set.equals(ODST) ? "Halo 3: ODST" : "Halo 3";
     }
 
     /** whether a set is here and whole: its shared.map, which a download puts in place last */

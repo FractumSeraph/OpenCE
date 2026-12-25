@@ -343,7 +343,7 @@ static void web_custom_maps_mount(void)
 
 #ifdef HALO_HALO2
 /* (port, this fork) Halo 2's and Halo 3's modes: the files of the set the
-page picked (HALO_PACK_MENUS: "halo2_mcc", "halo3_mcc"), which a site whose
+page picked (HALO_PACK_MENUS: "halo2_mcc", "halo3_mcc", "halo3odst"), which a site whose
 owner may share them serves as assets/title_files/<set>/... with their list
 files.txt (services/selfhost/server/site-files.mjs, as the native games'
 downloads read it: title_download.c). Mounted as the set's folder beside
@@ -376,7 +376,7 @@ static void web_title_files_mount(void)
 	int count = 0;
 
 	if (!set || (strcmp(set, "halo2_mcc") && strcmp(set, "halo2_xbox") && strcmp(set, "halo3_mcc") &&
-		strcmp(set, "halo3_xbox360")))
+		strcmp(set, "halo3_xbox360") && strcmp(set, "halo3odst")))
 	{
 		return;
 	}

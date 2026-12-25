@@ -44,7 +44,7 @@ const char *platform_folder(enum port_folder folder);
 /* (port/third_party/monocypher, which internet play links) */
 void crypto_blake2b(unsigned char *hash, size_t hash_size, unsigned char const *message, size_t message_size);
 int platform_take_clipboard_invite(char *text, int size);
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 int p2p_join_invite(char const *text);
 int p2p_join_listed_invite(char const *text);
 int p2p_take_link_join(char *text, int size, int *public);
@@ -321,7 +321,7 @@ static void password_close(
 	invite_prompt.password = FALSE;
 	invite_prompt.wrong = FALSE;
 	memset(invite_prompt.typed, 0, sizeof(invite_prompt.typed));
-	platform_text_field(FALSE);
+	platform_text_field(FALSE, FALSE);
 }
 
 static void password_answer(
@@ -674,7 +674,7 @@ clipboard question is waiting) */
 		{
 			while (input_get_key(&key))
 				;
-			platform_text_field(TRUE);
+			platform_text_field(TRUE, FALSE);
 		}
 	}
 }

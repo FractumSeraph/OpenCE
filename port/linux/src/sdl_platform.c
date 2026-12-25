@@ -713,7 +713,7 @@ static void data_check_maps(void)
 			/* (no maps folder at all - a data root with only Halo 2's or Halo 3's files -: an empty one made.
 			One that can't be made is said once the pick is final: title_maps_folder_ready) */
 			title_maps_folder_make(title, NULL, 0);
-			if (halo2_files_kit_source())
+			if (title == 3 && halo3odst_files_picked() ? halo3odst_files_kit_source() : halo2_files_kit_source())
 			{
 				platform_log("maps folder: %s is not the Xbox maps, but Halo %d mode doesn't need them", maps.maps_folder,
 					title);

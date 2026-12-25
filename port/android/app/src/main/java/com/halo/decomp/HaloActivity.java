@@ -339,7 +339,7 @@ public class HaloActivity extends SDLActivity {
     }
 
     /**
-     * Halo 2's or Halo 3's files (MapsDownloader.HALO2, HALO3), for that game's
+     * Halo 2's, Halo 3's or ODST's files (MapsDownloader.HALO2, HALO3, ODST), for that game's
      * mode of the native 64-bit build: the touch controls' Options. Asked
      * first, with the size: they are gigabytes. It goes on where it stopped,
      * and once the files are here the app asks which game to play at each start
@@ -371,7 +371,7 @@ public class HaloActivity extends SDLActivity {
                     return;
                 }
                 new AlertDialog.Builder(this)
-                    .setTitle(title + " (Beta)")
+                    .setTitle(title + (set.equals(MapsDownloader.ODST) ? " (Alpha)" : " (Beta)"))
                     .setMessage(String.format(java.util.Locale.ROOT, "Download %s's maps: %.1f GB. Use Wi-Fi. You can play on "
                         + "while they download, and a download that stops goes on the next time.", title, missing / 1e9))
                     .setNegativeButton("Cancel", null)

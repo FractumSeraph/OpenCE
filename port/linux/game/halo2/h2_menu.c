@@ -6359,14 +6359,14 @@ static void h2_menu_keyboard_insert(char c)
 /* (the PC's keys this screen's text while a name is typed: the letters type
 and only the arrows, Enter and Escape move or leave - xinput_sdl.c's
 typing_gamepad -; let go of once it is not up) */
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 
 static void h2_menu_keyboard_typing(boolean typing)
 {
 	if (typing == h2_menu_keyboard.typing)
 		return;
 	h2_menu_keyboard.typing = typing;
-	platform_text_field(typing);
+	platform_text_field(typing, FALSE);
 }
 
 static void h2_menu_keyboard_type(char c)

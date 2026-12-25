@@ -59,6 +59,14 @@ final class Halo2Files {
     /** in the order the game prefers them (MCC's first), as the desktop's Play list has them */
     private static final int[] KINDS = { HALO2_MCC, HALO2_XBOX, HALO3_MCC, HALO3_XBOX360 };
 
+    /**
+     * (this fork) Halo 3: ODST's folder and mode (halo2_files.h's HALO3ODST_FILES_FOLDER and
+     * HALO3ODST_FILES_MODE_ID): Halo 3 mode on ODST's maps, offline. Its files come from
+     * MapsDownloader or a copied folder; the map import doesn't take them. No kind of its own: its
+     * maps' headers are Halo 3's.
+     */
+    static final String ODST_MODE = "halo3odst", ODST_FOLDER = "maps_halo3odst";
+
     /** where staged files wait, in the data folder */
     static final String STAGING = ".import-halo2";
 
@@ -145,6 +153,8 @@ final class Halo2Files {
             if (found(dataRoot, kind) != null)
                 modes.add(new String[] { modeId(kind), modeName(kind) });
         }
+        if (new File(dataRoot, ODST_FOLDER + "/shared.map").isFile())
+            modes.add(new String[] { ODST_MODE, "Halo 3: ODST (Alpha)" });
         return modes;
     }
 
@@ -183,7 +193,7 @@ final class Halo2Files {
             if (modeId(kind).equals(id))
                 return true;
         }
-        return false;
+        return ODST_MODE.equals(id);
     }
 
     /** whether the game never reads a file of a set's folder: left out of an import */

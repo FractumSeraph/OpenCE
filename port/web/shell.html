@@ -1644,7 +1644,7 @@
                   <option value="">Halo</option>
                 </select>
               </label>
-              <p id="title-game-note" hidden>Halo 2 and Halo 3 are in beta, for playing alone in the browser: the page loads again to change games.</p>
+              <p id="title-game-note" hidden>Halo 2 and Halo 3 are in beta and ODST is in alpha, for playing alone in the browser: the page loads again to change games.</p>
               <label class="game-settings-option game-settings-select">Resolution
                 <select id="resolution-setting">
                   <option value="auto">Automatic</option>
@@ -2587,7 +2587,7 @@
         campaignLoadingElement.hidden = !(progress >= 0);
         if (progress >= 0) {
           const percent = Math.min(100, Math.round(progress * 100));
-          campaignLoadingLabel.textContent = titleGame() === "halo3" ? "Loading Halo 3…" : "Loading Halo 2…";
+          campaignLoadingLabel.textContent = ({ halo2: "Loading Halo 2…", halo3: "Loading Halo 3…", halo3odst: "Loading Halo 3: ODST…" })[titleGame()];
           campaignLoadingPercent.textContent = `${percent}%`;
           campaignLoadingProgress.value = percent;
         }
@@ -3105,11 +3105,11 @@
     }
     // Halo 2's and Halo 3's modes, where the site has their files
     // (assets/title_files/files.txt, services/selfhost/README.md): picked
-    // here, or with ?game=halo2 or ?game=halo3 in the address. Played alone:
+    // here, or with ?game=halo2, ?game=halo3 or ?game=halo3odst in the address. Played alone:
     // online play here is Halo's.
     {
       const pick = document.getElementById("title-game");
-      const names = { halo2: "Halo 2 (Beta)", halo3: "Halo 3 (Beta)" };
+      const names = { halo2: "Halo 2 (Beta)", halo3: "Halo 3 (Beta)", halo3odst: "Halo 3: ODST (Alpha)" };
       const now = titleGame();
       const offer = game => { if (![...pick.options].some(option => option.value === game)) pick.add(new Option(names[game], game)); };
       if (now) {
@@ -3122,7 +3122,7 @@
       show();
       fetch("assets/title_files/files.txt", { cache: "no-cache" }).then(answer => answer.ok ? answer.text() : "").then(text => {
         if (!text.startsWith("# Halo 2 and Halo 3 files")) return;
-        for (const game of Object.keys(names)) if (text.includes(`\n${game}_mcc/shared.map\t`)) offer(game);
+        for (const game of Object.keys(names)) if (text.includes(`\n${titleSet(game)}/shared.map\t`)) offer(game);
         show();
       }).catch(() => {});
       pick.addEventListener("change", () => {
@@ -3525,11 +3525,16 @@
        (network.record_my_games); port/linux/src/port_config.c) */
     function titleGame() {
       const game = new URLSearchParams(location.search).get("game") || "";
-      return game === "halo2" || game === "halo3" ? game : "";
+      return ["halo2", "halo3", "halo3odst"].includes(game) ? game : "";
+    }
+
+    // a game's set of files (halo2_files.h's folder names, less maps_)
+    function titleSet(game) {
+      return game === "halo3odst" ? game : `${game}_mcc`;
     }
 
     function setTestEnvironment() {
-      if (titleGame()) ENV.HALO_PACK_MENUS = `${titleGame()}_mcc`;
+      if (titleGame()) ENV.HALO_PACK_MENUS = titleSet(titleGame());
       /* (and for tools/menu_audit.py: which menus, display.menus, and
          their dump, HALO_MENU_DUMP: menu_tags.c) */
       const allowed = new Set(["HALO_VOICE_TEST", "HALO_VOICE_CHAT", "HALO_NET_RECORD_MY_GAMES", "HALO_MENUS",

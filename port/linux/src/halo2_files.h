@@ -94,6 +94,13 @@ its header as kit_open takes it (Custom Edition's and MCC's through the
 kit reader, scene_pack_ce.c) */
 int halo2_files_kit_source(void);
 
+/* (this fork) the same for Halo 3: ODST, which needs more: its main menu's
+map is Halo's ui.map or bloodgulch.map in the Xbox maps folder itself
+(halo2_mode.c's halo3_mode_without_ui_map: ODST has no multiplayer level to
+put in their place), so MCC's or Custom Edition's elsewhere won't do. Without
+one the menu stays black */
+int halo3odst_files_kit_source(void);
+
 /* Halo 3's the same way (Halo 3 mode, the halo3 id): the data root's
 maps_halo3 (a copy of, or links to, MCC's halo3/maps with its info folder),
 else MCC's own halo3/maps; a folder counts once it holds Halo 3's shared.map

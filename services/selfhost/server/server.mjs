@@ -84,10 +84,11 @@ const DEFAULT_CONFIG = {
   // it go through this server, which has no CORS to work around. Empty url
   // or enabled false: none (the game then plays with its built-in numbers).
   delta: { enabled: true, url: "https://halo.milenko.org" },
-  // Halo 2's and Halo 3's files, for the 64-bit desktop games' Halo 2 and
-  // Halo 3 modes to download: only for a site whose owner may share them.
-  // sets: any of "halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360",
-  // each from <folder>/<set>/ (beside this file). Empty: none is offered.
+  // Halo 2's, Halo 3's and ODST's files, for the 64-bit desktop games' modes
+  // to download: only for a site whose owner may share them. sets: any of
+  // "halo2_mcc", "halo2_xbox", "halo3_mcc", "halo3_xbox360", "halo3odst" and
+  // "halo1_kit" (Halo's bloodgulch.map, which they all need), each from
+  // <folder>/<set>/ (beside this file). Empty: none is offered.
   titleFiles: { folder: "title_files", sets: [] },
   // optional page-view analytics: an Umami instance's tracker script (e.g.
   // "https://umami.example.com/script.js") and the site's website ID in it.

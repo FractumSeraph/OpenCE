@@ -71,9 +71,9 @@ class Site:
         (self.folder / "title_files" / "files.txt").write_text("\n".join([header, *lines]) + "\n", encoding="utf-8")
 
 
-def run(tool, site, root, game=2, files="mcc", **environment):
+def run(tool, site, root, game=2, files="mcc", kit=None, **environment):
     root.mkdir(exist_ok=True)
-    result = subprocess.run([str(tool), str(site.folder), str(root), str(game), files], capture_output=True, text=True,
+    result = subprocess.run([str(tool), str(site.folder), str(root), str(game), files, *([str(kit)] if kit else [])], capture_output=True, text=True,
                             timeout=60, env={**os.environ, **{key: str(value) for key, value in environment.items()}})
     assert result.returncode == 0, result.stdout + result.stderr
     assert "began twice" not in result.stdout
@@ -100,6 +100,70 @@ def test_halo3_set_goes_in_its_own_folder(tool, tmp_path):
     site = Site(tmp_path, "halo3_xbox360", {"shared.map": 100, "guardian.map": 200, "info/a.mapinfo": 5})
     assert "done 305 of 305" in run(tool, site, tmp_path / "root", 3, "xbox360")
     check_whole(tmp_path / "root", site, "maps_halo3_xbox360")
+
+
+def add_kit(site, data=None):
+    """Halo's bloodgulch.map beside the site's set"""
+    data = data or random.Random("kit").randbytes(3_000_000)
+    folder = site.folder / "title_files"
+    (folder / "halo1_kit").mkdir()
+    (folder / "halo1_kit" / "bloodgulch.map").write_bytes(data)
+    with (folder / "files.txt").open("a", encoding="utf-8") as listed:
+        listed.write(f"halo1_kit/bloodgulch.map\t{len(data)}\t{digest(data)}\n")
+    return data
+
+
+ODST = {"shared.map": 4000, "h100.map": 9000, "fonts/font_package_icon.bin": 6, "info/h100.mapinfo": 5}
+
+
+def test_odst_goes_in_its_own_folder_and_brings_halos_map(tool, tmp_path):
+    site, root = Site(tmp_path, "halo3odst", ODST), tmp_path / "root"
+    kit = add_kit(site)
+    maps = root / "assets_halo" / "maps"
+    total = sum(ODST.values()) + len(kit)
+    out = run(tool, site, root, 6, kit=maps)
+    assert f"offered odst {sum(ODST.values())}\n" in out and f"offered kit {len(kit)}\n" in out
+    assert f"done {total} of {total}\n" in out and "finished 1 0" in out
+    check_whole(root, site, "maps_halo3odst")
+    assert [path.name for path in maps.iterdir()] == ["bloodgulch.map"]
+    assert (maps / "bloodgulch.map").read_bytes() == kit
+
+
+def test_halos_map_alone_and_not_when_it_is_not_wanted(tool, tmp_path):
+    site, root = Site(tmp_path, "halo3odst", ODST), tmp_path / "root"
+    kit = add_kit(site)
+    assert "refused: bloodgulch.map is here already." in run(tool, site, root, 1, "kit")
+    assert f"done {len(kit)} of {len(kit)}" in run(tool, site, root, 1, "kit", kit=root / "maps")
+    assert (root / "maps" / "bloodgulch.map").read_bytes() == kit and not (root / "maps_halo3odst").exists()
+    # (a set without it: the player has one)
+    other = tmp_path / "other"
+    assert "done " in run(tool, site, other, 6)
+    assert [path.name for path in other.iterdir()] == ["maps_halo3odst"]
+
+
+def test_a_players_own_bloodgulch_stays(tool, tmp_path):
+    site, root = Site(tmp_path, "halo3odst", ODST), tmp_path / "root"
+    kit = add_kit(site)
+    (root / "maps").mkdir(parents=True)
+    (root / "maps" / "bloodgulch.map").write_bytes(b"theirs")
+    assert "failed " in run(tool, site, root, 6, kit=root / "maps")
+    assert (root / "maps" / "bloodgulch.map").read_bytes() == b"theirs" and not (root / "maps_halo3odst").exists()
+    # (the right one: not fetched again)
+    (root / "maps" / "bloodgulch.map").write_bytes(kit)
+    assert f"bytes {sum(ODST.values())} " in run(tool, site, root, 6, kit=root / "maps")
+
+
+def test_a_site_without_halos_map_still_gives_the_set(tool, tmp_path):
+    site, root = Site(tmp_path, "halo3odst", ODST), tmp_path / "root"
+    assert "offered kit 0\n" in run(tool, site, root, 6, kit=root / "maps")
+    check_whole(root, site, "maps_halo3odst")
+
+
+def test_a_damaged_bloodgulch_is_refused(tool, tmp_path):
+    site, root = Site(tmp_path, "halo3odst", ODST), tmp_path / "root"
+    add_kit(site)
+    assert "did not arrive whole" in run(tool, site, root, 6, kit=root / "maps", TEST_CORRUPT="bloodgulch")
+    assert not list((root / "maps").iterdir())
 
 
 def test_no_list_offers_nothing(tool, tmp_path):

@@ -76,7 +76,7 @@ char const *config_string(char const *name);
 boolean main_menu_is_active(void);
 boolean game_map_loaded(void);
 void *global_network_game_server_get(void);
-void platform_text_field(int typing);
+void platform_text_field(int typing, int password);
 unsigned long system_milliseconds(void);
 int platform_clipboard_get(char *text, int size);
 int config_write_boolean(char const *name, int value);
@@ -628,13 +628,13 @@ static void search_start(void)
 	snprintf(workshop_view.search, sizeof(workshop_view.search), "%s", workshop_browser_search());
 	while (input_get_key(&key))
 		;
-	platform_text_field(TRUE);
+	platform_text_field(TRUE, FALSE);
 }
 
 static void search_end(boolean keep)
 {
 	workshop_view.searching = FALSE;
-	platform_text_field(FALSE);
+	platform_text_field(FALSE, FALSE);
 	if (keep)
 	{
 		workshop_browser_set_search(workshop_view.search);
