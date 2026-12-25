@@ -650,6 +650,11 @@ final class Updater {
 
     /* ---------- updating */
 
+    /** whether this is the native 64-bit build (build.gradle's native64), which has Halo 2's and Halo 3's modes */
+    static boolean native64() {
+        return BuildConfig.HALO_UPDATE_ASSET.equals("chupathingyce-android64");
+    }
+
     private static void update(Activity activity, String latest, String assetBase, Feed feed) {
         // (chupathingyce-android64-*: build.gradle's HALO_UPDATE_ASSET)
         String configuration = BuildConfig.DEBUG ? "debug" : "release";

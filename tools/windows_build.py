@@ -287,7 +287,8 @@ WINDOWS64 = WindowsTarget(
 WINDOWS32_SERVER = replace(
     WINDOWS32,
     name="server-windows",
-    abi_flags=[*WINDOWS32.abi_flags, "-DHALO_SERVER"],
+    # (no mods folder on it, as on the 64-bit one below)
+    abi_flags=[*(flag for flag in WINDOWS32.abi_flags if flag not in MODS_DEFINES), "-DHALO_SERVER"],
     comment="The dedicated server for 32-bit Windows (ninja server-windows)",
     pgo=False,
     profile=False,
