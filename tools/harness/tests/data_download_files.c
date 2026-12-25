@@ -46,7 +46,7 @@ typedef int harness_mutex;
 /* (the game's one SHA-256, which it builds: content_sha256.c, and its
 old names, mcc_sha256.h) */
 #define HALO_MCC 1
-#include "../../../port/linux/game/content_sha256.c"
+#include "../../../port/common/content/game/content_sha256.c"
 #define DATA_DOWNLOAD_SHA256 1
 
 /* SDL's path information, from stat */
