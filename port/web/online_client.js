@@ -948,8 +948,8 @@
     if (!elements.dialog.open) elements.dialog.showModal();
   }
 
-  /* port (this fork): the panel's games list, in place of the in-game
-   * Server Browser of the retired Gearbox menus (ChupathingyCE #2705). While
+  /* port (this fork): the panel's games list, of the same games as the
+   * in-game Online Games screen (src/web_browser_screen.c). While
    * the panel shows its setup, the game asks for listings (the fetches of
    * the public games, the browsers' public rooms and Delta List run while
    * it does: web_games_list_browse) and the list is read from it every two

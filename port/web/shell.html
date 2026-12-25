@@ -631,6 +631,7 @@
     .online-howto p { margin: 0; }
     .online-howto strong { color: #65c2ff; }
     /* (this fork's games list: online_client.js, web_public_games.c) */
+    .sidebar-online-note { margin: .35rem 0 0; color: #8fa1aa; font-size: .7rem; line-height: 1.35; }
     .online-games { display: grid; gap: .4rem; }
     .online-games-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
     .online-games-head h3 { margin: 0; color: #65c2ff; font-size: .82rem; letter-spacing: .06em; text-transform: uppercase; }
@@ -1719,6 +1720,7 @@
       <div class="sidebar-launch">
         <span class="sidebar-kicker">Online multiplayer</span>
         <button id="online" type="button" data-state="offline">Play online</button>
+        <p class="sidebar-online-note">Server list, invites, and hosting. In Halo: Multiplayer › Online Games.</p>
         <div id="live-player-count" class="live-player-count" aria-live="polite" hidden>
           <output id="live-player-online" class="live-player-count-item">0 players online</output>
           <output id="live-player-campaign" class="live-player-count-item">0 players in campaign</output>
@@ -1928,11 +1930,11 @@
                  the page's own way, kept for a fast start) -->
             <div class="online-howto">
               <p><strong>Host a game:</strong> in Halo, <em>Multiplayer › System Link Play</em>, then <em>Y</em> (Create Game). Your invite link shows beside the game, and a public game is listed under Games online.</p>
-              <p><strong>Join a game:</strong> pick one under <em>Games online</em>, or open a friend's invite link.</p>
+              <p><strong>Join a game:</strong> pick one under <em>Games online</em>, or in Halo, <em>Multiplayer › Online Games</em>; or open a friend's invite link.</p>
             </div>
             <!-- (this fork: the games other players host, the servers'
-                 among them, which the in-game Server Browser listed until
-                 the Gearbox menus were retired; online_client.js gamesList) -->
+                 among them, as the game's own ONLINE GAMES lists them;
+                 online_client.js gamesList) -->
             <section id="online-games" class="online-games" aria-label="Games online">
               <div class="online-games-head">
                 <h3>Games online</h3>

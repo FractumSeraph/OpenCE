@@ -2907,6 +2907,9 @@ static boolean ui_widget_screens_of_code_active(
 #endif
 
 	return active;
+#elif defined(HALO_BROWSER)
+	/* (port/web/src/web_browser_screen.c) */
+	return browser_screen_active();
 #else
 	return FALSE;
 #endif
@@ -8131,7 +8134,7 @@ static void widget_instance_render_text_box(
 #endif
 		else if (online_games.described && widget->definition_tag_index == online_games.description_text_tag)
 			/* (broken in lines as the game's own: the text box does not wrap) */
-#ifdef HALO_CONSOLE_ONLINE_GAMES
+#if defined(HALO_CONSOLE_ONLINE_GAMES) && !defined(HALO_BROWSER)
 			string = L"See the games hosted over \r\nthe internet, on the \r\ncommunity's game list.";
 #else
 			string = L"Find and join games hosted \r\nover the internet, on the \r\ncommunity's game list.";
@@ -10253,6 +10256,12 @@ static void ui_widgets_process_mouse(
 	else if (pointer_active && !keyboard_active && controls_screen_active())
 		controls_screen_pointer(&pointer);
 #endif
+#elif defined(HALO_BROWSER)
+	/* (the browser build's Online Games: a click that closes it is not also
+	one on the menu behind, as below) */
+	overlay_active = ui_widget_screens_of_code_active();
+	if (pointer_active && !keyboard_active && browser_screen_active())
+		browser_screen_pointer(&pointer);
 #endif
 	/* the carnage report's prompt is text, not targets: a click or tap on
 	one of its parts presses that part's button (game_engine_postgame_prompt,
@@ -11130,6 +11139,11 @@ void render_ui_widgets(
 					should_render = TRUE;
 				}
 			}
+#ifdef HALO_BROWSER
+			/* (the browser build's Online Games, the same) */
+			if (should_render && browser_screen_active() && !widget->widget_is_error_dialog)
+				should_render = FALSE;
+#endif
 #ifdef HALO_GAME_BROWSER
 			/* (Online Games is drawn over the menus' background alone, as a
 			screen of their own: the screen it opened over is not drawn under

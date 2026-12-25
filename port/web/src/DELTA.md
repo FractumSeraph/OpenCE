@@ -15,7 +15,7 @@ ChupathingyCE's, do; what is the browser's own is in `port/web` or inside
 | --- | --- |
 | The legacy number | Joins hosts of network versions 11 to 24, as their builds do (OpenCE: its own version only). |
 | The signed legacy table | Fetched and checked (Ed25519); its kill switch obeyed. |
-| Delta List | The Play online panel's Games online lists the games only their site has, with each game's dedicated servers marked. (Until the Gearbox menus were retired, ChupathingyCE #2705, the in-game Server Browser also showed each game's host, who is playing and the score to win; `web_delta_list_detail_text` still gives them.) |
+| Delta List | Multiplayer, Online Games and the Play online panel's Games online list the games only their site has, with each game's dedicated servers marked. (Until the Gearbox menus were retired, ChupathingyCE #2705, the in-game Server Browser also showed each game's host, who is playing and the score to win; `web_delta_list_detail_text` still gives them.) |
 | Delta Peer | A client of their hosts: the handshake, its platform key (platform "unknown": their registry has no browser), the Custom Edition map's identity (size and BLAKE2b-256 hash), a dedicated server's notices on the HUD, text chat (`chat`, `server_messages`). Not Bomb game types: the browser build has no Bomb engine (`game_engine_bomb.c` and its hooks are `HALO_GAME_BROWSER`'s), so a host playing Bomb, Grifball or Open Pitch drops a browser with a notice. |
 | Delta Stats | A game joined through an invite reported, and the player's lines confirmed with this browser's player key (the player can turn it off). |
 | Delta Link | Link profile: a code typed at halo.milenko.org/connect links this browser's key to a profile there. |
@@ -103,7 +103,7 @@ takes it only when its serial is newer. The log says
 
 ## Delta List
 
-While the Play online panel's Games online is open the page reads the site's live
+While Online Games or the Play online panel's Games online is open the page reads the site's live
 games (`/v1/delta/games`, this server's copy of their `/v1/games`, kept 15
 seconds) and hands them to `web_delta_list.c`. Games only the site lists
 come after the listings, joined by their invite like any, and a dedicated

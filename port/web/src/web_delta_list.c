@@ -10,12 +10,12 @@ listings do not say: the host's platform, whether it is a dedicated server
 (one of ChupathingyCE's own, "official"), whether it speaks Delta, the
 score to win and who is playing. The site has no CORS, so the site's server
 asks it (server/delta-list.mjs, GET /v1/delta/games); online_client.js
-reads that while the Server Browser is open and hands each game here, one
+reads that while a list of games is open and hands each game here, one
 at a time between web_delta_games_begin and _end.
 
-The Server Browser (menu_functions.c, HALO_BROWSER) shows the listings as ever,
-and from here: a game the listings do not have (one only announced to the
-site), joined by its invite like any; and for every game, by its invite's
+Online Games (web_browser_screen.c) and the page's list (web_public_games.c)
+show the listings, and from here: a game the listings do not have (one only
+announced to the site), joined by its invite like any; and for every game, by its invite's
 token, the host line, the players line and the score to win. Nothing here
 is trusted for anything but showing: a listing's own signed details win,
 and joining checks the host as any join does. */
@@ -192,7 +192,7 @@ EMSCRIPTEN_KEEPALIVE void web_delta_games_end(void)
 	pthread_mutex_unlock(&list_lock);
 }
 
-/* ---------- the Server Browser's side */
+/* ---------- the lists' side */
 
 /* whether an invite (a link: halo://join/<digits>, or the list's digits)
 and the list's digits are the same game's: their token, the last 32 */

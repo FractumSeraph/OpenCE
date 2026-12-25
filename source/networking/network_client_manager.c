@@ -4214,7 +4214,7 @@ void platform_show_message(char const *title, char const *message);
 its OpenCE number: the desktop's, and the consoles' with Delta Peer or the
 Online Games screen (every console's Delta Peer client code is built in,
 port/linux/src/delta_peer_game.c) */
-#if defined(HALO_GAME_BROWSER) || defined(HALO_CONSOLE_DELTA) || defined(HALO_CONSOLE_ONLINE_GAMES)
+#if defined(HALO_GAME_BROWSER) || defined(HALO_CONSOLE_DELTA) || (defined(HALO_CONSOLE_ONLINE_GAMES) && !defined(HALO_BROWSER))
 #define HALO_PORT_DELTA_WIRE_JOIN 1
 #include "delta.h"
 /* port/linux/src/delta_peer_game.c's */

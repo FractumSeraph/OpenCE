@@ -124,6 +124,8 @@ PLATFORM_FLAGS = [
 # this build's own sources in port/web/src (the others there are OpenCE's
 # browser build's)
 BROWSER_SOURCES = (
+    # (Online Games: compiled as the game's units are, BROWSER_GAME_SOURCES)
+    "web_browser_screen.c",
     "web_delta.c",
     "web_delta_list.c",
     "web_delta_peer.c",
@@ -143,6 +145,9 @@ BROWSER_SOURCES = (
 # BROWSER_SOURCES so that tools/web_build.py's glob keeps it: the stand-ins for
 # ChupathingyCE's MCC lobby switch, port/web/src/web_server_stubs.c)
 BROWSER_SHARED_SOURCES = ("web_server_stubs.c",)
+
+# (of them, those that draw with the game's own code and take its flags)
+BROWSER_GAME_SOURCES = ("web_browser_screen.c",)
 
 WEB_EXCLUDED_PLATFORM_SOURCES = {
     # internet play's WebRTC with browsers: none here (port/web/src/web_webrtc_none.c)
@@ -389,7 +394,8 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
         # the host sockaddr ABI, just like posix_net.c.
         add_object(
             source,
-            posix_cflags if source.name == "web_loopback_net.c" else platform_cflags,
+            posix_cflags if source.name == "web_loopback_net.c" else
+            game_cflags if source.name in BROWSER_GAME_SOURCES else platform_cflags,
         )
 
     # the high-res HUD's textures, the menus' titles, fonts and XML menus

@@ -254,9 +254,8 @@ int web_join_invite(const char *text)
 /* ---------- the page's games list
 
 port (this fork): the Play online panel's list of games (online_client.js,
-port/web/shell.html), in place of the in-game Server Browser that showed
-them until the Gearbox menus were retired (ChupathingyCE #2705; the browser
-build has no Online Games screen of its own). While the panel's list is
+port/web/shell.html). The game's own is the Multiplayer menu's ONLINE GAMES
+(web_browser_screen.c), of the same games. While the panel's list is
 open the page asks for listings (web_games_list_browse: the fetches above
 run while p2p_lobby_browsing says so), reads the games as text
 (web_games_list_text) and joins one by its place in that text
@@ -266,8 +265,29 @@ Browser had them. */
 
 #include "halo_port_limits.h"
 #include "web_delta_list.h"
+#include "delta_chat.h"
+#include "server_names.h"
 
 enum { MAXIMUM_LIST_GAMES = 96, LIST_TEXT_BYTES = MAXIMUM_LIST_GAMES * 360 };
+
+/* whether a game's name is on the blocked names list, whose games no build
+lists (browser.c's; the built-in copy, server_names.h) */
+int web_games_name_blocked(const struct p2p_listing *game)
+{
+	static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+	static struct server_names_list names;
+	static int read;
+
+	/* (the page's thread and the game's both ask) */
+	pthread_mutex_lock(&lock);
+	if (!read)
+	{
+		server_names_list_parse(&names, delta_chat_blocked_words, strlen(delta_chat_blocked_words));
+		read = 1;
+	}
+	pthread_mutex_unlock(&lock);
+	return server_names_list_blocked_text(&names, game->name_utf8[0] ? game->name_utf8 : game->name);
+}
 
 static struct p2p_listing list_games[MAXIMUM_LIST_GAMES];
 static int list_game_count;
@@ -325,6 +345,8 @@ EMSCRIPTEN_KEEPALIVE char *web_games_list_text(void)
 		const struct p2p_listing *game = &list_games[index];
 		char name[2 * sizeof(game->name_utf8)], map[2 * sizeof(game->map)], gametype[2 * sizeof(game->gametype)];
 
+		if (web_games_name_blocked(game))
+			continue;
 		list_json_text(name, sizeof(name), game->name_utf8[0] ? game->name_utf8 : game->name);
 		list_json_text(map, sizeof(map), game->map);
 		list_json_text(gametype, sizeof(gametype), game->gametype);
@@ -332,7 +354,7 @@ EMSCRIPTEN_KEEPALIVE char *web_games_list_text(void)
 			"%s{\"i\":%d,\"kind\":\"%s\",\"name\":\"%s\",\"map\":\"%s\",\"gametype\":\"%s\",\"players\":%d,"
 			"\"maximum\":%d,\"open\":%s,\"inProgress\":%s,\"locked\":%s,\"dedicated\":%s,\"joinable\":%s,"
 			"\"failed\":%s}",
-			index ? "," : "", index, index < rooms ? "room" : index < rooms + natives ? "native" : "list",
+			used > 1 ? "," : "", index, index < rooms ? "room" : index < rooms + natives ? "native" : "list",
 			name, map, gametype, game->player_count, game->maximum_player_count,
 			game->open ? "true" : "false", game->in_progress ? "true" : "false",
 			game->locked ? "true" : "false",

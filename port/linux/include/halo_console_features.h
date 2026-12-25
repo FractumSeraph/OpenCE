@@ -668,6 +668,12 @@ compile lines: source/cseries/xbox_address.h).
 #define HALO_CONSOLE_SAFE_SAVES 1
 #endif
 
+/* port (this fork): the browser build's Online Games is a screen of its own
+too (port/web/src/web_browser_screen.c) */
+#ifdef HALO_BROWSER
+#define HALO_CONSOLE_ONLINE_GAMES 1
+#endif
+
 #ifdef HALO_WIIU_CONSOLE
 #define HALO_CONSOLE_PARTICLE_TICKS 1
 #define HALO_CONSOLE_READ_PRIORITY 1

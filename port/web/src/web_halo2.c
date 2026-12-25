@@ -132,17 +132,6 @@ unsigned char invite_prompt_active(void)
 	return 0;
 }
 
-unsigned char ui_online_games_start_network(void)
-{
-	return 0;
-}
-
-long network_game_client_join_invite_host(char const *invite)
-{
-	(void)invite;
-	return -1;
-}
-
 /* ---------- this fork's game modes (game_modes.c): the stock ones */
 
 unsigned char const *game_mode_options_get(void)
