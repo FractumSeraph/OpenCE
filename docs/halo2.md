@@ -47,13 +47,13 @@ this fork, download MCC's
 - The 64-bit macOS, Linux and Windows builds, the 32-bit Linux build
   made with `configure.py --halo2`, and early on the 64-bit Android app
   ([On Android](#on-android)).
-- 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**
-  and **Get Halo 3 (Beta)**, and the app asks which game to play once the
+- 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**,
+  **Get Halo 3 (Beta)** and **Get Halo 3: ODST (Alpha)**, and the app asks which game to play once the
   files are here. It is built and checked, but not yet played on many
   devices: tell us how it goes.
 - The browser version, alone: no online or system link games, and Halo 2's
   menu has **Split Screen** where **Live** is. **Game settings**, **Game**
-  picks Halo, Halo 2 or Halo 3 (the page loads again), and a level is read
+  picks Halo, Halo 2, Halo 3 or Halo 3: ODST (the page loads again), and a level is read
   from the site as it loads: on a fast connection about 20 seconds and
   100 MB for a Halo 2 map, and a minute or two and 500 to 800 MB for most
   Halo 3 ones. The browser keeps what it can for the next time. It needs a

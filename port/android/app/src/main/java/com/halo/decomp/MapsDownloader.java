@@ -288,19 +288,26 @@ final class MapsDownloader {
     static final String HALO3 = "halo3_mcc";
     static final String ODST = "halo3odst";
     private static final String TITLE_FILES_URL = "https://halo.fractumseraph.net/assets/title_files/";
+    /** Halo's bloodgulch.map, which every set's effects and sounds are made from: it comes with a set when the player has none */
+    private static final String KIT = "halo1_kit/" + Halo2Files.KIT_MAP;
     private static final String TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
 
     static String titleName(String set) {
         return set.equals(HALO2) ? "Halo 2" : set.equals(ODST) ? "Halo 3: ODST" : "Halo 3";
     }
 
-    /** whether a set is here and whole: its shared.map, which a download puts in place last */
+    /** whether a set is here and whole (its shared.map, which a download puts in place last), with the map its kit is made from */
     static boolean haveTitle(File dataRoot, String set) {
-        return new File(dataRoot, "maps_" + set + "/shared.map").isFile();
+        return new File(dataRoot, "maps_" + set + "/shared.map").isFile() && Halo2Files.kitMapPresent(dataRoot);
     }
 
-    /** a set's files as the site lists them (name, size, SHA-256), shared.map last; none when it shares none */
-    static List<String[]> titleFiles(String set) throws IOException {
+    /**
+     * a set's files as the site lists them (name, size, SHA-256, address on the site, place in the
+     * data folder), shared.map last; none when it shares none. Halo's bloodgulch.map is the first
+     * when the player has none
+     */
+    static List<String[]> titleFiles(File dataRoot, String set) throws IOException {
+        String[] kit = null;
         List<String[]> files = new ArrayList<>();
         String[] sharedMap = null;
         HttpURLConnection list = open(TITLE_FILES_URL + "files.txt");
@@ -311,13 +318,16 @@ final class MapsDownloader {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] parts = line.split("\t");
-                if (parts.length != 3 || !parts[0].startsWith(set + "/")
-                        || !parts[1].matches("[0-9]{1,12}") || !parts[2].matches("[0-9a-f]{64}"))
+                if (parts.length != 3 || !parts[1].matches("[0-9]{1,12}") || !parts[2].matches("[0-9a-f]{64}"))
+                    continue;
+                if (parts[0].equals(KIT))
+                    kit = new String[] { Halo2Files.KIT_MAP, parts[1], parts[2], KIT, "maps/" + Halo2Files.KIT_MAP };
+                if (!parts[0].startsWith(set + "/"))
                     continue;
                 String name = parts[0].substring(set.length() + 1);
                 if (!name.matches("([A-Za-z0-9_][A-Za-z0-9_.-]{0,62}/){0,2}[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}"))
                     continue;
-                String[] file = { name, parts[1], parts[2] };
+                String[] file = { name, parts[1], parts[2], parts[0], "maps_" + parts[0] };
                 if (name.equals("shared.map"))
                     sharedMap = file;
                 else
@@ -330,14 +340,16 @@ final class MapsDownloader {
             files.clear();
         else
             files.add(sharedMap);
+        if (sharedMap != null && kit != null && !Halo2Files.kitMapPresent(dataRoot))
+            files.add(0, kit);
         return files;
     }
 
     /** the bytes of a set still to come */
-    static long titleMissing(File dataRoot, String set, List<String[]> files) {
+    static long titleMissing(File dataRoot, List<String[]> files) {
         long missing = 0;
         for (String[] file : files) {
-            File here = new File(dataRoot, "maps_" + set + "/" + file[0]);
+            File here = new File(dataRoot, file[4]);
             File partial = new File(here.getPath() + ".partial");
             long size = Long.parseLong(file[1]);
             if (here.length() != size)
@@ -351,19 +363,18 @@ final class MapsDownloader {
      * each is checked against the list's SHA-256 before it is put in place. The progress' thread
      * being interrupted stops it, keeping what is here.
      */
-    static synchronized void downloadTitle(File dataRoot, String set, List<String[]> files, Progress progress)
+    static synchronized void downloadTitle(File dataRoot, List<String[]> files, Progress progress)
             throws IOException {
-        File folder = new File(dataRoot, "maps_" + set);
         long total = 0;
         for (String[] file : files)
             total += Long.parseLong(file[1]);
-        if (titleMissing(dataRoot, set, files) + (256L << 20) > dataRoot.getUsableSpace())
+        if (titleMissing(dataRoot, files) + (256L << 20) > dataRoot.getUsableSpace())
             throw new IOException("there is not enough room on this device: "
-                + (titleMissing(dataRoot, set, files) >> 20) + " MB are needed");
+                + (titleMissing(dataRoot, files) >> 20) + " MB are needed");
         long done = 0;
         byte[] buffer = new byte[1 << 16];
         for (String[] entry : files) {
-            File file = new File(folder, entry[0]);
+            File file = new File(dataRoot, entry[4]);
             long size = Long.parseLong(entry[1]);
             if (file.isFile() && file.length() == size) {
                 done += size;
@@ -375,7 +386,7 @@ final class MapsDownloader {
                 partial.delete();
             long have = partial.length();
             if (have < size) {
-                HttpURLConnection connection = (HttpURLConnection) new URL(TITLE_FILES_URL + set + "/" + entry[0]).openConnection();
+                HttpURLConnection connection = (HttpURLConnection) new URL(TITLE_FILES_URL + entry[3]).openConnection();
                 connection.setConnectTimeout(20000);
                 connection.setReadTimeout(60000);
                 connection.setRequestProperty("User-Agent", "OpenCE");

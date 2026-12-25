@@ -190,13 +190,14 @@ For testing, the page's address takes:
 | `?map=<level>` | Starts a level: `a10`, or `levels\test\bloodgulch\bloodgulch`. The page writes `init.txt` for it, and removes it at the next visit without `?map=`. |
 | `?play` | Starts the game at once (when the game data is there). |
 
-### Halo 2 and Halo 3 (Beta)
+### Halo 2, Halo 3 and Halo 3: ODST
 
-This fork's browser build has ChupathingyCE's Halo 2 and Halo 3 modes
+This fork's browser build has ChupathingyCE's Halo 2, Halo 3 and ODST modes
 ([docs/halo2.md](../../docs/halo2.md)), when the site shares MCC's files of
 them ([services/selfhost/README.md](../../services/selfhost/README.md),
-"Halo 2's and Halo 3's files"). **Game settings** then has **Game**: Halo,
-Halo 2 or Halo 3, or `?game=halo2` and `?game=halo3` in the address. They are
+"Halo 2's, Halo 3's and Halo 3: ODST's files"). **Game settings** then has **Game**: Halo,
+Halo 2, Halo 3 or Halo 3: ODST, or `?game=halo2`, `?game=halo3` and
+`?game=halo3odst` in the address. They are
 played alone; the page's online panel is hidden in them.
 
 The files are gigabytes, so nothing is downloaded first. `library_web_fetchfs.js`
@@ -233,7 +234,7 @@ reloads.
   unsupported-feature checks. Import storage tests do not substitute for
   gameplay and networking tests.
 - No Bink videos (as on the other ports).
-- Halo 2 and Halo 3 (Beta) are played alone (below).
+- Halo 2, Halo 3 and Halo 3: ODST are played alone (below).
 - The browser's WebGL 2 is OpenGL ES 3.0 without its 3.1 and 3.2 additions:
   the visibility tests (lens flares) report whether anything was drawn, a
   frame late; supersampling and SMAA are not offered (FXAA and MSAA are).

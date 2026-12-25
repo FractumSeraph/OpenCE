@@ -88,6 +88,7 @@ each pick has its own folder in the data folder, beside `assets_halo`:
 | Halo 2 (Xbox) | `maps_halo2_xbox` | the files of the Halo 2 Xbox disc's `maps` folder, with `shared.map` and `mainmenu.map` |
 | Halo 3 (MCC) | `maps_halo3_mcc` | the files of MCC's `halo3/maps` folder, with its `info` folder |
 | Halo 3 (Xbox 360) | `maps_halo3_xbox360` | the files of the Halo 3 Xbox 360 disc's `maps` folder, with `shared.map` and `mainmenu.map` |
+| Halo 3: ODST (Alpha) | `maps_halo3odst` | the files of MCC's `halo3odst/maps` folder, with its `info` folder |
 
 Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in `assets_halo`.
 
@@ -104,9 +105,13 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
 - **From the site.** This fork can also download a set, when the site it gets
   its maps from (`data.download_url`) offers one. MAPS then has a DOWNLOAD row
   for each set you don't have, such as DOWNLOAD HALO 2 (MCC). Without a row,
-  the site offers none. FractumSeraph's site offers MCC's Halo 2 (3.4 GB) and
-  Halo 3 (9.5 GB), with permission. You can play while it downloads. Press the row again
-  to stop, and once more to go on from there, also after a restart. The files
+  the site offers none. FractumSeraph's site offers MCC's Halo 2 (3.5 GB),
+  Halo 3 (9.5 GB) and Halo 3: ODST (3.3 GB), with permission. You can play
+  while it downloads. Press the row again
+  to stop, and once more to go on from there, also after a restart. Halo's
+  `bloodgulch.map`, which they all need (below), comes with the set when you
+  have none, into `assets_halo/maps`; with a set's files here and no
+  `bloodgulch.map`, the row is DOWNLOAD BLOODGULCH.MAP. The files
   wait in `maps_halo2_mcc.download` until all are here and checked, then the
   pick shows Ready. A folder that already has files is left as it is. Internet
   play (`network.online`) has to be on. On Android the same sets are in the
@@ -136,7 +141,9 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
 
 ### What they need of Halo's maps
 
-Both games need one file of Halo's: `bloodgulch.map`. Its effects and
+Halo 3: ODST needs the Xbox `bloodgulch.map` (or `ui.map`) in
+`assets_halo/maps`: its menus draw over that map. Halo 2 and Halo 3 both
+need one file of Halo's: `bloodgulch.map`. Its effects and
 sounds are the kit both games use. The Xbox map in `assets_halo/maps` is
 taken first, then Custom Edition's in `assets_halo/ce` (with its `bitmaps.map`, `sounds.map`
 and `loc.map` beside it), then MCC's own Halo map.

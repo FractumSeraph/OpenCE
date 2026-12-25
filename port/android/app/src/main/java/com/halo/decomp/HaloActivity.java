@@ -358,13 +358,13 @@ public class HaloActivity extends SDLActivity {
         new Thread(() -> {
             java.util.List<String[]> files;
             try {
-                files = MapsDownloader.titleFiles(set);
+                files = MapsDownloader.titleFiles(dataRoot, set);
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this, "The list of files did not come: " + e.getMessage(),
                     Toast.LENGTH_LONG).show());
                 return;
             }
-            long missing = MapsDownloader.titleMissing(dataRoot, set, files);
+            long missing = MapsDownloader.titleMissing(dataRoot, files);
             runOnUiThread(() -> {
                 if (files.isEmpty()) {
                     Toast.makeText(this, title + "'s files are not offered now.", Toast.LENGTH_LONG).show();
@@ -372,7 +372,7 @@ public class HaloActivity extends SDLActivity {
                 }
                 new AlertDialog.Builder(this)
                     .setTitle(title + (set.equals(MapsDownloader.ODST) ? " (Alpha)" : " (Beta)"))
-                    .setMessage(String.format(java.util.Locale.ROOT, "Download %s's maps: %.1f GB. Use Wi-Fi. You can play on "
+                    .setMessage(String.format(java.util.Locale.ROOT, "Download %s's files: %.2f GB. Use Wi-Fi. You can play on "
                         + "while they download, and a download that stops goes on the next time.", title, missing / 1e9))
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Download", (question, which) -> downloadTitleFiles(dataRoot, set, files))
@@ -393,7 +393,7 @@ public class HaloActivity extends SDLActivity {
         thread[0] = new Thread(() -> {
             String said;
             try {
-                MapsDownloader.downloadTitle(dataRoot, set, files,
+                MapsDownloader.downloadTitle(dataRoot, files,
                     (text, permille) -> runOnUiThread(() -> dialog.setMessage(text)));
                 said = title + " is downloaded: close the app and start it again to play it.";
             } catch (java.io.InterruptedIOException e) {

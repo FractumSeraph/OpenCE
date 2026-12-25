@@ -36,9 +36,9 @@ Neither OpenCE nor ChupathingyCE has these.
   ChupathingyCE has none; this one joins and hosts games with OpenCE and
   ChupathingyCE players on Windows, Mac, Linux and Android, from the game's
   own menus or an invite link, with voice chat and ChupathingyCE's stats.
-- **Halo 2 and Halo 3 in the browser and on Android, and their files to
-  download.** ChupathingyCE's Halo 2 (Beta) and Halo 3 (Beta) modes need a
-  64-bit computer and your own copy. This fork also plays them alone in the
+- **Halo 2, Halo 3 and ODST in the browser and on Android, and their files to
+  download.** ChupathingyCE's Halo 2 (Beta), Halo 3 (Beta) and Halo 3: ODST
+  (Alpha) modes need a 64-bit computer and your own copy. This fork also plays them alone in the
   browser (**Game settings**, **Game**) and has them in the 64-bit Android
   app, and gets MCC's files for you, with permission: the setup screen's
   MAPS on a computer, **Options** on Android ([docs/halo2.md](docs/halo2.md)).
@@ -109,7 +109,7 @@ working version. Nothing it sends over the network differs from theirs.
 | Android app | "Fractum Halo" (`net.fractumseraph.halo`), installs beside the others | OpenCE's app | ChupathingyCE's app |
 | Releases | Every build of `main` that passes on every platform; the game updates from them | Every build of `main` that passes | Tested releases, and a nightly |
 | Public servers | FractumFFA and FractumKing, which update themselves when empty, and an internet-play broker | OpenCE Fleet (Zenith Hosting) | Its own servers around the clock |
-| Halo 2 and Halo 3 | ChupathingyCE's modes (Beta), on 64-bit Windows, Mac, Linux and Android, and in the browser (alone); your own copy, or downloaded ([docs/halo2.md](docs/halo2.md)) | No | Its modes (Beta), on 64-bit Windows, Mac and Linux |
+| Halo 2, Halo 3 and Halo 3: ODST | ChupathingyCE's modes (Beta; ODST Alpha), on 64-bit Windows, Mac, Linux and Android, and in the browser (alone); your own copy, or downloaded ([docs/halo2.md](docs/halo2.md)) | No | Its modes (Beta), on 64-bit Windows, Mac and Linux |
 | Licence | AGPL-3.0 or later as a whole; the fork's own code is GPL-3.0 or later, so ChupathingyCE can use it ([docs/license.md](docs/license.md#this-forks-own-code)) | AGPL-3.0 or later | GPL-3.0 or later |
 
 ### How the projects play together
@@ -622,7 +622,7 @@ Step by step for your device: [Getting Started](https://docs.chupathingy.org/get
 | **Consoles, in testing** | [Xbox](https://github.com/ChupathingyCE/warthog-xbox#readme), [Xbox 360](https://github.com/ChupathingyCE/warthog-360#readme), [Wii U](https://github.com/ChupathingyCE/warthog-wiiu#readme) and [Switch](https://github.com/ChupathingyCE/warthog-switch#readme), as homebrew. |
 | **Community ports** | [Xbox Series](https://github.com/ChupathingyCE/warthog-UWP#readme), [PS3](https://github.com/ChupathingyCE/warthog-ps3), PSP, Vita, PS4 and PS5. |
 
-Halo plays everywhere. Halo 2, Halo 3, Halo 3: ODST, Stubbs the Zombie and Shadowrun are on the 64-bit Windows, Mac and Linux builds, and Halo 2 and Halo 3 are early on Android. Every download: [docs/install.md](docs/install.md#download). The consoles: [Consoles](https://docs.chupathingy.org/consoles/).
+Halo plays everywhere. Halo 2, Halo 3, Halo 3: ODST, Stubbs the Zombie and Shadowrun are on the 64-bit Windows, Mac and Linux builds, and Halo 2, Halo 3 and Halo 3: ODST are early on Android and in the browser. Every download: [docs/install.md](docs/install.md#download). The consoles: [Consoles](https://docs.chupathingy.org/consoles/).
 
 ## Online
 

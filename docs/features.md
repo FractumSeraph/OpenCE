@@ -16,6 +16,7 @@ game: Chupathingy doesn't include their files.
 | **Halo CE** | Works | Works | Works | Works | Works | Works | Early |
 | **Halo 2** | Works | Early | Works | Early | Works | Early | Not yet |
 | **Halo 3** | Stand-ins | Early | Early | Early | Early | Early | Not yet |
+| **Halo 3: ODST** | Stand-ins | Early | None | Not yet | Not yet | Not yet | Not yet |
 | **Stubbs the Zombie** | Works | Early | None | Early | Not yet | Not yet | Not yet |
 | **SPV3** | Works | Early | None | Not yet | Early | Not yet | Not yet |
 
@@ -115,5 +116,5 @@ The SPV3 team's campaign mod, version 3.3.0. [How](spv3.md).
 
 - [Shadowrun](shadowrun.md): FASA's prototype, multiplayer and its
   campaign levels, early. Windows, Mac and Linux.
-- Android plays Halo CE, SPV3, and Halo 2 and Halo 3 early. FreeBSD plays
+- Android plays Halo CE, SPV3, and Halo 2, Halo 3 and Halo 3: ODST early. FreeBSD plays
   Halo CE.
