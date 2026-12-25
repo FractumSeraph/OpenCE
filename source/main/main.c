@@ -3442,7 +3442,7 @@ void main_set_map_name(
 #ifdef HALO_MAP_LIST
 	/* port: with a map pack's own menus (game.pack_menus), a level only the
 	pack has is the pack's: its menus name cex_museum, which is
-	cex_museum@cex here (port/linux/game/map_packs.c) */
+	cex_museum@cex here (port/common/content/game/map_packs.c) */
 	void map_pack_menus_map_name(char const *map_name, char *name, long size);
 	char pack_map_name[NUMBEROF(main_globals.soloplayer_map_name)];
 
@@ -4181,7 +4181,8 @@ void main_version_box_drawn(
 in the bottom right corner, where the Xbox's build number was, clear of the
 HUD: on the main menu's own screen (none of the screens it leads to, whose
 button prompts are there), and in a game with display.version_watermark
-while no menu is up */
+while no menu is up; above Halo 3's BUNGIE logo on its own main menu
+(halo2_mode_version_raised) */
 static void main_version_watermark_render(
 	void)
 {
@@ -4200,7 +4201,7 @@ static void main_version_watermark_render(
 		shown = config_boolean("display.version_watermark") && !ui_widgets_active();
 	HALO2(extern int halo2_mode_version_shown(void); if (main_menu_is_active() && halo2_mode_version_shown() >= 0) shown = halo2_mode_version_shown() != 0;)
 	/* (port: not over the Shadowrun prototype's menus, which are its own:
-	port/linux/game/shadowrun_mode.c) */
+	port/common/modes/shadowrun/game/shadowrun_mode.c) */
 	{
 		extern boolean shadowrun_mode_active(void);
 
@@ -4227,6 +4228,7 @@ static void main_version_watermark_render(
 	bounds.x1 = (short)(bounds.x1 - 8);
 	bounds.y0 = (short)(bounds.y1 - 22);
 	bounds.y1 = (short)(bounds.y1 - 4);
+	HALO2(extern int halo2_mode_version_raised(void); bounds.y0 = (short)(bounds.y0 - halo2_mode_version_raised()); bounds.y1 = (short)(bounds.y1 - halo2_mode_version_raised());)
 	draw_string_set_format(NONE, _text_justification_right, 0);
 	draw_string_set_color(&color);
 	draw_string_set_font(font_tag_index);
@@ -5115,7 +5117,7 @@ static boolean main_loop_iteration(
 			/* changing teams during a game (port/linux/game/team_change.c) */
 			team_change_update(); SERVER_BOTS(server_bots_frame();)
 			/* port: the Shadowrun game type's Delta Peer messages, once, in
-			Shadowrun mode only (port/linux/game/shadowrun_network.c) */
+			Shadowrun mode only (port/common/modes/shadowrun/game/shadowrun_network.c) */
 			shadowrun_network_register();
 			shadowrun_network_frame();
 #endif
@@ -5143,7 +5145,7 @@ static boolean main_loop_iteration(
 #endif
 #ifdef HALO_CUSTOM_EDITION
 			/* what a Custom Edition or HaloMD map's loading left to tell the
-			player (port/linux/game/ce_resources.c) */
+			player (port/common/content/game/ce_resources.c) */
 			MAIN_STAGE("ce_resources_update");
 			ce_resources_update();
 #endif
@@ -8459,13 +8461,22 @@ static void main_test_goto(
 	/* ("@goto x y z yaw": the first local player's view turned to yaw
 	degrees, level, too; "@goto x y z yaw local" or "... remote": this
 	machine's players alone moved, or the other machines', the view not
-	turned - a network game's players apart) */
+	turned - a network game's players apart; "@goto x y z yaw pitch": the
+	view turned and tilted, pitch degrees, down below 0 - lighting shots) */
+	float pitch = 0.0f;
+
+	if (fields == 5 && sscanf(who, "%f", &pitch) == 1)
+	{
+		who[0] = 0;
+		fields = 4;
+		pitch = pitch < -85.0f ? -85.0f : pitch > 85.0f ? 85.0f : pitch;
+	}
 	if (fields == 4)
 	{
 		/* (0 to 360: valid_euler_angles2d halts on a negative yaw) */
 		yaw = fmodf(yaw, 360.0f);
 		player_control_get(0)->desired_angles.yaw = DEGREES_TO_RADIANS(yaw < 0.0f ? yaw + 360.0f : yaw);
-		player_control_get(0)->desired_angles.pitch = 0.0f;
+		player_control_get(0)->desired_angles.pitch = DEGREES_TO_RADIANS(pitch);
 	}
 
 	data_iterator_new(&iterator, player_data);

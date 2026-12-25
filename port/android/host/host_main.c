@@ -349,7 +349,7 @@ static void *game_main(void *unused)
 			environment_set(&environment, "HALO_DISPLAY_REFRESH", refresh);
 		}
 		{
-			/* dp for the touch controls (port/linux/src/touch_input.c): SDL
+			/* dp for the touch controls (port/common/input/host/touch_input.c): SDL
 			gives Android's densityDpi / 160 */
 			float density = SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay());
 			char text[16];

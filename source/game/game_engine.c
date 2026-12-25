@@ -652,10 +652,10 @@ boolean cache_file_tags_are_ce(void);
 #include "game_modes.h" /* port: the game modes layer (docs/modes.md) */
 #include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "game_engine_playlist.h" /* port: the built-ins' builders */
-#include "shadowrun_layouts.h" /* port: port/linux/game/shadowrun_layouts.c */
-#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
-#include "shadowrun_buy_menu.h" /* port: port/linux/game/shadowrun_buy_menu.c */
-#include "shadowrun_abilities.h" /* port: port/linux/game/shadowrun_abilities.c */
+#include "shadowrun_layouts.h" /* port: port/common/modes/shadowrun/game/shadowrun_layouts.c */
+#include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
+#include "shadowrun_buy_menu.h" /* port: port/common/modes/shadowrun/game/shadowrun_buy_menu.c */
+#include "shadowrun_abilities.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
 #include "lua_sapp.h" /* port: the dedicated server's Lua scripts */
 #ifndef HALO_CONSOLE_NO_FORGE
 #include "forge.h" /* port: port/linux/game/forge.c */
@@ -5001,6 +5001,11 @@ static void game_engine_rasterize_time_left(
 	return;
 }
 
+HALO2(int h2_hud_scores_open(long player_index); real h2_hud_scores_rate(void);
+/* (h2_hud.c) how open a local player's scoreboard is, 0 to 1: Halo 2 draws no HUD once it is open */
+real game_engine_scores_open_fraction(short local_player_index)
+{ return local_player_index >= 0 && local_player_index < MAXIMUM_LOCAL_PLAYERS ? game_engine_globals.hud_message_timers[local_player_index] : 0.0f; })
+
 /* port: display.auto_scoreboard ("off", the default; "dead"; "always"):
 whether the scoreboard shows for this player without its button held. Only
 this machine's drawing: "dead" while the player waits to respawn (no unit,
@@ -5063,25 +5068,28 @@ static void game_engine_post_rasterize_in_game(
 		game_engine_bomb_rasterize(player_index);
 #endif
 	/* port: the Shadowrun prototype's HUD and buy menu, its game type's
-	(port/linux/game/shadowrun_buy_menu.c) */
+	(port/common/modes/shadowrun/game/shadowrun_buy_menu.c) */
 	if (game_engine && player && shadowrun_mode_active())
 		shadowrun_buy_menu_rasterize((short)local_player_index);
 
+	/* (port: a Halo 2 level's dead player's line, at the view's bottom, h2_hud.c) */
+	HALO2(if (game_engine && player) { int h2_hud_draw_status(short local_player_index, long player_index); h2_hud_draw_status((short)local_player_index, player_index); })
 	gamepad = input_get_gamepad_state(local_player_index);
 	fade = game_engine_globals.hud_message_timers[local_player_index];
-	/* (port: or shown without the button, display.auto_scoreboard) */
+	/* (port: or shown without the button, display.auto_scoreboard; on a
+	Halo 2 level also as Halo 2 opens it, h2_hud.c) */
 	if ((!gamepad ||
 		!gamepad->buttons[_gamepad_binary_button_back]) &&
 		(!game_engine || game_engine_globals.postgame_state != game_engine_mode_postgame_delay) &&
-		!game_engine_auto_scoreboard(player))
+		!game_engine_auto_scoreboard(player) HALO2(&& !h2_hud_scores_open(player_index)))
 	{
 		/* a frame is no longer a tick (render_interpolation.c): fade in half
-		a second, not in 15 frames */
-		fade -= 0.06666667f * main_get_seconds_elapsed() * TICKS_PER_SECOND;
+		a second, not in 15 frames (port: a Halo 2 level's in its own time) */
+		fade -= 0.06666667f * main_get_seconds_elapsed() * TICKS_PER_SECOND HALO2(* h2_hud_scores_rate());
 	}
 	else
 	{
-		fade += 0.06666667f * main_get_seconds_elapsed() * TICKS_PER_SECOND;
+		fade += 0.06666667f * main_get_seconds_elapsed() * TICKS_PER_SECOND HALO2(* h2_hud_scores_rate());
 	}
 
 	fade = PIN(fade, 0.0f, 1.0f);
@@ -5515,7 +5523,7 @@ void game_engine_post_rasterize(
 	/* port: the Shadowrun prototype's HUD in its campaign, where both its
 	builds draw the selected magic, the essence meter and the wheel without
 	a game type (2004 0x90230 from 0x9032A, 2005 0x98E20 from 0x98F36)
-	(port/linux/game/shadowrun_buy_menu.c) */
+	(port/common/modes/shadowrun/game/shadowrun_buy_menu.c) */
 	else if (shadowrun_mode_active())
 	{
 		shadowrun_buy_menu_rasterize((short)render.local_player_index);

@@ -2381,7 +2381,7 @@ void delta_peer_game_set_grenades_client(const struct delta_peer_grenades_client
 	delta_peer_set_grenades_client(&delta_game.peer, client);
 }
 
-/* ---------- the Shadowrun game type's (port/linux/game/shadowrun_network.c) */
+/* ---------- the Shadowrun game type's (port/common/modes/shadowrun/game/shadowrun_network.c) */
 
 void delta_peer_game_set_shadowrun(const struct delta_peer_shadowrun *shadowrun)
 {

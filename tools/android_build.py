@@ -76,6 +76,8 @@ SDL_TAG = "release-3.4.16"
 SDL_COMMIT = "fa2c02bb6e21974a89ea9824bc53c9932abe5f9c"
 SDL_DIR = THIRD_PARTY / "SDL3"
 SDL_URL = "https://github.com/libsdl-org/SDL.git"
+# SDL3 as the apps link it (sdl3_rules)
+ANDROID_SDL = Path("build/android/sdl3-build/libSDL3.so")
 SDL_ANDROID_MOUSE_PATCH = Path("port/android/patches/sdl-relative-mouse.patch")
 SDL_ANDROID_MOUSE_LISTENER = "android-project/app/src/main/java/org/libsdl/app/SDLControllerManager.java"
 ANDROID_API = 28
@@ -294,6 +296,30 @@ def fetch_third_party() -> None:
     if reverse.returncode != 0:
         subprocess.run(["git", "-C", str(SDL_DIR), "checkout", "--", SDL_ANDROID_MOUSE_LISTENER], check=True)
         subprocess.run(["git", "-C", str(SDL_DIR), "apply", str(SDL_ANDROID_MOUSE_PATCH.resolve())], check=True)
+
+
+def sdl3_rules(n: Writer, ndk: Path) -> Path:
+    """SDL3 built as an arm64-v8a shared library with the NDK's CMake
+    toolchain file; returns the library (ANDROID_SDL)."""
+    sdl_build = ANDROID_SDL.parent
+    # (this fork: the older build and the 64-bit one both ask; written once)
+    if getattr(n, "android_sdl3_written", False):
+        return ANDROID_SDL
+    n.android_sdl3_written = True
+    n.rule(
+        name="android_sdl3",
+        command=(f"cmake -S {SDL_DIR} -B {sdl_build} -G Ninja "
+                 f"-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake "
+                 f"-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{ANDROID_API} -DCMAKE_BUILD_TYPE=Release "
+                 f"-DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF "
+                 # 16 KB pages (Android 15 and later), as libmain.so
+                 f"-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 "
+                 f"> {BUILD}/sdl3-configure.log && ninja -C {sdl_build} > {BUILD}/sdl3-build.log"),
+        description="ANDROID SDL3",
+        pool="console",
+    )
+    n.build(outputs=ANDROID_SDL, rule="android_sdl3", implicit=[SDL_DIR / "CMakeLists.txt"])
+    return ANDROID_SDL
 
 
 def fetch_vulkan_third_party(validation: bool = False) -> None:
@@ -786,19 +812,7 @@ def generate_android_build(n: Writer, sln: Any) -> None:
 
     # ---------- SDL3
 
-    n.rule(
-        name="android_sdl3",
-        command=(f"cmake -S {SDL_DIR} -B {sdl_build} -G Ninja "
-                 f"-DCMAKE_TOOLCHAIN_FILE={ndk}/build/cmake/android.toolchain.cmake "
-                 f"-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{ANDROID_API} -DCMAKE_BUILD_TYPE=Release "
-                 f"-DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF "
-                 # 16 KB pages (Android 15 and later), as the host library
-                 f"-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 "
-                 f"> {BUILD}/sdl3-configure.log && ninja -C {sdl_build} > {BUILD}/sdl3-build.log"),
-        description="ANDROID SDL3",
-        pool="console",
-    )
-    n.build(outputs=libsdl, rule="android_sdl3", implicit=[SDL_DIR / "CMakeLists.txt"])
+    sdl3_rules(n, ndk)
 
     # ---------- the host library
 

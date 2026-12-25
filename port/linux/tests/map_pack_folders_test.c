@@ -2,7 +2,7 @@
 MAP_PACK_FOLDERS_TEST.C
 
 Tests of the map packs' folders "Make the folders" makes
-(port/linux/src/map_pack_folders.c), in the empty scratch folder given as
+(port/common/content/host/map_pack_folders.c), in the empty scratch folder given as
 the argument. Built and run by tools/test_map_pack_folders.py; exits
 nonzero on a failure.
 */

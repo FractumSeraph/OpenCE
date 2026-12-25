@@ -1,7 +1,7 @@
 /*
 GYRO_AIM_TEST.C
 
-Tests of gyro aiming (port/linux/src/gyro_aim.c), for tools/test_gyro_aim.py,
+Tests of gyro aiming (port/common/input/host/gyro_aim.c), for tools/test_gyro_aim.py,
 on made-up sensor samples: the bias learnt while still, the smoothing, the
 deadzone, the axes and the settings read from config.toml's values.
 

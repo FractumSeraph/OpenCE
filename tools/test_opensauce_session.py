@@ -580,7 +580,7 @@ def test_client_and_load_wiring():
     """the map's check asks the rule with its scenario type and keeps a wait
     from being refused for good; a copy that differs from the host's says
     which file is needed; a joined game that can't load says it too"""
-    checks = (ROOT / "port/linux/game/ce_map_checks.c").read_text(encoding="utf-8")
+    checks = (ROOT / "port/common/content/game/ce_map_checks.c").read_text(encoding="utf-8")
     # (through ChupathingyCE's map kind hooks, 34b13e776: opensauce_map.c's
     # opensauce_map_kind_online_rule asks opensauce_maps_online_rule; the
     # player's words, 1cf0aa125's)

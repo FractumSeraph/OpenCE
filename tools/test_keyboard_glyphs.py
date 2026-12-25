@@ -272,7 +272,7 @@ int main(void){rectangle2d r={0};real_rectangle2d ink;
 
 
 def test_keyboard_labels_read_actual_binding_cache(tmp_path):
-    text = (ROOT / 'port/linux/src/xinput_sdl.c').read_text()
+    text = (ROOT / 'port/common/input/host/xinput_sdl.c').read_text()
     body = function(text, 'halo_keyboard_binding_label')
     run_c(tmp_path, r'''
 #include <assert.h>

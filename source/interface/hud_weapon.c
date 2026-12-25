@@ -85,7 +85,7 @@ symbols in this file:
 #include "hud_hires_crosshairs.h" /* port: port/linux/game/hud_hires_tags.c */
 
 /* port: CE warning placement and reticle classification (OpenCE's,
-port/linux/game/ce_hud.c) */
+port/common/content/game/ce_hud.c) */
 boolean ce_hud_warning(short state);
 void ce_hud_warning_offset(short state, short width, short height, short *x, short *y);
 

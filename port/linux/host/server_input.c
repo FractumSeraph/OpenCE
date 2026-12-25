@@ -55,6 +55,15 @@ int halo_linux_mouse_aiming(short gamepad_index)
 	return FALSE;
 }
 
+#ifdef HALO_HALO2
+/* (Halo 3's loading screen's date egg asks whether both sticks are clicked
+in, xinput_sdl.c's on the game: no one is at a server's controllers) */
+int halo_stick_clicks_held(void)
+{
+	return FALSE;
+}
+#endif
+
 /* ---------- the touch controls' (none: xinput_sdl.c's have them only on
 Android) */
 

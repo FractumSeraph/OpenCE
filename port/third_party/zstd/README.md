@@ -17,6 +17,6 @@ with `debug.c`, `entropy_common.c`, `error_private.c`, `fse_decompress.c`,
 release.
 
 The desktop builds use it to read Custom Edition maps compressed with
-Chimera's `chimera-compress` (`port/linux/src/map_compressed.c`).
+Chimera's `chimera-compress` (`port/common/content/host/map_compressed.c`).
 
 OpenCE's Steam client (`port/android/host/steam_unpack.c`, in the Android app's host) uses the same decoder for the "VSZa" chunks of Steam's depots.

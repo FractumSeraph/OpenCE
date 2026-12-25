@@ -1,7 +1,7 @@
 /*
 MAP_COMPRESSED_TEST.C
 
-The compressed maps' reader (port/linux/src/map_compressed.c), run by
+The compressed maps' reader (port/common/content/host/map_compressed.c), run by
 tools/test_compressed_maps.py on maps it compresses as Chimera's
 chimera-compress does (tools/chimera_compress.py):
 

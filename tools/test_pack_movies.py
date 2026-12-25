@@ -1,7 +1,7 @@
 """A map pack's own movies with its own menus (#990): with game.pack_menus
 (Halo CE+'s), the game's movies are looked for first in the bink folder
 beside the pack's ui.map, as asked for and then without their language
-(port/linux/game/map_packs.c, map_pack_menus_movie_path), or for a pack
+(port/common/content/game/map_packs.c, map_pack_menus_movie_path), or for a pack
 whose menus are a ui.yelo (SPV3's) in its own folder's bink; without the
 pack's menus, or without its movie, the game's own plays (attract_mode.c).
 
@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MAP_PACKS_C = ROOT / "port/linux/game/map_packs.c"
+MAP_PACKS_C = ROOT / "port/common/content/game/map_packs.c"
 
 
 def function(source, signature):

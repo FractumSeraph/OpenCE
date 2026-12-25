@@ -127,7 +127,7 @@ too) */
 #include "network_votekick.h" /* port: port/linux/game/network_votekick.c */
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_player.h" /* port: port/linux/game/stubbs_player.c */
-#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
+#include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
 #include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "text/font_group.h"
 #include "text/text_group.h"
@@ -647,6 +647,9 @@ static void hud_show_action_response(
 	{
 		wchar_t state_message[1024]; HALO2(extern boolean h2_rules_level(void);)
 
+		/* (port: a dead player's line on a Halo 2 level is drawn where Halo 2
+		writes it, h2_hud.c's h2_hud_draw_status) */
+		HALO2(if (h2_rules_level() && player->unit_index == NONE) { hud_enable_custom_state_message(render.local_player_index, FALSE); return; })
 		if (game_engine_get_state_message(
 			player_index,
 			state_message,
@@ -1702,7 +1705,7 @@ void hud_draw_screen(
 				hud_show_action_response(player_index);
 				hud_play_unit_sounds(player, hud_scripted_globals->show_hud);
 				/* port: the Shadowrun prototype's 2005 HUD style draws its own
-				in their place (port/linux/game/shadowrun_buy_menu.c) */
+				in their place (port/common/modes/shadowrun/game/shadowrun_buy_menu.c) */
 				if (!shadowrun_mode_hud_replaces_stock() && !HALO2_HUD_SHOWN())
 					hud_render_unit_interface(player);
 				hud_render_nav_points(render.local_player_index);

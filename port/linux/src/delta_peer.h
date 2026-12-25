@@ -526,7 +526,7 @@ struct delta_peer_grenades_client
 	void (*counts)(void *context, const struct delta_wire_grenade_counts *counts);
 };
 
-/* the Shadowrun game type's (port/linux/game/shadowrun_network.c): a
+/* the Shadowrun game type's (port/common/modes/shadowrun/game/shadowrun_network.c): a
 client's state from its host, a host's request from a machine (its bytes,
 as they come: the game type checks them). Set only in Shadowrun mode; a
 machine without it does not offer shadowrun */
@@ -1396,7 +1396,7 @@ int delta_peer_send_grenade_counts(struct delta_peer *peer, int machine_index,
 /* (client) where what the host says goes (NULL: nowhere, dropped) */
 void delta_peer_set_grenades_client(struct delta_peer *peer, const struct delta_peer_grenades_client *client);
 
-/* ---------- the Shadowrun game type's (port/linux/game/shadowrun_network.c)
+/* ---------- the Shadowrun game type's (port/common/modes/shadowrun/game/shadowrun_network.c)
 
 Its host's state to every client that agreed to shadowrun, and a client's
 requests to its host. */
@@ -1751,7 +1751,7 @@ int delta_peer_game_grenades_clients(void);
 int delta_peer_game_send_grenade_counts(int machine_index, const struct delta_wire_grenade_counts *counts);
 void delta_peer_game_set_grenades_client(const struct delta_peer_grenades_client *client);
 
-/* the Shadowrun game type's (port/linux/game/shadowrun_network.c): where its
+/* the Shadowrun game type's (port/common/modes/shadowrun/game/shadowrun_network.c): where its
 messages go, the host's clients that agreed to it and its state to them,
 the client's word that its host did and its requests */
 void delta_peer_game_set_shadowrun(const struct delta_peer_shadowrun *shadowrun);

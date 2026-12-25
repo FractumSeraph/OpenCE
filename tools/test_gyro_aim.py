@@ -1,4 +1,4 @@
-"""Check gyro aiming (port/linux/src/gyro_aim.c):
+"""Check gyro aiming (port/common/input/host/gyro_aim.c):
 
 - the unit's own tests (port/linux/tests/gyro_aim_test.c), on made-up
   sensor samples: the bias learnt while the controller lies still, the
@@ -55,7 +55,7 @@ def compiler(preferred=None):
 def build_unit(cc, directory):
 	program = directory / "gyro_aim_test"
 	subprocess.run([cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", "-I", str(ROOT / "port/linux/src"),
-		str(ROOT / "port/linux/tests/gyro_aim_test.c"), str(ROOT / "port/linux/src/gyro_aim.c"), "-lm",
+		str(ROOT / "port/linux/tests/gyro_aim_test.c"), str(ROOT / "port/common/input/host/gyro_aim.c"), "-lm",
 		"-o", str(program)], check=True)
 	return program
 

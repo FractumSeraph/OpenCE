@@ -3401,7 +3401,7 @@ struct hud_waypoint_arrow_definition
 typedef void (*hs_token_enumerator)(
 	void);
 
-/* port: the mods folder's console functions (port/linux/game/mods.c) */
+/* port: the mods folder's console functions (port/common/content/game/mods.c) */
 #if 1 /* port, this fork: the mods' console functions in every build, the
 servers' too (mods.c; port_mods.c's stand-ins: server_platform.c), not only
 with HALO_MODS as ChupathingyCE has them */
@@ -13840,7 +13840,7 @@ static struct hs_function_definition const physics_get_gravity_definition=
 };
 
 /* port: the mods' tags played over the map's on this machine
-(the main menu's Mods: port/linux/game/mods.c), at the console */
+(the main menu's Mods: port/common/content/game/mods.c), at the console */
 void mods_reload(void);
 void mods_enable(boolean enabled);
 void mods_list(void);
@@ -15040,7 +15040,7 @@ static void hs_map_settings_restore(
 #endif
 
 /* port (this fork): whether the map whose scripts are checked is a known map
-pack's own ui.map, played with game.pack_menus (port/linux/game/map_packs.c),
+pack's own ui.map, played with game.pack_menus (port/common/content/game/map_packs.c),
 or SPV3's own ui.yelo: their map_name switches levels as the console's does
 (main_set_map_name_evaluate), as the pack's own release's do; another map's
 names its campaign's next level (main_script_map_name) */
@@ -18437,7 +18437,7 @@ static boolean hs_expression_names_cheat(
 	return FALSE;
 }
 
-boolean shadowrun_mode_active(void); /* port: port/linux/game/shadowrun_mode.c */
+boolean shadowrun_mode_active(void); /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
 
 static boolean hs_compile_and_evaluate_command(
 	char const *expression);
@@ -18540,7 +18540,7 @@ static boolean hs_compile_and_evaluate_command(
 		return FALSE;
 	}
 	/* port: the Shadowrun prototype's commands, only in Shadowrun mode
-	(port/linux/game/shadowrun_mode.c); elsewhere they are unknown, as before */
+	(port/common/modes/shadowrun/game/shadowrun_mode.c); elsewhere they are unknown, as before */
 	if (shadowrun_mode_active())
 	{
 		/* port: the prototype's cheats, Halo's debug teleport and every
@@ -18587,7 +18587,7 @@ static boolean hs_compile_and_evaluate_command(
 		}
 		/* port: the Shadowrun prototype's unused content: "shadowrun_spawn
 		<tag path>|list" and "shadowrun_recording <name>|list [object]"
-		(port/linux/game/shadowrun_abilities.c) */
+		(port/common/modes/shadowrun/game/shadowrun_abilities.c) */
 		{
 			char const *text = hs_host_player_command(expression, "shadowrun_spawn");
 			boolean shadowrun_abilities_spawn_command(char const *arguments);
@@ -18600,7 +18600,7 @@ static boolean hs_compile_and_evaluate_command(
 				return TRUE;
 		}
 		/* port: the Shadowrun prototype's "ai_drop_equipment_when_dead <ai>
-		<type>" (its 0xB0EE0: port/linux/game/shadowrun_abilities.c) */
+		<type>" (its 0xB0EE0: port/common/modes/shadowrun/game/shadowrun_abilities.c) */
 		{
 			char const *text = hs_host_player_command(expression, "ai_drop_equipment_when_dead");
 
@@ -18612,7 +18612,7 @@ static boolean hs_compile_and_evaluate_command(
 			}
 		}
 		/* port: the Shadowrun prototype's "cheats_loadout <n>" (its 0xAFFB0:
-		port/linux/game/shadowrun_abilities.c), no script's there */
+		port/common/modes/shadowrun/game/shadowrun_abilities.c), no script's there */
 		{
 			char const *text = hs_host_player_command(expression, "cheats_loadout");
 

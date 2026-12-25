@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The loading screen's picture taken out of a default.xbe
-(tools/xiso_extract.py's loading_picture; port/linux/src/xiso.c does the
+(tools/xiso_extract.py's loading_picture; port/common/content/host/xiso.c does the
 same): made-up executables, no game data."""
 
 import sys

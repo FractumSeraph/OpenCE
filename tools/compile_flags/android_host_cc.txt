@@ -13,7 +13,7 @@ flags: -O2 -g -fPIC -Wall -Wno-unused-function -D_GNU_SOURCE -Iport/android/incl
   port/android/host/host_syscall.c -> build/android/host/obj/host_syscall.c.o
   port/android/host/host_thread.c -> build/android/host/obj/host_thread.c.o
   port/android/host/host_touch.c -> build/android/host/obj/host_touch.c.o
-  port/linux/src/gyro_aim.c -> build/android/host/obj/gyro_aim.c.o
+  port/common/input/host/gyro_aim.c -> build/android/host/obj/gyro_aim.c.o
   port/linux/src/posix_files.c -> build/android/host/obj/posix_files.c.o
   port/linux/src/posix_mcc_preview.c -> build/android/host/obj/posix_mcc_preview.c.o
   port/linux/src/posix_net.c -> build/android/host/obj/posix_net.c.o

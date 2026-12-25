@@ -19,7 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "port" / "linux" / "src"
-SOURCES = [SRC / "title_download.c", SRC / "posix_files.c", ROOT / "port" / "linux" / "game" / "content_sha256.c",
+SOURCES = [SRC / "title_download.c", SRC / "posix_files.c", ROOT / "port" / "common" / "content" / "game" / "content_sha256.c",
            ROOT / "port" / "linux" / "tests" / "title_download_test.c"]
 HEADER = "# Halo 2 and Halo 3 files 1"
 FILES = {"shared.map": 9_000_001, "coagulation.map": 5_000_000, "textures.dat": 70_000, "info/en/names.txt": 12}

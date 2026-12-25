@@ -45,7 +45,7 @@ import org.libsdl.app.SDLActivity;
  * game through port/android/host/host_touch.c, as port 0's controller.
  *
  * It shows only in a game, never at the main menu, over a menu (which
- * takes taps itself, port/linux/src/touch_input.c) or during a cinematic,
+ * takes taps itself, port/common/input/host/touch_input.c) or during a cinematic,
  * only on a touchscreen. With input.touch_controls = "auto", the overlay
  * hides on controller input and returns on touch. Device gyro and rumble
  * can operate with the overlay hidden.
@@ -104,7 +104,7 @@ public final class TouchControls extends View implements SensorEventListener, In
     private static final long VIBRATION_MS = 110;
     private static final long VIBRATION_RENEW_MS = 70;
 
-    /** the game's HALO_TOUCH_SCENE bits (port/linux/src/touch_input.c) */
+    /** the game's HALO_TOUCH_SCENE bits (port/common/input/host/touch_input.c) */
     private static final int SCENE_KNOWN = 1;
     private static final int SCENE_MENUS = 2;
     private static final int SCENE_ON = 4;

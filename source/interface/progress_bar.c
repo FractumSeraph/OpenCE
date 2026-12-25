@@ -188,7 +188,7 @@ symbols in this file:
 #include "rasterizer/xbox/rasterizer_xbox_pixel_shader.h"
 
 #include "interface/progress_bar_internal.h"
-#include "loading_picture.h" /* port: port/linux/game/loading_picture.c */
+#include "loading_picture.h" /* port: port/common/content/game/loading_picture.c */
 
 /* ---------- constants */
 
@@ -2501,7 +2501,7 @@ static void progress_bar_load_loading_texture(
 	}
 	/* port: no loading.tga (no disc has one as a file: the retail
 	default.xbe holds the picture, which importing a disc writes as
-	loading.tga, port/linux/src/xiso.c and tools/xiso_extract.py): the
+	loading.tga, port/common/content/host/xiso.c and tools/xiso_extract.py): the
 	picture the light sweeps over is made here, clouds, tinted as a
 	loading.tga's grey would be */
 	if (!loaded)

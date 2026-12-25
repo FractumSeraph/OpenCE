@@ -39,7 +39,7 @@ symbols in this file:
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_campaign.h" /* port: port/linux/game/stubbs_campaign.c */
 #include "spv3_mode.h" /* port: port/linux/game/spv3_mode.c */
-#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
+#include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
 #include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
 
 #ifdef HALO_BROWSER

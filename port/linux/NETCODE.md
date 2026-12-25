@@ -326,7 +326,7 @@ map, and the start leaves it out. Version 1 was the first of this
 netcode; version 2 lets a machine join a game in progress; version 3 puts
 each player in its slot of the host's player list on every machine;
 version 4 plays the European (PAL) maps as the North American ones
-(`port/linux/game/pal_tags.c`); version 5 corrects a client's own player
+(`port/common/content/game/pal_tags.c`); version 5 corrects a client's own player
 against where it had them at the tick the host has them at, and checks
 what the machines send each other more closely; version 6 sends a unit's
 state and a player's input without the parts that are their defaults, fills

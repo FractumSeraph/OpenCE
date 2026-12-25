@@ -5,7 +5,7 @@ maps beside it, a HaloMD map in maps_md (and a console that doesn't play them),
 a pack's map (<name>@<pack>) in its maps_<pack>, and an MCC-format map among
 Custom Edition's, which counts as missing; an MCC level
 (mcc_maps\\<package>\\<level>) is installed if its map is. The function is taken from the game's source and compiled with the
-map family code (port/linux/game/map_families.c) and the stand-ins of
+map family code (port/common/content/game/map_families.c) and the stand-ins of
 tools/test_ce_resource_maps.py."""
 import shutil
 import struct
@@ -128,7 +128,7 @@ def binaries(tmp_path_factory):
         for file in ("halo_map_families.h", "halo_join_reasons.h", "halo_map_packs.h", "spv3_mode.h",
                      "opensauce_maps.h", "map_kind.h"):
             rewrite(ROOT / "port/linux/include" / file, work / "include" / file)
-        rewrite(ROOT / "port/linux/game/map_families.c", work / "game/map_families.c")
+        rewrite(ROOT / "port/common/content/game/map_families.c", work / "game/map_families.c")
         # (game_assets.h: ChupathingyCE's assets_halo folders)
         for file in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h", "content_map_header.h",
                      "game_assets.h"):

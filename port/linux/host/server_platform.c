@@ -688,7 +688,7 @@ void platform_screenshot_request(void)
 
 /* (port, this fork: what OpenCE's controller code, split screen's ADD
 PLAYER, the chat's controller wheel and the debug camera ask of the input
-layer, port/linux/src/xinput_sdl.c and sdl_platform.c, which this server
+layer, port/common/input/host/xinput_sdl.c and sdl_platform.c, which this server
 leaves out: no gamepad, keyboard or mouse here) */
 void platform_binding_capture_cancel(void)
 {
@@ -948,7 +948,7 @@ const char *updater_version(void)
 
 A server plays no mods: a mod is one machine's own, and a host's mod sounds
 would change how long its scripts and AI wait for dialogue for every player
-of its games (docs/mods.md). The game's mods (port/linux/game/mods.c) find
+of its games (docs/mods.md). The game's mods (port/common/content/game/mods.c) find
 none here, and play the maps' own tags. */
 
 long port_mods_scan(void)

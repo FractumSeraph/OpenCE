@@ -3,7 +3,7 @@
 (.github/workflows/build.yml), and collects what it built into dist/:
 
     python tools/ci_build.py linux debug
-    python tools/ci_build.py android release
+    python tools/ci_build.py android64 release
     python tools/ci_build.py server-x64 release --alpine
     python tools/ci_build.py linux profile
     python tools/ci_build.py web release
@@ -28,9 +28,9 @@ for updates.
 
 The Android app is signed with ChupathingyCE's key when
 port/android/keystore.properties is there (the release workflows write it;
-port/android/README.md): chupathingyce-android-<config>.apk. Without it
+port/android/README.md): chupathingyce-android64-<config>.apk. Without it
 (pull requests, forks), the debug build has the runner's own key,
-chupathingyce-android-debug-testkey.apk, which installs over nothing
+chupathingyce-android64-debug-testkey.apk, which installs over nothing
 signed with ChupathingyCE's key, and the release build is unsigned,
 chupathingyce-android-release-unsigned.apk. The native 64-bit app
 (android64) is the same app, built and named the same way:
@@ -204,7 +204,7 @@ def main() -> int:
         parser.error(f"{args.platform} has no profiling build (configure.py --profile): "
                      f"{', '.join(sorted(PROFILE_PLATFORMS))} have one")
     if args.halo2 and args.platform not in ("server-x64", "server-arm64"):
-        parser.error("--halo2 is for the 64-bit servers (the desktop builds always have it)")
+        parser.error("--halo2 is for the 64-bit servers (the desktop builds and android64 always have it)")
     if args.alpine:
         if not server:
             parser.error("--alpine builds the servers only")

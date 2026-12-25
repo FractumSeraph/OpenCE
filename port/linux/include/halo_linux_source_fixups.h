@@ -74,7 +74,7 @@ char const *pc_menus_screen(char const *name);
 int halo_fixed_step(void);
 /* a Custom Edition map's HUD meter drawn from a bitmap its HUD draws as
 artwork too, whose channels are kept as they are (not a Halo PC meter's
-swizzle: port/linux/game/ce_hud.c): set for that draw alone, which then
+swizzle: port/common/content/game/ce_hud.c): set for that draw alone, which then
 samples the fill order from alpha and the shape from red (hud_draw.c;
 port/linux/src/xbox_textures.c, nv2a_psh.c). OpenCE's, for ChupathingyCE's
 Custom Edition loader */
@@ -222,7 +222,7 @@ int halo_server_debug_echo(void);
 char const *server_director_first_level(void);
 /* the deflection of a stick (0 the left, 1 the right) read as none, of
 32767: input.left_stick_dead_zone and input.right_stick_dead_zone, else the
-game's own (port/linux/src/xinput_sdl.c) */
+game's own (port/common/input/host/xinput_sdl.c) */
 short halo_stick_dead_range(short stick);
 #ifdef HALO_PORT_SAFE_SAVES
 /* the file at path (an Xbox path) made to hold size bytes of data whole, or
@@ -247,7 +247,7 @@ int platform_offer_mcc_shared(void);
 int platform_mcc_shared_message(char *text, int size);
 /* the debug camera's mouse and keys (source/camera/director.c): whether the
 middle button, R and F are held, and the wheel's notches since the last call
-(port/linux/src/xinput_sdl.c) */
+(port/common/input/host/xinput_sdl.c) */
 int halo_linux_debug_camera_input(int *middle, int *up, int *down, float *wheel);
 
 #endif

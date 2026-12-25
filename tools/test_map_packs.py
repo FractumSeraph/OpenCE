@@ -1,4 +1,4 @@
-"""Map packs (port/linux/game/map_packs.c, halo_map_packs.h): the files'
+"""Map packs (port/common/content/game/map_packs.c, halo_map_packs.h): the files'
 fingerprints (the C code's against tools/xbox_mod_maps.py's), the packs'
 maplist.txt, the library of known Xbox mod maps (port/assets/maps), the
 names a pack's map is given (the library's, then maplist.txt's, then the
@@ -407,7 +407,7 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
     # (copies of the sources: a quoted include looks beside its file first,
     # where the game's own library header is)
     # (map_pack_maplist_find, static in the game, public in the copy: the harness's)
-    packs = (ROOT / "port/linux/game/map_packs.c").read_text()
+    packs = (ROOT / "port/common/content/game/map_packs.c").read_text()
     assert packs.count("static boolean map_pack_maplist_find(") == 1
     (work / "map_packs.c").write_text(packs.replace("static boolean map_pack_maplist_find(",
                                                     "boolean map_pack_maplist_find(", 1))
@@ -418,7 +418,7 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
     (work / "errors.h").write_text("enum { _error_silent };\nvoid error(int priority, char const *format, ...);\n")
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-DHALO_MAP_LIST", "-I", str(work),
                     str(work / "harness.c"), str(work / "map_packs.c"),
-                    str(ROOT / "port/linux/game/map_families.c"), *extra, "-o", str(binary)], check=True)
+                    str(ROOT / "port/common/content/game/map_families.c"), *extra, "-o", str(binary)], check=True)
     return work, binary
 
 

@@ -1,7 +1,7 @@
 /*
 MAP_REPO_TEST.C
 
-Chupathingy maps' reader and client (port/linux/src/map_index.c,
+Chupathingy maps' reader and client (port/common/content/host/map_index.c,
 map_repo.c) driven by tools/test_map_repo.py: built with a test's keys
 (HALO_MAPS_TEST_KEY, HALO_MAPS_TEST_RECOVERY_KEY), its transport plain HTTP
 to a fake repository on this machine (tools/test_map_repo.py's), and its

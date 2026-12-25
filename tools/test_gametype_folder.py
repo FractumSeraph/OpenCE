@@ -37,7 +37,7 @@ def test_gametype_folder(tmp_path):
     build = subprocess.run(
         [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O1", "-D_GNU_SOURCE", "-D_FILE_OFFSET_BITS=64",
          str(ROOT / "port" / "linux" / "tests" / "gametype_folder_test.c"),
-         str(ROOT / "port" / "linux" / "src" / "gametype_folder.c"),
+         str(ROOT / "port" / "common" / "content" / "host" / "gametype_folder.c"),
          str(ROOT / "port" / "linux" / "src" / "posix_files.c"),
          *libraries, "-o", str(binary)],
         capture_output=True, text=True,

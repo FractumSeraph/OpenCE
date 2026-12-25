@@ -77,7 +77,7 @@ def geometry_tool(tmp_path_factory):
                 "source/rasterizer/rasterizer_geometry.c"]]
     # Exercise the real legacy callback with the same long strips. Its
     # original 16-bit count limit must remain effective for Xbox/CE.
-    schema = (ROOT / "port/linux/game/tag_schema_models.c").read_text()
+    schema = (ROOT / "port/common/content/game/tag_schema_models.c").read_text()
     sizes = re.search(r"static short const model_vertex_type_sizes\[.*?\n};", schema, re.S).group()
     legacy = output.parent / "legacy.c"
     legacy.write_text("""

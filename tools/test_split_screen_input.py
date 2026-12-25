@@ -8,7 +8,7 @@ drives them:
   call), on the screens split screen goes through: Xbox SELECT PROFILE's four
   quarters (each controller presses A to join its own), a one-person main
   menu (any controller drives it), and a second player's own pause menu;
-- the gamepads' ports (port/linux/src/xinput_sdl.c's gamepad_ports_assign):
+- the gamepads' ports (port/common/input/host/xinput_sdl.c's gamepad_ports_assign):
   the order controllers were connected in while one person plays, and while
   two or more do, a port kept for each controller as others are plugged in
   and out; and while one person plays the game, the other ports' gamepads
@@ -36,7 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 UI_WIDGET = ROOT / "source/interface/ui_widget.c"
-XINPUT = ROOT / "port/linux/src/xinput_sdl.c"
+XINPUT = ROOT / "port/common/input/host/xinput_sdl.c"
 
 
 def function(source, name):

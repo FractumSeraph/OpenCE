@@ -22,7 +22,7 @@ How a tag is added (Builder.add):
 What a tag uses is found the same way (CacheFile.closure). A number in a
 tag that only looks like a pointer or a tag index is never checked against
 the tag's layout; tools/map_patch.py's maps are checked as every Custom
-Edition map is when the game opens them (port/linux/game/ce_map_checks.c).
+Edition map is when the game opens them (port/common/content/game/ce_map_checks.c).
 
 Everything is little-endian and written in one order, so the same inputs
 make the same bytes.

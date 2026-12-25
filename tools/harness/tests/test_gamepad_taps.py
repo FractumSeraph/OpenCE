@@ -41,7 +41,7 @@ NEGATIVE_CONTROLS = {
 def generated(fault=None):
     platform = read("port/linux/src/sdl_platform.c")
     platform_header = read("port/linux/src/sdl_platform.h")
-    inputs = read("port/linux/src/xinput_sdl.c")
+    inputs = read("port/common/input/host/xinput_sdl.c")
     config = re.search(r"^#define PLATFORM_GAMEPAD_TRIGGER_PRESSED [^\n]+", platform_header, re.M).group(0)
     config += "\n" + re.search(r"^#define GAMEPAD_PRESSES_COUNT [^\n]+", platform, re.M).group(0) + "\n"
     config += re.search(r"^#define GAMEPAD_TAP_PUMPS [^\n]+", platform, re.M).group(0) + "\n"
@@ -88,7 +88,7 @@ def test_the_game_reads_them():
     """The event pump records the presses and drops them on focus loss and removal; a gamepad's reading takes its
     taps once."""
     platform = read("port/linux/src/sdl_platform.c")
-    inputs = read("port/linux/src/xinput_sdl.c")
+    inputs = read("port/common/input/host/xinput_sdl.c")
     pump = function(platform, "platform_pump_events")
     assert "gamepad_pumps++;" in pump
     assert "gamepad_button_pressed(event.gbutton.which, event.gbutton.button)" in pump

@@ -38,7 +38,7 @@ NEGATIVE_CONTROLS = {
 
 def generated(fault=None, faulty_function=None):
     button = read("port/linux/game/touch_cinematic.c")
-    game = read("port/linux/game/touch_game.c")
+    game = read("port/common/input/game/touch_game.c")
     state = button[button.index("static struct\n{"):button.index("} touch_cinematic;") + len("} touch_cinematic;")]
     config = enum_with(button, "TOUCH_CINEMATIC_WIDTH") + "\n" + state + "\n"
     text = ""
@@ -67,7 +67,7 @@ def test_negative_control(control):
 def test_a_tap_presses_a_only_where_the_button_says():
     # touch_input.c presses A for a tap during a skippable cinematic only if the button takes it, and declares the
     # button's function with its definition's exact types (the web build's link refuses a mismatch)
-    touch = read("port/linux/src/touch_input.c")
+    touch = read("port/common/input/host/touch_input.c")
     assert "int touch_cinematic_tap(float x, float y);" in touch
     gamepad = function(touch, "touch_input_gamepad")
     assert "else if (output.clicks && touch_game_cinematic_skippable() && touch_cinematic_tap(x, y))" in gamepad

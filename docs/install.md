@@ -2,7 +2,7 @@
 
 New here? [Getting started](play/getting-started.md) has the short version.
 
-How to get the game, where it keeps your files, and which build to pick. The short version is on the [front page](../README.md#get-it).
+How to get the game, where it keeps your files, and which build to pick. The short version is on the [front page](../README.md#get-started).
 
 ## Download
 
@@ -21,6 +21,9 @@ Get the latest release from the [Releases page](https://github.com/ChupathingyCE
 | FreeBSD (64-bit) | `chupathingyce-freebsd64-release.zip` | FreeBSD 15 or later, amd64, with `pkg install sdl3`. See [port/unix/README.md](../port/unix/README.md). |
 
 The game checks for new releases when it starts and asks before updating. The Linux AppImage updates itself too: the new AppImage replaces the old file.
+
+RecompLauncher can install, update and start Chupathingy too. Every desktop
+download has a `recomplauncher.json` beside the game for it.
 The Windows and Linux builds are for x86 and x64 PCs; there are no ARM builds of
 the game for them yet.
 
@@ -49,11 +52,10 @@ Chupathingy doesn't include the game's maps, sounds or art. You need an Xbox
 disc image (`.iso` or `.xiso`) of Halo: Combat Evolved. Any region works.
 
 1. Start Chupathingy.
-2. The first time, the setup screen opens on **MAPS**. Pick **XBOX MAPS**,
-   then **ADD FROM MY DISC IMAGE**, and pick your image. (With the OpenGL
-   renderer, a Welcome screen asks instead: **COPY FROM MY XBOX DISC IMAGE**.)
+2. The first time, a Welcome screen (**ADD YOUR MAPS**) opens. Pick
+   **COPY FROM MY XBOX DISC IMAGE** and choose your image.
 3. It copies the disc's `maps` folder into `assets_halo/maps` (about 2 GB).
-   Then go to **PLAY**.
+   Then the game goes to **PLAY**.
 
 The same screen takes the Halo PC disc and the Custom Edition installer: see [docs/maps.md](maps.md#importing-at-first-start).
 

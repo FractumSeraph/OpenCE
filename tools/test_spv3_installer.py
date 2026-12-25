@@ -34,7 +34,7 @@ RELEASE = ROOT / "tools/tests/host_fuzz/spv3_release/seeds/test_release.zip"
 SOURCES = [
 	"port/linux/src/spv3_installer.c",
 	"port/linux/src/posix_files.c",
-	"port/linux/game/content_sha256.c",
+	"port/common/content/game/content_sha256.c",
 	"port/third_party/zlib/adler32.c",
 	"port/third_party/zlib/crc32.c",
 	"port/third_party/zlib/inffast.c",

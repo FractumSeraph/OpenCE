@@ -95,7 +95,7 @@ void host_touch_scene(int scene)
 	__atomic_store_n(&web_shared[_web_touch_scene], scene, __ATOMIC_RELAXED);
 }
 
-/* the game control on each controller button (port/linux/game/touch_game.c),
+/* the game control on each controller button (port/common/input/game/touch_game.c),
 which name the overlay's buttons */
 void host_touch_bindings(const int32_t *controls)
 {

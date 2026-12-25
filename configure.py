@@ -114,20 +114,13 @@ parser.add_argument(
     "up for itself",
 )
 parser.add_argument(
-    "--ark",
-    action=argparse.BooleanOptionalAction,
-    default=False,
-    help="the 32-bit Linux desktop build (ninja linux): Project Ark, an early mode (HALO_ARK; "
-    "port/linux/game/ark_mode.c and port/linux/game/ark), built in only with --ark; without it every unit "
-    "is as it is without the mode",
-)
-parser.add_argument(
     "--halo2",
     action=argparse.BooleanOptionalAction,
     default=False,
-    help="the Linux and macOS desktop builds and the 64-bit dedicated servers: Project Ark's Halo 2 mode, an early look (HALO_HALO2; "
-    "port/linux/game/halo2_mode.c and port/linux/game/halo2), built in only with --halo2 and never with "
-    "--ark; without it every unit is as it is without the mode",
+    help="the 64-bit desktop builds, the 64-bit Android app (android64) and the 64-bit dedicated servers: Project Ark's "
+    "Halo 2 and Halo 3 modes, an early look (HALO_HALO2; "
+    "port/linux/game/halo2_mode.c and port/linux/game/halo2), built in only with --halo2; "
+    "without it every unit is as it is without the mode",
 )
 parser.add_argument(
     "--packaged",
@@ -180,12 +173,12 @@ parser.add_argument(
 parser.add_argument(
     "--android-ndk",
     type=str,
-    help="Android NDK for `ninja android` and `ninja android64` (default: ANDROID_NDK_HOME, or the newest under the Android SDK)",
+    help="Android NDK for `ninja android`, `ninja android64`, `ninja android32` and the Switch port's guest (default: ANDROID_NDK_HOME, or the newest under the Android SDK)",
 )
 parser.add_argument(
     "--android-guest-cc",
     type=str,
-    help="clang with the arm64_32 target for the Android guest (default: clang)",
+    help="clang with the arm64_32 target for the older Android build's and the Switch port's ILP32 guest (default: clang)",
 )
 parser.add_argument(
     "--web-emcc",
@@ -262,8 +255,6 @@ try:
     check_profile_options(args.profile, args.pgo)
 except ValueError as error:
     parser.error(str(error))
-if args.ark and args.halo2:
-    parser.error("--ark and --halo2 are two builds of Project Ark's mode: pick one")
 
 # (a release's build updates itself, so it must check the updates'
 # signatures: never one whose update keys are all zero)
@@ -282,7 +273,6 @@ sln = SimpleNamespace(
     web_cc=args.web_cc,
     console_limits=args.console_limits,
     window_rebase=args.window_rebase,
-    ark=args.ark,
     halo2=args.halo2,
     packaged=args.packaged,
     port_lto=args.lto,

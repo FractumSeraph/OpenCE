@@ -4,7 +4,7 @@ TOUCH_CINEMATIC.C (test)
 The touchscreen's skip button during a cinematic, real code over a fake
 screen: port/linux/game/touch_cinematic.c draws it (SKIP, or in network co-op
 VOTED once this machine has voted) where the touch controls would show and
-says whether a tap presses A, and port/linux/game/touch_game.c says whether
+says whether a tap presses A, and port/common/input/game/touch_game.c says whether
 a cinematic can be skipped, or voted to skip by a network co-op client.
 test_touch_cinematic.py takes the constants and the state (config.inc) and
 the code (under_test.inc).

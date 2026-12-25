@@ -245,7 +245,7 @@ def test_bits_match_bitmaps_c():
 
 
 def test_repairs_log_reduced_only_when_any():
-    text = (ROOT / "port" / "linux" / "game" / "ce_repairs.c").read_text()
+    text = (ROOT / "port" / "common" / "content" / "game" / "ce_repairs.c").read_text()
     log = re.search(r"static void ce_repairs_log\(.*?\n\}", text, re.S).group(0)
     assert re.search(r"if \(counts->bitmaps_reduced > 0\)\s*snprintf\(reduced", log)
     assert "without their top levels" not in log.split("error(_error_silent")[1]
@@ -255,5 +255,5 @@ def test_setting_is_the_xbox_s():
     text = (ROOT / "port" / "linux" / "src" / "port_config.c").read_text()
     assert re.search(r'\{ "console\.ce_reduce_bitmaps", _config_boolean, "true", NULL, _environment_value, '
                      r'_platform_xbox,', text)
-    repairs = (ROOT / "port" / "linux" / "game" / "ce_repairs.c").read_text()
+    repairs = (ROOT / "port" / "common" / "content" / "game" / "ce_repairs.c").read_text()
     assert 'platform_ce_alias && config_boolean("console.ce_reduce_bitmaps")' in repairs

@@ -2,7 +2,7 @@
 /*
 MAP_INDEX_TEST_UNIT.C
 
-port/linux/src/map_index.c for map_repo_test.c, with map_index_parse
+port/common/content/host/map_index.c for map_repo_test.c, with map_index_parse
 (map_repo_test_units.h).
 */
 

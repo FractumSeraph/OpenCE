@@ -56,7 +56,7 @@ NEGATIVE_CONTROLS = {
 
 
 def generated(fault=None, faulty_function=None):
-    source = read("port/linux/game/ce_hud.c")
+    source = read("port/common/content/game/ce_hud.c")
     checks_header = read("port/linux/game/ce_map_checks.h")
     config = enum_with(checks_header, "CE_IMAGE_TAG_CACHE_BASE") + "\n"
     # (the tag cache's size: ChupathingyCE's macro, Custom Edition's own here,
@@ -97,7 +97,7 @@ def generated(fault=None, faulty_function=None):
     for name in ("ce_read_short", "ce_write_short"):
         text += function(checks_header, name) + "\n"
     for name in FUNCTIONS:
-        code = function(read("port/linux/game/ce_map_checks.c") if name == "ce_range_within" else source, name)
+        code = function(read("port/common/content/game/ce_map_checks.c") if name == "ce_range_within" else source, name)
         if fault and name == faulty_function:
             code = mutated(code, *fault)
         text += code + "\n"

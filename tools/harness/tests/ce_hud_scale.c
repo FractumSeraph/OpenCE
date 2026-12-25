@@ -2,7 +2,7 @@
 /*
 CE_HUD_SCALE.C (test)
 
-The real Custom Edition HUD conversion of port/linux/game/ce_hud.c: which
+The real Custom Edition HUD conversion of port/common/content/game/ce_hud.c: which
 placements are drawn at half their scale (Halo PC's high resolution scale
 flag, and a bitmap's half HUD scale or force HUD high resolution scale
 flags: ChupathingyCE's, a placement given the bitmap it draws), numbers

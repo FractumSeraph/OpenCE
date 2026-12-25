@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = (ROOT / "port/linux/include/halo_keyboard.h").read_text(encoding="utf-8")
-INPUT = (ROOT / "port/linux/src/xinput_sdl.c").read_text(encoding="utf-8")
+INPUT = (ROOT / "port/common/input/host/xinput_sdl.c").read_text(encoding="utf-8")
 
 
 def plain(text):

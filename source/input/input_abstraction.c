@@ -379,7 +379,7 @@ static void keyboard_controls_update(
 #endif
 	}
 	{
-		/* port: the touch controls' stick (port/linux/src/xinput_sdl.c)
+		/* port: the touch controls' stick (port/common/input/host/xinput_sdl.c)
 		moves the player whatever the profile's sticks do, as the keys do */
 		extern int halo_linux_touch_move(short controller_index, real *forward, real *strafe);
 		real forward;

@@ -2,7 +2,7 @@
 GAMEPAD_TAPS.C (test)
 
 A controller's taps (port/linux/src/sdl_platform.c's gamepad presses, which
-its event pump records, read by port/linux/src/xinput_sdl.c's
+its event pump records, read by port/common/input/host/xinput_sdl.c's
 gamepad_button_down and gamepad_trigger): a button or trigger pressed and let
 go of between two readings is seen at the next reading once, and not held at
 the one after; each gamepad's are its own; a removed gamepad's and those the

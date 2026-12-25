@@ -9,7 +9,7 @@ import pytest
 
 from tools.harness import CHECK_FAILED, build, enum_with, function, mutated, read, run
 
-CE_HUD = "port/linux/game/ce_hud.c"
+CE_HUD = "port/common/content/game/ce_hud.c"
 HUD_WEAPON = "source/interface/hud_weapon.c"
 
 

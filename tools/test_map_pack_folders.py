@@ -1,5 +1,5 @@
 """The map packs' folders the setup screen's "Make the folders" makes (#1881,
-port/linux/src/map_pack_folders.c): maps_cex, maps_spv3, maps_mcc and maps_os, each
+port/common/content/host/map_pack_folders.c): maps_cex, maps_spv3, maps_mcc and maps_os, each
 with a README.txt, in a scratch folder (port/linux/tests/
 map_pack_folders_test.c, built with the build machine's C compiler and the
 file helpers of port/linux/src/posix_files.c, so anywhere but Windows).

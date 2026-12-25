@@ -2,7 +2,7 @@
 MODS-WORKER.JS
 
 Copies a mod into the site's Origin Private File System, where the game
-finds it (/data/mods/<its folder>: port/linux/src/port_mods.c, docs/mods.md),
+finds it (/data/mods/<its folder>: port/common/content/host/port_mods.c, docs/mods.md),
 from the folder the player chose: its mod.toml and its tags folder of Halo PC
 tag files (the rest of the folder is not the game's). It runs in a Worker,
 which can write with synchronous OPFS access handles, and replaces a mod of

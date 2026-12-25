@@ -1385,8 +1385,9 @@ static short h2vd_definition_from_level(long definition_index)
 	if ((list = tag_loaded('str#', name)) == NONE || !(strings = (struct string_list *)tag_get('str#', list)) || strings->strings.count < 2)
 		return NONE;
 	entry = TAG_BLOCK_GET_ELEMENT(&strings->strings, 1, struct string_list_entry);
-	/* (port, this fork: malloc, not calloc: free here is cseries.h's, which
-	knows only what its malloc gave) */
+	/* (malloc, the game's, as free is: calloc is the C library's, which the
+	game's free refuses; h2_vehicle_damage_definitions_clear frees these
+	with h2_vehicle_damage_define's) */
 	if (!(d = malloc(sizeof(*d))))
 		return NONE;
 	memset(d, 0, sizeof(*d));

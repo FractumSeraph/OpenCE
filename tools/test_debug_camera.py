@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIRECTOR = ROOT / "source" / "camera" / "director.c"
 PLAYER_CONTROL = ROOT / "source" / "game" / "player_control.c"
 HS = ROOT / "source" / "hs" / "hs.c"
-XINPUT = ROOT / "port" / "linux" / "src" / "xinput_sdl.c"
+XINPUT = ROOT / "port" / "common" / "input" / "host" / "xinput_sdl.c"
 XBOX_FILES = ROOT / "port" / "linux" / "src" / "xbox_files.c"
 FEATURES = ROOT / "port" / "linux" / "include" / "halo_port_features.h"
 

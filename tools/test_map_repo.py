@@ -1,5 +1,5 @@
 """Chupathingy maps (maps.chupathingy.org), the game's side: the signed index
-and mirror list read (port/linux/src/map_index.c) and the client that
+and mirror list read (port/common/content/host/map_index.c) and the client that
 refreshes them and downloads from the mirrors (map_repo.c), built by
 themselves with a test's keys (port/linux/tests/map_repo_test.c) and held
 to documents written here as the map repository writes them (its
@@ -120,7 +120,7 @@ def driver(keys, tmp_path_factory):
     sanitizers = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"] if sys.platform != "win32" else []
     # (the units with the test's copies of what ChupathingyCE removed:
     # map_repo_test_units.h)
-    sources = [DRIVER, DRIVER.parent / "map_index_test_unit.c", DRIVER.parent / "map_repo_test_unit.c", SRC / "playlist_manifest.c", ROOT / "port/linux/game/content_sha256.c",
+    sources = [DRIVER, DRIVER.parent / "map_index_test_unit.c", DRIVER.parent / "map_repo_test_unit.c", SRC / "playlist_manifest.c", ROOT / "port/common/content/game/content_sha256.c",
                MONOCYPHER / "monocypher.c", MONOCYPHER / "monocypher-ed25519.c"]
     command = [cc, "-std=c11", "-D_DEFAULT_SOURCE", "-Wall", "-Wextra", "-Werror", "-O1", "-g",
                f"-DHALO_MAPS_TEST_KEY={primary}", f"-DHALO_MAPS_TEST_RECOVERY_KEY={recovery}",

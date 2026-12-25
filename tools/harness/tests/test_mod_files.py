@@ -13,8 +13,8 @@ from harness import CHECK_FAILED, build, constant, function, mutated, read, run,
 CASES = ["keys", "bounds", "formats", "long-formats", "channel-order"]
 
 SOURCES = {
-    "port/linux/src/port_mods.c": ["lower", "key_hash", "key_make", "names_equal", "channel_order_xbox"],
-    "port/linux/game/mods.c": ["mods_in_file"],
+    "port/common/content/host/port_mods.c": ["lower", "key_hash", "key_make", "names_equal", "channel_order_xbox"],
+    "port/common/content/game/mods.c": ["mods_in_file"],
     "port/linux/game/mod_strings.c": ["character_get", "character_in", "format_conversions", "formats_match"],
 }
 

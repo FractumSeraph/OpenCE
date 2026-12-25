@@ -30,7 +30,7 @@ class LoadingChantTests(unittest.TestCase):
         # (port, this fork: the fixture's IMA ADPCM step, ChupathingyCE's
         # content_audio.c, from where this copy is built)
         types = types.replace('"../../../port/linux/game/content_audio.c"',
-                              '"' + (ROOT / "port/linux/game/content_audio.c").as_posix() + '"')
+                              '"' + (ROOT / "port/common/content/game/content_audio.c").as_posix() + '"')
         implementation = backend[backend.index("#define OUTPUT_RATE"):backend.index("/* ---------- output")]
         buffers = backend[backend.index("/* ---------- buffers"):]
         game = (ROOT / "source/interface/progress_bar.c").read_text()

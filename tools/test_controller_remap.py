@@ -177,7 +177,7 @@ int main(void) {
 
 
 def test_disabled_matches_original_sdl_merge(tmp_path):
-    original = (ROOT / 'port/linux/src/xinput_sdl.c').read_text()
+    original = (ROOT / 'port/common/input/host/xinput_sdl.c').read_text()
     run_c(tmp_path, COMMON + POLICY + INPUT + r'''
 typedef int BOOL;
 typedef short SHORT;
@@ -564,7 +564,7 @@ int main(void) {
 
 def test_chat_owner_identity_and_per_port_hold_over(tmp_path):
     chat=(ROOT/'port/linux/game/network_chat.c').read_text()
-    xinput=(ROOT/'port/linux/src/xinput_sdl.c').read_text()
+    xinput=(ROOT/'port/common/input/host/xinput_sdl.c').read_text()
     code=COMMON+POLICY+INPUT+r'''
 #define NONE -1
 #define TRUE 1

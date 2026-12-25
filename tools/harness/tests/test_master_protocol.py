@@ -250,7 +250,7 @@ def crypto_includes():
         # (p2p_crypto.c's SHA-256 is ChupathingyCE's one, content_sha256.c: compiled first, its headers beside it)
         ("content_sha256.h", read("port/linux/game/content_sha256.h")),
         ("mcc_sha256.h", read("port/linux/game/mcc_sha256.h")),
-        ("p2p_crypto.inc", read("port/linux/game/content_sha256.c") + "\n" +
+        ("p2p_crypto.inc", read("port/common/content/game/content_sha256.c") + "\n" +
          read("port/linux/src/p2p_crypto.c").replace('#include "../game/content_sha256.h"', '#include "content_sha256.h"')),
         ("jsmn.h", read("port/third_party/jsmn/jsmn.h")),
         ("server_json.h", read("port/linux/src/server_json.h")),

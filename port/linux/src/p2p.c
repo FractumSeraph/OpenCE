@@ -4824,6 +4824,10 @@ static void *upnp_thread(void *unused)
 	posix_ulong address = 0;
 	unsigned short external_port = 0;
 	char error[160] = "";
+	/* (the last refusal said, under the lock: said once while the answer
+	stays the same, as a server asks again each time it hosts and its log
+	had the same line every game) */
+	static char said[160];
 	int forwarded;
 
 	(void)unused;
@@ -4853,11 +4857,16 @@ static void *upnp_thread(void *unused)
 		}
 		p2p.upnp_forwarded = 1;
 		p2p.upnp_status = _upnp_forwarded;
+		said[0] = 0;
 		p2p_candidate_ipv4(&p2p.upnp_candidate, address, external_port);
 	}
 	else if (!p2p.upnp_forwarded)
 	{
-		platform_log("Internet play: UPnP: %s", error);
+		if (strcmp(said, error))
+		{
+			platform_log("Internet play: UPnP: %s", error);
+			snprintf(said, sizeof(said), "%s", error);
+		}
 		p2p.upnp_status = strstr(error, "no UPnP router") ? _upnp_no_router : _upnp_refused;
 	}
 	pthread_mutex_unlock(&p2p_lock);

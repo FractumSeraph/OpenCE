@@ -8,7 +8,7 @@ from harness import build,read,enum_with,function,mutated,run,CHECK_FAILED
 def generated(fault=None):
     enums=enum_with(read('port/linux/game/network_host_policy.h'),'_shield_effects_stock')+'\n'
     policy=enums+re.sub(r'^#include "[^"\n]+"\n','',read('port/linux/game/network_host_policy.c'),flags=re.M)
-    input_source=read('port/linux/src/xinput_sdl.c')
+    input_source=read('port/common/input/host/xinput_sdl.c')
     # (this fork: xinput_sdl.c asks network_distributed.c's copy of the host's
     # policy, network_aim_assist_blocked, which the same message 90 sets as it
     # sets network_aim_assist.c's; here it is network_aim_assist.c's, and the

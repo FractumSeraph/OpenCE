@@ -1179,6 +1179,18 @@ short hs_runtime_port_scenario_boolean(
 	return (boolean)hs_global_evaluate(designator)!=FALSE;
 }
 
+long hs_runtime_executing_expression(
+	void)
+{
+	struct hs_stack_frame *frame;
+
+	if (hs_runtime_globals.executing_thread_index == NONE)
+		return NONE;
+	frame = hs_thread_get(hs_runtime_globals.executing_thread_index)->stack;
+
+	return frame ? frame->expression_index : NONE;
+}
+
 boolean hs_runtime_thread_is_console(
 	long thread_index)
 {

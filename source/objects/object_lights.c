@@ -2474,11 +2474,23 @@ static void port_dynamic_lights_choose(
 	counted_most = MAX(counted_most, count);
 	if (counted_frames >= 300)
 	{
-		platform_log("lights: %.1f dynamic lights a frame (%ld the most), %.1f of them the first-person weapon's; %.1f let "
-			"go by display.dynamic_light_limit (%ld), %.1f more lit without their specular by "
-			"display.specular_light_limit (%ld)", (double)counted_dynamic / counted_frames, counted_most,
-			(double)counted_first_person / counted_frames, (double)counted_dropped / counted_frames, limit,
-			(double)counted_unshone / counted_frames, specular_limit);
+		/* port: not on a dedicated server, which draws nothing (its log had
+		this line every few seconds; port/linux/host/dedicated.c, in the
+		builds with the game browser) */
+#ifdef HALO_GAME_BROWSER
+		boolean dedicated_server_active(void);
+		boolean said = !dedicated_server_active();
+#else
+		boolean said = TRUE;
+#endif
+		if (said)
+		{
+			platform_log("lights: %.1f dynamic lights a frame (%ld the most), %.1f of them the first-person weapon's; "
+				"%.1f let go by display.dynamic_light_limit (%ld), %.1f more lit without their specular by "
+				"display.specular_light_limit (%ld)", (double)counted_dynamic / counted_frames, counted_most,
+				(double)counted_first_person / counted_frames, (double)counted_dropped / counted_frames, limit,
+				(double)counted_unshone / counted_frames, specular_limit);
+		}
 		counted_frames = counted_dynamic = counted_dropped = counted_unshone = counted_first_person = counted_most = 0;
 	}
 }
@@ -3297,6 +3309,7 @@ static void build_distant_lights(
 		object_light_ambient_base, 1.0f);
 	lighting->shadow_color.blue = PIN(1.0f - lighting->distant_lights[0].color.blue * 1.3f + ambient,
 		object_light_ambient_base, 1.0f);
+	HALO2({ /* port: on a Halo 2 level the shadow is cast along the lightmap's light at the object, as Halo 2's (h2_shadows.h); drawing only */ extern void h2_shadows_retail_direction(float *shadow_vector, float const *incident); h2_shadows_retail_direction(&lighting->shadow_vector.i, &radiosity_normal->i); })
 	HALO2_HOOK_OBJECT_TERMS(lighting, lightmap_color, radiosity_accuracy, diffuse_color, radiosity_normal); if (TEST_FLAG(flags, _distant_lighting_brighten_bit))
 	{
 		brighten_real_rgb_color(&lighting->ambient_color, 0.2f);

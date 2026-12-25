@@ -16,7 +16,7 @@ USERS = [
     ROOT / "port" / "linux" / "game" / "browser_screen.c",
     ROOT / "port" / "linux" / "game" / "menu_functions.c",
     ROOT / "port" / "linux" / "game" / "server_browser.c",
-    ROOT / "port" / "linux" / "game" / "map_families.c",
+    ROOT / "port" / "common" / "content" / "game" / "map_families.c",
     ROOT / "source" / "networking" / "network_client_manager.c",
 ]
 

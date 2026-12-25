@@ -1,5 +1,5 @@
 """Checks how a decoded sound is brought to half or twice its rate
-(port/linux/game/content_vorbis.c, ce_vorbis_resample and _piece): a 44.1 kHz
+(port/common/content/game/content_vorbis.c, ce_vorbis_resample and _piece): a 44.1 kHz
 mono sound played at 22.05 kHz, as the Xbox's mono channels play mono, or
 22.05 kHz Ogg Vorbis in a 44.1 kHz sound. content_vorbis.c is compiled alone with
 the build machine's C compiler, and test signals are put through it:
@@ -18,7 +18,7 @@ the build machine's C compiler, and test signals are put through it:
   with none still join without a step, and a tone keeps its shape up to
   the ends;
 - the mods folder's PCM sounds at 44.1 kHz mono go through the same filter
-  (port/linux/game/mod_sounds.c, samples_make);
+  (port/common/content/game/mod_sounds.c, samples_make);
 - a permutation's ends read alone (ce_vorbis_edges) are the full
   decode's, also for a stream whose last page gives another length.
 
@@ -257,7 +257,7 @@ int main(void)
 }
 """
 
-# samples_make (port/linux/game/mod_sounds.c), compiled with what it uses:
+# samples_make (port/common/content/game/mod_sounds.c), compiled with what it uses:
 # a 44.1 kHz mono PCM permutation (big-endian, as a tag file has it) of a
 # 1 kHz and a 15 kHz tone, made the 22.05 kHz the sound plays at
 MOD_HARNESS = r"""
@@ -404,7 +404,7 @@ def build(name, source):
         (folder / f"{name}.c").write_text(source, encoding="utf-8")
         binary = folder / name
         result = subprocess.run([cc, "-O2", "-DHALO_CUSTOM_EDITION", "-DHALO_MCC=0", "-I", str(ROOT / "port/third_party/stb"),
-                                 str(ROOT / "port/linux/game/content_vorbis.c"), str(folder / f"{name}.c"),
+                                 str(ROOT / "port/common/content/game/content_vorbis.c"), str(folder / f"{name}.c"),
                                  "-o", str(binary), "-lm"], capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(f"{name} does not compile:\n{result.stderr}")
@@ -425,7 +425,7 @@ def one(mode, a, b=0):
 
 def samples_make_source():
     """samples_make's text from mod_sounds.c, by its braces"""
-    text = (ROOT / "port/linux/game/mod_sounds.c").read_text(encoding="utf-8")
+    text = (ROOT / "port/common/content/game/mod_sounds.c").read_text(encoding="utf-8")
     start = text.index("static byte *samples_make(")
     depth, index = 0, text.index("{", start)
     while True:

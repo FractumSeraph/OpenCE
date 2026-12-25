@@ -8,7 +8,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "port" / "linux" / "include" / "halo_xbox_pad_buttons.h"
-SOURCE = ROOT / "port" / "linux" / "src" / "xinput_sdl.c"
+SOURCE = ROOT / "port" / "common" / "input" / "host" / "xinput_sdl.c"
 
 
 def test_header_checks_the_pads(tmp_path):

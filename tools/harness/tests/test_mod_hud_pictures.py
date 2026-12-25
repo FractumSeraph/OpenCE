@@ -10,7 +10,7 @@ from harness import build, function, read, run  # noqa: E402
 
 @pytest.mark.parametrize("case", ["owner", "reload", "fit", "budget"])
 def test_mod_hud_pictures(case):
-    files = read("port/linux/src/port_mods.c")
+    files = read("port/common/content/host/port_mods.c")
     bitmaps = read("port/linux/game/mod_bitmaps.c")
     hud = read("port/linux/src/hud_hires.c")
     code = function(files, "key_hash") + function(files, "port_mods_file_sibling")

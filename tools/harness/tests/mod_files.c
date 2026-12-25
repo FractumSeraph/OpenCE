@@ -3,9 +3,9 @@ MOD_FILES.C (test)
 
 The real checks that stand between a mod's files and the game: the keys a
 map's tag names are looked up by in the mods' files
-(port/linux/src/port_mods.c), mod.toml's channel_order (port_mods.c), the
+(port/common/content/host/port_mods.c), mod.toml's channel_order (port_mods.c), the
 bounds of a tag file's counts and offsets
-(port/linux/game/mods.c), and the comparison that keeps a mod's string from
+(port/common/content/game/mods.c), and the comparison that keeps a mod's string from
 being printed as a format that reads arguments the game does not pass
 (port/linux/game/mod_strings.c): test_mod_files.py takes the code
 (under_test.inc).

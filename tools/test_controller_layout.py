@@ -1,4 +1,4 @@
-"""Check the controller's layouts (port/linux/src/controller_layout.c) and
+"""Check the controller's layouts (port/common/input/host/controller_layout.c) and
 where they are kept.
 
 - the unit's own tests (port/linux/tests/controller_layout_test.c): the
@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_port_config  # noqa: E402
 
-UNIT = ROOT / "port/linux/src/controller_layout.c"
+UNIT = ROOT / "port/common/input/host/controller_layout.c"
 
 
 def compiler(preferred=None):

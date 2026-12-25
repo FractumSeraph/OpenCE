@@ -5,7 +5,7 @@ The on-screen touch controls between the overlay and the game. The overlay
 (app/.../TouchControls.java) is an Android view over SDL's surface: it
 hands its stick, buttons, view swipes and gyroscope turns over JNI on the UI
 thread, and the game reads them through host imports when it reads port 0's
-controller (port/linux/src/touch_input.c). The game hands back what the
+controller (port/common/input/host/touch_input.c). The game hands back what the
 overlay needs to know: whether it is in a game with no menu or cinematic up
 and the input.touch_controls setting (host_touch_scene), the profile's
 button mapping, which names the buttons (host_touch_bindings), and how hard
@@ -239,7 +239,7 @@ int host_touch_overlay_open(void)
 	return open;
 }
 
-/* the guest's, at every read of port 0: port/linux/src/touch_input.c's
+/* the guest's, at every read of port 0: port/common/input/host/touch_input.c's
 _touch_scene_* bits */
 void host_touch_scene(int scene)
 {
@@ -247,7 +247,7 @@ void host_touch_scene(int scene)
 }
 
 /* the guest's, when the profile's mapping changes: the game control on
-each of the 16 controller buttons (port/linux/game/touch_game.c) */
+each of the 16 controller buttons (port/common/input/game/touch_game.c) */
 void host_touch_bindings(const int32_t *controls)
 {
 	pthread_mutex_lock(&touch_lock);

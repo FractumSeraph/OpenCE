@@ -635,7 +635,7 @@ SCREENS = {
 # of the game's own text): Network Setup's PRIVACY Discord Account.
 
 
-# the controller's sticks' dead zones (port/linux/src/xinput_sdl.c's
+# the controller's sticks' dead zones (port/common/input/host/xinput_sdl.c's
 # halo_stick_dead_range): OpenCE's screen of its own, config.toml's, for
 # every profile; Controls Setup's controller settings open it
 # (CONTROLLER_LINKS). The game's own, about 27%, first, then 0% to 50% in
@@ -770,7 +770,7 @@ CONTROLLER_LINKS = [
                  NOT_CONSOLE),
 ]
 
-# the controller's GYRO page (gyro aiming: port/linux/src/gyro_aim.c, the
+# the controller's GYRO page (gyro aiming: port/common/input/host/gyro_aim.c, the
 # input.gyro_* settings), the desktop's and Android's. The Switch's port has
 # its own page (its tools/switch_menus.py adds GYRO to CONTROLLER_PAGES and
 # its rows), so this one is left out when CONTROLLER_PAGES has GYRO already
@@ -1841,7 +1841,7 @@ def multiplayer_files() -> dict:
     return {MODS.replace("/", ".") + ".xml": head + _mods() + ["</menus>", ""]}
 
 
-# ---------- the mods (port/linux/game/mods.c, docs/mods.md): the main menu's
+# ---------- the mods (port/common/content/game/mods.c, docs/mods.md): the main menu's
 # MODS, which opens the list of the mods folder's mods, in their load order,
 # each turned on or off and moved up or down (menu_functions.c's "port mods"
 # functions)

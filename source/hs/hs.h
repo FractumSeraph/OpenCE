@@ -227,6 +227,10 @@ short hs_runtime_port_scenario_boolean(
 not a map's own script or global (hs_runtime.c) */
 boolean hs_runtime_thread_is_console(
 	long thread_index);
+/* port: the expression the running script evaluates now (a function's
+call while its function runs), NONE when no script runs (hs_runtime.c) */
+long hs_runtime_executing_expression(
+	void);
 char const *hs_runtime_get_executing_thread_name(
 	void);
 /* port: a map's own script global by its name, its value's place (Lua's

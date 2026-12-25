@@ -64,6 +64,23 @@ enum
 };
 enum { _h3o_page_main, _h3o_page_general, _h3o_page_bots };
 
+/* XBOX LIVE's rows: the game list's Halo 3 games, as the basic front end's ONLINE GAMES lists them (h3_menu_basic.c) -
+Delta, this port's network, under the 360's Xbox LIVE */
+enum { H3O_ONLINE_GAMES = 16 };
+struct h3o_online
+{
+	char invite[80];
+	short bots;
+	boolean closed;
+	/* (it has a password: joined once the password line's opens its invite) */
+	boolean locked;
+	/* (its files when not this copy's: the line saying so; or, with those files here too under their own pick, that
+	pick and its line - browser.h's browser_files_differ, browser_files_switch) */
+	char files_differ[200];
+	char files_pick[16];
+	char files_switch[48];
+};
+
 static struct
 {
 	boolean set;
@@ -73,6 +90,9 @@ static struct
 	short sub;
 	long score[H3O_GAMES];
 	boolean teams[H3O_GAMES];
+	/* the type's built-in variant picked, where it is one the level's own settings say how to play (h3_gametypes.c):
+	its place in the type's list - Slayer's ROCKETS 2 and ELIMINATION 3, Capture the Flag's ONE FLAG 1; 0: none */
+	short built_in[H3O_GAMES];
 	short time_limit;
 	boolean no_friendly_fire;
 	/* OPTIONS' rows for the game: its page's */
@@ -80,9 +100,22 @@ static struct
 	short row_count;
 	short page;
 	boolean forge;
-	/* SYSTEM LINK GAMES' rows */
-	struct h3_net_listed listed[9];
+	/* SYSTEM LINK GAMES' rows (XBOX LIVE's: the game list's games, the same rows made of them) */
+	struct h3_net_listed listed[H3O_ONLINE_GAMES];
 	long listed_count;
+	/* XBOX LIVE: the list opened from SELECT NETWORK MODE's XBOX LIVE (its rows the game list's); the lobby's game joined
+	there or by an invite (NETWORK: XBOX LIVE); the line its row's description says after a join that failed */
+	boolean live_list, live;
+	struct h3o_online online[H3O_ONLINE_GAMES];
+	unsigned long online_at;
+	char live_note[200];
+	short live_note_row;    /* (the row it is said on; NONE: every row's) */
+	/* (the list was opened again to say why a lobby's game is gone: h3o_live_gone) */
+	boolean live_gone_said;
+	/* (XBOX LIVE GAMES: a locked row's password being typed, in its description) */
+	struct h3_net_password password;
+	boolean live_reached;   /* (the joined game's lobby heard: its map) */
+	unsigned long live_join_asked;
 	/* LOCAL's START GAME: the game hosted, its start asked for once this machine's player and the bots are in */
 	boolean start_pending;
 	unsigned long start_asked;
@@ -106,8 +139,8 @@ static char const *h3o_variant(short game)
 {
 	switch (game)
 	{
-	case 0: return h3o.teams[0] ? "team_slayer" : "slayer";
-	case 1: return "ctf";
+	case 0: return h3o.built_in[0] == 2 ? "rockets" : h3o.built_in[0] == 3 ? "elimination" : h3o.teams[0] ? "team_slayer" : "slayer";
+	case 1: return h3o.built_in[1] == 1 ? "one_flag" : "ctf";
 	case 2: return h3o.teams[2] ? "team_oddball" : "oddball";
 	case 3: return h3o.teams[3] ? "team_king" : "king";
 	case 4: return "bomb";
@@ -121,6 +154,8 @@ static char const *h3o_variant(short game)
 
 static boolean h3o_team_game(short game)
 {
+	if (game == 0 && h3o.built_in[0])
+		return h3o.built_in[0] == 3;
 	return game == 1 || game == 4 || game == 5 || game == 7 || game == 8 || (game >= 0 && game < H3O_GAMES && h3o.teams[game]);
 }
 
@@ -340,6 +375,8 @@ static void h3o_change(short row, short delta)
 		/* (as Halo 3's OPTIONS: the score to win kept - Xenia's TEAM KING OF THE HILL turned DISABLED keeps 150; the
 		variant picked in SELECT GAME TYPE sets the default, h3_menu.c) */
 		h3o.teams[game] = (boolean)!h3o.teams[game];
+		/* (a built-in variant's teams are its own: the plain game type from here) */
+		h3o.built_in[game] = 0;
 		break;
 	case _h3o_time_limit:
 		count = (short)NUMBEROF(h3o_time_limits);
@@ -369,9 +406,252 @@ static void h3o_change(short row, short delta)
 }
 
 /* SYSTEM LINK GAMES' rows: the games heard, again each frame */
+static void h3o_online_fill(void);
+
+/* while XBOX LIVE GAMES is up the hosts' public listings are followed, as this engine's own game list follows them
+(browser.h): a game with a password is heard there alone - the list never has it - and listed locked */
+static void h3o_online_follow(boolean on)
+{
+#if defined(HALO_GAME_BROWSER)
+	static boolean following;
+
+	if (following != on)
+	{
+		following = on;
+		browser_follow_listings(on);
+	}
+#else
+	(void)on;
+#endif
+}
+
 static void h3o_browser_fill(void)
 {
-	h3o.listed_count = h3_net_games(h3o.listed, (long)NUMBEROF(h3o.listed));
+	if (h3o.live_list)
+		h3o_online_fill();
+	else
+		h3o.listed_count = h3_net_games(h3o.listed, (long)NUMBEROF(h3o.listed));
+}
+
+/* XBOX LIVE's rows, each second: the game list's games this copy plays as its own title - those on a Halo 3
+multiplayer map of its files -, as the basic front end's ONLINE GAMES (the same games, the same lines); the players
+counted without the bots, which the description says apart */
+static void h3o_online_fill(void)
+{
+#if defined(HALO_GAME_BROWSER)
+	static struct browser_game games[BROWSER_MAXIMUM_GAMES];
+	unsigned long now = system_milliseconds();
+	int count, k;
+
+	if (h3o.online_at && now - h3o.online_at < 1000)
+		return;
+	h3o.online_at = now | 1;
+	h3o.listed_count = 0;
+	count = browser_get_games(games, BROWSER_MAXIMUM_GAMES);
+	for (k = 0; k < count && h3o.listed_count < H3O_ONLINE_GAMES; k++)
+	{
+		struct h3_net_listed *row = &h3o.listed[h3o.listed_count];
+		struct h3o_online *online = &h3o.online[h3o.listed_count];
+		char const *file = strrchr(games[k].map, '\\'), *pick;
+		long c;
+
+		if ((games[k].version & TITLES_CLOSED_VERSION) || !browser_game_shown(&games[k]) ||
+			!halo2_mode_multiplayer_map(games[k].map))
+			continue;
+		memset(row, 0, sizeof(*row));
+		memset(online, 0, sizeof(*online));
+		snprintf(online->invite, sizeof(online->invite), "%s", games[k].invite);
+		for (c = 0; c < (long)sizeof(row->leader) - 1 && c < BROWSER_NAME_LENGTH && games[k].name[c]; c++)
+			row->leader[c] = games[k].name[c] >= 32 && games[k].name[c] < 127 ? (char)games[k].name[c] : '?';
+		if (!row->leader[0])
+			snprintf(row->leader, sizeof(row->leader), "Halo 3");
+		snprintf(row->map, sizeof(row->map), "%s", file ? file + 1 : games[k].map);
+		row->engine = games[k].engine;
+		/* (a host's public listing says its bots among its players; the game list counts people alone - a server
+		waiting with its bots is "0" there - and its roster names the bots too) */
+		online->bots = (short)(games[k].bots > 0 && games[k].bots <= games[k].players ? games[k].bots : 0);
+		row->players = (short)(games[k].players - online->bots);
+		if (!online->bots && games[k].roster_count > games[k].players)
+			online->bots = (short)(games[k].roster_count - games[k].players);
+		/* (Halo 3's games hold 16 players: this engine advertises its own most) */
+		row->maximum = (short)(games[k].maximum_players > 16 ? 16 : games[k].maximum_players);
+		online->closed = games[k].joins_locked;
+		online->locked = games[k].locked;
+		browser_files_differ(&games[k], TITLE_HALO3, online->files_differ, (int)sizeof(online->files_differ));
+		pick = browser_files_switch(&games[k], TITLE_HALO3, online->files_switch, (int)sizeof(online->files_switch));
+		snprintf(online->files_pick, sizeof(online->files_pick), "%s", pick ? pick : "");
+		row->open = !online->closed;
+		row->compatible = !online->files_differ[0];
+		h3o.listed_count++;
+	}
+#else
+	h3o.listed_count = 0;
+#endif
+}
+
+#if defined(HALO_GAME_BROWSER)
+/* a row's game joined by its invite - the row's own, or the one its password opened */
+static boolean h3o_online_join_invite(short row, char const *invite)
+{
+	struct h3o_online const *online = &h3o.online[row];
+	boolean halo2_mode_join_invite(char const *link, int open);
+
+	/* (on the other set of Halo 3's files, which this copy has too: started again in that set's pick, which joins it) */
+	if (online->files_pick[0])
+	{
+		platform_log("h3 menu: xbox live: joining the listed game \"%s\" with the %s pick", h3o.listed[row].leader, online->files_pick);
+		snprintf(h3o.live_note, sizeof(h3o.live_note), "%s", online->files_switch);
+		if (halo2_mode_switch_to_files(online->files_pick, invite, 0))
+			return TRUE;
+		snprintf(h3o.live_note, sizeof(h3o.live_note), "That game could not be joined.");
+		return FALSE;
+	}
+	platform_log("h3 menu: xbox live: joining the listed game \"%s\"", h3o.listed[row].leader);
+	if (!halo2_mode_join_invite(invite, 0))
+	{
+		snprintf(h3o.live_note, sizeof(h3o.live_note), "That game could not be joined.");
+		return FALSE;
+	}
+	snprintf(h3o.live_note, sizeof(h3o.live_note), "Joining the game...");
+	h3o.live_join_asked = system_milliseconds() | 1;
+	return TRUE;
+}
+#endif
+
+/* XBOX LIVE's A on a row: its game joined by its invite, as the basic front end's ONLINE GAMES joins one (the same
+refusals, the same lines); a game with a password asks for it first, in its description (A again tries it); the custom
+games lobby opens once the join has begun (h3_net_outside_join_take) */
+static boolean h3o_online_join(short row)
+{
+#if defined(HALO_GAME_BROWSER)
+	struct h3o_online const *online = row >= 0 && row < h3o.listed_count ? &h3o.online[row] : NULL;
+
+	h3o.live_gone_said = FALSE;
+	/* (the password typed: tried; it opens the game's invite, which joins it) */
+	if (h3o.password.on)
+	{
+		char code[80];
+		short locked;
+		int opened;
+		boolean joined = FALSE;
+
+		for (locked = 0; locked < h3o.listed_count && strcmp(h3o.online[locked].invite, h3o.password.invite); locked++)
+			;
+		opened = locked < h3o.listed_count ? h3_net_password_try(&h3o.password, code, sizeof(code)) : -1;
+		h3o.live_note_row = locked < h3o.listed_count ? locked : NONE;
+		h3o.live_note[0] = 0;
+		if (opened > 0)
+		{
+			joined = h3o_online_join_invite(locked, code);
+			memset(code, 0, sizeof(code));
+		}
+		else if (opened < 0)
+		{
+			h3_net_password_close(&h3o.password);
+			snprintf(h3o.live_note, sizeof(h3o.live_note), "That game is no longer listed.");
+			h3o.live_note_row = NONE;
+		}
+		return joined;
+	}
+	if (!online)
+		return FALSE;
+	h3o.live_note_row = row;
+	if (online->closed)
+	{
+		snprintf(h3o.live_note, sizeof(h3o.live_note), "That game takes no new players now.");
+		return FALSE;
+	}
+	if (online->files_differ[0])
+	{
+		snprintf(h3o.live_note, sizeof(h3o.live_note), "%s", online->files_differ);
+		return FALSE;
+	}
+	if (online->locked)
+	{
+		h3o.live_note[0] = 0;
+		h3_net_password_open(&h3o.password, online->invite);
+		platform_log("h3 menu: xbox live: the listed game \"%s\" has a password: asked for", h3o.listed[row].leader);
+		return TRUE;
+	}
+	return h3o_online_join_invite(row, online->invite);
+#else
+	(void)row;
+	return FALSE;
+#endif
+}
+
+/* whether SELECT NETWORK MODE offers XBOX LIVE: a build with the game list, from the custom games lobby (as System
+Link) */
+static boolean h3o_live_offered(void)
+{
+#if defined(HALO_GAME_BROWSER)
+	return h3m.depth >= 2 && h3m.stack[h3m.depth - 2] == _h3m_screen_lobby;
+#else
+	return FALSE;
+#endif
+}
+
+/* XBOX LIVE's description: Delta's line for the profile (who plays, their friends, the playlist), as Halo 2's XBOX LIVE
+says it (ark_halo3.c); not offered: why */
+static void h3o_live_description(wchar_t *out, long size)
+{
+#if defined(HALO_GAME_BROWSER)
+	if (h3o_live_offered())
+	{
+		struct ark_menu_live live;
+		char line[256];
+
+		/* (Halo 2's line's parts, one a line) */
+		ark_halo3_menu_live(player_models_first_profile(), &live);
+		snprintf(line, sizeof(line), "%s %s\n%s\n%s", live.player.delta ? "Signed in to Delta as" : "Playing as", live.player.name,
+			live.friends, live.playlist);
+		wide_from_ascii(out, size, line);
+		return;
+	}
+	wide_from_ascii(out, size, "Xbox LIVE is offered in Custom Games.");
+#else
+	wide_from_ascii(out, size, "Xbox LIVE is not offered here: play on System Link or Local.");
+#endif
+}
+
+static char const *h3o_engine_name(short engine);
+
+/* XBOX LIVE GAMES' description: the focused game's (its party leader - the server's name -, game, map, players and
+bots apart), its line when it can't be joined, or the line of a join just tried */
+static void h3o_online_description(short focus, wchar_t *out, long size)
+{
+	char made[384];
+
+	if (focus >= 0 && focus < h3o.listed_count)
+	{
+		struct h3_net_listed const *g = &h3o.listed[focus];
+		struct h3o_online const *online = &h3o.online[focus];
+		char password[3 * H3_NET_PASSWORD_LENGTH + 96];
+		char const *line = h3o.live_note[0] && (h3o.live_note_row == NONE || h3o.live_note_row == focus) ? h3o.live_note : online->closed ? "That game takes no new players now." :
+			online->files_differ[0] ? online->files_differ : online->files_switch[0] ? online->files_switch :
+			online->locked ? "This game has a password." : "";
+
+		/* (its password being typed: the line, and how - or that the last one was wrong) */
+		if (h3o.password.on && !strcmp(h3o.password.invite, online->invite))
+		{
+			char shown[3 * H3_NET_PASSWORD_LENGTH + 8];
+
+			h3_net_password_shown(&h3o.password, shown, sizeof(shown));
+			snprintf(password, sizeof(password), "Password: %s\n%s", shown, h3o.password.wrong ? "Wrong password. Try again." :
+				"Type it, or change each character with up and down.");
+			line = password;
+		}
+
+		snprintf(made, sizeof(made), "Party Leader: %s\nMode: Custom Game\nGame: %s\nPlayers: %d/%d", g->leader,
+			h3o_engine_name(g->engine), (int)g->players, (int)g->maximum);
+		if (online->bots > 0)
+			snprintf(made + strlen(made), sizeof(made) - strlen(made), "\nBots: %d", (int)online->bots);
+		if (line[0])
+			snprintf(made + strlen(made), sizeof(made) - strlen(made), "\n%s", line);
+	}
+	else
+		snprintf(made, sizeof(made), "%s", h3o.live_note[0] ? h3o.live_note : "No Halo 3 games on the game list.");
+	wide_from_ascii(out, size, made);
 }
 
 static char const *h3o_engine_name(short engine)
@@ -449,6 +729,8 @@ static char const *h3o_game_label(void)
 			"team_oddball" : !strcmp(joined.variant, "king") && joined.teams ? "team_king" : joined.variant;
 	else
 		variant = h3o_variant(h3m.game);
+	if (!strcmp(variant, "rockets") || !strcmp(variant, "elimination") || !strcmp(variant, "one_flag"))
+		return !strcmp(variant, "rockets") ? "Rockets" : !strcmp(variant, "elimination") ? "Elimination" : "One Flag";
 	return !strcmp(variant, "slayer") ? "Slayer" : !strcmp(variant, "team_slayer") ? "Team Slayer" : !strcmp(variant, "oddball") ? "Oddball" :
 		!strcmp(variant, "team_oddball") ? "Team Oddball" : !strcmp(variant, "king") ? "Crazy King" : !strcmp(variant, "team_king") ?
 		"Team King" : !strcmp(variant, "ctf") ? "Multi Flag" : !strcmp(variant, "bomb") ? "Assault" : !strcmp(variant, "territories") ?
@@ -480,15 +762,18 @@ static boolean h3o_system_link(void)
 }
 
 /* SELECT GAME TYPE's second column: whether this engine plays the type's built-in variant (its index) - the free for all
-and team ones of Slayer, Oddball, King of the Hill (CRAZY KING, TEAM KING), Multi Flag, Assault */
+and team ones of Slayer, Oddball, King of the Hill (CRAZY KING, TEAM KING), Multi Flag, Assault; and Slayer's ROCKETS and
+ELIMINATION and Capture the Flag's ONE FLAG, played by the level's own settings for them */
 static boolean h3o_variant_offered(short type, short variant)
 {
 	if (type < 0 || type >= (short)NUMBEROF(h3m_types) || h3m_types[type].game < 0)
 		return FALSE;
 	switch (h3m_types[type].game)
 	{
-	case 0: case 2: case 3: return variant == 0 || variant == 1;
-	case 1: case 4: case 5: case 6: case 7: case 8: return variant == 0;
+	case 0: return variant >= 0 && variant <= 3;
+	case 1: return variant == 0 || variant == 1;
+	case 2: case 3: return variant == 0 || variant == 1;
+	case 4: case 5: case 6: case 7: case 8: return variant == 0;
 	}
 	return FALSE;
 }

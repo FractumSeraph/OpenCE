@@ -40,11 +40,11 @@ def generated(fault=None):
     # (port, this fork: no custom_edition_sounds.c, OpenCE's encoder; the fork's
     # mod_sounds.c converts a mod's sounds itself)
     code = ""
-    mods = read("port/linux/game/mods.c")
+    mods = read("port/common/content/game/mods.c")
     code += "\n".join(function(mods, name) for name in ["mods_read_be16", "mods_read_be32", "mods_read_short",
                                                          "mods_read_real", "mods_in_file", "mods_finite_real",
                                                          "mods_tag_file_header_valid"]) + "\n"
-    loader = read("port/linux/game/mod_sounds.c")
+    loader = read("port/common/content/game/mod_sounds.c")
     code += "void sound_pitch_range_played_beyond_release(struct sound_pitch_range *range);\n"
     code += loader[loader.index("/* ---------- constants */"):loader.index("/* Gives `definition` the values")]
     code += permutation_picker()

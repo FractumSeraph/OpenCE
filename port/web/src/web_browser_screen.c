@@ -80,7 +80,7 @@ enum
 /* ---------- prototypes */
 
 void platform_log(char const *format, ...);
-/* port/linux/src/xinput_sdl.c: the device last used, 0 the keyboard */
+/* port/common/input/host/xinput_sdl.c: the device last used, 0 the keyboard */
 int platform_prompt_scheme(void);
 /* port/web/src/web_public_games.c */
 int web_public_rooms_games(struct p2p_listing *games, int maximum_count);

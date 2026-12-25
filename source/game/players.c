@@ -297,9 +297,9 @@ symbols in this file:
 #if HALO_MPBOTS
 #include "mpbots.h" /* port: port/linux/game/mpbots.c */
 #endif
-#include "shadowrun_network.h" /* port: port/linux/game/shadowrun_abilities.c */
-#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
-#include "shadowrun_abilities.h" /* port: port/linux/game/shadowrun_abilities.c */
+#include "shadowrun_network.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
+#include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
+#include "shadowrun_abilities.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
 
 /* network_game_globals.c's */
 boolean network_game_distributed_client(void);
@@ -1581,6 +1581,7 @@ static void player_spawn(
 #endif
 		if (!starting_location && starting_location_index != NONE)
 			starting_location = player_get_starting_location(starting_location_index);
+		HALO2({ /* port: a Halo 2 campaign's third and fourth co-op players a step behind the first two (h2_rules.c) */ extern boolean h2_rules_spawn_location_spread(long, struct player_starting_location const *, struct player_starting_location *); struct player_starting_location h2_spread; if (h2_rules_spawn_location_spread(player_index, starting_location, &h2_spread)) { spawn_location = h2_spread; starting_location = &spawn_location; } })
 		if (starting_location)
 		{
 			game_globals = scenario_get_game_globals();
@@ -3035,6 +3036,35 @@ static long players_coop_respawn_unit(
 	return NONE;
 }
 
+#ifdef HALO_HALO2
+/* port: a Halo 2 campaign's network co-op player at its own starting
+location, at the level's start, not on the teammate (h2_rules.c); FALSE
+where it isn't one, or there was no room there */
+static boolean h2_coop_start_teleport(
+	long player_index,
+	long teammate_unit_index)
+{
+	extern boolean h2_rules_coop_start_position(long, long, real_point3d *);
+	real_point3d position;
+
+	/* (NONE: the first other player's unit in the game) */
+	if (teammate_unit_index == NONE)
+	{
+		struct data_iterator iterator;
+		struct player_datum *other;
+
+		data_iterator_new(&iterator, player_data);
+		while ((other = data_iterator_next(&iterator)) != NULL && teammate_unit_index == NONE)
+		{
+			if (iterator.datum_index != player_index && other->unit_index != NONE)
+				teammate_unit_index = other->unit_index;
+		}
+	}
+	return h2_rules_coop_start_position(player_index, teammate_unit_index, &position) &&
+		player_teleport(player_index, NONE, &position);
+}
+#endif
+
 /* the teammate a network co-op respawn is for, while player_spawn makes
 the player (players_respawn_network_coop), else NONE */
 static long players_coop_spawn_beside_index = NONE;
@@ -3126,6 +3156,7 @@ static boolean players_respawn_network_coop(
 		players_coop_spawn_beside_index = NONE;
 		if (player->unit_index == NONE)
 			result = FALSE;
+		else if (HALO2_ELSE(h2_coop_start_teleport(iterator.datum_index, safe_unit_index), FALSE)) {}
 		/* (beside that teammate, else somewhere in their group; with no
 		room, left behind them, where player_spawn put them) */
 		else if (!players_coop_respawn_beside(iterator.datum_index, safe_unit_index))
@@ -3331,7 +3362,9 @@ static void players_coop_rescue_stranded(
 		teammate_index = players_coop_unit_where(players_coop_unit_grounded);
 		if (teammate_index == NONE)
 			teammate_index = players_coop_unit_where(players_coop_unit_in_structure);
-		if (teammate_index != NONE)
+		if (teammate_index != NONE && HALO2_ELSE(h2_coop_start_teleport(iterator.datum_index, teammate_index), FALSE))
+			rescued = TRUE;
+		else if (teammate_index != NONE)
 		{
 			rescued = player_teleport(iterator.datum_index, teammate_index,
 				&object_get(teammate_index)->object.bounding_sphere_center);
@@ -5440,7 +5473,8 @@ void players_update_before_game(
 						else if (players_coop_may_spawn())
 						{
 							player_spawn(iterator.datum_index);
-							player_place_beside_teammate(iterator.datum_index);
+							if (!HALO2_ELSE(h2_coop_start_teleport(iterator.datum_index, NONE), FALSE))
+								player_place_beside_teammate(iterator.datum_index);
 						}
 						else if (players_coop_use_majority() && !cinematic_in_progress() &&
 							players_checkpoint.valid)

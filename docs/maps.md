@@ -24,7 +24,7 @@ maps_halo2_mcc/      Halo 2 (MCC): MCC's halo2/h2_maps_win64_dx11
 maps_halo2_xbox/     Halo 2 (Xbox): the Xbox game's maps
 maps_halo3_mcc/      Halo 3 (MCC): MCC's halo3/maps, with its info folder
 maps_halo3_xbox360/  Halo 3 (Xbox 360): the Xbox 360 game's maps
-maps_ark/      the older --ark test build of Project Ark
+maps_ark/      the retired --ark test build of Project Ark (left where it is)
 ```
 
 An older `maps_halo2` or `maps_halo3` folder is moved into the right one of
@@ -136,9 +136,10 @@ Halo is unchanged: its maps stay in `assets_halo/maps` and its other folders in 
 
 ### What they need of Halo's maps
 
-Both games need one file of Halo's: `bloodgulch.map` from your Halo Xbox
-maps, in `assets_halo/maps`. Its effects and sounds are the kit both games
-use. Without it, Custom Edition's or MCC's `bloodgulch.map` makes the kit too.
+Both games need one file of Halo's: `bloodgulch.map`. Its effects and
+sounds are the kit both games use. The Xbox map in `assets_halo/maps` is
+taken first, then Custom Edition's in `assets_halo/ce` (with its `bitmaps.map`, `sounds.map`
+and `loc.map` beside it), then MCC's own Halo map.
 Nothing else of Halo's is needed. The setup screen opens without Halo's
 Xbox maps, and the picks say what they're missing.
 
@@ -257,8 +258,8 @@ It has five sections: **PLAY**, **MAPS**, **SETTINGS**, **LOGS & HELP** and **AB
 - SPV3, and OpenSauce mods with their own menus, on the 64-bit desktop builds.
 - Stubbs the Zombie (Beta), if you put your own Stubbs Xbox maps in `assets_stubbs/maps`.
 - Shadowrun, if you add your own Shadowrun maps.
-- Halo 2 (MCC), Halo 2 (Xbox), Halo 3 (MCC) and Halo 3 (Xbox 360), on the 64-bit Windows, Mac, Linux and Android builds
-  ([below](#halo-2-and-halo-3-files)).
+- Halo 2 (MCC), Halo 2 (Xbox), Halo 3 (MCC) and Halo 3 (Xbox 360), on the 64-bit Windows, Mac and Linux builds
+  and the Android app ([below](#halo-2-and-halo-3-files)).
 
 Once you have more than one, the game asks once whether to pick each time or always play the one you have.
 **START WITH** changes that later (ASK EACH TIME, or one of them), and X (**MAKE DEFAULT**) makes the selected one the

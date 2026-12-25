@@ -85,5 +85,5 @@ def test_xbox_layout_matches_effects_c():
 
 
 def test_repairs_read_every_effect():
-    text = (ROOT / "port" / "linux" / "game" / "ce_repairs.c").read_text()
+    text = (ROOT / "port" / "common" / "content" / "game" / "ce_repairs.c").read_text()
     assert re.search(r"group_tag == 'effe'\)\s*ce_effect_flags_repair\(", text)

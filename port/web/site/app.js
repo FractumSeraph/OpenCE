@@ -400,7 +400,7 @@ $('map-import-cancel').addEventListener('click', () => {
 });
 
 // ---------- mods (mods-worker.js): /data/mods, all of them played unless
-// the game's main menu's Mods turns them off (port/linux/src/port_mods.c)
+// the game's main menu's Mods turns them off (port/common/content/host/port_mods.c)
 
 // the name a mod's mod.toml gives it, else its folder's
 async function modName(directory, folder) {

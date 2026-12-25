@@ -129,7 +129,7 @@ char const *config_string(char const *name);
 unsigned long config_changes(void);
 void platform_log(char const *format, ...);
 #ifdef HALO_BROWSER
-/* port/linux/src/xinput_sdl.c's: a line from the touch controls' text box
+/* port/common/input/host/xinput_sdl.c's: a line from the touch controls' text box
 (team: to the team), 1 if there is one */
 int platform_chat_take_line(int *team, char *text, int size);
 #endif

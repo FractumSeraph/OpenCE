@@ -3205,7 +3205,7 @@ out as the lobby is: the mods folder's mods, a row each (op_mod_<n>), as a
 resource pack list is, the one that plays over the others at the top (the
 load order upside down: the mod loaded last first), turned on or off and
 moved up or down there, and in the frame beside them the mod chosen's
-details; OK keeps it (port/linux/src/port_mods.c's load_order.toml) and
+details; OK keeps it (port/common/content/host/port_mods.c's load_order.toml) and
 plays them on the map now (mods.c), Cancel forgets it */
 
 #define MOD_ROWS 11
@@ -3231,7 +3231,7 @@ static char const *const mod_text_box_names[NUMBER_OF_MOD_TEXT_BOXES] = { "mod_d
 	"mod_name" };
 static short const mod_text_box_characters[NUMBER_OF_MOD_TEXT_BOXES] = { 17, 30, 24 };
 
-/* (port/linux/src/port_mods.c, port_mods.h's) */
+/* (port/common/content/host/port_mods.c, port_mods.h's) */
 enum
 {
 	_port_mod_fine,

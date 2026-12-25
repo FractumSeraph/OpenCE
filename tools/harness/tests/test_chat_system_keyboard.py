@@ -50,7 +50,7 @@ def android_keyboard(platform):
 def generated(fault=None, faulty_function=None):
     chat = read("port/linux/game/network_chat.c")
     platform = android_keyboard(read("port/linux/src/sdl_platform.c"))
-    inputs = read("port/linux/src/xinput_sdl.c")
+    inputs = read("port/common/input/host/xinput_sdl.c")
     config = f"enum {{ CHAT_TEXT_SIZE = {constant(chat, 'CHAT_TEXT_SIZE')} }};\n"
     for name in ("chat_input", "chat_keyboard"):
         config += re.search(r"^static struct\n\{[^{}]*\} " + name + ";", chat, re.M).group(0) + "\n"

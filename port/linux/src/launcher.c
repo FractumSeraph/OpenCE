@@ -777,8 +777,6 @@ struct xbox_mod_map
 };
 
 #include "../game/xbox_mod_maps.h"
-#include "ark_files.h"
-#include "ark_names.h"
 #include "halo2_files.h"
 #include "title_download.h"
 #ifdef HALO_HALO2
@@ -1516,9 +1514,10 @@ static int launcher_title_ready(const char *id)
 	/* (asked once a run: the kit's sources don't come and go here) */
 	static int kit = -1;
 
-	if (!title)
+	/* (Halo 3: ODST's pick, below: Halo 3's needs) */
+	if (!title && SDL_strcasecmp(id, HALO3ODST_FILES_MODE_ID))
 		return -1;
-	if (title->needs_ui && !xbox_maps_ready())
+	if (title && title->needs_ui && !xbox_maps_ready())
 		return 0;
 	if (kit < 0)
 		kit = halo2_files_kit_source();
@@ -1531,6 +1530,8 @@ static const char *launcher_title_needed(const char *id)
 {
 	const struct launcher_title *title = launcher_title_find(id);
 
+	if (!title && !SDL_strcasecmp(id, HALO3ODST_FILES_MODE_ID))
+		return HALO3_FILES_HALO_NEEDED(GAME_ASSETS_SHOWN_XBOX);
 	return title ? title->needed : NULL;
 }
 
@@ -1567,6 +1568,10 @@ static const char *mode_game_id(const char *id)
 #else
 #define mode_game_id(id) (id)
 #endif
+
+/* (Halo 3: ODST's pick, an Alpha, and its line on the Play list) */
+#define LAUNCHER_ODST_NAME "Halo 3: ODST (Alpha)"
+#define LAUNCHER_ODST_HELP "Early. Expect rough edges. Campaign and Firefight, offline."
 
 static struct mode *mode_add(const char *id, const char *name, const char *tag, const char *folder, int installed)
 {
@@ -1618,12 +1623,6 @@ static void modes_find(void)
 			valid = isalnum((unsigned char)suffix[character]) || suffix[character] == '+';
 		if (!valid || !SDL_strcasecmp(suffix, "ce") || !SDL_strcasecmp(suffix, "pc") || !SDL_strcasecmp(suffix, "md"))
 			continue;
-#ifdef HALO_ARK
-		/* (maps_ark is Project Ark's, below, never a pack, and maps_halo3
-		its Halo 3's) */
-		if (!SDL_strcasecmp(suffix, "ark") || !SDL_strcasecmp(suffix, ARK_FILES_HALO3_MODE_ID))
-			continue;
-#endif
 		/* (nor maps_mcc, Halo MCC's maps: its ui.map is MCC's, and MCC's
 		levels show in the menus as they are. A launcher.mode (or an older
 		launcher.default_mode) of mcc from before plays Vanilla: mode_default) */
@@ -1692,21 +1691,9 @@ static void modes_find(void)
 			mode_add(id, suffix, tag, name, 1);
 		}
 	}
-#ifdef HALO_ARK
-	/* (Project Ark, early: port/linux/game/ark_mode.c. No ui.map: the menus
-	stay the game's own. Listed only with the player's own files here, in
-	maps_ark or MCC's install, never a download, and only once the mode
-	plays: ark_names.h) */
-	if (ARK_MODE_PLAYABLE && ark_files_folder(NULL, 1024))
-		mode_add(ARK_FILES_MODE_ID, ARK_MODE_DISPLAY_NAME, ARK_MODE_DISPLAY_TAG, ARK_FILES_FOLDER, 1);
-	/* (its Halo 3 the same way: maps_halo3 or MCC's halo3/maps, listed once
-	its levels play) */
-	if (ARK_HALO3_PLAYABLE && ark_files_halo3_folder(NULL, 1024))
-		mode_add(ARK_FILES_HALO3_MODE_ID, ARK_HALO3_DISPLAY_NAME, ARK_HALO3_DISPLAY_TAG, ARK_FILES_HALO3_FOLDER, 1);
-#endif
 #if defined(HALO_MAP_LIST) && !defined(HALO_CONSOLE_NO_STUBBS)
 	/* (the Shadowrun prototype: its maps in assets_shadowrun (or its 2005
-	and R6 folders), the s pack's, port/linux/game/shadowrun_mode.c. Only
+	and R6 folders), the s pack's, port/common/modes/shadowrun/game/shadowrun_mode.c. Only
 	with the player's own copy here: ADD SHADOWRUN MAPS) */
 	{
 		int platform_game_assets_present(const char *pack, char *game, unsigned long game_size);
@@ -1727,6 +1714,11 @@ static void modes_find(void)
 			launcher_titles[index].set_folder, halo2_files_set_folder(launcher_titles[index].delta_title,
 			launcher_titles[index].set, NULL, 1024));
 	}
+	/* (Halo 3: ODST, an Alpha: Halo 3 mode on ODST's maps, offline,
+	halo2_mode.c. Listed only with the player's own ODST files here, in
+	maps_halo3odst or MCC's halo3odst/maps; never offered to get) */
+	if (halo3odst_files_folder(NULL, 1024))
+		mode_add(HALO3ODST_FILES_MODE_ID, LAUNCHER_ODST_NAME, "ODST", HALO3ODST_FILES_FOLDER, 1);
 #endif
 	for (index = 0; index < sizeof(xbox_mod_packs) / sizeof(*xbox_mod_packs); index++)
 	{
@@ -1863,19 +1855,6 @@ static void mode_apply(int index, int picked)
 	platform_log("launcher: playing %s", index ? launcher.modes[index].id : "vanilla");
 }
 
-#ifdef HALO_ARK
-/* Project Ark's Halo 3 while its Play list row isn't offered yet
-(ARK_HALO3_PLAYABLE 0): --mode halo3 or launcher.mode = "halo3" still pick
-it for the run, as HALO_PACK_MENUS=halo3 does, so its levels can be worked
-on. 1 when id names it and the list doesn't have it (ark_mode.c says whether
-its maps are here) */
-static int mode_unlisted(const char *id)
-{
-	if (!id || !*id || mode_find(id) >= 0)
-		return 0;
-	return !SDL_strcasecmp(id, ARK_FILES_HALO3_MODE_ID) || !SDL_strcasecmp(id, ARK_FILES_HALO3_FOLDER);
-}
-#endif
 
 /* the mode started in from now on, without asking: launcher.mode (the
 older two commented out, config_launcher_mode_choose) */
@@ -3133,6 +3112,8 @@ static void build_rows(void)
 				/* (a pick's files that lack what the game uses: what that
 				means, in short) */
 				title_missing_help(mode->id, row->help, sizeof(row->help));
+				if (!strcmp(mode->id, HALO3ODST_FILES_MODE_ID))
+					snprintf(row->help, sizeof(row->help), "%s", LAUNCHER_ODST_HELP);
 #endif
 			}
 		}
@@ -5806,6 +5787,45 @@ void launcher_title_return(void)
 	title_restart(!strcmp(mode, "vanilla") ? "" : mode);
 }
 
+void launcher_title_return_name(char *text, size_t size)
+{
+	const char *back = getenv("HALO_TITLE_RETURN");
+	int index;
+
+	if (!text || !size)
+		return;
+	if (!back || !back[0] || !strcmp(back, "vanilla"))
+	{
+		snprintf(text, size, "Halo: Combat Evolved");
+		return;
+	}
+#ifdef HALO_HALO2
+	{
+		const struct launcher_title *title = launcher_title_find(back);
+
+		if (title)
+		{
+			snprintf(text, size, "%s", title->title);
+			return;
+		}
+		if (!strcmp(back, HALO2_FILES_MODE_ID) || !strcmp(back, HALO3_FILES_MODE_ID))
+		{
+			snprintf(text, size, "Halo %c", back[4]);
+			return;
+		}
+	}
+#endif
+	for (index = 0; index < launcher.mode_count; index++)
+	{
+		if (!SDL_strcasecmp(launcher.modes[index].id, back))
+		{
+			snprintf(text, size, "%s", launcher.modes[index].title);
+			return;
+		}
+	}
+	snprintf(text, size, "the game you came from");
+}
+
 static void play(void)
 {
 	if (!mode_maps_ready(launcher.mode))
@@ -6796,7 +6816,7 @@ static void events(void)
 	}
 }
 
-/* ---------- the Shadowrun prototype's maps (port/linux/game/shadowrun_mode.c)
+/* ---------- the Shadowrun prototype's maps (port/common/modes/shadowrun/game/shadowrun_mode.c)
 
 Its three sets, each in a folder of its own in the data root's game folders:
 assets_shadowrun (the 2004 build), assets_shadowrun_2005 and
@@ -7303,10 +7323,30 @@ static void command_line(int *setup, int *play, char *mode, size_t mode_size, in
 /* whether the setup screen may open at start by itself (the mode question,
 launcher.show_at_start, "ask each time"): not under gamescope, the Steam
 Deck's Game Mode, where it opens only when asked for (Back held, --setup,
-SETUP in the menus) */
+SETUP in the menus) or set to (start_open_reasons) */
 static int launcher_opens_by_itself(void)
 {
 	return !updater_gamescope();
+}
+
+/* the reasons the setup screen opens at start by itself (START_*), of
+those that hold: all of them where it may (by_itself), else under gamescope
+only what the player set - launcher.show_at_start "always", or "ask each
+time" picked (asks_chosen) -, not the mode question nor "ask each time" as
+it is before anything is picked: a plain Game Mode start plays the default,
+as since 0.9.1 (#1027). (Plain C: tools/test_launcher_start.py runs it) */
+enum
+{
+	START_ALWAYS = 1,
+	START_ASKED = 2,
+	START_ASKS = 4,
+};
+
+static int start_open_reasons(int reasons, int by_itself, int asks_chosen)
+{
+	if (by_itself)
+		return reasons;
+	return reasons & (START_ALWAYS | (asks_chosen ? START_ASKS : 0));
 }
 
 /* whether the game runs where Steam Input brings its controllers, which can
@@ -7415,9 +7455,6 @@ void launcher_at_start(void)
 	int setup, play_now, joining, open = 0, question = 0;
 	char mode[64], picked_why[512] = "";
 	const char *because = "";
-#ifdef HALO_ARK
-	int unlisted = 0;
-#endif
 
 	if (launcher.shown || platform_run_is_unwatched() || !drawable(0))
 		return;
@@ -7431,19 +7468,9 @@ void launcher_at_start(void)
 
 		if (index >= 0 && launcher.modes[index].installed)
 			launcher.mode = index;
-#ifdef HALO_ARK
-		else if (mode_unlisted(mode))
-			unlisted = 1;
-#endif
 		else
 			platform_log("launcher: --mode %s: no such mode here; playing the default", mode);
 	}
-#ifdef HALO_ARK
-	/* (a saved launcher.mode the same way, unless HALO_PACK_MENUS gives this
-	run's, as mode_apply leaves it) */
-	else if (mode_unlisted(config_launcher_mode_named()) && !getenv("HALO_PACK_MENUS"))
-		unlisted = 1;
-#endif
 #ifdef HALO_HALO2
 	/* (a Halo 2 or Halo 3 pick named - --mode, HALO_PACK_MENUS, launcher.mode
 	- whose files aren't here: the setup screen on Play, saying why, never
@@ -7491,15 +7518,20 @@ void launcher_at_start(void)
 		int asked = launcher.installed_modes > 1 && !config_launcher_mode_answered();
 		int asks = launcher.installed_modes > 1 && mode_asks();
 
-		if ((always || asked || asks) && !launcher_opens_by_itself())
+		int reasons = (always ? START_ALWAYS : 0) | (asked ? START_ASKED : 0) | (asks ? START_ASKS : 0);
+		int kept = start_open_reasons(reasons, launcher_opens_by_itself(), config_launcher_mode_asks_chosen());
+
+		if (reasons && !kept)
 		{
 			platform_log("launcher: under gamescope, not opened by itself (%s): playing %s; hold Back as it "
 				"starts, or ADVANCED SETUP in the menus, for the setup screen",
-				always ? "launcher.show_at_start is always" : asked ? "the mode question" : "ask each time",
+				asked ? "the mode question" : "ask each time, never picked",
 				launcher.mode >= 0 && launcher.mode < launcher.mode_count ? launcher.modes[launcher.mode].id :
 				"vanilla");
-			always = asked = asks = 0;
 		}
+		always = (kept & START_ALWAYS) != 0;
+		asked = (kept & START_ASKED) != 0;
+		asks = (kept & START_ASKS) != 0;
 		if (always)
 		{
 			open = 1;
@@ -7523,14 +7555,6 @@ void launcher_at_start(void)
 	}
 	if (!open)
 	{
-#ifdef HALO_ARK
-		if (unlisted)
-		{
-			config_set("game.pack_menus", ARK_FILES_HALO3_MODE_ID);
-			platform_log("launcher: playing %s (not in the Play list yet)", ARK_FILES_HALO3_MODE_ID);
-			return;
-		}
-#endif
 		/* (a mode named, or the default, for this run) */
 		mode_apply(launcher.mode, mode[0] != '\0');
 		/* (whatever mode the run is in, HALO_PACK_MENUS's too) */

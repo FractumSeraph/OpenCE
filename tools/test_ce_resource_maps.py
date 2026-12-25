@@ -1,5 +1,5 @@
 """Checks Custom Edition's resource maps as every map past the Xbox's needs
-them (map_family_resources_ready, port/linux/game/map_families.c): none, one
+them (map_family_resources_ready, port/common/content/game/map_families.c): none, one
 missing, Halo PC retail's own in their place (named for their pixels' and
 permutations' numbers, not Custom Edition's <path>__pixels and
 <path>__permutations), a file that is no resource map, and Custom Edition's
@@ -178,7 +178,7 @@ def ready(tmp_path_factory):
     # ChupathingyCE's GAME_ASSETS_SHOWN_*)
     rewrite(ROOT / "port/linux/include/halo_join_reasons.h", work / "include/halo_join_reasons.h")
     # (map_families.c's own includes are relative to it: ../src)
-    rewrite(ROOT / "port/linux/game/map_families.c", work / "game/map_families.c")
+    rewrite(ROOT / "port/common/content/game/map_families.c", work / "game/map_families.c")
     for name in ("map_stock_pairs.h", "content_resource_map.h", "content_bytes.h", "content_map_header.h",
                  "game_assets.h"):
         rewrite(ROOT / "port/linux/game" / name, work / "game" / name)

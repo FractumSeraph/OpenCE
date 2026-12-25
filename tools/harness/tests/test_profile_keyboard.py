@@ -14,7 +14,7 @@ CASES = ['done', 'cancel', 'external-close', 'dispose', 'initialize',
 
 def generated(fault=False):
     vk = read('source/interface/virtual_keyboard.c')
-    inputs = read('port/linux/src/xinput_sdl.c')
+    inputs = read('port/common/input/host/xinput_sdl.c')
     config = '\n'.join(enum_with(vk, member) for member in
                        ['VIRTUAL_KEYBOARD_ROW_COUNT', '_vkey_done', '_ui_audio_feedback_none'])
     config += '\n' + '\n'.join(re.findall(r'^#define XINPUT_GAMEPAD_\w+ [^\n]+',

@@ -5,7 +5,7 @@ A chat line typed on Android's own keyboard, real code over a fake SDL:
 port/linux/game/network_chat.c begins a line from the touch controls' D-pad
 Up on the system's keyboard (a controller's on the chat's own), lets it go
 when that keyboard is closed with back or a tap lands elsewhere, and lets
-the keyboard go with the line; port/linux/src/xinput_sdl.c and the Android
+the keyboard go with the line; port/common/input/host/xinput_sdl.c and the Android
 half of port/linux/src/sdl_platform.c bring the keyboard up with SDL's text
 input and say when it went without the game's asking.
 test_chat_system_keyboard.py takes the constants and the state (config.inc)

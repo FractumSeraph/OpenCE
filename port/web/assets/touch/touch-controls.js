@@ -14,7 +14,7 @@ here they reach the game through the paths this port already has:
   through navigator.getGamepads() (and the gamepadconnected event), exactly
   like a real Xbox controller in Chrome;
 - dragging a finger aims as the mouse does: platform_web_touch_look
-  (port/linux/src/xinput_sdl.c) adds the motion to the mouse-look
+  (port/common/input/host/xinput_sdl.c) adds the motion to the mouse-look
   accumulator, so aiming is direct, not a slow virtual right stick.
 
 Touch mode lays the game over the whole screen (touch-controls.css). It

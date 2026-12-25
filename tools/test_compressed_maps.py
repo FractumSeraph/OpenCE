@@ -1,5 +1,5 @@
 """Halo PC maps compressed with Chimera's chimera-compress
-(port/linux/src/map_compressed.c, through port/linux/tests/map_compressed_test.c):
+(port/common/content/host/map_compressed.c, through port/linux/tests/map_compressed_test.c):
 maps compressed here as chimera-compress compresses them
 (tools/chimera_compress.py) expand to the original's bytes; several frames
 are read; damaged, cut-off, oversized and padded files, and maps that are
@@ -282,7 +282,7 @@ def test_reader_is_gated_whole():
     for name in ("map_compressed.c", "map_compressed_files.c"):
         lines = [line for line in (SOURCE / name).read_text(encoding="utf-8").splitlines() if line.startswith("#")]
         assert lines[0] == "#ifdef HALO_COMPRESSED_MAPS" and lines[-1] == "#endif", name
-    families = (ROOT / "port" / "linux" / "game" / "map_families.c").read_text(encoding="utf-8")
+    families = (ROOT / "port" / "common" / "content" / "game" / "map_families.c").read_text(encoding="utf-8")
     assert families.count("map_compressed_file_resolve(") == 1
     download = (SOURCE / "map_download.c").read_text(encoding="utf-8")
     call = download.index("ok = expand_download(")

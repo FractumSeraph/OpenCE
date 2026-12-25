@@ -81,7 +81,7 @@
   DXT1/3/5, A8R8G8B8, X8R8G8B8, R5G6B5, A1R5G5B5, A4R4G4B4, A8, Y8, AY8,
   A8Y8; cube maps, 3D bitmaps and P8 bump maps are not (their refs are null).
 
-  The layouts are the game's (port/linux/game/tag_schema_render.c,
+  The layouts are the game's (port/common/content/game/tag_schema_render.c,
   tag_schema_models.c, tag_schema_scenario.c, ce_bsp.c, ce_models.c,
   ce_resources.c, object_mesh.c, source/structures/structure_bsp_definitions.h,
   source/models/, source/cache/cache_files.c, source/rasterizer/

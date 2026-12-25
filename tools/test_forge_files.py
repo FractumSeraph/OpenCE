@@ -117,7 +117,7 @@ def test_forge_files_negative_controls(tmp_path, original, mutated):
 def test_forge_keys_polled_only_when_forge_is_on():
     """The monitor's keys (controls.forge_*) are read from the keyboard only
     while game.forge is on: off, nothing of Forge runs, its keys too."""
-    source = (ROOT / "port" / "linux" / "src" / "xinput_sdl.c").read_text()
+    source = (ROOT / "port" / "common" / "input" / "host" / "xinput_sdl.c").read_text()
     wanted = source[source.index("static BOOL forge_keys_wanted(void)"):]
     wanted = wanted[:wanted.index("\n}\n")]
     assert 'config_boolean("game.forge")' in wanted

@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SCREEN = (ROOT / "port" / "linux" / "game" / "browser_screen.c").read_text(encoding="utf-8")
-MAP_ART = (ROOT / "port" / "linux" / "src" / "map_art.c").read_text(encoding="utf-8")
+MAP_ART = (ROOT / "port" / "common" / "content" / "host" / "map_art.c").read_text(encoding="utf-8")
 
 
 def compiler():

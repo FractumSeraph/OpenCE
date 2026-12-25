@@ -91,40 +91,10 @@ public class LauncherActivity extends Activity {
             return;
         }
         if (haveData()) {
-            if (!offer64BitBuild())
-                startGameAfterDriver();
+            startGameAfterDriver();
             return;
         }
         buildInterface();
-    }
-
-    /**
-     * After a start that failed because Android's Java runtime holds the
-     * fixed addresses this build needs (port/android/host/host_main.c writes
-     * memory_map.txt then, and removes it after a start that works): the
-     * native 64-bit build, which needs none, offered in its place. True if
-     * the offer is shown.
-     */
-    private boolean offer64BitBuild() {
-        if (Updater.native64() || dataRoot == null || !new File(dataRoot, "memory_map.txt").isFile())
-            return false;
-        new AlertDialog.Builder(this)
-            .setTitle("This device needs the 64-bit build")
-            .setMessage("The game couldn't start last time on this device.\n\nThe 64-bit build installs over this one "
-                + "and keeps your game data and saves.")
-            .setCancelable(false)
-            .setPositiveButton("Get the 64-bit build", (dialog, which) -> {
-                if (BuildConfig.HALO_RELEASE_BUILD) {
-                    Updater.switchTo64Bit(this);
-                } else {
-                    startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/ChupathingyCE/chupathingyce/releases")));
-                    finish();
-                }
-            })
-            .setNegativeButton("Try again", (dialog, which) -> startGame())
-            .show();
-        return true;
     }
 
     /**
@@ -224,18 +194,47 @@ public class LauncherActivity extends Activity {
         gameStarted = true;
         // (with a mode installed beside Halo, the ways to play, as the setup
         // screen asks on a computer: the game takes the one picked for this run)
-        List<String[]> modes = Updater.native64() ? modes() : new ArrayList<>();
+        List<String[]> modes = modes();
         if (modes.size() > 1) {
             String[] names = new String[modes.size()];
             for (int index = 0; index < names.length; index++)
                 names[index] = modes.get(index)[1];
+            // (Halo 2 and Halo 3 need Halo's bloodgulch.map, as the setup
+            // screen's PLAY says on a computer: their picks say so here too)
+            boolean kitMap = Halo2Files.kitMapPresent(dataRoot);
+            for (int index = 0; index < names.length; index++) {
+                if (!kitMap && Halo2Files.isMode(modes.get(index)[0]))
+                    names[index] += " - bloodgulch.map needed";
+            }
             new AlertDialog.Builder(this).setTitle("Play")
-                .setItems(names, (dialog, which) -> startGame(modes.get(which)[0]))
+                .setItems(names, (dialog, which) -> {
+                    String mode = modes.get(which)[0];
+                    if (!kitMap && Halo2Files.isMode(mode))
+                        kitMapNeeded();
+                    else
+                        startGame(mode);
+                })
                 .setOnCancelListener(dialog -> finish())
                 .show();
             return;
         }
         startGame(null);
+    }
+
+    /** Halo 2 or Halo 3 picked without Halo's bloodgulch.map: what to import, then the list again */
+    private void kitMapNeeded() {
+        new AlertDialog.Builder(this).setTitle("bloodgulch.map needed")
+            .setMessage("Halo 2 and Halo 3 also need Halo's bloodgulch.map. Import your Halo maps with it, "
+                + "then pick them again.")
+            .setPositiveButton("OK", (dialog, which) -> {
+                gameStarted = false;
+                startGame();
+            })
+            .setOnCancelListener(dialog -> {
+                gameStarted = false;
+                startGame();
+            })
+            .show();
     }
 
     /**
@@ -244,7 +243,8 @@ public class LauncherActivity extends Activity {
      * pack folder in assets_halo (or maps_&lt;pack&gt; beside it, as before 0.9.3)
      * with its own menus: a ui.map (Halo CE+ Xbox and other Xbox map packs),
      * or a ui.yelo (SPV3 and other OpenSauce mods); then Stubbs the Zombie
-     * with the player's own copy. Each is { id for --mode, name }.
+     * with the player's own copy; then Halo 2's and Halo 3's sets of maps
+     * (Halo2Files). Each is { id for --mode, name }.
      */
     private List<String[]> modes() {
         List<String[]> modes = new ArrayList<>();
@@ -283,12 +283,8 @@ public class LauncherActivity extends Activity {
         if (new File(dataRoot, "assets_stubbs/maps/ui.map").isFile()
             || new File(dataRoot, "maps_stubbs/ui.map").isFile())
             modes.add(new String[] { "stubbs", "Stubbs the Zombie (Beta)" });
-        // (this fork: Halo 2's and Halo 3's modes, with MCC's files of theirs here: the
-        // touch controls' Options download them, HaloActivity.downloadTitle)
-        for (String set : new String[] { MapsDownloader.HALO2, MapsDownloader.HALO3 }) {
-            if (MapsDownloader.haveTitle(dataRoot, set))
-                modes.add(new String[] { set, MapsDownloader.titleName(set) + " (Beta)" });
-        }
+        // (Halo 2's and Halo 3's maps, by set: Project Ark's modes)
+        modes.addAll(Halo2Files.modes(dataRoot));
         return modes;
     }
 
@@ -481,8 +477,8 @@ public class LauncherActivity extends Activity {
         // (the maps folder's files, or a .zip of them: MapImporter puts each
         // Xbox map in assets_halo/maps, as the disc image's go)
         pickMaps = new Button(this);
-        pickMaps.setText("Choose map files");
-        pickMaps.setOnClickListener(v -> MapImporter.choose(this));
+        pickMaps.setText("Choose maps");
+        pickMaps.setOnClickListener(v -> MapImporter.choose(this, null));
         LinearLayout.LayoutParams mapsLayout = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT);
         mapsLayout.topMargin = dp(8);
@@ -522,7 +518,7 @@ public class LauncherActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == MapImporter.REQUEST_CODE) {
+        if (MapImporter.isRequest(requestCode)) {
             // (the buttons off while it copies: onResume starts the game
             // only once it is done)
             pick.setEnabled(false);
@@ -595,17 +591,21 @@ public class LauncherActivity extends Activity {
             try (FileInputStream in = new FileInputStream(descriptor.getFileDescriptor())) {
                 FileChannel channel = in.getChannel();
 
-                XisoExtractor.extractMaps(channel, dataRoot, (file, done, total) ->
+                int game = XisoExtractor.extractDisc(channel, dataRoot, (file, done, total) ->
                     report("Extracting maps/" + file + " (" + (done >> 20) + " of " + (total >> 20) + " MB)",
                         total > 0 ? (int) (done * 1000 / total) : 0));
+                handler.post(() -> {
+                    if (haveData()) {
+                        startGameAfterDriver();
+                    } else if (game != XisoExtractor.GAME_HALO) {
+                        // (Halo 2's and Halo 3's modes play on Halo's own data)
+                        fail((game == XisoExtractor.GAME_HALO3 ? "Halo 3" : "Halo 2")
+                            + "'s maps are in. The game also needs Halo's maps: choose its disc image or its map files.");
+                    } else {
+                        fail("The extraction finished but assets_halo/maps/ui.map is missing.");
+                    }
+                });
             }
-            handler.post(() -> {
-                if (haveData()) {
-                    startGameAfterDriver();
-                } else {
-                    fail("The extraction finished but assets_halo/maps/ui.map is missing.");
-                }
-            });
         } catch (XisoExtractor.ExtractException exception) {
             fail(exception.getMessage());
         } catch (Exception exception) {

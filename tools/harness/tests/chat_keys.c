@@ -3,7 +3,7 @@
 CHAT_KEYS.C (test)
 
 Text chat and the keyboard: the real keystroke filter
-(port/linux/src/xinput_sdl.c: XInputDebugGetKeystroke, platform_chat_typing)
+(port/common/input/host/xinput_sdl.c: XInputDebugGetKeystroke, platform_chat_typing)
 feeding the real chat line (port/linux/game/chat.c: typing_keys, typing_end).
 While a chat line is up, every key the player types reaches it, Enter says it,
 Escape closes it, and either gives the keyboard back to the game

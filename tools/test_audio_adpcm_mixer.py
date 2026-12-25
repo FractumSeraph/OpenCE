@@ -268,7 +268,7 @@ def build(work):
         exe = work / name
         subprocess.run([cc, "-O1", "-std=gnu11", "-Wall", "-Wno-unused-function", *flags,
                         "-I", str(ROOT / "port/linux/game"), str(path),
-                        str(ROOT / "port/linux/game/content_audio.c"), "-o", str(exe)], check=True)
+                        str(ROOT / "port/common/content/game/content_audio.c"), "-o", str(exe)], check=True)
         exes.append(exe)
     return exes
 

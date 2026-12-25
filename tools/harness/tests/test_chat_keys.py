@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Text chat and the keyboard (port/linux/src/xinput_sdl.c, port/linux/game/chat.c): the real keystroke filter feeding
+"""Text chat and the keyboard (port/common/input/host/xinput_sdl.c, port/linux/game/chat.c): the real keystroke filter feeding
 the real chat line. While a line is up the keys typed reach it, Enter says it and Escape closes it, and either gives
 the keyboard back to the game. ChupathingyCE's first chat build passed no key press while the line was up: the line
 could never be closed, and the keyboard drove nothing for the rest of the game (the negative control)."""
@@ -25,7 +25,7 @@ NEGATIVE_CONTROLS = {
 
 
 def generated(fault=None, faulty_file=None):
-    inputs = read("port/linux/src/xinput_sdl.c").replace("\r\n", "\n")
+    inputs = read("port/common/input/host/xinput_sdl.c").replace("\r\n", "\n")
     chat = read("port/linux/game/chat.c").replace("\r\n", "\n")
     keys = "\n".join([
         enum_with(read("source/input/input.h"), "_key_escape"),

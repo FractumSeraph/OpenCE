@@ -402,9 +402,6 @@ void network_game_client_reset_settings_staging(void); /* port: discard partial 
 #include "halo_join_reasons.h" /* port: why a game can't be joined, as the game lists say it */
 #include "delta.h" /* port: the Delta tag in an advertisement */
 #include "stubbs_multiplayer.h" /* port: port/linux/game/stubbs_multiplayer.c */
-#ifdef HALO_ARK
-#include "ark_mode.h" /* port: port/linux/game/ark_mode.c */
-#endif
 #ifdef HALO_HALO2
 #include "halo2_mode.h" /* port: port/linux/game/halo2_mode.c */
 #endif
@@ -413,7 +410,7 @@ void network_game_client_reset_settings_staging(void); /* port: discard partial 
 #endif
 #include "coop_progress.h" /* port: port/linux/game/coop_progress.c */
 #include "opence_wire.h" /* port: the OpenCE compatibility wire */
-#include "shadowrun_network.h" /* port: the Shadowrun console link (port/linux/game/shadowrun_network.c) */
+#include "shadowrun_network.h" /* port: the Shadowrun console link (port/common/modes/shadowrun/game/shadowrun_network.c) */
 #include "titles.h" /* port: port/linux/game/titles.c */
 
 #if defined(HALO_GAME_BROWSER) && !defined(HALO_CONSOLE_NO_DELTA_PROFILE)
@@ -804,7 +801,7 @@ static boolean check_networking_and_generate_error(
 static void network_game_client_set_error(
 	struct network_game_client *client,
 	word error);
-boolean shadowrun_mode_active(void); /* port: port/linux/game/shadowrun_mode.c */
+boolean shadowrun_mode_active(void); /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
 
 static boolean add_advertised_game(
 	struct network_advertised_game *available_games,
@@ -1638,16 +1635,6 @@ boolean network_game_client_game_settings_updated(
 				display_error_when_main_menu_loaded(_error_network_failed_to_join_game);
 				return FALSE;
 			}
-#ifdef HALO_ARK
-			/* port: Project Ark joins no online games yet
-			(port/linux/game/ark_mode.c) */
-			if (!network_game_is_splitscreen_local() && !global_network_game_server_get() &&
-				ark_mode_join_refused(message_packet->map.name))
-			{
-				display_error_when_main_menu_loaded(_error_network_failed_to_join_game);
-				return FALSE;
-			}
-#endif
 #ifdef HALO_HALO2
 			/* port: Halo 2 mode's joins: a map of the player's own Halo 2
 			files, the host's files (the game record's map version,

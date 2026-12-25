@@ -1,7 +1,7 @@
 /*
 GAMETYPE_FOLDER_TEST.C
 
-Tests of the player's game type files (port/linux/src/gametype_folder.c):
+Tests of the player's game type files (port/common/content/host/gametype_folder.c):
 their names, the list of a folder's, and files written whole, read and
 deleted. Built and run by tools/test_gametype_folder.py with a scratch
 folder as its argument; exits nonzero on a failure. Everything it writes

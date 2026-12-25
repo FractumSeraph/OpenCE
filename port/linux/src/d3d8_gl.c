@@ -135,6 +135,9 @@ static BOOL bg_hdr10(void);
 /* display.glow's bloom over a window's 3D view (modern_lighting.c's
 halo_ml_bloom, drawn by bgfx) */
 static void bg_glow(short x0, short y0, short x1, short y1);
+/* Halo 2's bloom over a Halo 2 level's frame (h2_bloom.c's halo_bloom_pass,
+drawn by bgfx) */
+static void bg_h2_bloom(float threshold, float brightness);
 #ifdef HALO_HALO2
 /* a Halo 3 level's frame pass drawn by bgfx (h3_frame_bgfx.inl) */
 struct halo_h3_frame_parameters;
@@ -13491,7 +13494,16 @@ static void bloom_pass(float threshold, float brightness)
 	GLsizei frame_width, frame_height, width, height, small_width, small_height, half_width, half_height;
 	int source, destination, pass;
 	float step = 1.0f;
+	GLuint composite;
 
+#ifdef HALO_BGFX
+	/* (bgfx's: d3d8_bgfx.inl, the same passes) */
+	if (bg_active())
+	{
+		bg_h2_bloom(threshold, brightness);
+		return;
+	}
+#endif
 	if (!device.gl_ready || !device.render_target || device.render_target->Data != device.back_buffer.Data)
 		return;
 	back_buffer = render_target_get(&device.back_buffer);
@@ -13507,6 +13519,13 @@ static void bloom_pass(float threshold, float brightness)
 	width = ((GLsizei)((float)BLOOM_HEIGHT * (float)frame_width / (float)frame_height + 0.5f) + 3) & ~3;
 	if (!bloom_pass_ready(width, height))
 		return;
+	/* (with multisampling the frame is in the multisampled renderbuffer:
+	resolved first, so that its texture holds this frame, and the bloom laid
+	over the renderbuffer, which the next resolve copies over the texture -
+	drawn into the texture alone, the default MSAA 2x lost the bloom) */
+	render_target_resolve(&back_buffer->target);
+	composite = back_buffer->target.samples ? framebuffer_find(back_buffer->target.multisample, 0, TRUE) :
+		framebuffer_get(back_buffer->target.texture, 0);
 	half_width = width >> 1, half_height = height >> 1;
 	small_width = width >> 2, small_height = height >> 2;
 	glBindVertexArray(bloom_pass_state.vertex_array);
@@ -13550,8 +13569,10 @@ static void bloom_pass(float threshold, float brightness)
 		glBlendFunc(GL_ONE_MINUS_DST_COLOR, GL_ONE);
 	}
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
-	bloom_draw(BLOOM_COMPOSITE_PROGRAM, framebuffer_get(back_buffer->target.texture, 0), frame_width, frame_height,
+	bloom_draw(BLOOM_COMPOSITE_PROGRAM, composite, frame_width, frame_height,
 		targets[source], 0.0f, 0.0f, brightness > 0.0f ? brightness : -brightness);
+	if (back_buffer->target.samples)
+		back_buffer->target.unresolved = TRUE;
 	glDisable(GL_BLEND);
 	glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	glDepthMask(GL_TRUE);
@@ -14839,4 +14860,26 @@ __attribute__((constructor)) static void halo3_screen_blur_install(void)
 }
 /* (h3-foliage1) a Halo 3 level's decorators */
 #include "h3_foliage_gl.inc"
+#elif defined(HALO_HALO2)
+/* (port) OpenGL ES (Android's fallback renderer): none of Halo 2 mode's own
+passes above - the bgfx renderer has them - so a draw keeps its translated
+program and its uniforms, and the hooks the passes install stay unset */
+int halo_h3_model_scale_draw;
+
+struct program_entry *halo2_custom_program_entry(struct vertex_shader_object *program, BOOL immediate)
+{
+	(void)program;
+	(void)immediate;
+	return NULL;
+}
+
+void halo2_custom_uniforms(struct program_entry *entry)
+{
+	(void)entry;
+}
+
+struct program_entry *halo2_custom_uniforms_then(struct program_entry *entry)
+{
+	return entry;
+}
 #endif

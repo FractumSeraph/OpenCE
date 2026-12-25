@@ -284,8 +284,8 @@ symbols in this file:
 #include "stubbs_player.h" /* port: port/linux/game/stubbs_player.c */
 #include "halo_perf_log.h" /* port: console.perf_log */
 #include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
-#include "shadowrun_abilities.h" /* port: port/linux/game/shadowrun_abilities.c */
-#include "shadowrun_grapple.h" /* port: port/linux/game/shadowrun_grapple.c */
+#include "shadowrun_abilities.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
+#include "shadowrun_grapple.h" /* port: port/common/modes/shadowrun/game/shadowrun_grapple.c */
 
 /* port: port/linux/game/network_objects.c's (a client deletes the host's
 objects on the host's word alone) */

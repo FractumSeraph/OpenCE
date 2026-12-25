@@ -6,7 +6,7 @@
 #endif
 #define csstrncpy strncpy
 /* (this fork: a Halo PC map is <name>@ce, @md or @pc, its map families,
-port/linux/game/map_families.c, which the stand-ins below tell; a level of
+port/common/content/game/map_families.c, which the stand-ins below tell; a level of
 the same family is one this machine can load, cache_files_map_loadable) */
 enum { _map_family_xbox, _map_family_custom_edition, _map_family_halomd, _map_family_halo_pc };
 static int mcc_lookups, ce_lookups;

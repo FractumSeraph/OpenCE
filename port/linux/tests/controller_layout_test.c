@@ -1,7 +1,7 @@
 /*
 CONTROLLER_LAYOUT_TEST.C
 
-Tests of the controller's layouts (port/linux/src/controller_layout.c), for
+Tests of the controller's layouts (port/common/input/host/controller_layout.c), for
 tools/test_controller_layout.py.
 
 	controller_layout_test                 runs the tests

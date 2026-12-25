@@ -38,7 +38,7 @@ def generated(fault=None):
     # (the Custom layout's code, ChupathingyCE's, whole: it has no game types)
     return (("config.inc", config), ("under_test.inc", code + "\n"),
             ("controller_layout.h", read("port/linux/src/controller_layout.h")),
-            ("controller_layout.inc", read("port/linux/src/controller_layout.c")))
+            ("controller_layout.inc", read("port/common/input/host/controller_layout.c")))
 
 
 @pytest.mark.parametrize("case", CASES)

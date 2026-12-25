@@ -86,11 +86,11 @@ symbols in this file:
 #include "game/game_engine_playlist.h"
 #include "game_modes.h" /* port: port/linux/game/game_modes.c */
 #include "../../port/linux/game/network_rules.h" /* port: network_rules_extended_options_default, in every build */
-#include "shadowrun_mode.h" /* port: port/linux/game/shadowrun_mode.c */
+#include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
 #include "text/text_group.h"
 #include "tag_files/tag_groups.h"
 #ifdef HALO_GAME_BROWSER
-#include "gametype_files.h" /* port: port/linux/game/gametype_files.c */
+#include "gametype_files.h" /* port: port/common/content/game/gametype_files.c */
 #include "game/game_modes.h" /* port: the game modes layer's built-ins and further options */
 #endif
 #include "../../port/linux/game/network_rules.h" /* port: the further options' defaults (every build's) */

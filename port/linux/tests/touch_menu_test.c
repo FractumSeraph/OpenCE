@@ -1,7 +1,7 @@
 /*
 TOUCH_MENU_TEST.C
 
-Tests of the menus' touch gestures (port/linux/src/touch_menu.c). Built and
+Tests of the menus' touch gestures (port/common/input/host/touch_menu.c). Built and
 run by tools/test_c_units.py; exits nonzero on a failure.
 */
 

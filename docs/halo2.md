@@ -44,8 +44,9 @@ this fork, download MCC's
 
 ## What works
 
-- The 64-bit macOS, Linux and Windows builds, and the 32-bit Linux build
-  made with `configure.py --halo2`. This fork adds the two below.
+- The 64-bit macOS, Linux and Windows builds, the 32-bit Linux build
+  made with `configure.py --halo2`, and early on the 64-bit Android app
+  ([On Android](#on-android)).
 - 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**
   and **Get Halo 3 (Beta)**, and the app asks which game to play once the
   files are here. It is built and checked, but not yet played on many
@@ -132,6 +133,32 @@ Halo 3 is a mode the same way, from the same units:
 
 The headless test (`HALO_H3_RUN=fast`) plays every
 mission to its scripts' `game_won`.
+
+## On Android
+
+The Android app has both modes, early.
+
+1. Put Halo's own maps in first: the app needs them to start, and Halo 2
+   and Halo 3 use Halo's `bloodgulch.map`.
+2. Import the maps: **Import maps, SPV3, Lua** (the app icon's shortcut,
+   or the touch controls' **Options**), then **A folder**, and pick a copy
+   of MCC's `halo2` or `halo3` folder. The app takes the maps and the files
+   beside them (Halo 2's `h2_fonts` folder too, which its menus need for
+   their words) and leaves out the rest. **Files** takes a `.zip` of the
+   folder, or a Halo 2 Xbox or Halo 3 Xbox 360 disc image (`.iso`,
+   `.xiso`), whose maps it copies out without reading the whole image into
+   memory. The app puts each set in its folder (`maps_halo2_mcc` and the
+   rest, beside `assets_halo`).
+3. Start the app again. **Play** lists **Halo 2 (MCC, Beta)**, **Halo 3
+   (MCC, Beta)** and the others whose files are there.
+
+The files are big: MCC's Halo 2 maps are about 2.5 GB on the phone (the
+import leaves out `sounds_remastered.dat`, which the game doesn't read), and
+MCC's Halo 3 maps about 5.3 GB. The import stops if the phone would have
+less than 256 MB free. A level takes about 0.5 GB of memory.
+Switching to another title's game from a game list isn't there yet: pick
+the mode at the start. The OpenGL ES renderer has none of Halo 2's and Halo
+3's own effects; the default renderer (bgfx on Vulkan) does.
 
 ## Credits
 

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The browser build's stand-ins for the Android touchscreen
-(port/linux/src/touch_input.c, OpenCE's bridge to the Android host's touch
+(port/common/input/host/touch_input.c, OpenCE's bridge to the Android host's touch
 overlay, which reads the host's events and is left out of the web build:
 WEB_EXCLUDED_PLATFORM_SOURCES in tools/browser_build.py). The page has touch
 controls of its own (port/web/assets/touch), which press keys and move the

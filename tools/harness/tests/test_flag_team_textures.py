@@ -32,7 +32,7 @@ def generated(fault=None):
         re.search(r"#define RASTERIZER_FLAG_TEAM_MASK .*", read("source/rasterizer/rasterizer.h"))[0],
         enum_with(read("source/rasterizer/rasterizer.h"), "_rasterizer_geometry_red_flag_bit"),
         function(models, "model_flag_team_flags"),
-        function(read("port/linux/src/port_mods.c"), "port_mods_file_flag_team_permutations"),
+        function(read("port/common/content/host/port_mods.c"), "port_mods_file_flag_team_permutations"),
         *(function(mods, name) for name in ("bitmap_has_flag_team_layout", "override_get", "mod_bitmaps_have_flag_teams")),
         function(read("source/rasterizer/rasterizer_model_types.h"), "model_base_map_permutation"),
     ])

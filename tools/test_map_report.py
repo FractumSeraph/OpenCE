@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "port" / "linux" / "tests" / "map_report_test.c", ROOT / "port" / "linux" / "src" / "map_report.c",
+SOURCES = [ROOT / "port" / "linux" / "tests" / "map_report_test.c", ROOT / "port" / "common" / "content" / "host" / "map_report.c",
            ROOT / "port" / "linux" / "src" / "delta_wire.c"]
 INCLUDE = ROOT / "port" / "linux" / "include"
 SRC = ROOT / "port" / "linux" / "src"

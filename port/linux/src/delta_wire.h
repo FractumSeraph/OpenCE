@@ -585,7 +585,7 @@ enum delta_message_type
 	host's scripts' EVENT_COMMAND */
 	_delta_message_script_command = 45,
 	/* host to client, if both agreed to shadowrun: its game type's state
-	(port/linux/game/shadowrun_network.c lays it out), ten times a second */
+	(port/common/modes/shadowrun/game/shadowrun_network.c lays it out), ten times a second */
 	_delta_message_shadowrun_state = 46,
 	/* client to host, if both agreed to shadowrun: its players' purchases
 	and magic selections, sent again until the host's state says it has
@@ -1445,7 +1445,7 @@ int delta_wire_read_grenade_counts(const unsigned char *payload, int size, struc
 int delta_wire_write_grenade_counts(unsigned char *data, delta_u32 session, const struct delta_wire_grenade_counts *counts);
 
 /* SHADOWRUN_STATE and SHADOWRUN_REQUEST: the Shadowrun game type's own
-bytes (port/linux/game/shadowrun_network.c checks them), 1 to
+bytes (port/common/modes/shadowrun/game/shadowrun_network.c checks them), 1 to
 DELTA_WIRE_MAXIMUM_PAYLOAD of them. The written size, 0 when they do not
 fit */
 int delta_wire_write_shadowrun(unsigned char *data, int type, delta_u32 session, const unsigned char *bytes, int size);

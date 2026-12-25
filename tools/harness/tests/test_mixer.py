@@ -90,7 +90,7 @@ def generated(source=None, fault=None, scalar=False):
     # (port, this fork: the IMA ADPCM step is ChupathingyCE's content_audio.c,
     # which mixer_fixture.h includes; a fault in it goes into a copy the
     # fixture takes instead)
-    audio = Path(__file__).resolve().parents[3] / "port/linux/game/content_audio.c"
+    audio = Path(__file__).resolve().parents[3] / "port/common/content/game/content_audio.c"
     audio_text = audio.read_text(encoding="utf-8")
     extra = ()
     if fault and fault[0] not in code and fault[0] in audio_text:

@@ -1,5 +1,5 @@
 """Checks the names the map families give a map in the game's protocol
-(port/linux/game/map_families.c, halo_map_families.h): a Halo PC map's
+(port/common/content/game/map_families.c, halo_map_families.h): a Halo PC map's
 <file>@ce as OpenCE's build-145 names a Custom Edition map, custom_maps\\<file>,
 HaloMD's, Halo PC retail's and a map pack's (<file>@<pack>,
 maps_<pack>\\<file>.<pack>) as names no OpenCE client has, and each read
@@ -140,7 +140,7 @@ def families(tmp_path_factory):
     binary = work / "families"
     # (the file stubs this build leaves unused: its Custom Edition folders' lists)
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-I", str(work),
-                    str(work / "harness.c"), str(ROOT / "port/linux/game/map_families.c"), "-o", str(binary)],
+                    str(work / "harness.c"), str(ROOT / "port/common/content/game/map_families.c"), "-o", str(binary)],
                    check=True)
 
     def run(mode, *names):
@@ -331,7 +331,7 @@ def family_files(tmp_path_factory):
     binary = work / "family_files"
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-multichar",
                     "-DHALO_CUSTOM_EDITION", "-I", str(work), str(work / "harness.c"),
-                    str(ROOT / "port/linux/game/map_families.c"), "-o", str(binary)], check=True)
+                    str(ROOT / "port/common/content/game/map_families.c"), "-o", str(binary)], check=True)
 
     def run(*arguments, enabled=True, root=""):
         environment = dict(os.environ, CUSTOM_EDITION="1" if enabled else "0", CUSTOM_EDITION_ROOT=root)
@@ -522,7 +522,7 @@ def family_folders(tmp_path_factory):
         pytest.skip("no 32-bit C compiler and library")
     subprocess.run([cc, "-m32", "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-multichar",
                     "-Wno-unused-parameter", "-DHALO_CUSTOM_EDITION", "-I", str(work), str(work / "harness.c"),
-                    str(ROOT / "port/linux/game/map_families.c"), "-o", str(binary)], check=True)
+                    str(ROOT / "port/common/content/game/map_families.c"), "-o", str(binary)], check=True)
     drives = work / "drives"
 
     def put(folder, name, version, scenario_type):
@@ -619,7 +619,7 @@ def test_mcc_header_detected():
     # d8bb8e3d2, nothing in the game calling it: map_families.c's own
     # mcc_cache_file reads the version, MCC_CACHE_VERSION, which is
     # ChupathingyCE's content_map_header.h's CONTENT_MAP_VERSION_MCC)
-    source = (ROOT / "port/linux/game/map_families.c").read_text()
+    source = (ROOT / "port/common/content/game/map_families.c").read_text()
     header = (ROOT / "port/linux/game/content_map_header.h").read_text()
     assert "#define CONTENT_MAP_VERSION_MCC 13\n" in header
     assert "#define MCC_CACHE_VERSION ((unsigned long)CONTENT_MAP_VERSION_MCC)" in source

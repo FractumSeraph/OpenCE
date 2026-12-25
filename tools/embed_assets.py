@@ -25,9 +25,10 @@ buttons drawn as pills. Without it, a build embeds them all. The builds generate
 android_build.py), so the assets are the committed source and Android needs
 no files beside its guest image.
 
-The data are 32-bit words, not bytes: the Android build passes the guest's
-assembly through tools/android_asm_convert.py, which rewrites identifiers in
-operands (it keeps .ascii strings as they are, but once garbled them).
+The data are 32-bit words, not bytes: the Switch port's ILP32 guest passes
+its assembly through tools/android_asm_convert.py, which rewrites
+identifiers in operands (it keeps .ascii strings as they are, but once
+garbled them).
 """
 
 import json
@@ -84,7 +85,7 @@ HRTF_FILE = Path("port/assets/hrtf/sadie_d2_48k.hrtf")
 # the stock maps' shader key list (port/linux/src/xgpu_shader_keys.c; made
 # by tools/shader_keys.py)
 SHADER_KEYS_FILE = Path("port/assets/shaders/stock.keys")
-# Chupathingy's loading picture (port/linux/game/loading_picture.c)
+# Chupathingy's loading picture (port/common/content/game/loading_picture.c)
 LOADING_PICTURE_FILE = Path("port/assets/loading/chupathingy_loading.tga")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # the overlay's fonts (the game browser's; posix_ui_font.c), in its order
