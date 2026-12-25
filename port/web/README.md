@@ -145,6 +145,14 @@ game, and which a native build takes too (pasted, or on its command line);
 the native builds' own `halo://join/` links work pasted into the address
 after `?join=`. Network Setup's INTERNET PLAY turns it off.
 
+A join that does not go through is said in the Play online panel, with why:
+the host did not answer or closed it, or it plays a Custom Edition map that
+the site does not have (the browser takes maps from the site alone, so a
+server's playlist is best kept to maps in the site's `custom_maps`). Each
+connection to a native host has a random number: hosts before 2026-12-25
+passed over a number that any earlier player's had used, and browsers all
+counted from the same one, so only the first of them got in.
+
 The browser reaches each other machine of the game directly, over WebRTC
 (its router permitting, as for the native builds: "Internet play" in
 [port/linux/README.md](../linux/README.md)); a native build takes the

@@ -456,8 +456,14 @@ static struct
 	struct proxy proxies[MAXIMUM_PROXIES];
 	struct listener listeners[MAXIMUM_LISTENERS];
 	struct stream streams[MAXIMUM_STREAMS];
-	/* recently finished streams, whose late packets are ignored */
-	IUINT32 finished[16];
+	/* recently finished streams, whose late packets are ignored: each with
+	its peer, as another's stream may have the same number (every browser's
+	first was 2 or 3 until 2026-12-25) */
+	struct
+	{
+		IUINT32 conversation;
+		unsigned char identifier[P2P_IDENTIFIER_SIZE];
+	} finished[16];
 	int finished_next;
 	struct closed_port closed[MAXIMUM_CLOSED_PORTS];
 	int closed_next;
@@ -3127,7 +3133,12 @@ static void stream_free(struct stream *stream)
 	close_socket(&stream->socket);
 	if (stream->kcp)
 		ikcp_release(stream->kcp);
-	p2p.finished[p2p.finished_next++ % 16] = stream->conversation;
+	{
+		int finished = p2p.finished_next++ % 16;
+
+		p2p.finished[finished].conversation = stream->conversation;
+		memcpy(p2p.finished[finished].identifier, p2p.peers[stream->peer].identifier, P2P_IDENTIFIER_SIZE);
+	}
 	memset(stream, 0, offsetof(struct stream, pending));
 	stream->pending_size = 0;
 	stream->socket = -1;
@@ -3255,8 +3266,11 @@ static void stream_received(struct peer *peer, const unsigned char *data, int si
 	{
 		for (index = 0; index < 16; index++)
 		{
-			if (p2p.finished[index] == conversation)
+			if (p2p.finished[index].conversation == conversation &&
+				!memcmp(p2p.finished[index].identifier, peer->identifier, P2P_IDENTIFIER_SIZE))
+			{
 				return;
+			}
 		}
 		/* a peer has a few at a time: no peer takes them all */
 		if (count >= MAXIMUM_PEER_STREAMS || opening >= MAXIMUM_PEER_OPENING_STREAMS)

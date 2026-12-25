@@ -1308,19 +1308,23 @@ static const char *const binding_settings[NUMBER_OF_HALO_KEYBOARD_ACTIONS] =
 	"controls.jump", "controls.crouch", "controls.fire", "controls.throw_grenade", "controls.melee",
 	"controls.reload", "controls.zoom", "controls.switch_weapon", "controls.switch_grenade", "controls.action",
 	"controls.flashlight", "controls.scoreboard", "controls.pause",
-	/* (OpenCE's: the screenshot key, and voice chat's push to talk, which the
+	/* (OpenCE's: voice chat's push to talk, which the
 	game itself does not read: halo_push_to_talk_held; then text chat's:
 	chat.c reads them; then OpenCE's text chat's, network_chat.c's; and the votes',
 	network_votekick.c's) */
-	"controls.screenshot", "controls.push_to_talk", "controls.chat_all", "controls.chat_team",
+	"controls.push_to_talk", "controls.chat_all", "controls.chat_team",
 	"controls.chat_log", "controls.chat", "controls.team_chat", "controls.vote_yes", "controls.vote_no", "controls.voice_channel", "controls.vehicle_secondary_fire",
 	/* (ChupathingyCE's: the vehicle's alternate fire, and walking) */
 	"controls.walk",
 #ifdef HALO_HALO2
 	/* (Halo 2 and Halo 3 modes' own: binding_setting names each game's) */
-	NULL, NULL, NULL,
+	NULL, NULL, NULL, NULL,
 #endif
+	/* (past the actions with a bit: keyboard_screenshot) */
+	"controls.screenshot",
 };
+_Static_assert(NUMBER_OF_HALO_KEYBOARD_HELD_ACTIONS <= 32,
+	"halo_keyboard_actions has 32 bits: see halo_keyboard.h");
 
 static const struct
 {
@@ -1732,7 +1736,7 @@ static unsigned long keyboard_bound_actions(const struct platform_input_state *i
 	int action, slot;
 
 	bindings_read();
-	for (action = 0; action < NUMBER_OF_HALO_KEYBOARD_ACTIONS; action++)
+	for (action = 0; action < NUMBER_OF_HALO_KEYBOARD_HELD_ACTIONS; action++)
 	{
 		for (slot = 0; slot < MAXIMUM_BINDINGS; slot++)
 		{
@@ -1763,10 +1767,16 @@ static unsigned long keyboard_bound_actions(const struct platform_input_state *i
 
 /* one capture per press of the screenshot key, however long it is held
 (written at the next presentation: d3d8_gl.c) */
-static void keyboard_screenshot(unsigned long held)
+static void keyboard_screenshot(const struct platform_input_state *input, BOOL taken)
 {
 	static BOOL was_down;
-	BOOL down = (held & (1UL << HALO_KEYBOARD_SCREENSHOT)) != 0;
+	BOOL down = FALSE;
+	int slot;
+
+	/* (not while the console or a chat line takes the keys) */
+	bindings_read();
+	for (slot = 0; slot < MAXIMUM_BINDINGS && !taken; slot++)
+		down = down || input_held(input, bindings[HALO_KEYBOARD_SCREENSHOT][slot]);
 
 	if (down && !was_down)
 		platform_screenshot_request();
@@ -4310,7 +4320,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 	split_players = pc_menu_split_players() != 0;
 #ifdef HALO_PORT_GYRO_SDL
 	/* (gyro aim's sensors off as soon as it is turned off) */
-	if (port == 0 && config_boolean("input.controller_vibration"))
+	if (port == 0)
 		gyro_sensors_follow();
 #endif
 	count = sdl_gamepads(gamepads);
@@ -4338,7 +4348,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 		abs(physical.sThumbRX) > 12000 || abs(physical.sThumbRY) > 12000,
 		port_gamepad(gamepads, count, port) != NULL);
 	captured = controller_remap_input((short)port, &physical, port_gamepad(gamepads, count, port) != NULL);
-	if (port == 0 && config_boolean("input.controller_vibration"))
+	if (port == 0)
 	{
 		struct platform_input_state input;
 		unsigned long held;
@@ -4386,7 +4396,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 				keyboard_used_ms = SDL_GetTicks();
 			pthread_mutex_unlock(&mouse_lock);
 		}
-		keyboard_screenshot(held);
+		keyboard_screenshot(&input, console_active);
 		if (!console_active)
 		{
 #ifdef HALO_GUIDE
@@ -4504,7 +4514,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 	chat_pad_hold_over((short)port, &state->Gamepad);
 	/* (and a vote running takes the first controller's D-pad left and
 	right: network_votekick.c) */
-	if (port == 0 && config_boolean("input.controller_vibration"))
+	if (port == 0)
 		vote_pad_hold_over(&state->Gamepad);
 	if (captured) memset(&state->Gamepad, 0, sizeof(state->Gamepad));
 #ifdef HALO_HALO2
@@ -4608,7 +4618,7 @@ DWORD WINAPI XInputSetState(HANDLE device, PXINPUT_FEEDBACK feedback)
 		than that so they do not stutter */
 		rumble_pad(port_gamepad(gamepads, count, port), low, high, 100);
 	}
-	if (port == 0 && config_boolean("input.controller_vibration"))
+	if (port == 0)
 	{
 		int other;
 

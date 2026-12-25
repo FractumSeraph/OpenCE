@@ -147,6 +147,7 @@ static struct
 	int setup;
 	int join_attempted;
 	int join_completed;
+	int map_missing;
 	int player_added;
 	int player_request_sent;
 	int pregame_screen_loaded;
@@ -662,6 +663,14 @@ static void fail_session(int error)
 	publish_state(_web_online_state_error);
 }
 
+/* (web_delta_peer.c) the host of the join plays a Custom Edition map that is
+not among this site's */
+void web_online_map_missing(void)
+{
+	if (web_online.command == _web_online_command_join)
+		web_online.map_missing = WEB_TRUE;
+}
+
 static void begin_request(
 	int command,
 	int map_index,
@@ -876,6 +885,14 @@ static void update_join(float seconds)
 	if (web_online.seconds >= WEB_ONLINE_JOIN_TIMEOUT_SECONDS && !web_online.join_completed)
 	{
 		fail_session(_web_online_error_join_timed_out);
+		return;
+	}
+	if (!client && (web_online.map_missing || !web_online.join_completed))
+	{
+		/* (port, this fork: the game gave the join up - no answer, a map it
+		has not - and says so on its own screen, under the page's dialog: the
+		page says it too, and does not wait on) */
+		fail_session(web_online.map_missing ? _web_online_error_map_missing : _web_online_error_join_failed);
 		return;
 	}
 	if (!client)

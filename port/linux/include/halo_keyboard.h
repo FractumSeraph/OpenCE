@@ -34,7 +34,6 @@ enum halo_keyboard_action
 	read from it) */
 	HALO_KEYBOARD_SCOREBOARD,
 	HALO_KEYBOARD_PAUSE,
-	HALO_KEYBOARD_SCREENSHOT,
 	/* (voice chat's, which the game itself does not read:
 	halo_push_to_talk_held) */
 	HALO_KEYBOARD_PUSH_TO_TALK,
@@ -78,11 +77,21 @@ enum halo_keyboard_action
 	HALO_KEYBOARD_EQUIPMENT,
 	HALO_KEYBOARD_RELOAD_LEFT,
 #endif
+	/* the actions above have a bit each in halo_keyboard_actions, an unsigned
+	long: 32 bits on Windows, in the browser and on 32-bit machines, as FLAG's
+	are everywhere. A 33rd (this fork has both games' chat keys and the votes',
+	and Halo 2's four came to them) made the whole mask undefined: players
+	walked, jumped and fired with no key down (2026-12-24). So no more than 32
+	before this line (xinput_sdl.c checks it); an action that xinput_sdl.c
+	alone reads, by its binding, goes after it */
+	NUMBER_OF_HALO_KEYBOARD_HELD_ACTIONS,
+	HALO_KEYBOARD_SCREENSHOT = NUMBER_OF_HALO_KEYBOARD_HELD_ACTIONS,
 	NUMBER_OF_HALO_KEYBOARD_ACTIONS
 };
 
 /* the actions the keyboard and mouse hold for the player on the controller
-(a bit for each halo_keyboard_action): theirs is the first's; none while a
+(a bit for each halo_keyboard_action before
+NUMBER_OF_HALO_KEYBOARD_HELD_ACTIONS): theirs is the first's; none while a
 menu or the console is up, or a chat line is typed */
 unsigned long halo_keyboard_actions(short controller_index);
 /* ... and in the menus (the carnage report's among them), the text chat's

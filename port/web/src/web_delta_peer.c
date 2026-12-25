@@ -270,7 +270,10 @@ static void client_map(void)
 	snprintf(file_name, sizeof(file_name), "%s.map", theirs.name);
 	if (!web_custom_map_identity(file_name, &size, hash))
 	{
+		void web_online_map_missing(void);
+
 		platform_log("Delta Peer: map identity: the host plays %s, which this site has not hashed", file_name);
+		web_online_map_missing();
 		return;
 	}
 	their_size = (unsigned long long)theirs.size_high << 32 | theirs.size_low;

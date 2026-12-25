@@ -17,6 +17,7 @@ ordering; the unreliable channel preserves one UDP datagram per message. */
 #include <string.h>
 #include <sys/socket.h>
 #include <time.h>
+#include <unistd.h>
 
 #include "p2p.h"
 
@@ -1660,6 +1661,7 @@ EMSCRIPTEN_KEEPALIVE unsigned long web_net_remote_add_peer(
 	const unsigned char *local_identifier;
 	struct web_remote_peer *free_peer = NULL;
 	unsigned long result = 0;
+	uint32_t start;
 	int index;
 
 	if (!bytes || identifier_length != WEB_NET_IDENTIFIER_SIZE)
@@ -1693,8 +1695,14 @@ EMSCRIPTEN_KEEPALIVE unsigned long web_net_remote_add_peer(
 		web_has_local_identifier = 1;
 	}
 	local_identifier = web_local_identifier;
-	free_peer->next_connection =
-		memcmp(local_identifier, bytes, WEB_NET_IDENTIFIER_SIZE) < 0 ? 0 : 1;
+	/* (from a random one: a native host passes over a number that a stream
+	of its finished a while ago, any player's in the versions before
+	2026-12-25 - p2p.c's finished -, so that of browsers all counting from 0
+	or 1 only the first got in) */
+	if (getentropy(&start, sizeof(start)) != 0)
+		start = (uint32_t)time(NULL) * 2654435761u;
+	free_peer->next_connection = (start & ~(uint32_t)1) |
+		(memcmp(local_identifier, bytes, WEB_NET_IDENTIFIER_SIZE) < 0 ? 0u : 1u);
 	result = free_peer->address;
 
 finished:

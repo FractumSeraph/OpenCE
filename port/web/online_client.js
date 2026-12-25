@@ -80,8 +80,10 @@
     1: "Halo could not open the host lobby.",
     2: "Halo could not start its multiplayer client.",
     3: "Halo could not open the pregame lobby.",
-    4: "The host rejected or ended the join.",
+    4: "The join did not go through: the host did not answer, or closed it. Try again.",
     5: "The host lobby did not answer within 90 seconds.",
+    6: "The host plays a Custom Edition map that this site does not have. Try again when it changes maps, " +
+      "or play in the Windows, Linux or Android version, which downloads it.",
   });
 
   var elements = {};

@@ -66,6 +66,7 @@ enum web_online_error
 	_web_online_error_pregame_screen_failed,
 	_web_online_error_join_failed,
 	_web_online_error_join_timed_out,
+	_web_online_error_map_missing,
 };
 
 enum web_online_transport_state
