@@ -1090,9 +1090,8 @@ boolean network_game_server_map_downloads_pending(
 	}
 	return FALSE;
 }
-/* port: when each machine said its level was loaded (Shadowrun, Halo 2
-and Halo 3 modes: its first frames, a slow GPU's pipelines made in them,
-are given longer) */
+/* port: when each machine said its level was loaded (its first frames, a
+slow GPU's pipelines made in them, are given longer) */
 static unsigned long network_game_server_client_machine_loaded_times[MAXIMUM_NETWORK_MACHINE_COUNT];
 #define NETWORK_GAME_SERVER_FIRST_FRAMES_GRACE 60000UL
 /* port: a machine joining the game in progress, in its pregame screen:
@@ -3926,7 +3925,7 @@ void network_game_server_client_machine_game_loading_complete(
 
 	SET_FLAG(machine->flags, _network_client_machine_level_loaded_bit, TRUE);
 	mcc_load_network_peer_left(machine->machine_index); /* port: retire its MCC loading lease */
-	/* port: (Shadowrun, Halo 2 and Halo 3 modes) when, for its first frames' grace */
+	/* port: when, for its first frames' grace */
 	network_game_server_client_machine_loaded_times[machine->machine_index] = system_milliseconds();
 	if (!server->time_of_first_client_loading_completion)
 		server->time_of_first_client_loading_completion = system_milliseconds();
@@ -5167,7 +5166,7 @@ void network_game_server_late_joiner_loaded(
 	}
 	SET_FLAG(machine->flags, _network_client_machine_level_loaded_bit, TRUE);
 	machine->last_heard_time = system_milliseconds();
-	/* port: (Shadowrun, Halo 2 and Halo 3 modes) when, for its first frames' grace, as a machine loaded in the
+	/* port: when, for its first frames' grace, as a machine loaded in the
 	pregame has (else the slot's last machine's time, long past) */
 	network_game_server_client_machine_loaded_times[machine->machine_index] = system_milliseconds();
 	network_event("machine #%d has loaded the game in progress", machine->machine_index);
@@ -6444,21 +6443,13 @@ static boolean network_game_server_client_machine_timed_out(
 	by default) */
 	if (TEST_FLAG(machine->flags, _network_client_machine_level_loaded_bit))
 	{
-		/* port: (Shadowrun mode; the Halo 2 and Halo 3 modes) a machine's
-		first minute after it loaded: silent up to a minute. Its first
-		frames make the map's pipelines, 17 s on a software renderer, after
-		it said it was loaded */
-		if ((shadowrun_mode_active()
-#ifdef HALO_HALO2
-			|| halo2_mode_active()
-#endif
-			) &&
-			system_milliseconds() - network_game_server_client_machine_loaded_times[machine->machine_index] <
-				NETWORK_GAME_SERVER_FIRST_FRAMES_GRACE)
-		{
-			return silence > NETWORK_GAME_SERVER_FIRST_FRAMES_GRACE;
-		}
-		return silence > network_client_timeout_milliseconds();
+		/* port: (every mode) a machine's first minute after it loaded:
+		silent up to a minute. Its first frames make the map's pipelines,
+		17 s on a software renderer or with no pipeline cache, after it
+		said it was loaded (network_rules.h) */
+		return network_rules_loaded_machine_timed_out(silence,
+			system_milliseconds() - network_game_server_client_machine_loaded_times[machine->machine_index],
+			network_client_timeout_milliseconds(), NETWORK_GAME_SERVER_FIRST_FRAMES_GRACE);
 	}
 	/* (port: downloading the map, which it says every few seconds, before
 	its players join: port/linux/game/map_share.c) */
@@ -8692,7 +8683,7 @@ static void network_game_server_delta_refusals(
 				boolean memory_short = !delta_peer_game_machine_lacks(machine->machine_index, _delta_capability_shadowrun);
 
 				distributed_send_notice_to_machine(machine->machine_index, memory_short ?
-					SHADOWRUN_MODE_NEEDS_128_MB_XBOX : SHADOWRUN_MODE_NEEDS_SHADOWTHINGY);
+					SHADOWRUN_MODE_NEEDS_128_MB_XBOX : SHADOWRUN_MODE_NEEDS_XBOX_BUILD);
 				if (network_game_server_drop_machine(machine->machine_index, _rejection_code_version_too_old))
 				{
 					network_event("shadowrun: client machine #%ld %s: dropped", (long)machine->machine_index,

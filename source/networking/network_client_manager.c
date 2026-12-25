@@ -981,6 +981,12 @@ int delta_peer_advertised_speaks_delta(unsigned char const *reserved, int size);
 Peer (its Delta tag, or the old layout's flag), for Delta Peer
 (network_game_client_delta_frame); 0 for the host's own game */
 static byte network_game_client_joined_delta;
+/* (port/linux/game/team_change.c's: an OpenCE host's team changes) */
+boolean network_game_client_host_speaks_delta(void);
+boolean network_game_client_host_speaks_delta(void)
+{
+	return network_game_client_joined_delta != 0;
+}
 /* port/linux/src/delta_compat.c's: the join mark, which tells a Delta host
 this machine will say HELLO */
 int delta_compat_join_mark(unsigned short *name, int count);
@@ -5263,8 +5269,8 @@ static void network_game_client_delta_frame(
 	delta_peer_game_client_frame(joined && host, host,
 		network_game_client_joined_delta != 0, network_game_client_get_machine_index(client),
 		player_machines);
-	/* (port: a Shadowrun game whose host speaks no Delta, a Shadowthingy
-	XBE's: the game type's messages over its console link,
+	/* (port: a Shadowrun game whose host speaks no Delta, an Xbox Shadowrun
+	build's: the game type's messages over its console link,
 	shadowrun_network.c) */
 #ifdef HALO_GAME_BROWSER
 	shadowrun_network_console_link_client_frame(joined && host && !network_game_client_joined_delta,

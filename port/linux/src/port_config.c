@@ -2210,6 +2210,13 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"objects move: \"full\", \"reduced\" (fewer at once) or \"off\" (each stays\n"
 		"where the level puts it). Empty, the default, is \"full\" (\"reduced\"\n"
 		"on the Vita). Changes at once." },
+	/* (h2_jolt_hull.c's h2_jolt_hull_setting, read as each map starts) */
+	{ "halo2.physics_engine", _config_string, "\"classic\"", "HALO_H2_PHYSICS_ENGINE", _environment_value,
+		_platform_all | _platform_when_used,
+		"Halo 2 mode only, a test: \"rukus\" puts the Warthogs' and the\n"
+		"Scorpion's hulls on Rukus, our physics module, under Halo 2's own\n"
+		"handling. \"classic\", the default, plays them as before. In a game\n"
+		"you join, the host's choice is used. From the next map." },
 	/* (player_models.c's player_models_enabled, read once) */
 	{ "halo2.player_models", _config_boolean, "false", "HALO_PLAYER_MODELS", _environment_value,
 		_platform_all | _platform_when_used,
@@ -3595,7 +3602,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"addresses split by spaces. Leave it empty for HaloNet's." },
 	{ "debug.shadowrun_console_host", _config_boolean, "false", "HALO_SHADOWRUN_CONSOLE_HOST", _environment_value,
 		_platform_desktop,
-		"A test: a host in Shadowrun mode plays as a Shadowthingy XBE does, the\n"
+		"A test: a host in Shadowrun mode plays as the Xbox Shadowrun build does, the\n"
 		"game type over the console link (port 5161) and not Delta Peer. Use it\n"
 		"with network.protocol \"opence\", so the game says nothing of Delta." },
 	{ "debug.network_test_start", _config_real, "15.0", "HALO_NETWORK_TEST_START", _environment_value, _platform_all,
@@ -7399,6 +7406,7 @@ static const struct
 	{ "halo2.materials", { "full", "cheap", NULL }, "\"full\"" },
 	{ "halo2.shadows", { "", "full", "cheap", "off", "auto", NULL }, "each build's own" },
 	{ "halo2.physics", { "", "full", "reduced", "off", NULL }, "\"full\"" },
+	{ "halo2.physics_engine", { "classic", "rukus", NULL }, "\"classic\"" },
 #endif
 	{ "shadowrun.menus", { "2004", "2005", "r6", NULL }, "\"r6\"" },
 	{ "shadowrun.campaign", { "artifact", "sp2", NULL }, "\"artifact\"" },

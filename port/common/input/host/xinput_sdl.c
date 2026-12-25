@@ -3103,6 +3103,24 @@ static BOOL gamepad_any_button_down(SDL_Gamepad *gamepad)
 
 /* the SDL gamepads by port (NULL for a port with none: gamepad_ports_assign);
 returns the number of ports in use */
+/* a determinism run (debug.determinism, determinism_check.c): its player is
+the scripted one (debug.test_input) or the recording's, so no real device -
+a key, the mouse, a controller that isn't a test's virtual one - is read:
+one pressed while the map loaded was taken into the recording's first tick */
+static int real_devices_ignored(void)
+{
+	static int known, ignored;
+
+	if (!known)
+	{
+		const char *setting = config_string("debug.determinism");
+
+		known = 1;
+		ignored = setting && setting[0];
+	}
+	return ignored;
+}
+
 static int sdl_gamepads(SDL_Gamepad *gamepads[PORT_COUNT])
 {
 	SDL_JoystickID *ids;
@@ -3148,7 +3166,7 @@ static int sdl_gamepads(SDL_Gamepad *gamepads[PORT_COUNT])
 	{
 		SDL_Gamepad *gamepad = SDL_GetGamepadFromID(ids[index]);
 
-		if (gamepad)
+		if (gamepad && !(real_devices_ignored() && !SDL_IsJoystickVirtual(ids[index])))
 		{
 			all_ids[every] = ids[index];
 			all[every++] = gamepad;
@@ -4364,7 +4382,8 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 			if (input.mouse_dx || input.mouse_dy || input.mouse_wheel) mouse |= 0x100;
 			keyboard_prompt_keys(input.keys, sizeof(input.keys), mouse);
 		}
-		mouse_poll(&input);
+		if (!real_devices_ignored())
+			mouse_poll(&input);
 		wheel_update();
 		keyboard_actions_held = 0;
 		number_keys_held = 0;
@@ -4378,7 +4397,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 		chat's, is being typed) */
 		console_active = console_is_active() != 0 || chat_typing || network_chat_typing();
 		debug_camera_update(&input, console_active);
-		held = console_active ? 0 : keyboard_bound_actions(&input);
+		held = console_active || real_devices_ignored() ? 0 : keyboard_bound_actions(&input);
 		/* (what the player last used: a gamepad's button or stick, or a key
 		or mouse button bound to an action) */
 		{
@@ -4397,7 +4416,7 @@ DWORD WINAPI XInputGetState(HANDLE device, PXINPUT_STATE state)
 			pthread_mutex_unlock(&mouse_lock);
 		}
 		keyboard_screenshot(&input, console_active);
-		if (!console_active)
+		if (!console_active && !real_devices_ignored())
 		{
 #ifdef HALO_GUIDE
 			if (guide_capture)

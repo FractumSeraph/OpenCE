@@ -483,19 +483,15 @@ static void index_cache_write(const char *text, size_t size)
 	int ok;
 
 	index_cache_path(path, sizeof(path));
-	snprintf(temporary, sizeof(temporary), "%s.new", path);
+	if (!posix_temporary_path(path, temporary, sizeof(temporary)))
+		return;
 	file = fopen(temporary, "wb");
 	if (!file)
 		return;
 	ok = fwrite(text, 1, size, file) == size;
 	ok = fclose(file) == 0 && ok;
-	/* (Windows does not rename over a file) */
-	if (ok && rename(temporary, path) != 0)
-	{
-		remove(path);
-		ok = rename(temporary, path) == 0;
-	}
-	if (!ok)
+	/* (over the old one in one step: never removed first) */
+	if (!ok || posix_replace_file(temporary, path) != 0)
 	{
 		remove(temporary);
 		platform_log("map torrents: the approved map list could not be cached");
