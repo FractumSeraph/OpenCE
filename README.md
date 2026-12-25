@@ -582,7 +582,7 @@ You need your own copy of each game. Chupathingy never includes or downloads Mic
 - **MCC Workshop maps** and campaigns, from your Halo: The Master Chief Collection on Steam.
 - **Halo CE+ Xbox**, VKMT's map pack, with its own menus.
 - **SPV3**, the SPV3 team's campaign mod.
-- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer and online games. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
+- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer and online games; Halo 2 has Delta friends, invites and parties in its own menus. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
 - **Halo 3: ODST (Alpha)**: Campaign and Firefight, solo and offline.
 - **Stubbs the Zombie (Beta)**: the campaign, with two players on one screen.
 - **Shadowrun**: FASA's unreleased prototype, built on Halo's engine. Early.

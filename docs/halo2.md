@@ -65,6 +65,11 @@ this fork, download MCC's
   A game is joined on a map your own Halo 2 files have; Halo 2 maps are
   never downloaded from a host. Joining a Halo 2 game by an invite or an
   address from another mode starts the game again in Halo 2 mode.
+- Friends and parties, on a computer: **Live** asks once a run to sign in to
+  your Delta profile (**Don't Sign In** goes on without one). Signed in, Halo
+  2's own Friends list shows who is on, sends and answers friend requests and
+  game invites, and keeps a party whose members follow its leader from game to
+  game. The browser version has no Delta, and asks nothing.
 - Game types: Slayer, Capture the Flag, Assault, Oddball, King of the
   Hill, Territories and Juggernaut.
 - Zanzibar, Ascension, Coagulation, Beaver Creek, Midship, Lockout and the
