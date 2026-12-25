@@ -18,11 +18,14 @@ are the page's own (online_client.js), and nobody is signed in.
 #include "launcher.h"
 #include "delta_services/delta_services.h"
 #include "delta_services/delta_social.h"
+#include "delta_services/delta_party.h"
+#include "delta_services/delta_presence.h"
 #include "delta_services/delta_config_files.h"
 #include "delta_services/delta_identity.h"
 #include "delta_services/delta_playlists.h"
 #include "delta_services/delta_content.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include <emscripten.h>
@@ -157,6 +160,11 @@ long game_mode_kind(struct game_variant const *variant, unsigned char const *opt
 
 /* ---------- Delta (delta_services): nobody signed in */
 
+const struct delta_services_backend *delta_services_backend(void)
+{
+	return NULL;
+}
+
 void delta_services_use(const struct delta_services_backend *backend)
 {
 	(void)backend;
@@ -217,6 +225,201 @@ int delta_social_join_answer(char *link, int size, char *line, int line_size)
 	text_none(link, size);
 	text_none(line, line_size);
 	return DELTA_SERVICE_OFFLINE;
+}
+
+/* (its people, their requests, invites and recent players: none, and an
+action on one is refused) */
+static int social_refused(char *line, int size)
+{
+	if (line && size > 0)
+		snprintf(line, (size_t)size, "%s", "Not in the browser.");
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_own_tag(char *tag, int size, char *handle, int handle_size)
+{
+	text_none(tag, size);
+	return text_none(handle, handle_size);
+}
+
+int delta_social_people(int title, struct delta_social_friend *rows, int most)
+{
+	(void)title;
+	(void)rows;
+	(void)most;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_pending(int title, struct delta_social_invite *rows, int most)
+{
+	(void)title;
+	(void)rows;
+	(void)most;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_recent(struct delta_social_recent *rows, int most)
+{
+	(void)rows;
+	(void)most;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+unsigned delta_social_flags(int title, const char *handle)
+{
+	(void)title;
+	(void)handle;
+	return 0;
+}
+
+int delta_social_act(int act, const char *handle, char *line, int size)
+{
+	(void)act;
+	(void)handle;
+	return social_refused(line, size);
+}
+
+int delta_social_act_answer(char *link, int size, char *line, int line_size)
+{
+	text_none(link, size);
+	return social_refused(line, line_size);
+}
+
+int delta_social_join_any(int title, const char *handle, int *other, char *line, int size)
+{
+	(void)title;
+	(void)handle;
+	if (other)
+		*other = 0;
+	return social_refused(line, size);
+}
+
+/* (parties: none) */
+int delta_party_get(struct delta_party *party)
+{
+	if (party)
+		memset(party, 0, sizeof(*party));
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_of_friend(const char *handle, struct delta_party_presence *presence)
+{
+	(void)handle;
+	if (presence)
+		memset(presence, 0, sizeof(*presence));
+	return 0;
+}
+
+int delta_party_create(void)
+{
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_leave(void)
+{
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_invite(const char *handle)
+{
+	(void)handle;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_accept(const char *party_id)
+{
+	(void)party_id;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_decline(const char *party_id)
+{
+	(void)party_id;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_join_friend(const char *handle)
+{
+	(void)handle;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_kick(const char *member_id)
+{
+	(void)member_id;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_lead(const char *member_id)
+{
+	(void)member_id;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_set_rule(int rule)
+{
+	(void)rule;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_party_answer(char *line, int size)
+{
+	return social_refused(line, size);
+}
+
+void delta_party_go(const char *invite)
+{
+	(void)invite;
+}
+
+int delta_party_follow(const struct delta_party *party, int title, long long seen, const char *current,
+	int hosting, char *link, int link_size, char *line, int line_size)
+{
+	(void)party;
+	(void)title;
+	(void)seen;
+	(void)current;
+	(void)hosting;
+	text_none(link, link_size);
+	text_none(line, line_size);
+	return DELTA_PARTY_FOLLOW_NONE;
+}
+
+const char *delta_party_rule_key(int rule)
+{
+	(void)rule;
+	return "";
+}
+
+void delta_party_title_follows(int on)
+{
+	(void)on;
+}
+
+/* (what the player is doing, told to friends: no one) */
+const char *delta_presence_lobby_key(int lobby)
+{
+	(void)lobby;
+	return "";
+}
+
+void browser_presence_activity(int title, int activity, int lobby)
+{
+	(void)title;
+	(void)activity;
+	(void)lobby;
+}
+
+/* (the invite of a Halo 2 game hosted or joined, for a party's members:
+the browser plays Halo 2 alone) */
+int p2p_hosting_invite(char *text, int size)
+{
+	return text_none(text, size);
+}
+
+int p2p_joined_invite(char *text, int size)
+{
+	return text_none(text, size);
 }
 
 int delta_config_motd(int title, char *heading, int heading_size, char *line, int line_size, unsigned int *serial)

@@ -6538,6 +6538,11 @@ static boolean h2_menu_social_sign_in_asked(void)
 
 	if (h2_menu_social.signin_decided)
 		return FALSE;
+#ifdef __EMSCRIPTEN__
+	/* (this fork's browser build: it has no Delta to sign in to) */
+	h2_menu_social.signin_decided = TRUE;
+	return FALSE;
+#endif
 #ifndef HALO_RELEASE
 	/* (tests driving the menus by HALO_H2_MENU_PATH go straight on, unless
 	the path answers SIGN IN itself or HALO_TEST_H2_SIGN_IN=1) */
