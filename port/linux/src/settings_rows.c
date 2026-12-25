@@ -424,6 +424,8 @@ static const struct settings_row settings_rows[] =
 	  touch_controls_names, 0, 0 },
 #endif
 	{ _in_display | _in_guide, "SCOREBOARD ICONS", "display.scoreboard_icons", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_display | _in_guide, "KILLS AND DEATHS", "display.scoreboard_stats", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_display | _in_guide, "KILL FEED", "display.kill_feed", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_display | _in_guide, "PING METER", "display.latency_meter", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_display | _in_guide, "PRESET", "display.preset", _kind_preset, preset_choices, NULL, 0, 0 },
 	{ _in_display | _in_guide, "LIGHTING", "display.lighting", _kind_preset, lighting_choices, NULL, 0, 0 },
@@ -1072,6 +1074,7 @@ static const char *const display_lines[] =
 	Metal only, row_shown; NEEDS A RESTART, as it is read at the start, #2746) */
 	"display.metal_hud",
 	"#HUD", "display.reticle_scale", "display.crosshair_position", "display.latency_meter", "display.scoreboard_icons",
+	"display.scoreboard_stats", "display.kill_feed",
 	"#EFFECTS", "display.first_person_weapon", "display.camo_weapon_fix", "display.plasma_sparks", "display.ragdolls",
 	"display.developer_flames",
 	/* (LIGHTING; ray tracing's rows are parked, row_shown) */
@@ -1622,6 +1625,10 @@ static const struct
 	  "Draw a panel behind the scoreboard." },
 	{ "display.scoreboard_icons",
 	  "Platform logos and the Delta mark beside names. Off shows just names and scores." },
+	{ "display.scoreboard_stats",
+	  "Show each player's kills and deaths on the scoreboard." },
+	{ "display.kill_feed",
+	  "Show every player's death in multiplayer, as Halo PC does, if the host allows it." },
 	{ "display.powerup_timers",
 	  "Show the time left on your powerups." },
 	{ "display.match_timer",
@@ -2217,6 +2224,8 @@ static const struct
 	{ "network.item_respawn", "ITEM RESPAWN", "Seconds between weapon and powerup respawns in games you host.",
 	  "0|5|10|15|20|30|45|60|90|120|180", "0=MAP'S", " S" },
 	{ "network.host_spectates", "HOST SPECTATES", "You watch and never spawn in network games you host.", NULL, NULL,
+	  NULL },
+	{ "network.kill_feed", "KILL FEED IN MY GAMES", "Let players see everyone's deaths in games you host.", NULL, NULL,
 	  NULL },
 	{ "network.voice", "VOICE IN MY GAMES", "Voice chat in games you host.", NULL, NULL, NULL },
 	{ "network.voice_team", "TEAM VOICE", "Players may talk to their team.", NULL, NULL, NULL },

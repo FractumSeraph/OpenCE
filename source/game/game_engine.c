@@ -590,6 +590,7 @@ symbols in this file:
 #include "match_light_limits.h" /* port: the original Xbox's match light rule */
 #endif
 #include "network_distributed.h" /* port: port/linux/game/network_distributed.c */
+#include "network_host_policy.h" /* port: port/linux/game/network_host_policy.c */
 /* (network_server_manager_internal.h's: the host's game record) */
 struct network_game *network_game_server_get_game(struct network_game_server *server);
 #include "objects.h"
@@ -1857,12 +1858,14 @@ the player's ping in a network game (the host's measure:
 network_distributed.c) and, before the name, the logo of the platform its
 client says it plays on over Delta Peer (display.scoreboard_platforms) and
 a verified player's Delta mark after it (display.verified_mark), neither
-with display.scoreboard_icons off. More
+with display.scoreboard_icons off, and with display.scoreboard_stats each
+player's kills and deaths after the score, as Halo PC's has them (two columns
+then drawn smaller on a screen too narrow for them: SCOREBOARD_SCALE). More
 players than a page are scrolled to with the mouse wheel and Page Up/Down
 (platform_scoreboard_scroll), a footer telling which are shown; opened, it
 shows the viewer's own player's page. Network co-op's campaign, with no
-game engine, lists its players as they joined, with only their names and
-pings. */
+game engine, lists its players as they joined, with their names and pings,
+and with display.scoreboard_stats the enemies they killed and their deaths. */
 enum
 {
 	/* the rows' widths (in the scoreboard's text, before it is scaled):
@@ -1878,6 +1881,9 @@ enum
 	SCOREBOARD_MARK_WIDTH = 22,
 	SCOREBOARD_NAME_WIDTH = 150,
 	SCOREBOARD_SCORE_WIDTH = 95,
+	/* port: display.scoreboard_stats's, each as wide as its heading */
+	SCOREBOARD_KILLS_WIDTH = 52,
+	SCOREBOARD_DEATHS_WIDTH = 70,
 	SCOREBOARD_PING_WIDTH = 40,
 	SCOREBOARD_BASE_COLUMN_WIDTH = SCOREBOARD_PLACE_WIDTH + SCOREBOARD_NAME_WIDTH + SCOREBOARD_SCORE_WIDTH +
 		SCOREBOARD_PING_WIDTH,
@@ -1894,7 +1900,16 @@ enum
 	SCOREBOARD_WHEEL_STEP = 3,
 };
 
-#define SCOREBOARD_SCALE 0.75f
+/* the scoreboard's scale this frame: as much smaller as two columns with
+kills and deaths need on a narrow (4:3) screen */
+#define SCOREBOARD_FULL_SCALE 0.75f
+#define SCOREBOARD_MINIMUM_SCALE 0.6f
+static real scoreboard_scale = SCOREBOARD_FULL_SCALE;
+#define SCOREBOARD_SCALE scoreboard_scale
+
+/* the kills' and deaths' columns this frame (display.scoreboard_stats) */
+static short scoreboard_kills_width = 0;
+static short scoreboard_deaths_width = 0;
 
 /* the platform logos' column this frame: SCOREBOARD_PLATFORM_WIDTH when
 the scoreboard shows them, and SCOREBOARD_MARK_WIDTH more when it shows a
@@ -1902,7 +1917,8 @@ verified player's Delta mark, else 0 (the original layout); the logos' part
 of it */
 static short scoreboard_platform_width = 0;
 static short scoreboard_logos_width = 0;
-#define SCOREBOARD_COLUMN_WIDTH (SCOREBOARD_BASE_COLUMN_WIDTH + scoreboard_platform_width)
+#define SCOREBOARD_COLUMN_WIDTH (SCOREBOARD_BASE_COLUMN_WIDTH + scoreboard_platform_width + \
+	scoreboard_kills_width + scoreboard_deaths_width)
 
 /* network_distributed.c's */
 long distributed_player_ping(short player_index);
@@ -1970,7 +1986,7 @@ static void scoreboard_draw_row(
 	long font_index = hud_get_font_index();
 	/* (brightened as a copy: the team colours serve every row) */
 	real_argb_color color = *row_color;
-	short tab_stops[4];
+	short tab_stops[6];
 	struct font_header *font;
 	long line_height;
 
@@ -1988,8 +2004,12 @@ static void scoreboard_draw_row(
 	tab_stops[0] = left;
 	tab_stops[1] = (short)(left + SCOREBOARD_PLACE_WIDTH + scoreboard_platform_width);
 	tab_stops[2] = (short)(tab_stops[1] + SCOREBOARD_NAME_WIDTH);
+	/* (score, kills, deaths, ping; the kills' and deaths' are empty and no
+	wider than nothing without display.scoreboard_stats) */
 	tab_stops[3] = (short)(tab_stops[2] + SCOREBOARD_SCORE_WIDTH);
-	draw_string_set_tab_stops(tabs ? tab_stops : NULL, tabs ? 4 : 0);
+	tab_stops[4] = (short)(tab_stops[3] + scoreboard_kills_width);
+	tab_stops[5] = (short)(tab_stops[4] + scoreboard_deaths_width);
+	draw_string_set_tab_stops(tabs ? tab_stops : NULL, tabs ? (scoreboard_kills_width ? 6 : 4) : 0);
 	/* (the row as wide as the screen once scaled) */
 	bounds.x1 = (short)(bounds.x0 + (bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
 	if (!tabs)
@@ -2528,6 +2548,8 @@ static void game_engine_rasterize_scoreboard(
 	boolean network = game_connection() == _game_connection_network_client ||
 		game_connection() == _game_connection_network_server;
 	boolean campaign = !game_engine;
+	/* port: kills and deaths too */
+	boolean stats = config_boolean("display.scoreboard_stats");
 	boolean team_columns;
 	long font_index = hud_get_font_index();
 	long string_list_index;
@@ -2582,6 +2604,9 @@ static void game_engine_rasterize_scoreboard(
 		return;
 	/* (laid out at full size, then drawn scaled about the title's top left:
 	the screen holds 1/SCOREBOARD_SCALE as much) */
+	scoreboard_scale = SCOREBOARD_FULL_SCALE;
+	scoreboard_kills_width = stats ? SCOREBOARD_KILLS_WIDTH : 0;
+	scoreboard_deaths_width = stats ? SCOREBOARD_DEATHS_WIDTH : 0;
 	width = (short)((bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
 	/* (port: a network game's lines beneath, the vote running and how to
 	pick a player, have their rows) */
@@ -2644,6 +2669,19 @@ static void game_engine_rasterize_scoreboard(
 		}
 	}
 	scoreboard_platform_width = (short)(scoreboard_platform_width + scoreboard_logos_width);
+	if (stats && ((has_teams && scoreboard_team_columns()) || ranked_count > rows))
+	{
+		real fit = (real)(bounds.x1 - bounds.x0) / (2 * SCOREBOARD_COLUMN_WIDTH + SCOREBOARD_COLUMN_GAP + 1);
+
+		if (fit >= SCOREBOARD_MINIMUM_SCALE && fit < SCOREBOARD_FULL_SCALE)
+		{
+			scoreboard_scale = fit;
+			width = (short)((bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
+			rows = (long)((bounds.y1 - SCOREBOARD_LAYOUT_TOP_ROWS * line_height) / SCOREBOARD_SCALE / line_height) - 2 -
+				SCOREBOARD_BOTTOM_ROWS - extra_rows;
+			rows = MAX(rows, 1);
+		}
+	}
 	team_columns = has_teams && scoreboard_team_columns() && width >= 2 * SCOREBOARD_COLUMN_WIDTH + SCOREBOARD_COLUMN_GAP;
 	for (index = 0; index < ranked_count; index++)
 	{
@@ -2788,9 +2826,20 @@ static void game_engine_rasterize_scoreboard(
 	score_string[0] = 0;
 	if (!campaign)
 		game_engine->format_score_name(score_string);
-	/* port: bounded (the map's column names) */
-	usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s", column_name, score_name, score_string,
-		network ? ping_name : L"");
+	/* port: bounded (the map's column names); the kills' and deaths' are the
+	carnage report's */
+	if (stats)
+	{
+		usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s\t%s\t%s", column_name, score_name, score_string,
+			string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x45) : L"",
+			string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x47) : L"",
+			network ? ping_name : L"");
+	}
+	else
+	{
+		usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s", column_name, score_name, score_string,
+			network ? ping_name : L"");
+	}
 	row_string[NUMBEROF(row_string) - 1] = 0;
 	{
 		long column;
@@ -2873,14 +2922,30 @@ static void game_engine_rasterize_scoreboard(
 		ping_colored = ping != NONE && latency_meter_shown();
 		shown_name = scoreboard_player_bot(player) ? player->name :
 			scoreboard_player_name(entry->player_index, player, profile_name, SCOREBOARD_PROFILE_NAME_LENGTH);
-		usnprintf(
-			row_string,
-			NUMBEROF(row_string),
-			L"\t%s\t%s\t%s\t%s",
-			campaign ? L"" : get_place_string(entry),
-			shown_name,
-			status_string,
-			ping_colored ? L"" : ping_string);
+		if (stats)
+		{
+			usnprintf(
+				row_string,
+				NUMBEROF(row_string),
+				L"\t%s\t%s\t%s\t%d\t%d\t%s",
+				campaign ? L"" : get_place_string(entry),
+				shown_name,
+				status_string,
+				player->statistics.kills[0],
+				player->statistics.deaths,
+				ping_colored ? L"" : ping_string);
+		}
+		else
+		{
+			usnprintf(
+				row_string,
+				NUMBEROF(row_string),
+				L"\t%s\t%s\t%s\t%s",
+				campaign ? L"" : get_place_string(entry),
+				shown_name,
+				status_string,
+				ping_colored ? L"" : ping_string);
+		}
 		row_string[NUMBEROF(row_string) - 1] = 0;
 		row_color = has_teams ? &team_colors[PIN(player->team_index, 0, 1)] : &color;
 		/* port: a player talking (or muted) in voice chat, its speaker just
@@ -2987,7 +3052,7 @@ static void game_engine_rasterize_scoreboard(
 
 			latency_meter_color(ping, &ping_color);
 			ping_color.alpha = alpha;
-			usnprintf(row_string, NUMBEROF(row_string), L"\t\t\t\t%s", ping_string);
+			usnprintf(row_string, NUMBEROF(row_string), stats ? L"\t\t\t\t\t\t%s" : L"\t\t\t\t%s", ping_string);
 			row_string[NUMBEROF(row_string) - 1] = 0;
 			scoreboard_draw_row(
 				row_string,
@@ -6274,6 +6339,51 @@ enum
 his next respawn: by the player's absolute index */
 static short game_engine_betrayal_penalty[HALO_PORT_MAXIMUM_NETWORK_PLAYERS];
 
+/* port: whether this machine's players have the kill feed: their own
+display.kill_feed, if the host lets them (network.kill_feed) */
+static boolean game_engine_kill_feed_enabled(
+	void)
+{
+	return config_boolean("display.kill_feed") && network_kill_feed_allowed();
+}
+
+/* port: bystanders see the map's death message. The victim and killer
+already get their own lines, including any score the game type adds. */
+static void game_engine_kill_feed_show(
+	long killing_player_index,
+	long dead_player_index,
+	long message)
+{
+	struct data_iterator iterator;
+	struct player_datum *player;
+	wchar_t buffer[1024];
+
+	if (!game_engine_kill_feed_enabled())
+		return;
+	/* (the client may not have the actor that dealt the killing blow) */
+	if (message == _game_engine_message_killed_by_unknown &&
+		network_distributed_player_killed_by_biped(dead_player_index))
+	{
+		message = _game_engine_message_killed_by_biped;
+	}
+	if (!multiplayer_message_internal(dead_player_index, message, killing_player_index, buffer, NUMBEROF(buffer)))
+		return;
+	buffer[NUMBEROF(buffer) - 1] = 0;
+
+	data_iterator_new(&iterator, player_data);
+	while ((player = (struct player_datum *)data_iterator_next(&iterator)) != NULL)
+	{
+		if (player->local_player_index != NONE &&
+			iterator.datum_index != dead_player_index &&
+			iterator.datum_index != killing_player_index)
+		{
+			hud_print_kill_feed_message(player->local_player_index, buffer);
+		}
+	}
+
+	return;
+}
+
 void game_engine_player_killed(
 	long killing_player_index,
 	long killing_object_index,
@@ -6490,7 +6600,8 @@ void game_engine_player_killed(
 	{
 		if (killing_player_index == NONE)
 		{
-			if (killing_object_index == NONE)
+			/* port: a grenade can outlive the object that threw it */
+			if (killing_object_index == NONE || !object_try_and_get(killing_object_index))
 				message = _game_engine_message_killed_by_unknown;
 			else
 			{
@@ -6521,6 +6632,8 @@ void game_engine_player_killed(
 			dead_player_index,
 			message,
 			killing_player_index);
+		/* port: and to the players who took no part in it */
+		game_engine_kill_feed_show(killing_player_index, dead_player_index, message);
 	}
 	/* port: keep the HUD quit message when chat did not show the departure
 	(OpenCE's #854); a team change (the fork's) shows none */
@@ -6609,6 +6722,15 @@ void game_engine_player_killed(
 		{
 			distributed_announce_kills_in_a_row(killing_player_index,
 				killing_player->statistics.kills_in_a_row);
+		}
+		/* port: with the kill feed, whom the killer killed, which the
+		multi-kill's or the spree's line would be shown in place of */
+		if (message != _game_engine_message_killed_enemy && game_engine_kill_feed_enabled())
+		{
+			game_show_score_extended(
+				killing_player_index,
+				_game_engine_message_killed_enemy,
+				dead_player_index);
 		}
 
 		game_show_score_extended(

@@ -228,6 +228,9 @@ enum
 	/* permission to use a local shield look (network_host_policy.c sends it,
 	source/networking/opence_wire_game.c hears it). Older builds ignore it */
 	_distributed_message_shield_look = 113,
+	/* whether the players may have the kill feed (network.kill_feed). Older
+	builds ignore it. */
+	_distributed_message_kill_feed = 114,
 
 	NUMBER_OF_DISTRIBUTED_MESSAGES
 };
@@ -471,6 +474,8 @@ real distributed_vitality_unpack(word value);
 (machine_index; NONE: the host's own) */
 void distributed_send_notice(char const *text);
 void distributed_send_notice_to_machine(long machine_index, char const *text);
+/* a client may lack the actor that killed the player */
+boolean network_distributed_player_killed_by_biped(long dead_player_index);
 /* (the host: a dedicated server's ban command) the next ban's reason and end
 (seconds since 1970; 0: for ever), written in its bans.txt line */
 void network_distributed_ban_details(char const *reason, unsigned long until);
@@ -664,11 +669,17 @@ void network_objects_foreign_set_weapon(long unit_index, short weapon_slot, long
 #endif
 /* a unit in the vehicle's seat as the host has it (NONE: in none) */
 void network_objects_set_seat(long unit_index, long vehicle_index, short seat_index);
+/* (the host) a vehicle's own looping effect pushes it this tick */
+void network_objects_note_own_push(long vehicle_index);
 /* (the host) the ticks between sends to a machine of a unit at position, by
 how near that machine's players are (network_actors.c) */
 short network_objects_send_period(long machine_index, real_point3d const *position);
 
 /* ---------- prototypes/NETWORK_DAMAGE.C */
+
+struct damage_data;
+boolean network_damage_vehicle_effect(long object_index, long owner_object_index, long definition_index);
+void network_damage_from_effect(struct damage_data *damage, long attached_object_index);
 
 void network_damage_new_game(void);
 /* the host's tables (history, trails, rates): allocated while this machine

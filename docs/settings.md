@@ -196,6 +196,8 @@ More settings with a row in the menus. The row is named first.
 | PLAYER NAME SIZE | `display.player_name_scale` | The size of names over heads, 0.25 to 4 (1 by default). |
 | SCOREBOARD LAYOUT | `display.scoreboard_team_layout` | A team game's scoreboard: `"teams"` (the default, a column each) or `"score"` (everyone in order of score). |
 | SCOREBOARD ICONS | `display.scoreboard_icons` | Platform logos and the Delta mark on the scoreboard (on by default). Off shows names and scores only. |
+| KILLS AND DEATHS | `display.scoreboard_stats` | Each player's kills and deaths on the scoreboard; in co-op, the enemies they killed. Off by default. |
+| KILL FEED | `display.kill_feed` | Every player's death in the HUD's messages in multiplayer, as Halo PC shows them. Off by default; the host can turn it off for everyone (`network.kill_feed`). |
 | POWERUP TIMERS | `display.powerup_timers` | The seconds left on your camouflage, overshield and full spectrum vision. Off by default. |
 | PING METER | `display.ping_meter` | Your ping at the top right in a network game. Off by default. |
 | HDR SETUP's rows | `display.hdr_tone_mapping`, `display.hdr_exposure`, `display.hdr_paper_white`, `display.hdr_peak`, `display.hdr_ui_nits` | TONE MAPPING (`"neutral"` by default), EXPOSURE, and for an HDR display HDR BRIGHTNESS, HDR PEAK and HUD BRIGHTNESS in nits (0, AUTO, asks the display). Desktop only. |

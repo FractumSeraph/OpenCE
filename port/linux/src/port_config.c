@@ -971,6 +971,15 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_all | _platform_xbox,
 		"Show the scoreboard's icons: platform logos and the Delta mark of\n"
 		"verified players. false shows just names and scores." },
+	{ "display.scoreboard_stats", _config_boolean, "false", "HALO_SCOREBOARD_STATS", _environment_value,
+		_platform_all | _platform_xbox,
+		"Show each player's kills and deaths on the scoreboard (in co-op, the\n"
+		"enemies they killed)." },
+	{ "display.kill_feed", _config_boolean, "false", "HALO_KILL_FEED", _environment_value,
+		_platform_all | _platform_xbox,
+		"In multiplayer, show every player's death in the HUD's messages, as\n"
+		"Halo PC does. false shows only your own kills and deaths, as on the\n"
+		"Xbox. A host can turn it off for everyone (network.kill_feed)." },
 	{ "display.scoreboard_platforms", _config_string, "\"auto\"", "HALO_SCOREBOARD_PLATFORMS", _environment_value,
 		_platform_all,
 		"Show each Chupathingy player's platform logo on the scoreboard,\n"
@@ -2789,6 +2798,10 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"Host: let each player use their own display.shield_look in multiplayer.\n"
 		"Otherwise everyone sees Classic. Co-op always uses each player's own\n"
 		"choice." },
+	{ "network.kill_feed", _config_boolean, "true", "HALO_NET_KILL_FEED", _environment_value, _platform_all,
+		"Host: let each player have the kill feed (display.kill_feed). false\n"
+		"turns it off for everyone: they see only their own kills and deaths, as\n"
+		"on the Xbox." },
 	{ "network.fire_origins", _config_boolean, "true", "HALO_NET_FIRE_ORIGINS", _environment_value, _platform_all,
 		"Host: whether a reported hit the shooter's camera had no line of sight\n"
 		"to may still count from where their machine says the shot left, when\n"
