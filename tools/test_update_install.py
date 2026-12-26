@@ -496,7 +496,8 @@ def test_packaged_install_not_updated(keys, builds, server, tmp_path, mark):
     assert has(lines, f"{OLD} halo update: version {NEW} is available")
     assert has(lines, "update Fractum Halo with your package manager")
     assert not has(lines, "downloading") and not any(line.startswith(NEW) for line in lines)
-    assert not any(path.startswith("/files/") or path.endswith("updates.json") for path in server.requests)
+    # (its list is read, for what's new, and no file of the release's)
+    assert not any(path.startswith("/files/") and path.endswith((ASSET, APPIMAGE)) for path in server.requests)
     assert snapshot(folder) == before and not (folder / "update.partial").exists()
 
 
@@ -596,8 +597,13 @@ def test_appimage_refused(keys, builds, server, tmp_path, change):
     server.release(NEW, release, names)
     name = appimage.name
     lines = run_appimage(tmp_path, appimage, server, f"{OLD} {name}")
-    assert has(lines, f"{OLD} {name} update: failed: ")
-    if change in ("no-list", "no-appimage-listed"):
+    if change == "no-appimage-listed":
+        # (nothing to install: not asked about at all)
+        assert has(lines, f"{OLD} {name} update: version {NEW} has no update for this build")
+        assert has(lines, "with no update for this build: not asking")
+    else:
+        assert has(lines, f"{OLD} {name} update: failed: ")
+    if change == "no-list":
         assert has(lines, "download the new AppImage")
     assert not has(lines, "starting version") and not any(line.startswith(NEW) for line in lines)
     assert not any(path.startswith("/files/") and path.endswith(ASSET) for path in server.requests)
@@ -619,7 +625,8 @@ def test_packaged_appimage_not_updated(keys, builds, server, tmp_path):
     assert has(lines, f"{OLD} {name} update: version {NEW} is available")
     assert has(lines, "update Fractum Halo with your package manager")
     assert not has(lines, "downloading") and not any(line.startswith(NEW) for line in lines)
-    assert not any(path.startswith("/files/") or path.endswith("updates.json") for path in server.requests)
+    # (its list is read, for what's new, and no file of the release's)
+    assert not any(path.startswith("/files/") and path.endswith((ASSET, APPIMAGE)) for path in server.requests)
     assert snapshot(folder) == before
 
 
@@ -953,9 +960,9 @@ def test_page_install_failure_under_gamescope(keys, builds, server, tmp_path):
 
 def test_page_install_when_the_new_version_cannot_start(keys, builds, server, tmp_path):
     """a new version in place that cannot be started (here, not executable:
-    a noexec folder is the same to the check) leaves the old game running,
-    and the log says to start it again, rather than the game quitting with
-    nothing to start"""
+    a noexec folder is the same to the check) leaves the old game running
+    and puts the old version back at once, rather than the game quitting
+    with nothing to start"""
     folder, appimage = install_appimage(tmp_path, builds)
     release = appimage_release(tmp_path, builds, keys)
     server.release(NEW, release, [ASSET, APPIMAGE, "updates.json", "updates.json.sig"])
@@ -963,6 +970,7 @@ def test_page_install_when_the_new_version_cannot_start(keys, builds, server, tm
     # (the AppImage's own mode is the new one's: run through a copy, so the
     # file replaced is one with no execute bits)
     os.chmod(appimage, 0o644)
+    before = snapshot(folder)
     runner = tmp_path / "runner"
     shutil.copy(builds[OLD], runner)
     os.chmod(runner, 0o755)
@@ -977,8 +985,9 @@ def test_page_install_when_the_new_version_cannot_start(keys, builds, server, tm
     subprocess.run([str(runner)], cwd=tmp_path, env=environment, timeout=120, capture_output=True)
     lines = log.read_text().splitlines()
     assert has(lines, f"{OLD} runner page: The update failed. Get it from the release page.")
-    assert has(lines, f"{OLD} runner update: failed: the new version is in place, but it isn't "
-                      "executable: start it again")
+    assert has(lines, f"{OLD} runner update: failed: the new version can't start (it isn't executable), "
+                      "so the old one is back")
+    assert snapshot(folder) == before
     assert has(lines, f"{OLD} runner done") and not any(line.startswith(NEW) for line in lines)
     assert shown_nothing(lines)
 

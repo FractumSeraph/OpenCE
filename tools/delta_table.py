@@ -884,7 +884,7 @@ def make(serial: int, issued: int = None, previous: dict = None, rows: dict = No
 
 
 def openssl() -> str:
-    """an openssl command that does Ed25519 (OpenSSL 3; macOS's LibreSSL does not)"""
+    """an openssl command that does Ed25519 (OpenSSL 3 or later; macOS's LibreSSL does not)"""
     candidates = [os.environ["OPENSSL"]] if os.environ.get("OPENSSL") else \
         ["openssl", "/opt/homebrew/opt/openssl@3/bin/openssl", "/usr/local/opt/openssl@3/bin/openssl"]
     for candidate in candidates:
@@ -892,7 +892,8 @@ def openssl() -> str:
         if not path:
             continue
         version = subprocess.run([path, "version"], capture_output=True, text=True).stdout
-        if version.startswith("OpenSSL 3"):
+        major = re.match(r"OpenSSL (\d+)\.", version)
+        if major and int(major.group(1)) >= 3:
             return path
     raise SystemExit("needs OpenSSL 3's openssl command (or $OPENSSL naming one)")
 
