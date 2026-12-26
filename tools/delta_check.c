@@ -114,6 +114,20 @@ char *config_file_read(const char *path, size_t *size)
 	return data;
 }
 
+/* (posix_files.c's two, which delta.c writes its cache with: the link lets a
+missing function be, and a call to it would stop the program) */
+int posix_temporary_path(const char *path, char *temporary, unsigned long size)
+{
+	int length = snprintf(temporary, (size_t)size, "%s.new", path);
+
+	return length > 0 && (unsigned long)length < size;
+}
+
+int posix_replace_file(const char *from, const char *to)
+{
+	return rename(from, to);
+}
+
 int posix_browser_request(const char *url, const char *body, const char *content_type, char *response,
 	int response_size, char *error, int error_size)
 {
