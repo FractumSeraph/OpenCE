@@ -289,6 +289,25 @@ def java(classes, *arguments):
     return "\n".join(line for line in result.stdout.splitlines() if not JVM_LOG_LINE.match(line)).strip()
 
 
+def test_whats_new(keys, checker, tmp_path):
+    """tools/whats_new.txt fits the game, and a list with it reads as one without"""
+    notes = update_sign.notes_lines(update_sign.NOTES)
+    assert notes and check(checker, "notes", write_list(keys, release(tmp_path / "without"))[0]) == ""
+    directory = release(tmp_path / "with")
+    without, _ = write_list(keys, directory)
+    found = find(checker, without)
+    files = sorted(path for path in directory.iterdir() if path.suffix in (".zip", ".AppImage"))
+    update_sign.manifest(keys[0][0], VERSION, f"v{VERSION}", f"v{VERSION}-debug", "0" * 40, files, None, notes)
+    listed, signature = directory / "updates.json", directory / "updates.json.sig"
+    assert check(checker, "document", listed, signature) == "signed"
+    assert check(checker, "notes", listed).splitlines() == notes
+    assert find(checker, listed) == found and found.startswith("found ")
+    long = tmp_path / "long.txt"
+    long.write_text("# (not a line)\n" + "x" * 120 + "\n")
+    with pytest.raises(SystemExit):
+        update_sign.notes_lines(long)
+
+
 def test_android_reader(java_classes):
     assert java(java_classes) == "UpdateManifestTest: passed"
 

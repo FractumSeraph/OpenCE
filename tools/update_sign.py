@@ -32,8 +32,9 @@ Ed25519, so nothing beyond Python's own library is needed:
     update_sign.py verify [--public <hex>] <version> <zip>...
                                                          checks them against update_key.h's keys
     update_sign.py public <key.pem>                      the key's public half, for update_key.h
-    update_sign.py manifest <key.pem> <version> --tag T [--debug-tag D] [--commit C] [--channel N] <file>...
+    update_sign.py manifest <key.pem> <version> --tag T [--debug-tag D] [--commit C] [--channel N] [--notes F] <file>...
                                                          writes and signs updates.json beside the files
+                                                         (what's new from F, tools/whats_new.txt if not given)
 
 A key is made with: openssl genpkey -algorithm ed25519 -out key.pem
 (keep it out of every repository: the release workflow has it as a secret).
@@ -51,6 +52,10 @@ import zipfile
 from pathlib import Path
 
 KEY_HEADER = Path(__file__).resolve().parent.parent / "port/linux/src/update_key.h"
+NOTES = Path(__file__).resolve().parent / "whats_new.txt"
+# (as many and as long as the game shows: UPDATER_NOTES, UPDATE_NOTE_SIZE)
+MAXIMUM_NOTES = 5
+MAXIMUM_NOTE_LENGTH = 119
 WORD = re.compile(r"^[A-Za-z0-9._+-]{1,127}$")
 # (a release's update file: chupathingyce-<platform>-<configuration>.<kind's extension>,
 # or fractum-halo-<platform>-... on the fork's releases)
@@ -103,11 +108,26 @@ def main_name(path: Path):
     return next((name for name in MAIN_NAMES if name in names), None)
 
 
-def manifest_text(version: str, tag: str, debug_tag: str, commit: str, files, channel: str = None) -> bytes:
+def notes_lines(path: Path):
+    """the file's lines of what's new (none without a file; # lines are its own notes)"""
+    if not path.is_file():
+        return []
+    lines = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()]
+    lines = [line for line in lines if line and not line.startswith("#")]
+    for line in lines:
+        if len(line) > MAXIMUM_NOTE_LENGTH or not re.match(r"^[\x20-\x7e]+$", line):
+            raise SystemExit(f"{path}: over {MAXIMUM_NOTE_LENGTH} characters, or not plain ones: {line!r}")
+    if len(lines) > MAXIMUM_NOTES:
+        raise SystemExit(f"{path}: {len(lines)} lines, the game shows {MAXIMUM_NOTES}")
+    return lines
+
+
+def manifest_text(version: str, tag: str, debug_tag: str, commit: str, files, channel: str = None,
+                  notes=()) -> bytes:
     """updates.json for the files (the ones named as update files; others,
     the servers' zips, are left out); with channel ("release", "testing" or
     "nightly", as the release workflows write from 0.9.1: update_manifest.h),
-    the list says whose it is"""
+    the list says whose it is; with notes, what's new (update_manifest_notes)"""
     if not WORD.match(version) or not WORD.match(tag) or not WORD.match(debug_tag):
         raise SystemExit(f"not a version or tag: {version!r} {tag!r} {debug_tag!r}")
     if channel is not None and channel not in CHANNELS:
@@ -129,14 +149,18 @@ def manifest_text(version: str, tag: str, debug_tag: str, commit: str, files, ch
     document = {"format": MANIFEST_FORMAT, "version": version}
     if channel is not None:
         document["channel"] = channel
-    document.update({"commit": commit, "files": entries})
+    document["commit"] = commit
+    if notes:
+        document["notes"] = list(notes)
+    document["files"] = entries
     return (json.dumps(document, indent=2) + "\n").encode()
 
 
-def manifest(key: Path, version: str, tag: str, debug_tag: str, commit: str, files, channel: str = None) -> None:
+def manifest(key: Path, version: str, tag: str, debug_tag: str, commit: str, files, channel: str = None,
+             notes=()) -> None:
     files = list(map(Path, files))
     path = files[0].parent / "updates.json"
-    path.write_bytes(manifest_text(version, tag, debug_tag, commit, files, channel))
+    path.write_bytes(manifest_text(version, tag, debug_tag, commit, files, channel, notes))
     Path(f"{path}.sig").write_text(sign_bytes(key, path.read_bytes()).hex() + "\n")
     print(path)
     print(f"{path}.sig")
@@ -230,13 +254,14 @@ def main() -> int:
     command.add_argument("--debug-tag", help="the debug builds' release's tag (default: the release's, -debug)")
     command.add_argument("--commit", default="")
     command.add_argument("--channel", choices=CHANNELS, help="whose list it is (from 0.9.1; none: as before)")
+    command.add_argument("--notes", type=Path, default=NOTES, help="a text file of what's new, a line each")
     command.add_argument("files", nargs="+")
     arguments = parser.parse_args()
     if arguments.command == "sign":
         sign(arguments.key, arguments.version, arguments.zips)
     elif arguments.command == "manifest":
         manifest(arguments.key, arguments.version, arguments.tag, arguments.debug_tag or f"{arguments.tag}-debug",
-                 arguments.commit, arguments.files, arguments.channel)
+                 arguments.commit, arguments.files, arguments.channel, notes_lines(arguments.notes))
     elif arguments.command == "verify":
         keys = [bytes.fromhex(arguments.public)] if arguments.public else None
         return verify(arguments.version, arguments.zips, keys)

@@ -1,0 +1,8 @@
+# What's new in the next release: up to five lines, 119 plain characters each.
+# The release's update list carries them (tools/update_sign.py manifest), and
+# the game shows them on UPDATES and when it offers the update. Rewrite them
+# for each release; lines that start with # are left out.
+Names with color codes show in their colors in the scoreboard, kill feed and carnage report.
+Halo 2: online co-op goes on to the next level, and the sword, camouflage and spawning are fixed.
+If an update won't start, the game puts the old version back by itself.
+Choosing a map you don't have says so, and Setup explains bad map files and a full disk.

@@ -2266,6 +2266,7 @@ jobs:
           sparse-checkout: |
             VERSION
             tools/update_sign.py
+            tools/whats_new.txt
             port/linux/src/update_key.h
             tools/ci_build.py
             tools/version.py

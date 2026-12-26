@@ -92,6 +92,18 @@ int main(int argc, char **argv)
 			printf("%s: %s\n", result == _update_manifest_missing ? "missing" : "refused", error);
 		return 0;
 	}
+	/* (notes <updates.json>: the what's new lines the game shows) */
+	if (argc == 3 && !strcmp(argv[1], "notes"))
+	{
+		char lines[5][UPDATE_NOTE_SIZE];
+		int count, line;
+
+		data = read_file(argv[2], &size);
+		count = update_manifest_notes((const char *)data, size, lines, 5);
+		for (line = 0; line < count; line++)
+			printf("%s\n", lines[line]);
+		return 0;
+	}
 	if (argc == 4 && !strcmp(argv[1], "about"))
 	{
 		char version[64];
