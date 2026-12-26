@@ -981,13 +981,14 @@ def test_the_panel_has_nine_tabs():
     sections = dict(re.findall(r'<section class="panel" data-panel="(\w+)"([^>]*)>', page))
     homes = {panel: (re.search(r'data-in="(\w+)"', rest) or [None, panel])[1] for panel, rest in sections.items()}
     assert set(homes.values()) == set(tabs)
-    assert [panel for panel in sections if homes[panel] == "moderation"] == ["reports", "bans", "history"]
+    assert [panel for panel in sections if homes[panel] == "moderation"] == ["reports", "bans", "history",
+                                                                             "suspects"]
     assert [panel for panel in sections if homes[panel] == "maps"] == ["maps", "playlists"]
     assert [panel for panel in sections if homes[panel] == "log"] == ["log", "audit"]
     # (the role checks the old tabs had, on their panels)
     needs = {panel: re.search(r'data-needs="(\d+)"', rest) for panel, rest in sections.items()}
     assert {panel: int(found[1]) for panel, found in needs.items() if found} == \
-        {"reports": 2, "history": 16, "playlists": 64}
+        {"reports": 2, "history": 16, "suspects": 2, "playlists": 64}
     assert 'id="reports-badge"' in page[page.index('data-tab="moderation"'):page.index('data-tab="maps"')]
     select = script[script.index("  function select(name) {"):script.index("  function stopPolling()")]
     assert "panel.dataset.in" in select and "scrollIntoView" in select

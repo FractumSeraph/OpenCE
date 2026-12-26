@@ -139,7 +139,7 @@ def test_the_download_has_what_its_readme_links_to():
     assert [page for page in sorted(pages) if not (SERVER / page).is_file()] == []
     build = (ROOT / "tools" / "ci_build.py").read_text()
     dist = build[build.index("def server_dist("):]
-    dist = dist[:dist.index("write_licenses(dist")]
+    dist = dist[:dist.index('for source, name in (("LICENSE"')]
     assert '(ROOT / "server/docs").glob("*.md")' in dist and 'dist / "docs"' in dist
     # (nothing of the host's own folders: an update would write over it)
     assert '"admin"' not in dist

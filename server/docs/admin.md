@@ -245,7 +245,7 @@ What it finds:
   for each player with anything to look at. Keep it private, as `bans.txt`.
 - `fair play:` lines in the log.
 - `sv_suspects` (and `GET /v1/suspects`, `/v1/suspects/last`, and the
-  control panel's **Suspects** tab): the game's players and the last game's.
+  control panel's **Moderation** tab, under Suspects): the game's players and the last game's.
 
 A suspect is someone to watch, not proof: look at their counts beside the
 others', and at what they did, before you ban: watch them live
@@ -277,7 +277,7 @@ the folder holds more than `HALO_NET_RECORDINGS_MEGABYTES`
 oldest go. A game in progress is on disk to within 10 seconds. Keep the
 folder private: it holds players' addresses.
 
-To watch one, save it from the control panel's **Suspects** tab
+To watch one, save it from the control panel's **Moderation** tab, under Suspects
 (**Recordings**: `GET /v1/recordings`, and `/v1/recordings/<name>` for one;
 a moderator's, as `sv_suspects` is, and each one taken is in the audit
 file), or copy it off the server, and open it at

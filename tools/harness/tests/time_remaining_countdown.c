@@ -86,10 +86,13 @@ static void usnprintf(wchar_t *buffer, long size, wchar_t const *format, ...)
 	va_end(arguments);
 }
 
-static boolean infection_enabled(void) { return infection; }
-static long infection_remaining_ticks(void) { return infection_ticks; }
 static struct game_variant_options *game_variant_options_get(void) { return &options; }
 static long game_time_get(void) { return now_ticks; }
+/* (the time limit played: Infection's from its round's start, game_modes.c) */
+static long game_mode_time_played(void)
+{
+	return infection ? options.time_limit * 60L * TICKS_PER_SECOND - infection_ticks : game_time_get();
+}
 static int config_boolean(const char *name)
 {
 	CHECK(!strcmp(name, "display.time_remaining"), "%s read", name);
@@ -147,6 +150,7 @@ static void hud_print_message(short local_player_index, wchar_t const *message)
 	line_count++;
 }
 
+#define HALO_GAME_MODES 1
 #include "under_test.inc"
 
 static void add(short local_player_index)

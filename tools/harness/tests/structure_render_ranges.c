@@ -1,6 +1,7 @@
 /* Exercise the material walk with holes in the visible triangle buffer. */
 #include "harness.h"
 
+typedef long rendered_surface_count;
 struct block { long count; void *address; };
 struct ref { long index; };
 struct structure_bsp { struct ref lightmap_group; struct block lightmaps; };

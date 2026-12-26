@@ -21,8 +21,9 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST = ROOT / "port" / "linux" / "tests" / "forge_files_test.c"
-FILES = ROOT / "port" / "linux" / "game" / "forge_files.c"
-UNITS = [ROOT / "port" / "linux" / "src" / name for name in ("forge_store.c", "port_folders.c", "posix_files.c")]
+FILES = ROOT / "port" / "common" / "modes" / "forge" / "game" / "forge_files.c"
+UNITS = [ROOT / "port" / "common" / "modes" / "forge" / "host" / "forge_store.c"] + \
+    [ROOT / "port" / "linux" / "src" / name for name in ("port_folders.c", "posix_files.c")]
 
 
 def compiler():
@@ -42,7 +43,7 @@ def build(cc, binary, files_unit, tmp_path):
     with the sanitizers when they link. Returns the compiler's result."""
     libraries = ["-lpthread"] + (["-ldl"] if sys.platform.startswith("linux") else [])
     command = [cc, "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-O1", "-g", "-D_GNU_SOURCE",
-               "-D_FILE_OFFSET_BITS=64", "-I", str(ROOT / "port" / "linux" / "game"), str(TEST), str(files_unit),
+               "-D_FILE_OFFSET_BITS=64", "-I", str(FILES.parent), "-I", str(ROOT / "port" / "linux" / "game"), str(TEST), str(files_unit),
                *map(str, UNITS), *libraries, "-o", str(binary)]
     sanitized = subprocess.run(command[:1] + ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
                                + command[1:], capture_output=True, text=True)

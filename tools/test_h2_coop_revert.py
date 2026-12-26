@@ -89,4 +89,4 @@ def test_the_host_reverts_when_everyone_is_dead_in_halo_2_mode_alone():
     body = MAIN[start:MAIN.index("\n}\n", start)]
     hook = body.index("HALO2(else if (halo2_mode_active() && main_coop_host()) { if (main_coop_host_revert())")
     # Halo 1's rule stays as it was, after the hook
-    assert body.index("else if (players_are_all_dead() || !main_coop_host_revert())") > hook
+    assert body.index("else if ((players_are_all_dead() && !network_coop_wipe_reverts()) || !main_coop_host_revert())") > hook

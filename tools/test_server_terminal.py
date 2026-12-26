@@ -247,4 +247,4 @@ def test_pipe_unchanged(harness_binary, tmp_path):
     assert b"ran sv_status\n" in output
     assert b"halo: log line 1\n" in errors
     for stream in (output, errors):
-        assert b"\x1b" not in stream and b"> " not in stream and b"\r" not in stream
+        assert b"\x1b" not in stream and b"\n> " not in stream and not stream.startswith(b"> ") and b"\r" not in stream

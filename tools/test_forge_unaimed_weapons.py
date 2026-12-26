@@ -32,7 +32,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-FORGE = ROOT / "port" / "linux" / "game" / "forge.c"
+FORGE = ROOT / "port" / "common" / "modes" / "forge" / "game" / "forge.c"
 WEAPON_DEFINITIONS = ROOT / "source" / "items" / "weapon_definitions.h"
 
 

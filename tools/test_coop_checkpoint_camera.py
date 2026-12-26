@@ -44,7 +44,7 @@ static void cinematic_stop(void) { cinematic_on = FALSE; }
 static void client_stop_script_sounds(void) {}
 static void coop_spectate_reset(void) {}
 static void skip_vote_clear(void) {}
-static struct { boolean cinematic_started; boolean host_camera; long heard_time; } coop_presentation;
+static struct { boolean cinematic_started; boolean host_camera; boolean cutscene_subject_set; long heard_time; } coop_presentation;
 static struct { int any; } coop_events, client_devices, host_resend;
 static char client_names_differing[4];
 static short host_player_structure_bsps[4];

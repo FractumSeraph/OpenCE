@@ -11,6 +11,7 @@ against a plain sort and a walk of every bit, on random lists. */
 #include "config.inc"
 #define csmemset memset
 #define csmemcpy memcpy
+typedef long rendered_surface_count;
 struct structure_surface { short vertex_indices[3]; };
 struct tag_block { long count; struct structure_surface *elements; };
 struct structure_bsp { struct tag_block surfaces; };

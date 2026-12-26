@@ -25,6 +25,7 @@ def generated(fault=None):
         enum_with(engine, 'GAME_ENGINE_TIME_REMAINING_SECONDS = '),
         engine[second:engine.index(';', second) + 1],
         function(engine, 'ticks_to_unicode_time_string'),
+        function(engine, 'game_engine_time_limit_played'),
         function(engine, 'game_engine_time_limit_ticks_left'),
         function(engine, 'game_engine_time_remaining_shown_at'),
         function(engine, 'game_engine_update_time_remaining')])
@@ -66,7 +67,7 @@ def test_case(case):
     # (lines after the game is over)
     ('game-over-early', (' || game_engine_globals.postgame_state != game_engine_mode_active', '')),
     # (Infection's round counted by the game's time)
-    ('infection', ('infection_enabled() ? infection_remaining_ticks() :', '0 ? infection_remaining_ticks() :')),
+    ('infection', ('return game_mode_time_played();', 'return game_time_get();')),
     # (a line again for the same second, as a client stepping ticks would)
     ('client-steps', ('second < game_engine_time_remaining_second', 'second <= game_engine_time_remaining_second')),
     # (an Xbox map's tags counted down too)

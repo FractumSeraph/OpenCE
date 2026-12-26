@@ -36,6 +36,7 @@ typedef struct { real x0, x1, y0, y1, z0, z1; } real_rectangle3d;
 #define MAXIMUM_SURFACES_PER_STRUCTURE 131072
 #define BIT_VECTOR_SIZE_IN_LONGS(count) (((count)+31)/32)
 #define MAXIMUM_RENDERED_ENVIRONMENT_SURFACES 32768
+#define RENDERED_ENVIRONMENT_SURFACES_LIMIT() MAXIMUM_RENDERED_ENVIRONMENT_SURFACES
 static long pairing_visits;
 #define BIT_VECTOR_TEST_FLAG(flags, index) ((void)((flags)==render.environment_surface_flags ? ++pairing_visits : 0), (((flags)[(index)/32] >> ((index)%32)) & 1UL))
 #define BIT_VECTOR_SET_FLAG(flags, index, value) ((value) ? ((flags)[(index)/32] |= 1UL << ((index)%32)) : ((flags)[(index)/32] &= ~(1UL << ((index)%32))))
