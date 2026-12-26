@@ -2,7 +2,7 @@
 CE_MAP_PICTURES.C (test)
 
 Where the menus' map list finds Halo PC's map pictures in a bitmaps.map
-(port/linux/game/ui_map_list.c: ce_bitmaps_header_valid,
+(port/common/ui/game/ui_map_list.c: ce_bitmaps_header_valid,
 ce_bitmaps_resource, ce_picture_pixels): Custom Edition's keeps them in one
 resource at the offsets its ui.map gives, Halo PC retail's and MCC's each in
 its own, elsewhere; any other file, or a table that points outside its file,

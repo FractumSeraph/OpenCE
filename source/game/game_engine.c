@@ -581,7 +581,7 @@ symbols in this file:
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
 #include "network_votekick.h" /* port: port/linux/game/network_votekick.c */
 #include "network_voice.h" /* port: port/linux/game/network_voice.c */
-#include "follow_camera.h" /* port: port/linux/game/follow_camera.c */
+#include "follow_camera.h" /* port: port/common/ui/game/follow_camera.c */
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
 #include "late_join.h" /* port: port/linux/game/late_join.c */
 #include "host_rules.h" /* port: port/linux/game/host_rules.c */
@@ -627,7 +627,7 @@ void game_stats_game_extra(boolean host, char *text, long size);
 boolean game_stats_line_full(long player_index, boolean host);
 #endif
 #ifdef HALO_MEDAL_ICONS
-/* port: display.medals's kill feed (port/linux/game/medal_hud.c) */
+/* port: display.medals's kill feed (port/common/ui/game/medal_hud.c) */
 void medal_hud_hold(boolean hold);
 #endif
 
@@ -638,7 +638,7 @@ boolean cache_file_tags_are_ce(void);
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "mcc_objects.h" /* port: port/linux/game/mcc_objects.h */
 #include "mcc_player.h" /* port: port/linux/game/mcc_player.h */
-#include "mcc_ui_teams.h" /* port: port/linux/game/mcc_ui_teams.c */
+#include "mcc_ui_teams.h" /* port: port/common/mcc/game/mcc_ui_teams.c */
 #include "server_team_switch.h" /* port: port/linux/game/server_team_switch.c */
 #include "latency_meter.h" /* port: port/linux/game/latency_meter.c */
 #include "touch_postgame.h" /* port: port/linux/game/touch_postgame.c */
@@ -661,7 +661,7 @@ boolean cache_file_tags_are_ce(void);
 #include "forge.h" /* port: port/linux/game/forge.c */
 #endif
 #if HALO_MPBOTS
-#include "mpbots.h" /* port: port/linux/game/mpbots.c */
+#include "mpbots.h" /* port: port/common/modes/mpbots/game/mpbots.c */
 #endif
 
 /* network_game_globals.c's */
@@ -1052,7 +1052,7 @@ long game_engine_get_team_score(
 
 #ifdef HALO_GAME_BROWSER
 /* every player's score added up: the dedicated server's sign that a game is
-being played (port/linux/host/dedicated.c) */
+being played (port/common/server/host/dedicated.c) */
 long game_engine_total_score(
 	void)
 {
@@ -1980,6 +1980,16 @@ static pixel32 scoreboard_background_color(
 	return color;
 }
 
+#ifdef HALO_PORT_CHAT
+boolean chat_name_colored(wchar_t const *name);
+void chat_draw_name(rectangle2d const *bounds, long font_index, real_argb_color const *color, wchar_t const *name,
+	boolean centered);
+
+/* port (#2974): the next row's name with its color codes, its name column
+drawn in their colors (port/linux/game/chat.c, chat.colors); NULL: none */
+static wchar_t const *scoreboard_row_name;
+#endif
+
 /* a row of the scoreboard: its text (tab separated) from the column's left
 (tabs: the column's stops), on the row below the title's (at top) */
 static void scoreboard_draw_row(
@@ -2026,6 +2036,34 @@ static void scoreboard_draw_row(
 	bounds.y0 = (short)(top + row_index * line_height);
 	bounds.y1 = (short)(bounds.y0 + line_height);
 	draw_string_set_draw_mode(font_index, NONE, 0, 0, &color);
+#ifdef HALO_PORT_CHAT
+	/* (a name with colors: the row without it, then the name in its column,
+	each part in its color) */
+	if (tabs && scoreboard_row_name && chat_name_colored(scoreboard_row_name))
+	{
+		wchar_t blanked[128];
+		rectangle2d name_bounds;
+		long from = 0, to = 0, tab_count = 0;
+
+		for (; string[from] && to < (long)NUMBEROF(blanked) - 1; from++)
+		{
+			if (string[from] == L'\t')
+				tab_count++;
+			else if (tab_count == 2)
+				continue;
+			blanked[to++] = string[from];
+		}
+		blanked[to] = 0;
+		rasterizer_draw_unicode_string(&bounds, NULL, NULL, 0, blanked);
+		draw_string_set_tab_stops(NULL, 0);
+		name_bounds = bounds;
+		name_bounds.x0 = tab_stops[1];
+		chat_draw_name(&name_bounds, font_index, &color, scoreboard_row_name, FALSE);
+		scoreboard_row_name = NULL;
+		return;
+	}
+	scoreboard_row_name = NULL;
+#endif
 	rasterizer_draw_unicode_string(&bounds, NULL, NULL, 0, string);
 	draw_string_set_tab_stops(NULL, 0);
 
@@ -2134,6 +2172,16 @@ static wchar_t const *scoreboard_player_name_with_codes(
 
 #ifdef HALO_PORT_CHAT
 long chat_plain_name(wchar_t const *name, wchar_t *out, long size);
+boolean chat_name_colored(wchar_t const *name);
+void chat_draw_name(rectangle2d const *bounds, long font_index, real_argb_color const *color, wchar_t const *name,
+	boolean centered);
+#endif
+
+#ifdef HALO_PORT_CHAT
+/* port (#2974): the kill feed's lines being made (multiplayer_message): its
+names keep their color codes, which the HUD's messages draw in their colors
+(hud_messaging.c) */
+static boolean scoreboard_names_keep_codes;
 #endif
 
 /* port: that name without its Quake color codes, as chat shows it
@@ -2154,6 +2202,26 @@ static wchar_t const *scoreboard_player_name(
 		length++;
 	csmemcpy(with_codes, name, length * sizeof(wchar_t));
 	with_codes[length] = 0;
+	if (scoreboard_names_keep_codes)
+	{
+		boolean coded = FALSE;
+		long index;
+
+		length = MIN(length, size - 1);
+		csmemcpy(buffer, with_codes, length * sizeof(wchar_t));
+		buffer[length] = 0;
+		/* (a name with codes ends with "^;", the line's own color back for
+		the words after it: "BluHost died") */
+		for (index = 0; index + 1 < length; index++)
+			coded |= buffer[index] == L'^' && buffer[index + 1] != L'^';
+		if (coded && length + 2 < size)
+		{
+			buffer[length] = L'^';
+			buffer[length + 1] = L';';
+			buffer[length + 2] = 0;
+		}
+		return buffer;
+	}
 	chat_plain_name(with_codes, buffer, size);
 	return buffer;
 #else
@@ -2169,6 +2237,31 @@ wchar_t const *game_engine_player_shown_name(
 	long size)
 {
 	return scoreboard_player_name(player_index, player_get(player_index), buffer, size);
+}
+
+/* port (#2974): that name with its Quake color codes, for the HUD's
+nameplates to draw in their colors */
+wchar_t const *game_engine_player_shown_name_with_codes(
+	long player_index,
+	wchar_t *buffer,
+	long size)
+{
+	struct player_datum const *player = player_get(player_index);
+	wchar_t const *name = scoreboard_player_name_with_codes(player_index, player, buffer, size);
+	long length = 0;
+
+	/* (the player's own name, which may fill its array: ended in buffer) */
+	if (name == player->name && size > 0)
+	{
+		while (length < size - 1 && length < (long)NUMBEROF(player->name) && name[length])
+		{
+			buffer[length] = name[length];
+			length++;
+		}
+		buffer[length] = 0;
+		return buffer;
+	}
+	return name;
 }
 
 #ifdef HALO_GAME_BROWSER
@@ -2914,6 +3007,9 @@ static void game_engine_rasterize_scoreboard(
 		wchar_t *status_string;
 		wchar_t const *shown_name;
 		wchar_t profile_name[SCOREBOARD_PROFILE_NAME_LENGTH];
+#ifdef HALO_PORT_CHAT
+		wchar_t coded_name[GAME_ENGINE_SHOWN_NAME_LENGTH];
+#endif
 		real_argb_color *row_color;
 		long ping = NONE;
 		boolean ping_colored;
@@ -3045,6 +3141,10 @@ static void game_engine_rasterize_scoreboard(
 				clicked = FALSE;
 			}
 		}
+#ifdef HALO_PORT_CHAT
+		if (!scoreboard_player_bot(player))
+			scoreboard_row_name = game_engine_player_shown_name_with_codes(entry->player_index, coded_name, NUMBEROF(coded_name));
+#endif
 		scoreboard_draw_row(
 			row_string,
 			player_index == entry->player_index,
@@ -3362,6 +3462,35 @@ static void drawline(
 
 	return;
 }
+
+#ifdef HALO_PORT_CHAT
+/* port (#4033): a carnage report row's name with its color codes, in their
+colors (port/linux/game/chat.c, chat.colors), in its column from left to
+right, as drawline draws the row's text */
+static void postgame_draw_name(
+	wchar_t const *name,
+	long row_index,
+	short left,
+	short right,
+	long font_index,
+	real_argb_color const *color)
+{
+	rectangle2d bounds = render.camera.window_bounds;
+	long line_height = 18;
+	long line_spacing = 8;
+
+	offset_rectangle2d(
+		&bounds,
+		-render.camera.viewport_bounds.x0,
+		-render.camera.viewport_bounds.y0);
+	bounds.y0 = (short)(row_index * line_height);
+	bounds.y1 = (short)((row_index + 1) * line_height + line_spacing);
+	bounds.x0 = left;
+	bounds.x1 = right;
+	draw_string_set_tab_stops(NULL, 0);
+	chat_draw_name(&bounds, font_index, color, name, FALSE);
+}
+#endif
 
 /* port: the carnage report's prompt, kept inside the 4:3 screen. Retail's
 start where the Xbox's buttons fit; the keyboard's keys ("[Space] =pick
@@ -3723,6 +3852,8 @@ void game_engine_post_rasterize_post_game(
 		real_argb_color team_colors[2];
 		wchar_t const *place_string;
 		wchar_t profile_name[POSTGAME_PROFILE_NAME_LENGTH];
+		/* port (#4033): drawn in its colors, below */
+		boolean name_drawn = FALSE;
 
 		if (player->local_player_index != NONE)
 			draw_string_set_color(&normal_color);
@@ -3750,10 +3881,32 @@ void game_engine_post_rasterize_post_game(
 			draw_string_set_color(
 				&team_colors[PIN(team_index, 0, 1)]);
 		}
-		usnprintf(row_string, NUMBEROF(row_string), L" \t \t%s",
-			scoreboard_player_name(player_index, player, profile_name, POSTGAME_PROFILE_NAME_LENGTH));
-		row_string[NUMBEROF(row_string) - 1] = 0;
-		drawline(row_string, draw_row, 0);
+#ifdef HALO_PORT_CHAT
+		/* port (#4033): a name with color codes in their colors, as the
+		scoreboard draws it (scoreboard_draw_row); a bot's as it is */
+		{
+			wchar_t coded_name[GAME_ENGINE_SHOWN_NAME_LENGTH];
+			wchar_t const *coded = scoreboard_player_bot(player) ? NULL :
+				game_engine_player_shown_name_with_codes(player_index, coded_name, NUMBEROF(coded_name));
+
+			if (coded && chat_name_colored(coded))
+			{
+				real_argb_color name_color = global_variant.universal_variant.teams ?
+					team_colors[PIN(player->team_index, 0, 1)] : winner_color;
+
+				postgame_draw_name(coded, draw_row, tab_stops[1], tab_stops[2], font_index, &name_color);
+				draw_string_set_tab_stops(tab_stops, NUMBEROF(tab_stops));
+				name_drawn = TRUE;
+			}
+		}
+#endif
+		if (!name_drawn)
+		{
+			usnprintf(row_string, NUMBEROF(row_string), L" \t \t%s",
+				scoreboard_player_name(player_index, player, profile_name, POSTGAME_PROFILE_NAME_LENGTH));
+			row_string[NUMBEROF(row_string) - 1] = 0;
+			drawline(row_string, draw_row, 0);
+		}
 		draw_string_set_color(&winner_color);
 
 		if (!postgame_statistic_get_rating(player_index, _postgame_statistic_score, FALSE))
@@ -4172,13 +4325,21 @@ static void multiplayer_message(
 	if (player->local_player_index != NONE)
 	{
 		wchar_t buffer[1024];
+		boolean made;
 
-		if (multiplayer_message_internal(
+#ifdef HALO_PORT_CHAT
+		scoreboard_names_keep_codes = TRUE;
+#endif
+		made = multiplayer_message_internal(
 			player_index,
 			message,
 			message_data,
 			buffer,
-			NUMBEROF(buffer)))
+			NUMBEROF(buffer));
+#ifdef HALO_PORT_CHAT
+		scoreboard_names_keep_codes = FALSE;
+#endif
+		if (made)
 		{
 			buffer[NUMBEROF(buffer) - 1] = 0;
 			hud_print_message(player->local_player_index, buffer);
@@ -4195,7 +4356,7 @@ static void game_show_score_one_player(
 {
 #ifdef HALO_SERVER
 	/* port: a Custom Edition player's client is told the message, as Custom
-	Edition's own server tells it (port/linux/host/server_ce.c); the sounds the
+	Edition's own server tells it (port/common/server/host/server_ce.c); the sounds the
 	message plays as it is shown here (a double kill's) are its client's
 	to play, not everyone's */
 	void server_ce_multiplayer_message(long player_index, long message, long message_data);
@@ -4371,7 +4532,7 @@ static boolean goal_matches_player(
 
 #if HALO_MPBOTS
 /* port: the nav points a player is shown (goal_matches_player), up to
-maximum of them: where the multiplayer bots go (port/linux/game/mpbots.c): the
+maximum of them: where the multiplayer bots go (port/common/modes/mpbots/game/mpbots.c): the
 flag to take or the base to bring it to, the hill, the ball, the race's
 next point. How many. */
 long game_engine_port_player_goals(
@@ -5332,7 +5493,7 @@ boolean game_engine_in_play(
 
 /* port: where the game is past its end (0 playing, 1 the delay before the
 scores, 2 and 3 the scores coming up and shown), for the server's Custom
-Edition players (port/linux/host/server_ce.c) */
+Edition players (port/common/server/host/server_ce.c) */
 long game_engine_postgame_mode(
 	void)
 {
@@ -6693,7 +6854,7 @@ void game_engine_player_killed(
 		struct data_iterator iterator;
 
 		/* port: a player quitting's lines take no medals (display.medals:
-		port/linux/game/medal_hud.c) */
+		port/common/ui/game/medal_hud.c) */
 #ifdef HALO_MEDAL_ICONS
 		medal_hud_hold(TRUE);
 #endif
@@ -10396,6 +10557,7 @@ real game_engine_get_damage_multiplier(
 	if (damaging_player_index != NONE &&
 		damaged_player_index != NONE)
 	{
+		HALO2({ extern real h2_rules_spawn_protection_scale(long damaging_player_index, long damaged_player_index); result *= h2_rules_spawn_protection_scale(damaging_player_index, damaged_player_index); /* port: Halo 2's spawn protection (h2_rules.c) */ })
 		if (game_engine_test_trait(damaging_player_index, 2))
 		{
 			result *= 1.5f;

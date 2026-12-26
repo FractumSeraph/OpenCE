@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Writes the PC version's menus (Halo Custom Edition's) as the port's menu
-files (port/assets/menus/ce, read by port/linux/src/menu_files.c):
+files (port/assets/menus/ce, read by port/common/ui/host/menu_files.c):
 
     python tools/ce_menus.py --tags .../halopc-restored/tags \\
         --definitions .../invader/src/tag/hek/definition \\
@@ -833,7 +833,7 @@ def main() -> None:
         "",
         "The Xbox's map has none of these (or other pictures under the name). Each frame is drawn as Halo PC's",
         "picture where the player has Halo PC's `ui.map` (in `maps_ce`, with `bitmaps.map`: the player's own;",
-        "its `<frame pc=... pc_index=...>`, `port/linux/game/ui_map_list.c`), else as a placeholder until it",
+        "its `<frame pc=... pc_index=...>`, `port/common/ui/game/ui_map_list.c`), else as a placeholder until it",
         "is redrawn. The placeholder is an empty, clear picture, so the panel shows nothing there.",
         "",
         "| File | Size | The PC version's picture |",

@@ -1,6 +1,6 @@
 """port/linux/src/d3d9_effect.c: Direct3D 9 effect binaries read, their
 shaders turned into GLSL and their preshaders run (OpenSauce maps'
-post-processing, port/linux/game/opensauce_postprocess.c).
+post-processing, port/common/modes/opensauce/game/opensauce_postprocess.c).
 
 An effect is built here by hand, laid out as fxc lays one out: two
 parameters (a float4 and a matrix with a semantic), one technique of one pass

@@ -1412,6 +1412,13 @@ static void settings_help(struct widget_instance *list)
 		ustrncpy(text, string ? string : L"", NETWORK_HELP_LENGTH - 1);
 		text[NETWORK_HELP_LENGTH - 1] = 0;
 #ifdef MENU_INSTALL_UPDATE
+		/* (started by RecompLauncher, which keeps the game up to date: UPDATES
+		and its rows say so, and nothing there checks or installs) */
+		if (row && updater_launcher_managed() && (!strcmp(row->name, "op_link_updates") ||
+			!strcmp(row->name, "op_auto") || !strcmp(row->name, "op_channel")))
+		{
+			help_wrapped(text, UPDATER_LAUNCHER_LINE ".", NETWORK_HELP_LENGTH);
+		}
 		if (row && !strcmp(row->name, "op_install_update"))
 		{
 			char line[256];
@@ -5961,7 +5968,7 @@ The host's rules are a nested list, as the settings screens' are: HOST
 RULES opens it, with its own title, and B goes back out of it. B leaves them as they were.
 
 The editor shows every setting of the game type, as the dedicated server's
-game type files have them (port/linux/host/server_config.c's table), a page at
+game type files have them (port/common/server/host/server_config.c's table), a page at
 a time (GENERAL, PLAYERS, WEAPONS, VEHICLES, INDICATORS: each page its own
 screen, which the bumpers replace with the next). A saves it: as a file of
 the save folder's gametypes/ and as a saved gametype of its name

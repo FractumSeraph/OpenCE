@@ -19,7 +19,7 @@ def thread_tool(tmp_path_factory):
     types += "\n" + structure(read("source/memory/data.h"), "data_array")
     types += "\n" + enum_with(runtime, "_hs_thread_type_script =")
     types += "\n" + enum_with(runtime, "_hs_thread_in_function_call_bit =")
-    checkpoint = read("port/linux/game/mcc_checkpoint.c")
+    checkpoint = read("port/common/mcc/game/mcc_checkpoint.c")
     definitions = "\n".join(line for line in checkpoint.splitlines() if line.startswith("#define MCC_CHECKPOINT_"))
     definitions += "\n" + read("port/linux/game/mcc_campaign.h")
     definitions += "\n" + read("port/linux/game/mcc_object_names.h")

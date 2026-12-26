@@ -133,7 +133,7 @@ a console shakes once a tick, as retail */
 #define HALO_CONSOLE_NO_SMOOTH_SHAKE
 #endif
 
-/* the Controls screen (port/linux/game/controls_screen.c), the pause menu's
+/* the Controls screen (port/common/ui/game/controls_screen.c), the pause menu's
 CONTROLS and the controller's custom layout (port/common/input/host/controller_layout.c):
 a console keeps its profile's layouts; the switch also leaves out
 controls.controller_layout and display.pause_controls */
@@ -379,7 +379,7 @@ at 0 its source builds to nothing */
 #endif
 #endif
 
-/* the multiplayer bots (port/linux/game/mpbots*.c, port/linux/include/
+/* the multiplayer bots (port/common/modes/mpbots/game/mpbots*.c, port/linux/include/
 mpbots.h): the desktop builds' and Android's, on no console (any console's
 build, whichever switches it sets on its own). HALO_MPBOTS is 1 or 0; at 0
 the bots' sources build to nothing and the shared code's hooks are left
@@ -413,7 +413,7 @@ own storage, port/web: Emscripten defines none of these systems) */
 #endif
 #endif
 
-/* ragdolls (port/linux/game/ragdolls.c, display.ragdolls): a dead body's
+/* ragdolls (port/common/modes/ragdolls/game/ragdolls.c, display.ragdolls): a dead body's
 pose drawn from a rigid body ragdoll on Jolt Physics. The builds that
 compile Jolt (HALO_JOLT: the desktop build scripts set it), and on no
 console (any console's build, whichever switches it sets on its own) nor a

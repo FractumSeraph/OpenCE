@@ -85,7 +85,7 @@ symbols in this file:
 #include "game/players.h"
 #include "interface/first_person_weapons.h"
 #include "interface/hud.h"
-#include "mcc_hud_draw.h" /* port: port/linux/game/mcc_hud_draw.c */
+#include "mcc_hud_draw.h" /* port: port/common/mcc/game/mcc_hud_draw.c */
 #include "interface/hud_definitions.h"
 #include "interface/hud_draw.h" /* port: hud_set_screen_effect_mask */
 #include "interface/interface.h"

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The Chupathingy main menu on the overlay (port/linux/game/menu_main.c)
+"""The Chupathingy main menu on the overlay (port/common/ui/game/menu_main.c)
 draws a picture for each row of chupathingy/main_menu.xml's list, and
 DELTA's (menu_tags.c puts it in the list), where the list places them: a
 row it has no look for was an empty slot, and its own row spacing (36, not
@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAIN_MENU = ROOT / "port/assets/menus/chupathingy/main_menu.xml"
-OVERLAY = ROOT / "port/linux/game/menu_main.c"
+OVERLAY = ROOT / "port/common/ui/game/menu_main.c"
 
 
 def tag_name(widget: str) -> str:

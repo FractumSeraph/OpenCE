@@ -16,7 +16,7 @@ def test_mcc_bump_combiner(tmp_path):
         pytest.skip("clang required")
     source = (ROOT / "port/linux/src/nv2a_psh.c").read_text()
     prefix = source[source.index("enum\n"):source.index("/* ---------- texture stages */")]
-    emit = function((ROOT / "port/linux/src/mcc_environment_shader_gl.c").read_text(),
+    emit = function((ROOT / "port/common/mcc/host/mcc_environment_shader_gl.c").read_text(),
                     "mcc_environment_shader_emit")
     code = r'''
 #include <stdio.h>

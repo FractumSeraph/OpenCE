@@ -15,8 +15,8 @@ def stage_tool(tmp_path_factory):
     return compile_tool(tmp_path_factory.mktemp("mcc-stage"), [
         ROOT / "tools/tests/mcc_share_stage.c",
         ROOT / "port/linux/game/mcc_share_stage.c",
-        ROOT / "port/linux/game/mcc_share_rules.c",
-        ROOT / "port/linux/game/mcc_package.c",
+        ROOT / "port/common/mcc/game/mcc_share_rules.c",
+        ROOT / "port/common/mcc/game/mcc_package.c",
         ROOT / "port/common/content/game/content_sha256.c",
         ROOT / "port/linux/src/posix_mcc_share.c",
     ])

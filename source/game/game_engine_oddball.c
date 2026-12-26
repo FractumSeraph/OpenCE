@@ -238,7 +238,7 @@ static struct oddball_globals oddball_globals = { 0 };
 
 #ifdef HALO_SERVER
 /* port: Oddball's scores and the balls' carriers, as Custom Edition's
-clients are told them (port/linux/host/server_ce.c): by absolute player index,
+clients are told them (port/common/server/host/server_ce.c): by absolute player index,
 by team, and by ball (a player's handle, NONE for none) */
 void game_engine_oddball_get_state(
 	long const **individual_scores,
@@ -1087,6 +1087,7 @@ static void oddball_engine_player_killed_player(
 			0x2F3,
 			dead_player_index != NONE);
 
+		HALO2(if (killing_player_index != NONE && friendly_fire && killing_player_index != dead_player_index && terminator_scoring_rules() && game_engine_can_score() && !network_game_distributed_client() && !player_has_ball(killing_player_index) && !player_has_ball(dead_player_index) && __extension__ ({ extern long h2_rules_juggernaut_ally_kill_points(void); h2_rules_juggernaut_ally_kill_points(); }) < 0) { oddball_globals.individual_score[DATUM_INDEX_TO_ABSOLUTE_INDEX(killing_player_index)]--; oddball_globals.team_score[player_get(killing_player_index)->team_index]--; /* port: Halo 2's Juggernaut: a kill of an ally (everyone but the juggernaut) loses a point (h2_rules.c) */ })
 		if (killing_player_index != NONE && !friendly_fire)
 		{
 			struct player_datum *killer = player_get(killing_player_index);

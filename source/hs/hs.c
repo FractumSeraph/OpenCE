@@ -2858,9 +2858,9 @@ symbols in this file:
 #endif
 #include "mcc_script_parameters.h" /* port: port/linux/game/mcc_script_parameters.h */
 #include "mcc_syntax.h" /* port: port/linux/game/mcc_syntax.h */
-#include "mcc_scripts.h" /* port: port/linux/game/mcc_scripts.c */
+#include "mcc_scripts.h" /* port: port/common/mcc/game/mcc_scripts.c */
 #include "lua_scripting.h" /* port: Lua's execute_script functions (port/linux/game/lua_scripting.c) */
-#include "ragdolls.h" /* port: display.ragdolls (port/linux/game/ragdolls.c) */
+#include "ragdolls.h" /* port: display.ragdolls (port/common/modes/ragdolls/game/ragdolls.c) */
 
 /* ---------- constants */
 
@@ -3687,7 +3687,7 @@ boolean hs_scenario_postprocess(
 #define MAXIMUM_HS_SYNTAX_NODES_PER_SCENARIO 19001
 /* port: OpenSauce's maps' (1.5 times as many: blam_memory_upgrades.hpp), read
 for a map read with OpenSauce's memory upgrades, and in SPV3 mode
-(port/linux/game/opensauce_maps.c); the tables kept per node below are sized
+(port/common/modes/opensauce/game/opensauce_maps.c); the tables kept per node below are sized
 for them */
 #define OPENSAUCE_HS_SYNTAX_NODES_PER_SCENARIO 28501
 #if defined(HALO_64BIT) && !defined(HALO_WINDOW_TRANSLATED)
@@ -13930,7 +13930,7 @@ static struct hs_function_definition_with_1_parameter const debug_structure_cull
 };
 
 /* port: OpenSauce's functions and globals (a map with an OpenSauce header
-only: port/linux/game/opensauce_scripts.c); a build without them gets the
+only: port/common/modes/opensauce/game/opensauce_scripts.c); a build without them gets the
 header's empty ones, which hs_scenario_postprocess counts too */
 #include "opensauce_scripts.h"
 #if defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
@@ -16178,7 +16178,7 @@ short hs_find_global_by_name(
 		}
 #if defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
 		/* port: OpenSauce's and Halo PC's that an OpenSauce map's scripts
-		use, after the scenario's (port/linux/game/opensauce_scripts.c) */
+		use, after the scenario's (port/common/modes/opensauce/game/opensauce_scripts.c) */
 		global_index = opensauce_script_global_find(name);
 		if (global_index != NONE)
 			return (short)(scenario->hs_globals.count + global_index) & ~0x8000;
@@ -18195,7 +18195,7 @@ boolean hs_scenario_postprocess(
 	whose globals aren't so runs no scripts. The shipped maps' all are, and
 	have far fewer */
 	/* port: (and room for OpenSauce's, on an OpenSauce map:
-	port/linux/game/opensauce_scripts.c) */
+	port/common/modes/opensauce/game/opensauce_scripts.c) */
 	if (scenario->hs_globals.count<0 ||
 		scenario->hs_globals.count>MAXIMUM_HS_GLOBALS-hs_external_global_count-opensauce_script_global_count())
 	{
@@ -18626,7 +18626,7 @@ static boolean hs_compile_and_evaluate_command(
 	}
 #ifdef HALO_PORT_RAGDOLLS
 	/* port: the ragdolls' commands ("ragdolls stats", and with
-	debug.ragdolls the tests': port/linux/game/ragdolls.c), which are no
+	debug.ragdolls the tests': port/common/modes/ragdolls/game/ragdolls.c), which are no
 	script's */
 	{
 		char const *text = hs_host_player_command(expression, "ragdolls");

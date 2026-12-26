@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 from harness import function, read  # noqa: E402
 
-SOURCE = read("port/linux/game/lobby_screen.c")
+SOURCE = read("port/common/ui/game/lobby_screen.c")
 
 HARNESS = r"""
 #include <stdio.h>

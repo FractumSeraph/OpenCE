@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
 
 Halo 2 and Halo 3 modes on Android (halo2_mode.c): the desktop's launcher
-(port/linux/src/launcher.c), which starts the game again in another mode, is
+(port/common/ui/host/launcher.c), which starts the game again in another mode, is
 not in the app - its own launcher screen picks the mode as the game starts
 (LauncherActivity.java) -, so a running game changes to none. */
 

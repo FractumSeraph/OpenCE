@@ -435,7 +435,7 @@ extern boolean stubbs_mode_script_types_pending(void);
 #include "mcc_script_parameters.h" /* port: port/linux/game/mcc_script_parameters.h */
 #include "mcc_scripts.h" /* port: port/linux/game/mcc_scripts.h */
 /* port: an OpenSauce map's log of what its scripts name that the game lacks
-(port/linux/game/opensauce_survey.c) */
+(port/common/modes/opensauce/game/opensauce_survey.c) */
 #include "opensauce_survey.h"
 
 /* ---------- constants */

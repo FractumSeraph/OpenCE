@@ -1,4 +1,4 @@
-/* mcc_script_call_valid (port/linux/game/mcc_scripts.c) against MCC function
+/* mcc_script_call_valid (port/common/mcc/game/mcc_scripts.c) against MCC function
  * definitions laid out as the game has them: the first parameter type in the
  * definition, the rest in its wrapper. Built for the host, so a 64-bit host
  * checks the padded layout the 32-bit harness can't. */

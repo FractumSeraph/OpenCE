@@ -79,7 +79,7 @@ symbols in this file:
 #include "tag_files/tag_groups.h"
 #include "units/unit_definitions.h"
 #include "units/units.h"
-#include "mcc_hud_draw.h" /* port: port/linux/game/mcc_hud_draw.c */
+#include "mcc_hud_draw.h" /* port: port/common/mcc/game/mcc_hud_draw.c */
 #include "mcc_cache.h" /* port: port/linux/game/mcc_cache.h */
 #include "cache/cache_files.h" /* port: cache_file_tags_are_ce */
 #include "hud_hires_crosshairs.h" /* port: port/linux/game/hud_hires_tags.c */

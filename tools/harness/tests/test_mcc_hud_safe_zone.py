@@ -1,6 +1,6 @@
 """display.mcc_hud_safe_zone: an MCC map's corner and edge-center anchors in
 display.hud_safe_zone's frame when it is on, MCC's own frame as before when it
-is off (mcc_hud_anchor_point, port/linux/game/mcc_hud_draw.c)."""
+is off (mcc_hud_anchor_point, port/common/mcc/game/mcc_hud_draw.c)."""
 import pytest
 
 from tools.harness import build, function, mutated, read, run
@@ -11,7 +11,7 @@ def _sources(source):
              function(source, "mcc_hud_anchor_point")),)
 
 
-SOURCE = read("port/linux/game/mcc_hud_draw.c")
+SOURCE = read("port/common/mcc/game/mcc_hud_draw.c")
 
 
 @pytest.mark.parametrize("case", ["off", "on", "native"])

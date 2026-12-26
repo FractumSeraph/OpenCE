@@ -251,7 +251,7 @@ its frame (`--pictures`: only where, not the picture, is read);
 picture it stands for (`<frame png=... pc="ui\shell\..." pc_index="N">`):
 where the player has Halo PC's `ui.map` (in `maps_ce`, with its
 `bitmaps.map`; the player's own, nothing is shipped), the game draws that
-picture instead (`port/linux/game/ui_map_list.c`, `ui_map_list_pc_frame`). It needs `rsvg-convert`, Pillow, NumPy and
+picture instead (`port/common/ui/game/ui_map_list.c`, `ui_map_list_pc_frame`). It needs `rsvg-convert`, Pillow, NumPy and
 SciPy.
 
 Port-owned settings screens can be regenerated without PC tags with

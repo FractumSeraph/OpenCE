@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ADVANCED SETUP: the way back to the setup screen (port/linux/src/launcher.c)
+<!-- ADVANCED SETUP: the way back to the setup screen (port/common/ui/host/launcher.c)
 from the menus, in each menu set's own look and the same words. The
 Chupathingy menus have it as a row of SETTINGS, before ABOUT (settings.xml);
 Gearbox's as a button of EDIT PROFILE SETTINGS's bar, beside OK and CANCEL

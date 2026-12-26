@@ -136,7 +136,7 @@ long rasterizer_frame_statistics_count_static_vertices(
 
 #include "needler_lighting.h" /* port: port/linux/game/needler_lighting.c */
 #include "ammo_counter_lighting.h" /* port: port/linux/game/ammo_counter_lighting.c */
-#include "opensauce_shader_extensions.h" /* port: port/linux/game/opensauce_shader_extensions.c */
+#include "opensauce_shader_extensions.h" /* port: port/common/modes/opensauce/game/opensauce_shader_extensions.c */
 
 /* ---------- constants */
 

@@ -106,7 +106,7 @@ symbols in this file:
 /* port: port/linux/game/profile_names.c's */
 boolean profile_names_local_game_name(long local_player, wchar_t *name, long size);
 #endif
-#include "mcc_main.h" /* port: port/linux/game/mcc_main.c */
+#include "mcc_main.h" /* port: port/common/mcc/game/mcc_main.c */
 
 #include <xtl.h>
 #ifdef HALO_GAME_BROWSER
@@ -476,7 +476,7 @@ boolean network_game_has_free_player_slot(
 #endif
 #ifdef HALO_SERVER
 	/* port: a dedicated server with Custom Edition players takes 16 players,
-	the most a Custom Edition client's game holds (port/linux/host/server_ce.c);
+	the most a Custom Edition client's game holds (port/common/server/host/server_ce.c);
 	without them, its own limit */
 	{
 		boolean server_ce_players_present(void);

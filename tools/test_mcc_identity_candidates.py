@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_identity_candidates(tmp_path):
-    source = (ROOT / "port/linux/game/mcc_identity.c").read_text()
+    source = (ROOT / "port/common/mcc/game/mcc_identity.c").read_text()
     begin = source.index("static struct {\n    char wire")
     end = source.index("} mcc_identity_job;", begin) + len("} mcc_identity_job;")
     code = r'''

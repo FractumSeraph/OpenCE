@@ -418,7 +418,7 @@ struct delta_peer_team_host
 	int (*request)(void *context, int machine_index, int player, int team, int *team_now, int *seconds);
 };
 
-/* a host's lobby (the game's: port/linux/game/lobby_screen.c); a host with
+/* a host's lobby (the game's: port/common/ui/game/lobby_screen.c); a host with
 none (a dedicated server, the Xbox menus) does not offer lobby_ready */
 struct delta_peer_lobby_host
 {
@@ -428,7 +428,7 @@ struct delta_peer_lobby_host
 	int (*ready)(void *context, int machine_index, int player, int ready);
 };
 
-/* a host's reports (the dedicated server's: port/linux/host/server_reports.c); a
+/* a host's reports (the dedicated server's: port/common/server/host/server_reports.c); a
 host with none does not offer reports */
 struct delta_peer_report_host
 {
@@ -1158,7 +1158,7 @@ session */
 int delta_peer_machine_platform(const struct delta_peer *peer, int machine_index);
 int delta_peer_machine_memory_class(const struct delta_peer *peer, int machine_index);
 /* the host's: which machines of its game are its own computer players (the
-multiplayer bots, port/linux/game/mpbots.c: a machine with no connection,
+multiplayer bots, port/common/modes/mpbots/game/mpbots.c: a machine with no connection,
 one player each), bots[machine_index] not 0 for each (NULL: none). Each
 client that agreed to platform is told in its roster (DELTA_ROSTER_BOT);
 others hear nothing of them. Called each frame, before delta_peer_host_frame */
@@ -1315,7 +1315,7 @@ A client the network matched into a host's game shows the host its ticket
 (MATCH_TICKET, both agreed to match_ticket), at once and every
 DELTA_PEER_MATCH_TICKET_INTERVAL; the host keeps each machine's last, and
 offers match_ticket only while it is in matchmaking mode. Checking the
-ticket is the game's (port/linux/host/server_matchmaking.c). */
+ticket is the game's (port/common/server/host/server_matchmaking.c). */
 
 /* (client) its ticket (NULL: none) */
 void delta_peer_client_set_match_ticket(struct delta_peer *peer, const unsigned char *ticket);
@@ -1720,7 +1720,7 @@ proved it on joining. 1 and its fields in badge; 0 not known yet; -1 none
 struct server_badge;
 int delta_peer_game_server_badge(struct server_badge *badge);
 
-/* reports (port/linux/game/report_player.c, port/linux/host/server_reports.c):
+/* reports (port/linux/game/report_player.c, port/common/server/host/server_reports.c):
 the host's report host (NULL: none); the client's report of a machine's
 player (the absolute index of their player datum), with clip when the
 reporter would attach one, and the results heard (a clip goes with the
@@ -1736,7 +1736,7 @@ int delta_peer_game_send_script_line(int machine_index, const struct delta_wire_
 void delta_peer_game_set_script_client(const struct delta_peer_script_client *client);
 int delta_peer_game_script_ready(void);
 int delta_peer_game_script_command(const struct delta_wire_script_command *command);
-/* the lobby's READY (port/linux/game/lobby_screen.c): the host's lobby
+/* the lobby's READY (port/common/ui/game/lobby_screen.c): the host's lobby
 (NULL: none, lobby_ready not offered) and its state for the clients; the
 client's word for its player, and the host's state as last heard (its
 generation, 0 for none) */
@@ -1763,7 +1763,7 @@ delta_peer_badge_state; the answer in badge, the host's address in
 host_ipv4, and the milliseconds since the handshake began in waited) */
 int delta_peer_game_client_badge(struct delta_wire_badge *badge, delta_u32 *host_ipv4, delta_u32 *waited);
 
-/* grenade counts (port/linux/game/mcc_network.c): the host's, the clients
+/* grenade counts (port/common/mcc/game/mcc_network.c): the host's, the clients
 that agreed to it and what goes to them; the client's, where what its host
 says goes */
 int delta_peer_game_grenades_clients(void);

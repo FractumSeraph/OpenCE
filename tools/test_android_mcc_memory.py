@@ -72,7 +72,7 @@ static int munmap(void *p, size_t n) {
     unmaps++; owned=NULL; pages=0; contents=0; return 0;
 }
 ''' + implementation("port/android/host/host_mcc_memory.c") + "\n" +
-                      implementation("port/linux/src/mcc_memory.c") + r'''
+                      implementation("port/common/mcc/host/mcc_memory.c") + r'''
 int main(int argc, char **argv) {
     void *p; int before, i;
     CHECK(argc == 2);

@@ -20,7 +20,7 @@ from harness import function, mutated, read, structure
 
 ROOT = Path(__file__).resolve().parents[1]
 BGFX = "port/linux/src/d3d8_bgfx.inl"
-BRIDGE = "port/linux/src/mcc_texture_bridge.c"
+BRIDGE = "port/common/mcc/host/mcc_texture_bridge.c"
 
 STUBS = r'''
 #include <assert.h>

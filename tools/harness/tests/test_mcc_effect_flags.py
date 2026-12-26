@@ -16,7 +16,7 @@ DEFINES = ['MCC_EFFECT_DELETED_WHEN_INACTIVE_FLAG', 'MCC_EFFECT_REQUIRED_FOR_GAM
 
 
 def generated(fault=None):
-    source = read('port/linux/game/mcc_tags.c')
+    source = read('port/common/mcc/game/mcc_tags.c')
     lines = [line for line in source.splitlines() if any(line.startswith(f'#define {name} ') for name in DEFINES)]
     assert len(lines) == len(DEFINES), lines
     code = '\n'.join(lines + [function(source, name) for name in ('mcc_word', 'mcc_effect_flags')])

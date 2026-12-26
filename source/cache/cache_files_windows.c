@@ -200,7 +200,7 @@ a pack's Xbox maps, <file>@<pack>, are read from maps_<pack> */
 #include "tag_files/tag_files.h"
 #include "scenario/scenario_definitions.h"
 #include "rasterizer/rasterizer.h"
-#include "mcc_cache.h" /* port: port/linux/game/mcc_cache.c */
+#include "mcc_cache.h" /* port: port/common/mcc/game/mcc_cache.c */
 #include "mcc_share.h" /* port: port/linux/game/mcc_share.c */
 
 #include <xtl.h>
@@ -500,7 +500,7 @@ through as theirs do (cache_files.c loads its tags into its own tag cache,
 platform.h) */
 #include "halo_map_families.h"
 #include "spv3_mode.h" /* port: port/linux/game/spv3_mode.c */
-#include "opensauce_maps.h" /* port: port/linux/game/opensauce_maps.c */
+#include "opensauce_maps.h" /* port: port/common/modes/opensauce/game/opensauce_maps.c */
 #ifdef HALO_CONSOLE_LOAD_TIMING
 #include "map_load_timing.h" /* port: port/console/game/map_load_timing.c */
 #endif
@@ -970,7 +970,7 @@ HANDLE cache_files_ce_map_file(
 /* port: whether a Custom Edition, HaloMD or Halo PC map (<name>@ce, ...) is
 there and not refused, opened as loading it would (ce_map_open); TRUE for
 any other map. The dedicated server asks before it plays one: a map refused
-as it loads stops on the damaged disc error (port/linux/host/dedicated.c) */
+as it loads stops on the damaged disc error (port/common/server/host/dedicated.c) */
 boolean cache_files_map_can_open(
 	const char *map_name)
 {

@@ -89,7 +89,7 @@ struct _biped_datum
 	real_vector3d riding_body_forward;
 	real_vector3d riding_body_up;
 	/* port: an OpenSauce map's third and fourth grenade counts
-	(port/linux/game/mcc_grenades.c). ChupathingyCE keeps them in the two
+	(port/common/mcc/game/mcc_grenades.c). ChupathingyCE keeps them in the two
 	bytes of padding after the limp body counts; this fork's riding fields
 	have those, so they come last here (the datum is BIPED_DATUM_SIZE) */
 	char opensauce_grenade_counts[2];

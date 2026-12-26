@@ -170,7 +170,7 @@ symbols in this file:
 
 const char *config_string(const char *name);
 #endif
-#include "mcc_ui.h" /* port: port/linux/game/mcc_ui.c */
+#include "mcc_ui.h" /* port: port/common/mcc/game/mcc_ui.c */
 
 /* ---------- constants */
 
@@ -1651,7 +1651,7 @@ void player0_look_invert_pitch(
 }
 
 /* port: a local player's button and stick layouts (the Controls screen,
-port/linux/game/controls_screen.c): kept in their profile, saved at once (as
+port/common/ui/game/controls_screen.c): kept in their profile, saved at once (as
 player0_look_invert_pitch saves), and in the profile being edited if it is
 that one, so that Settings' SAVE CHANGES keeps them; in force at once */
 void player_ui_set_local_player_layouts(

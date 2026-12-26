@@ -1,7 +1,7 @@
 /*
 GUIDE_LAYOUT_TEST.C
 
-Tests of the Guide's pane layouts (port/linux/src/guide_layout.c): the
+Tests of the Guide's pane layouts (port/common/ui/host/guide_layout.c): the
 Workshop item's page and the Steam sign-in's window keep their pieces apart
 and inside their boxes at any length of text, Steam's markup is stripped,
 and text cut or wrapped stays in its width. tools/test_guide_layout.py runs

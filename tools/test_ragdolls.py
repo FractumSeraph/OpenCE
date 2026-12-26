@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 BirchWoodGod
 # SPDX-FileCopyrightText: 2026 The Chupathingy contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ragdolls (port/linux/game/ragdolls.c, display.ragdolls) and Jolt Physics
-(port/third_party/jolt, port/linux/game/physics_jolt.cpp), with a build and
+"""Ragdolls (port/common/modes/ragdolls/game/ragdolls.c, display.ragdolls) and Jolt Physics
+(port/third_party/jolt, port/common/modes/ragdolls/game/physics_jolt.cpp), with a build and
 the stock maps (HALO_DETERMINISM_BINARY, HALO_DETERMINISM_MAPS, as
 tools/test_determinism.py; the maps runner's nightly): Blood Gulch with two
 split screen players, the second killed every four seconds

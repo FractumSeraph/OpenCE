@@ -28,7 +28,7 @@ typedef unsigned char boolean; typedef unsigned short word;
 #define system_free free
 ''' + f'#include "{(ROOT/"source/cseries/xbox_address.h").as_posix()}" /* (port, this fork: the tags\' XPTR fields) */\n')
     # Include the complete production builder, retaining its ABI and ownership checks.
-    source=(ROOT/'port/linux/game/mcc_pause.c').read_text()
+    source=(ROOT/'port/common/mcc/game/mcc_pause.c').read_text()
     for header in ('mcc_pause.h','mcc_ui.h'):
         (tmp_path/header).write_text((ROOT/'port/linux/game'/header).read_text())
     # (port, this fork: ChupathingyCE's mcc_pause.c asks halo_port_features.h whether

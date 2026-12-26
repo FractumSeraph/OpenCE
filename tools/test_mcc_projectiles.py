@@ -29,7 +29,7 @@ def compile_tool(work, sources):
 def ray_tool(tmp_path_factory):
     work = tmp_path_factory.mktemp("mcc-projectiles")
     implementation = "\n".join(line for line in
-        (ROOT / "port/linux/game/mcc_projectiles.c").read_text().splitlines()
+        (ROOT / "port/common/mcc/game/mcc_projectiles.c").read_text().splitlines()
         if not line.startswith("#include"))
     source = work / "test.c"
     source.write_text(r'''

@@ -1,5 +1,5 @@
 """The Workshop item the Delta Guide's PLAY hands to the menus
-(port/linux/game/mcc_maps.c's mcc_maps_set_first_item): its maps lead each
+(port/common/mcc/game/mcc_maps.c's mcc_maps_set_first_item): its maps lead each
 type's rows of mcc_maps_type_index, the rest after them in the catalog's
 order; the campaign list opens on the item's first level once
 (mcc_maps_take_first_focus); and letting it go (NULL) gives the catalog's
@@ -15,7 +15,7 @@ import pytest
 from harness import function
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "port/linux/game/mcc_maps.c").read_text(encoding="latin-1")
+SOURCE = (ROOT / "port/common/mcc/game/mcc_maps.c").read_text(encoding="latin-1")
 
 PRELUDE = r"""
 #include <stdio.h>
@@ -267,7 +267,7 @@ def register(tmp_path_factory):
     compiler = shutil.which("cc") or shutil.which("clang") or shutil.which("gcc")
     if not compiler:
         pytest.skip("no C compiler")
-    package = (ROOT / "port/linux/game/mcc_package.c").read_text(encoding="latin-1")
+    package = (ROOT / "port/common/mcc/game/mcc_package.c").read_text(encoding="latin-1")
     code = REGISTER + "\n".join([
         "#define MCC_MAP_FILENAME_MAXIMUM (63 - (sizeof(MCC_MAPS_LEVEL_PREFIX) - 1))",
         "#define MCC_MAP_DESCRIPTION_MAXIMUM 127",
@@ -284,7 +284,7 @@ def register(tmp_path_factory):
     exe = work / "register"
     build = subprocess.run([compiler, "-std=gnu99", "-w", "-DMCC_MANIFEST_MAXIMUM_MISSIONS=64",
                             "-I" + str(ROOT / "port/linux/game"), str(work / "register.c"),
-                            str(ROOT / "port/linux/game/mcc_cache_format.c"), "-o", str(exe)],
+                            str(ROOT / "port/common/mcc/game/mcc_cache_format.c"), "-o", str(exe)],
                            capture_output=True, text=True)
     assert build.returncode == 0, build.stderr
 

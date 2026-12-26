@@ -52,7 +52,7 @@ def generated(fault=None):
                       ("cinematic_title_fade_out_start", "cinematic_title_holding")) + "\n" +
             function(cinematics, "cinematic_title_edge_shift") + "\n" +
             function(cinematics, "cinematic_title_fit_descenders") + "\n" + function(cinematics, "cinematic_render"))
-    hud = read("port/linux/game/mcc_hud_draw.c")
+    hud = read("port/common/mcc/game/mcc_hud_draw.c")
     code = function(hud, "mcc_hud_title_bounds") + "\n" + function(hud, "mcc_hud_title_text") + "\n" + code
     if fault:
         code = mutated(code, *fault)

@@ -1,7 +1,7 @@
 /*
 MENU_TAGS.C
 
-The menus written in XML (halo_menus.h, read by port/linux/src/menu_files.c),
+The menus written in XML (halo_menus.h, read by port/common/ui/host/menu_files.c),
 built into the tags the game's widgets are made of when ui.map has loaded
 (scenario_tags_load), and added to its tag table: a widget definition
 ('DeLa') for each <widget>, a unicode string list ('ustr') for each
@@ -2055,7 +2055,7 @@ screen; not a network co-op game's, hosted or joined: pause_patch) */
 static boolean pause_campaign;
 
 /* whether the pause menus have DELTA (DELTA over the pause menu,
-port/linux/game/guide.c), as delta.pause_menu says, in every menu set: a
+port/common/ui/game/guide.c), as delta.pause_menu says, in every menu set: a
 multiplayer map's and a network co-op game's (its invites and friends), not
 a campaign played on this machine alone, which has little use for it */
 static boolean pause_guide_offered(void)

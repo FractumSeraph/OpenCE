@@ -12,7 +12,7 @@ G-buffer made from the depth buffer once a frame, the fade and OpenSauce's
 bloom. Each pass is a view of its own, drawn into a target of the chains;
 the result is drawn back into the back buffer at the stage's end. Nothing
 here runs on a map without an OpenSauce header and these tags: the game's
-stages return before calling it (port/linux/game/opensauce_postprocess.c).
+stages return before calling it (port/common/modes/opensauce/game/opensauce_postprocess.c).
 */
 
 /* ---------- constants */

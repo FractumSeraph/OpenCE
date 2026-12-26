@@ -19,7 +19,7 @@ def report_checks():
 
 
 def executable(checks=None, predicate=None):
-    mcc = read("port/linux/game/mcc_damage.c")
+    mcc = read("port/common/mcc/game/mcc_damage.c")
     enums = (enum_with(read("source/objects/damage.c"), "_damage_does_not_hurt_owner_bit") + "\n" +
              enum_with(mcc, "_mcc_damage_does_not_hurt_players_bit") + "\n")
     code = predicate or function(mcc, "mcc_damage_spares_player")
@@ -43,7 +43,7 @@ def test_unwired_regression():
 
 def test_engine_gate_regression():
     """MCC leaves the flag alone in a multiplayer game."""
-    predicate = mutated(function(read("port/linux/game/mcc_damage.c"), "mcc_damage_spares_player"),
+    predicate = mutated(function(read("port/common/mcc/game/mcc_damage.c"), "mcc_damage_spares_player"),
                         "if (game_engine_running()) return FALSE;", "")
     status, output = run(executable(predicate=predicate), "multiplayer")
     assert status == 1, output

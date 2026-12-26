@@ -35,7 +35,7 @@ def test_mcc_checkpoint_footer(tmp_path):
 def test_capture_packs_the_whole_snapshot():
     """mcc_checkpoint.c saves through the pack and names the footer version
     it writes, instead of a size check that a grown snapshot fails."""
-    checkpoint = (ROOT / "port" / "linux" / "game" / "mcc_checkpoint.c").read_text()
+    checkpoint = (ROOT / "port" / "common" / "mcc" / "game" / "mcc_checkpoint.c").read_text()
     assert '#include "mcc_checkpoint_footer.inl"' in checkpoint
     assert "mcc_checkpoint_campaign_pack(campaign,sizeof(campaign)" in checkpoint
     assert "mcc_checkpoint_campaign_unpack(" in checkpoint

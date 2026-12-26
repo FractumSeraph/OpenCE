@@ -4,7 +4,7 @@ import pytest
 
 from tools.harness import build, constant, function, mutated, read, run, structure
 
-SOURCE = read("port/linux/game/mcc_resources.c")
+SOURCE = read("port/common/mcc/game/mcc_resources.c")
 
 
 def code(source=SOURCE):

@@ -545,7 +545,7 @@ jsDelivr).
 | `tools/web_build.py` | The `ninja web` graph |
 | `port/web/halo_sdl3.py` | SDL 3.4.16 as an Emscripten port |
 | `port/web/src/web_main.c` | The entry point: the page's arguments, storage mount and memory initialization |
-| `port/web/src/web_memory.c` | The ordinary heap limit and CE tag-window initialization; MCC reservations remain in `port/linux/src/mcc_memory.c` |
+| `port/web/src/web_memory.c` | The ordinary heap limit and CE tag-window initialization; MCC reservations remain in `port/common/mcc/host/mcc_memory.c` |
 | `port/web/src/web_mcc_storage.c`, `web_mcc_library.js` | MCC download publication, visibility, quota and bounded page requests |
 | `port/web/src/web_net.c` | The sockets inside the page, the room's other browsers, and the brokers' WebSockets |
 | `port/web/src/web_p2p.c` | Internet play's WebRTC connections |

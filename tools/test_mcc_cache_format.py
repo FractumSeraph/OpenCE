@@ -61,7 +61,7 @@ def report_tool(tmp_path_factory):
     command = [compiler, "-std=c99", "-Wall", "-Wextra", "-Werror"]
     if sys.platform == "win32":
         command += ["--target=i686-pc-windows-msvc", "-fuse-ld=lld", "-D_CRT_SECURE_NO_WARNINGS"]
-    command += ["-I" + str(ROOT/"port/linux/game"), str(ROOT/"port/linux/game/mcc_cache_format.c"),
+    command += ["-I" + str(ROOT/"port/linux/game"), str(ROOT/"port/common/mcc/game/mcc_cache_format.c"),
                 str(ROOT/"port/tools/mcc_cache_report.c"), "-o", str(output)]
     subprocess.run(command, check=True, capture_output=True, text=True)
     return output

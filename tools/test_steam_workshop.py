@@ -247,8 +247,8 @@ static char save_drive_folder[32];
     files = ROOT / "port/windows/src/win32_files.c" if windows else SRC / "posix_files.c"
     result = subprocess.run([compiler, *flags, "-D_GNU_SOURCE", "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I", str(SRC), str(work / "driver.c"),
                              str(SRC / "steam_workshop.c"), str(files),
-                             str(SRC / "mcc_manifest.c"),
-                             str(SRC / "mcc_local_package.c"),
+                             str(ROOT / "port/common/mcc/host/mcc_manifest.c"),
+                             str(ROOT / "port/common/mcc/host/mcc_local_package.c"),
                              str(ROOT / "port/common/content/game/content_sha256.c"),
                              *([str(registry)] if windows else []),
                              *(["-ladvapi32"] if windows and not mock_registry else []),

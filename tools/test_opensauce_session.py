@@ -1,6 +1,6 @@
 """Whether an OpenSauce map loads in the network session played now, through
-the real wiring: port/linux/game/opensauce_session.c (the session, from the
-network game's server or client), port/linux/game/opensauce_maps.c (the
+the real wiring: port/common/modes/opensauce/game/opensauce_session.c (the session, from the
+network game's server or client), port/common/modes/opensauce/game/opensauce_maps.c (the
 refusal) and port/linux/game/network_rules.c (which hosts are on the LAN),
 compiled together through the 64-bit builds' rewrite of long. What stands in
 is what the menus and internet play hold: the game's server and client, the
@@ -398,9 +398,9 @@ def session(tmp_path_factory):
         rewrite(ROOT / "port/linux/game" / header, work / header)
     # (opensauce_session.c's p2p.h is ../src/p2p.h, beside its folder)
     rewrite(ROOT / "port/linux/src/p2p.h", work / "src/p2p.h")
-    rewrite(ROOT / "port/linux/game/opensauce_session.c", work / "game/opensauce_session.c")
-    rewrite(ROOT / "port/linux/game/opensauce_maps.c", work / "opensauce_maps.c")
-    rewrite(ROOT / "port/linux/game/opensauce_mod_sets.c", work / "opensauce_mod_sets.c")
+    rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_session.c", work / "game/opensauce_session.c")
+    rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_maps.c", work / "opensauce_maps.c")
+    rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_mod_sets.c", work / "opensauce_mod_sets.c")
     binary = work / "session"
     command = [cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-format",
                "-Wno-unused-parameter", "-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST", "-DHALO_64BIT",
@@ -585,7 +585,7 @@ def test_client_and_load_wiring():
     # opensauce_map_kind_online_rule asks opensauce_maps_online_rule; the
     # player's words, 1cf0aa125's)
     assert "map_kind_online_rule(map_name, opensauce_flags, ce_map_multiplayer(file))" in checks
-    kind = (ROOT / "port/linux/game/opensauce_map.c").read_text(encoding="utf-8")
+    kind = (ROOT / "port/common/modes/opensauce/game/opensauce_map.c").read_text(encoding="utf-8")
     assert "switch (opensauce_maps_online_rule(map_name, flags, multiplayer, &session))" in kind
     assert 'ce_refusal_explain("You need this exact version of %.*s.", ce_map_file_name_length(map_name), map_name);' \
         in checks
@@ -604,14 +604,14 @@ def test_client_and_load_wiring():
 def test_server_setting():
     """opensauce_maps: off by default, in the settings' table, the start-up
     and sv_set, and documented"""
-    config = (ROOT / "port/linux/host/server_config.c").read_text(encoding="utf-8")
+    config = (ROOT / "port/common/server/host/server_config.c").read_text(encoding="utf-8")
     assert '{ "opensauce_maps", SERVER_FIELD_BOOLEAN, 0, 1, "HALO_DEDICATED_OPENSAUCE_MAPS",' in config
-    dedicated = (ROOT / "port/linux/host/dedicated.c").read_text(encoding="utf-8")
+    dedicated = (ROOT / "port/common/server/host/dedicated.c").read_text(encoding="utf-8")
     start = dedicated.index('getenv("HALO_DEDICATED_OPENSAUCE_MAPS")')
     piece = dedicated[start:start + 600]
     assert "settings.set[SERVER_SETTING_OPENSAUCE_MAPS] && settings.values[SERVER_SETTING_OPENSAUCE_MAPS]" in piece
     assert "opensauce_maps_set_online_hosting(on);" in piece
-    admin = (ROOT / "port/linux/host/server_admin.c").read_text(encoding="utf-8")
+    admin = (ROOT / "port/common/server/host/server_admin.c").read_text(encoding="utf-8")
     assert "case SERVER_SETTING_OPENSAUCE_MAPS: opensauce_maps_set_online_hosting(" in admin
     assert re.search(r"\| `HALO_DEDICATED_OPENSAUCE_MAPS` \| `false` \|",
                      (ROOT / "server/docs/settings.md").read_text(encoding="utf-8"))

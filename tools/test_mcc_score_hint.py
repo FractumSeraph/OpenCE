@@ -1,4 +1,4 @@
-"""MCC maps' score hint ('Hold "%s" for score', port/linux/game/mcc_hud.c)
+"""MCC maps' score hint ('Hold "%s" for score', port/common/mcc/game/mcc_hud.c)
 names one key: the controller's BACK, which the game's HUD swaps for the
 keyboard's scoreboard key while the keyboard was used last
 (input_abstraction_port_back_word, source/input/input_abstraction.c). It
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-MCC_HUD = ROOT / "port" / "linux" / "game" / "mcc_hud.c"
+MCC_HUD = ROOT / "port" / "common" / "mcc" / "game" / "mcc_hud.c"
 INPUT = ROOT / "source" / "input" / "input_abstraction.c"
 
 HARNESS = r"""

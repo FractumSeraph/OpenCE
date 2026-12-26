@@ -5,7 +5,7 @@ Digsite exposed two failures in the inherited calculation: animated unit aim
 can clamp below the player camera limit, and owner collision can pull a shot
 back after its contrail has already emitted its first point.
 
-`port/linux/game/mcc_projectiles.c` constructs the camera-relative origin from
+`port/common/mcc/game/mcc_projectiles.c` constructs the camera-relative origin from
 the authored trigger offset, checks nearby cover while ignoring the shooter,
 and converges on the camera ray with existing aim assistance. Firing and preview
 in `source/items/weapons.c` use the same calculation. The pre-creation cover check

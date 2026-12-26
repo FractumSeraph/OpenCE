@@ -16,7 +16,7 @@ def seats(tmp_path_factory):
     if not clang:
         pytest.skip("clang required")
     folder = tmp_path_factory.mktemp("mcc-seats")
-    adapter = (ROOT / "port/linux/game/mcc_seats.c").read_text()
+    adapter = (ROOT / "port/common/mcc/game/mcc_seats.c").read_text()
     network = (ROOT / "port/linux/game/network_objects.c").read_text()
     source = r'''
 #include <stdio.h>

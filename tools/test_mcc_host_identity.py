@@ -14,7 +14,7 @@ from test_mcc_identity import compile_tool
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-IDENTITY = ROOT / "port/linux/game/mcc_identity.c"
+IDENTITY = ROOT / "port/common/mcc/game/mcc_identity.c"
 
 
 def build(tmp_path):

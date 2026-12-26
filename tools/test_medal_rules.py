@@ -190,7 +190,7 @@ def test_kill_feed_lines(tmp_path):
 def test_hud_medals_stay_behind_the_setting():
     """The kill feed's medals (medal_hud.c) only with display.medals on: off,
     nothing is kept and the kill feed is retail's."""
-    hud = (ROOT / "port" / "linux" / "game" / "medal_hud.c").read_text()
+    hud = (ROOT / "port" / "common" / "ui" / "game" / "medal_hud.c").read_text()
     assert 'config_boolean("display.medals")' in hud
     messaging = (ROOT / "source" / "interface" / "hud_messaging.c").read_text()
     for call in ("medal_hud_printed(", "medal_hud_flush(", "hud_message_port_medals("):

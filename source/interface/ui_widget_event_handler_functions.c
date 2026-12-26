@@ -939,8 +939,10 @@ boolean playlist_profile_get_mode_options(long playlist_profile_index, byte *mod
 #include "halo_menus.h" /* port: PC_MENU_FUNCTION_BASE */
 #include "halo_console_features.h" /* port: HALO_GUIDE */
 #include "halo_menu_screens.h" /* port: menu_screens_waiting */
-#include "mcc_ui.h" /* port: port/linux/game/mcc_ui.c */
+#include "mcc_ui.h" /* port: port/common/mcc/game/mcc_ui.c */
 #include "mcc_maps.h" /* port: the Workshop item PLAY handed over */
+#include "halo_map_families.h" /* port: map_family_parse */
+#include "mcc_cache.h" /* port: mcc_level_name */
 
 #ifdef HALO_MAP_LIST
 #include "halo_ui_map_list.h"
@@ -951,7 +953,7 @@ boolean playlist_profile_get_mode_options(long playlist_profile_index, byte *mod
 #include "spv3_mode.h" /* port: port/linux/game/spv3_mode.c */
 #include "opensauce_maps.h" /* port: opensauce_maps_cooperative_level */
 #ifdef HALO_GAME_BROWSER
-#include "lobby_screen.h" /* port: port/linux/game/lobby_screen.c */
+#include "lobby_screen.h" /* port: port/common/ui/game/lobby_screen.c */
 #endif
 #ifdef HALO_GAME_BROWSER
 /* port: network co-op from the Chupathingy menus' Select Map
@@ -1123,6 +1125,29 @@ static boolean ui_widget_port_map_hostable(
 	if (!cache_files_map_host_refused(map_name, message, sizeof(message)))
 		return TRUE;
 	platform_show_message("Map blocked", message);
+	return FALSE;
+}
+
+/* port: whether this machine has the map the player chose (the list has the
+game's thirteen whether their files are in maps or not); if not, the player
+is told which file to copy. A game set on a map that is not there never
+starts: split screen sat at "Loading level...". Only the Xbox's own maps are
+asked about: another family's rows are listed from the files found, and
+their own checks say what they lack in their own words */
+static boolean ui_widget_port_map_installed(
+	char const *map_name)
+{
+	void platform_show_message(char const *title, char const *message);
+	char const *tag_name_strip_path(char const *name); /* (tag_files.h's) */
+	char const *file = tag_name_strip_path(map_name);
+	char family_file[64];
+	char message[192];
+
+	if (mcc_level_name(map_name) || map_family_parse(map_name, family_file, sizeof(family_file)) != _map_family_xbox ||
+		cache_files_map_installed(map_name))
+		return TRUE;
+	snprintf(message, sizeof(message), "You don't have the map %.63s. If you have it, copy %.63s.map into maps.", file, file);
+	platform_show_message("Halo: map missing", message);
 	return FALSE;
 }
 
@@ -2591,7 +2616,7 @@ static boolean main_menu_initialize(
 	/* port: not while the Chupathingy menus' SETTINGS drawn on the overlay
 	waits under a screen of widgets it opened over the main menu (CHANGE
 	NAME's, CHANGE COLOR's), whose B brings the main menu back: the profile
-	is still being edited (port/linux/game/menu_screens.c) */
+	is still being edited (port/common/ui/game/menu_screens.c) */
 	if (!menu_screens_waiting())
 #endif
 		player_ui_end_editing_profile();
@@ -3903,7 +3928,7 @@ boolean ui_widget_event_handler_function_invoke(
 /* port: a function run by its name (the Xbox's, or the menus' own,
 menu_tags.c's port_function_names) for the first player's screen up, as a
 handler of it would run it: for the Chupathingy menus' screens drawn on the
-overlay (port/linux/game/menu_settings.c), whose rows run what their
+overlay (port/common/ui/game/menu_settings.c), whose rows run what their
 widgets ran. FALSE if there is no such function, no screen, or it failed */
 boolean ui_widget_port_run_function(
 	char const *name)
@@ -3967,7 +3992,7 @@ static boolean new_campaign_chosen(
 
 #ifdef HALO_GUIDE
 /* port: the Chupathingy menus' Profiles drawn on the overlay
-(port/linux/game/menu_profiles.c): Create New Profile as "new campaign
+(port/common/ui/game/menu_profiles.c): Create New Profile as "new campaign
 chosen" and "new campaign decision" make one, for a screen that has no
 event, and with no level named (their main_set_map_name is the Xbox's new
 campaign's) */
@@ -6530,6 +6555,9 @@ static boolean multiplayer_level_select(
 	/* port: nor an MCC map that can't be played here: said, and the list
 	stays (mcc_ui.c) */
 	if (!mcc_ui_map_pick(map_name, event ? event->controller_index : 0))
+		return FALSE;
+	/* port: nor a map this machine does not have: said, and the list stays */
+	if (!ui_widget_port_map_installed(map_name))
 		return FALSE;
 	main_set_multiplayer_map_name(map_name);
 	game_engine_override_map_name(map_name);

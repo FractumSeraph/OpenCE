@@ -41,7 +41,7 @@ generic or Chicago transparent passes with base geometry and no baked stream.
 For example, a ceiling strip then draws from its own vertices and texture,
 and object lighting skips the absent baked coordinates. Groups with baked
 vertices, extra shader layers or other drawable shader types retain their
-bitmap for ordinary validation. [MCC geometry conversion](../../port/linux/game/mcc_geometry.c)
+bitmap for ordinary validation. [MCC geometry conversion](../../port/common/mcc/game/mcc_geometry.c)
 
 `structure_material_check` validates triangle indices against their owning
 material. If a material is disabled, the visibility list can still include its
@@ -58,9 +58,9 @@ triangles used to join portions of the strip. The 16-bit indices limit the
 vertices they can reference, not the length of that stream.
 
 Read `mg_part` and `mcc_geometry_part_valid` in
-[mcc_geometry.c](../../port/linux/game/mcc_geometry.c), then the
+[mcc_geometry.c](../../port/common/mcc/game/mcc_geometry.c), then the
 `model_geometry_part_check` dispatch in
-[mcc_tag_validate.c](../../port/linux/game/mcc_tag_validate.c).
+[mcc_tag_validate.c](../../port/common/mcc/game/mcc_tag_validate.c).
 MCC accepts at most 1,048,576 strip triangles and 65,535 vertices per part.
 The strip cap is an OpenCE resource bound, not an established native MCC
 limit: it bounds each index allocation to 2 MiB plus four bytes and optional
@@ -126,7 +126,7 @@ not a completed playthrough.
 Local packages may keep their Workshop layout, with `ModInfo.json` at the
 package root and levels in `maps/`, or place levels directly in the package
 folder. The local resolver in
-[mcc_local_package.c](../../port/linux/src/mcc_local_package.c) preserves
+[mcc_local_package.c](../../port/common/mcc/host/mcc_local_package.c) preserves
 the same MCC virtual names for both layouts.
 
 Dedicated rotations dispatch MCC names through

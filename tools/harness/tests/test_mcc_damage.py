@@ -7,7 +7,7 @@ def damage_code():
     # Compile the actual dispatch block, retaining its immunity and type gates.
     start = code.index("\tif (object_definition->object.acceleration_scale")
     end = code.index("\n\tif (game_engine_can_score()", start)
-    return (function(read("port/linux/game/mcc_damage.c"), "mcc_damage_acceleration") +
+    return (function(read("port/common/mcc/game/mcc_damage.c"), "mcc_damage_acceleration") +
             "\nstatic void dispatch(void) {\n" + code[start:end] + "\n}\n")
 
 

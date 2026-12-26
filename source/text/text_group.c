@@ -36,7 +36,7 @@ symbols in this file:
 #define MULTIPLAYER_GAME_TEXT_TAG_NAME "ui\\multiplayer_game_text"
 /* port: the multiplayer level list's level names and descriptions, and the
 PC menus' copies of them (port/linux/game/menu_tags.c): an MCC map's, by
-its display index (port/linux/game/mcc_maps.c) */
+its display index (port/common/mcc/game/mcc_maps.c) */
 #define LEVEL_NAMES_TAG_NAME "ui\\shell\\main_menu\\mp_map_list"
 #define LEVEL_DESCRIPTIONS_TAG_NAME "ui\\shell\\main_menu\\multiplayer_type_select\\mp_map_select\\map_data"
 #define PC_LEVEL_NAMES_TAG_NAME "pc\\main_menu\\mp_map_list"

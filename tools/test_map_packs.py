@@ -387,7 +387,7 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
     # hooks, map_packs.c's before: that file isn't in the harness)
     sys.path.insert(0, str(ROOT / "tools"))
     from harness import function
-    rule = function((ROOT / "port/linux/game/opensauce_map.c").read_text(), "opensauce_maps_menus_level_rule")
+    rule = function((ROOT / "port/common/modes/opensauce/game/opensauce_map.c").read_text(), "opensauce_maps_menus_level_rule")
     (work / "harness.c").write_text(HARNESS + STUBS + "\n" + rule + "\n")
     for header in ("halo_map_families.h", "halo_map_packs.h", "spv3_mode.h",
                    "opensauce_maps.h", "opensauce_mod_sets.h", "opensauce.h", "opensauce_survey.h",
@@ -413,8 +413,8 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
                                                     "boolean map_pack_maplist_find(", 1))
     binary = work / "packs"
     extra = ["-DHALO_CUSTOM_EDITION", "-DHALO_64BIT", "-Wno-unused-variable", "-Wno-format",
-             str(ROOT / "port/linux/game/opensauce_maps.c"),
-             str(ROOT / "port/linux/game/opensauce_mod_sets.c")] if opensauce else []
+             str(ROOT / "port/common/modes/opensauce/game/opensauce_maps.c"),
+             str(ROOT / "port/common/modes/opensauce/game/opensauce_mod_sets.c")] if opensauce else []
     (work / "errors.h").write_text("enum { _error_silent };\nvoid error(int priority, char const *format, ...);\n")
     subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-DHALO_MAP_LIST", "-I", str(work),
                     str(work / "harness.c"), str(work / "map_packs.c"),

@@ -18,7 +18,7 @@ import pytest
 from harness import function
 
 ROOT = Path(__file__).resolve().parents[1]
-GEOMETRY = ROOT / "port/linux/game/mcc_geometry.c"
+GEOMETRY = ROOT / "port/common/mcc/game/mcc_geometry.c"
 RASTERIZER = ROOT / "source/rasterizer/rasterizer_geometry.c"
 
 TEST = r'''

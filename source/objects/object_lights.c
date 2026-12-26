@@ -145,7 +145,7 @@ symbols in this file:
 #define OBJECTS_H_FILE "c:\\halo\\source\\objects\\objects.h"
 
 #include "cseries/cseries.h"
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 #include "cseries/errors.h"
 #include "cseries/profile.h"
 #include "bitmaps/bitmaps.h"
@@ -1455,7 +1455,7 @@ void lights_preprocess_scene(
 						_light_definition_dont_fade_active_camouflage_bit))
 				{
 					/* port: as drawn (an OpenSauce map's scripts may set it
-					past 1: port/linux/game/opensauce_map.c) */
+					past 1: port/common/modes/opensauce/game/opensauce_map.c) */
 					lens_flare_scale = 1.0f - opensauce_map_drawn_camouflage(parent_unit->unit.active_camouflage);
 					light->color.red *= lens_flare_scale;
 					light->color.green *= lens_flare_scale;
@@ -2475,7 +2475,7 @@ static void port_dynamic_lights_choose(
 	if (counted_frames >= 300)
 	{
 		/* port: not on a dedicated server, which draws nothing (its log had
-		this line every few seconds; port/linux/host/dedicated.c, in the
+		this line every few seconds; port/common/server/host/dedicated.c, in the
 		builds with the game browser) */
 #ifdef HALO_GAME_BROWSER
 		boolean dedicated_server_active(void);

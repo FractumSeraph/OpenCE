@@ -334,6 +334,7 @@ def windows_configure_inputs() -> List[Path]:
         Path("tools/server_build.py"),
         Path("tools/embed_webui.py"),
         Path("port/linux/host"),
+        Path("port/common"),
         Path("server/platform"),
         Path("server/webui"),
         *modules_configure_inputs(),
@@ -420,6 +421,14 @@ EXPORTED_INLINE = re.compile(
     re.M,
 )
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.S)
+
+
+# the header inlines' weak definitions (msvc_comdat.c), never LTO bitcode: in
+# a native object each is a COFF weak external, which a unit's COMDAT copy
+# overrides; lld-link reads a weak definition in bitcode as an outright one,
+# so a unit that kept a COMDAT copy of the same function (h2_cinematics.c's
+# valid_real_vector3d_axes2) failed the release link as a duplicate
+MSVC_COMDAT_SOURCE = "port/linux/game/msvc_comdat.c"
 
 
 def inline_export_wrapper(source: Path, build: Path = BUILD) -> Path:
@@ -610,7 +619,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
         build_dir=build / "bgfx", archive_command="llvm-ar rcs $out $in",
     )) if use_bgfx else []
     bgfx_cflags = " ".join(bgfx_include_flags()) if use_bgfx else ""
-    # (the server links no SDL: port/linux/host/sdl_headless.c has the few
+    # (the server links no SDL: port/common/server/host/sdl_headless.c has the few
     # functions it calls)
     libs = " ".join(
         ([] if target.server else [quote_path(sdl_lib / "SDL3.lib")])
@@ -647,12 +656,15 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
             obj = obj_dir / source.with_suffix(".o")
             objects.append(obj)
             compiled = inline_export_wrapper(source, build)
+            unit_extra = extra
+            if source.as_posix() == MSVC_COMDAT_SOURCE:
+                unit_extra = " ".join(flag for flag in extra_cflags if not flag.startswith("-flto"))
             n.build(
                 outputs=obj,
                 rule=f"{prefix}_cc",
                 inputs=compiled,
                 implicit=[*xdk_headers(), prefix_header, tags_header, source, *implicit_inputs, *waits_for],
-                variables={"cflags": f"{cflags} {extra}"},
+                variables={"cflags": f"{cflags} {unit_extra}"},
             )
 
         game_cflags = " ".join([

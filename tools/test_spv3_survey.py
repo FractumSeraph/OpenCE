@@ -1,4 +1,4 @@
-"""The survey of an OpenSauce map (port/linux/game/opensauce_survey.c,
+"""The survey of an OpenSauce map (port/common/modes/opensauce/game/opensauce_survey.c,
 opensauce_survey_map), which SPV3 mode also runs on every map, on tag data
 no map tool would write: a tag count whose size wraps in 32 bits, a tag
 index, scenario, structure BSPs or script nodes outside the tag data, and a

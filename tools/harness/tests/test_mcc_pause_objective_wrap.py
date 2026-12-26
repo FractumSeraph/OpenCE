@@ -1,6 +1,6 @@
 """An MCC map's campaign pause screen wraps a long objective (#1827): the
 text box that shows the objective, in the map's own pause screen as in ours
-(port/linux/game/mcc_pause.c, mcc_pause_text_wrap_needed), on MCC maps only,
+(port/common/mcc/game/mcc_pause.c, mcc_pause_text_wrap_needed), on MCC maps only,
 its inputs read within bounds."""
 import re
 
@@ -8,7 +8,7 @@ import pytest
 
 from tools.harness import CHECK_FAILED, build, function, mutated, read, run, structure
 
-PAUSE = "port/linux/game/mcc_pause.c"
+PAUSE = "port/common/mcc/game/mcc_pause.c"
 
 
 def sources(pause=None):

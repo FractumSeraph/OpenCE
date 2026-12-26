@@ -13,7 +13,7 @@ foreground window, for a player in fullscreen with Steam Input)."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LAUNCHER_C = ROOT / "port/linux/src/launcher.c"
+LAUNCHER_C = ROOT / "port/common/ui/host/launcher.c"
 SDL_PLATFORM_C = ROOT / "port/linux/src/sdl_platform.c"
 REMAP_C = ROOT / "port/linux/src/controller_remap_input.c"
 

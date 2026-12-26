@@ -1,7 +1,7 @@
 /*
 SOCIAL.H
 
-The Guide's data (port/linux/game/guide.c draws it): the rows its sections
+The Guide's data (port/common/ui/game/guide.c draws it): the rows its sections
 list (a player's tag, one status line, their platform and what can be done
 with them), kept in a cache the Guide reads each frame, the schedule of the
 site's friends polling and what its answer holds (browser.c's thread asks,
@@ -34,7 +34,7 @@ enum
 	SOCIAL_SECTION_SETTINGS,
 #ifdef HALO_HALO2
 	/* port, the Halo 2 / Halo 3 build: SWITCH GAME, the setup screen's Play
-	(port/linux/game/guide_switch.c) */
+	(port/common/ui/game/guide_switch.c) */
 	SOCIAL_SECTION_SWITCH_GAME,
 #endif
 	NUMBER_OF_SOCIAL_SECTIONS

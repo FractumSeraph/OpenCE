@@ -27,7 +27,7 @@ def run_c(tmp_path, code):
 
 def test_completion_journal(tmp_path):
     for i in range(3): (tmp_path/str(i)).mkdir()
-    code = re.sub(r'^#include[^\n]*\n', '', (ROOT/'port/linux/game/mcc_progress.c').read_text(), flags=re.M)
+    code = re.sub(r'^#include[^\n]*\n', '', (ROOT/'port/common/mcc/game/mcc_progress.c').read_text(), flags=re.M)
     run_c(tmp_path, r'''
 #include <assert.h>
 #include <stdio.h>

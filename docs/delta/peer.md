@@ -929,7 +929,7 @@ Delta carries only who can play:
 
 ## Lobby ready
 
-The Chupathingy menus' game lobby ([`port/linux/game/lobby_screen.c`](https://github.com/ChupathingyCE/chupathingyce/blob/main/port/linux/game/lobby_screen.c)) has
+The Chupathingy menus' game lobby ([`port/common/ui/game/lobby_screen.c`](https://github.com/ChupathingyCE/chupathingyce/blob/main/port/linux/game/lobby_screen.c)) has
 Halo 2's READY: a player says they are ready, the host sees who isn't, and
 the host's START GAME lets the countdown run. The game protocol has no
 word for it, so it rides on `lobby_ready` (bit 26):

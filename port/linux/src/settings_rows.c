@@ -207,7 +207,7 @@ static const char *const guide_key_choices[] = { "F3, Backslash", "Backslash", "
 static const char *const guide_key_choices[] = { "F3", "F4", "F5", "F6", "F7", "F8", NULL };
 #endif
 #if HALO_MPBOTS
-/* the multiplayer bots' (port/linux/game/mpbots.c): a split screen game's
+/* the multiplayer bots' (port/common/modes/mpbots/game/mpbots.c): a split screen game's
 count, and a hosted game's */
 static const char *const mpbots_count_choices[] = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12",
 	"13", "14", "15", NULL };

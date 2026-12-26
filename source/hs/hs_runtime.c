@@ -836,7 +836,7 @@ demand, and a console's header gives the empty one) */
 #include "stubbs_mode.h" /* port: port/common/modes/stubbs/game/stubbs_mode.c */
 #include "stubbs_functions.h" /* port: port/common/modes/stubbs/game/stubbs_functions.c */
 #include "hs_console_state.inl" /* port: port/linux/game/hs_console_state.inl */
-#include "opensauce_scripts.h" /* port: port/linux/game/opensauce_scripts.c */
+#include "opensauce_scripts.h" /* port: port/common/modes/opensauce/game/opensauce_scripts.c */
 
 void hs_runtime_initialize(
 	void)
@@ -953,7 +953,7 @@ void hs_runtime_initialize_for_new_map(
 
 		/* port: OpenSauce's and Halo PC's globals an OpenSauce map's scripts
 		use, after the scenario's, at their starting values (none on any
-		other map: port/linux/game/opensauce_scripts.c) */
+		other map: port/common/modes/opensauce/game/opensauce_scripts.c) */
 		for (global_index = 0; global_index<opensauce_script_global_count(); global_index++)
 		{
 			global_datum_index = hs_external_global_count+scenario->hs_globals.count+global_index;
@@ -2355,6 +2355,11 @@ void hs_return(
 #ifdef HALO_64BIT
 #define MAXIMUM_HS_FUNCTION_PARAMETERS 32
 
+#ifdef HALO_HALO2
+/* (hs_function_parameter_types_forget: the copies let go at the next use) */
+static int hs_function_parameter_types_forget_count;
+#endif
+
 short const *hs_function_parameter_types(
 	struct hs_function_definition const *function)
 {
@@ -2366,6 +2371,14 @@ short const *hs_function_parameter_types(
 	static int copy_count = 0;
 	int copy_index;
 	short parameter_index;
+
+#ifdef HALO_HALO2
+	if (hs_function_parameter_types_forget_count)
+	{
+		hs_function_parameter_types_forget_count = 0;
+		copy_count = 0;
+	}
+#endif
 
 	for (copy_index = 0; copy_index < copy_count; copy_index++)
 	{
@@ -2384,6 +2397,19 @@ short const *hs_function_parameter_types(
 
 	return copies[copy_count++].types;
 }
+
+#ifdef HALO_HALO2
+/* port: the copies let go - for Halo 2 mode's functions (h2_scripts.c),
+whose definitions are made again for each level in the same places, so that
+a place's copy was the last level's function's types: "script mission_start
+needs to be recompiled" and its arguments not read, Old Mombasa's after
+Cairo a crash */
+void hs_function_parameter_types_forget(
+	void)
+{
+	hs_function_parameter_types_forget_count = 1;
+}
+#endif
 
 #endif
 long *hs_macro_function_evaluate(

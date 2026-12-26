@@ -1,4 +1,4 @@
-"""MCC's skulls on MCC maps (port/linux/game/mcc_skulls.c, docs/mcc_maps.md
+"""MCC's skulls on MCC maps (port/common/mcc/game/mcc_skulls.c, docs/mcc_maps.md
 "Skulls").
 
 MCC Halo CE keeps every skull as a boolean engine global a map's scripts
@@ -21,12 +21,12 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKULLS_C = ROOT / "port" / "linux" / "game" / "mcc_skulls.c"
+SKULLS_C = ROOT / "port" / "common" / "mcc" / "game" / "mcc_skulls.c"
 SKULLS_H = ROOT / "port" / "linux" / "game" / "mcc_skulls.h"
 EXTERNALS = ROOT / "source" / "hs" / "hs_globals_external.c"
-CAMPAIGN_C = ROOT / "port" / "linux" / "game" / "mcc_campaign.c"
+CAMPAIGN_C = ROOT / "port" / "common" / "mcc" / "game" / "mcc_campaign.c"
 CAMPAIGN_H = ROOT / "port" / "linux" / "game" / "mcc_campaign.h"
-SCRIPTS_C = ROOT / "port" / "linux" / "game" / "mcc_scripts.c"
+SCRIPTS_C = ROOT / "port" / "common" / "mcc" / "game" / "mcc_scripts.c"
 CONFIG_C = ROOT / "port" / "linux" / "src" / "port_config.c"
 
 # The MCC HEK's hs_doc (also c20's hs_doc_sapien.txt / hs_doc_standalone.txt
@@ -83,7 +83,7 @@ HOOKS = [
     ("source/interface/first_person_weapons.c", "MCC_SKULL_BLIND"),
     ("source/game/aim_assist.c", "MCC_SKULL_EYE_PATCH"),
     ("source/main/main.c", "mcc_skulls_restart_on_death"),  # Iron
-    ("port/linux/game/mcc_campaign.c", "MCC_SKULL_BANDANNA"),
+    ("port/common/mcc/game/mcc_campaign.c", "MCC_SKULL_BANDANNA"),
 ]
 
 

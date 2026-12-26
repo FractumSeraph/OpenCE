@@ -111,7 +111,7 @@ def test_guide_party_actions_are_sent():
     table = re.search(r"social_party_actions\[\] =\s*\{(.*?)\};", social, re.S)
     assert table, "social.c has no social_party_actions table"
     taken = set(re.findall(r'"([a-z]+)"', table.group(1)))
-    guide = (ROOT / "port" / "linux" / "game" / "guide.c").read_text()
+    guide = (ROOT / "port" / "common" / "ui" / "game" / "guide.c").read_text()
     sent = set(re.findall(r'party_act\("([a-z]*)"', guide))
     # (and a choice of two: party_act(kick ? "kick" : "lead", ...))
     for pair in re.findall(r'party_act\([^;]*\?\s*"([a-z]+)"\s*:\s*"([a-z]+)"', guide):

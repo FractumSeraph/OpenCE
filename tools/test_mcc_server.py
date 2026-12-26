@@ -104,8 +104,8 @@ int main(void) {
     rotation.write_text('#define SERVER_ROTATION_NO_FILES\n' +
                         (ROOT / "port/linux/src/server_rotation.c").read_text())
     (tmp_path / "server_rotation.h").write_text((ROOT / "port/linux/src/server_rotation.h").read_text())
-    exe = compile_tool(tmp_path, [source, rotation, ROOT / "port/linux/game/mcc_package.c",
-                                  ROOT / "port/linux/game/mcc_cache_format.c"])
+    exe = compile_tool(tmp_path, [source, rotation, ROOT / "port/common/mcc/game/mcc_package.c",
+                                  ROOT / "port/common/mcc/game/mcc_cache_format.c"])
     subprocess.run([str(exe)], cwd=tmp_path, check=True, capture_output=True)
 
 

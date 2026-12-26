@@ -1,4 +1,4 @@
-"""The setup screen at start (port/linux/src/launcher.c, launcher_at_start).
+"""The setup screen at start (port/common/ui/host/launcher.c, launcher_at_start).
 
 Under gamescope (the Steam Deck's Game Mode) it opens only when asked for:
 Back or Shift held as the game starts, --setup (SETUP in the menus), or a
@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-LAUNCHER = (ROOT / "port/linux/src/launcher.c").read_text()
+LAUNCHER = (ROOT / "port/common/ui/host/launcher.c").read_text()
 
 
 def body(signature):
@@ -199,7 +199,7 @@ def test_setup_restart_never_loops():
 
 # ---------- ChupathingyCE's: the reasons kept under gamescope (start_open_reasons)
 
-SOURCE = (ROOT / "port" / "linux" / "src" / "launcher.c").read_text(encoding="utf-8")
+SOURCE = (ROOT / "port" / "common" / "ui" / "host" / "launcher.c").read_text(encoding="utf-8")
 
 
 def logic():

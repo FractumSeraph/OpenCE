@@ -6,7 +6,7 @@ its file is still the release list's: port/linux/src/updater.c's
 updater_reusable, compiled here with stand-ins against real files; the
 listed zip is kept after its unpack and deleted by the swap.
 
-The setup screen's file picker (port/linux/src/launcher.c): a picker given
+The setup screen's file picker (port/common/ui/host/launcher.c): a picker given
 up on with B can still answer later, on another thread; each picker has a
 slot of its own now, so that answer never passes for the next picker's.
 """
@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from harness import function, read  # noqa: E402
 
 UPDATER = read("port/linux/src/updater.c")
-LAUNCHER = read("port/linux/src/launcher.c")
+LAUNCHER = read("port/common/ui/host/launcher.c")
 
 HARNESS = r"""
 #include <stdio.h>

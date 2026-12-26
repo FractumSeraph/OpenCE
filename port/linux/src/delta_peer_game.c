@@ -867,7 +867,7 @@ int delta_peer_protocol(void)
 #endif
 #if defined(HALO_CUSTOM_EDITION) && defined(HALO_MAP_LIST) && !defined(HALO_XBOX_CONSOLE)
 		/* (OpenSauce's seats on bipeds, which this build's seat messages
-		take: port/linux/game/opensauce_units.c, network_objects.c) */
+		take: port/common/modes/opensauce/game/opensauce_units.c, network_objects.c) */
 		local.capabilities |= (delta_u32)1 << _delta_capability_biped_seats;
 #endif
 #endif
@@ -1141,7 +1141,7 @@ static void client_map(void)
 			(unsigned long)((((unsigned long long)mine.size_high << 32) | mine.size_low) >> 20),
 			(unsigned long)((((unsigned long long)theirs.size_high << 32) | theirs.size_low) >> 20));
 		/* (an OpenSauce map, which a host plays online only with machines
-		that have its file: port/linux/game/opensauce_session.c) */
+		that have its file: port/common/modes/opensauce/game/opensauce_session.c) */
 		if (theirs.family != _map_family_pack && opensauce_maps_named_flagged(name))
 			snprintf(message, sizeof(message), "You need %.63s (this exact version).", theirs.name);
 		/* (a map pack's, named <file>.<pack> in a MAP: its assets_halo/<pack>) */
@@ -1445,7 +1445,7 @@ void delta_peer_game_host_frame(const struct delta_peer_game_machine *machines, 
 	host_badge();
 #endif
 #if HALO_MPBOTS
-	/* (the multiplayer bots' machines, port/linux/game/mpbots.c: marked in
+	/* (the multiplayer bots' machines, port/common/modes/mpbots/game/mpbots.c: marked in
 	the rosters of the clients that agreed to platform) */
 	{
 		int mpbots_machine_is_bot(long machine_index);
@@ -2331,7 +2331,7 @@ int delta_peer_game_server_badge(struct server_badge *badge)
 	return 1;
 }
 
-/* ---------- reports (port/linux/game/report_player.c, port/linux/host/server_reports.c) */
+/* ---------- reports (port/linux/game/report_player.c, port/common/server/host/server_reports.c) */
 
 void delta_peer_game_set_lobby_host(const struct delta_peer_lobby_host *host)
 {
@@ -2490,7 +2490,7 @@ int delta_peer_game_client_badge(struct delta_wire_badge *badge, delta_u32 *host
 	return state;
 }
 
-/* ---------- grenade counts (port/linux/game/mcc_network.c) */
+/* ---------- grenade counts (port/common/mcc/game/mcc_network.c) */
 
 int delta_peer_game_grenades_clients(void)
 {

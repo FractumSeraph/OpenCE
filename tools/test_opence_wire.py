@@ -480,8 +480,8 @@ def test_only_operators_turn_hosting_on():
     # (port, this fork: and OpenCE's dedicated server, halo --server, from its
     # config's server.enemy_vehicle_entry keys, network_game_server_opence_server_keys,
     # only in halo_server_mode() and only while nothing else configured it)
-    assert sorted(callers) == ["port/linux/game/network_test.c", "port/linux/host/dedicated.c",
-                               "port/linux/host/server_admin.c", "source/networking/network_server_manager.c"], callers
+    assert sorted(callers) == ["port/common/server/host/dedicated.c", "port/common/server/host/server_admin.c",
+                               "port/linux/game/network_test.c", "source/networking/network_server_manager.c"], callers
     manager = read("source/networking/network_server_manager.c")
     keys = re.search(r"static void network_game_server_opence_server_keys\(\s*void\)\n\{.*?\n\}", manager, re.S).group(0)
     assert "halo_server_mode()" in keys and "opence_wire_host_hosts_rules()" in keys

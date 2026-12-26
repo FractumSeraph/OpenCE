@@ -55,7 +55,7 @@ int main(int argc,char **argv) {
     binary = work / ("camera.exe" if sys.platform == "win32" else "camera")
     game = ROOT / "port/linux/game"
     command = [compiler, "-std=gnu89", "-Wall", "-Wextra", "-Werror", "-Wno-multichar",
-               "-I" + str(work), "-I" + str(game), str(source), str(game / "mcc_tags.c"),
+               "-I" + str(work), "-I" + str(game), str(source), str(ROOT / "port/common/mcc/game/mcc_tags.c"),
                # (port, this fork: OpenCE's diagnostics, which mcc_tags.c calls)
                str(game / "mcc_diagnostics.c"), "-o", str(binary)]
     if sys.platform == "win32":

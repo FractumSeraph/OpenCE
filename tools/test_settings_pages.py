@@ -2,7 +2,7 @@
 the setup screen's Settings follows too.
 
 The pages and their lines live in settings_rows.c alone: the Guide
-(port/linux/game/guide.c) and the setup screen (launcher.c) have no list of
+(port/common/ui/game/guide.c) and the setup screen (launcher.c) have no list of
 their own. Every key a page names is a setting of port_config.c, and every
 row of settings_rows.c is a key of it. The setup screen's tabs are the
 pages but ABOUT, in their order, then its own."""
@@ -30,8 +30,8 @@ def config_keys():
 
 
 def test_one_list():
-    guide = (GAME / "guide.c").read_text()
-    launcher = (SRC / "launcher.c").read_text()
+    guide = (ROOT / "port/common/ui/game/guide.c").read_text()
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     for source in (guide, launcher):
         assert "_lines[] =" not in source
         assert '"#MENUS"' not in source
@@ -61,7 +61,7 @@ def test_tabs_follow_the_pages():
     # (ChupathingyCE's ALL, before ABOUT, only where there is no setup screen: settings_rows.h's SETTINGS_ALL_IN_GUIDE)
     assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ALL", "ABOUT"]
     pages.remove("ALL")
-    launcher = (SRC / "launcher.c").read_text()
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     tabs = re.findall(r'"(\w+)"', re.search(r"tab_names\[NUMBER_OF_TABS\] =\s*\{(.*?)\};", launcher, re.S).group(1))
     assert tabs[:5] == pages[:5], tabs
     assert tabs[5:] == ["NETWORK", "PATHS", "UPDATES", "ALL"], tabs

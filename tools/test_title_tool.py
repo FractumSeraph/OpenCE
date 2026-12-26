@@ -1,4 +1,4 @@
-"""Tests of the title tool (port/linux/src/title_tool.c), which makes the
+"""Tests of the title tool (port/common/ui/host/title_tool.c), which makes the
 menus' titles in Halo's own lettering on the player's machine from the
 player's own ui.map (display.title_font = "halo"): nothing of that lettering
 ships, as a font or as pictures.
@@ -48,7 +48,7 @@ def tool(tmp_path_factory):
     if not cc:
         pytest.skip("no C compiler")
     binary = tmp_path_factory.mktemp("title_tool") / "title_tool_test"
-    sources = [ROOT / "port" / "linux" / "tests" / "title_tool_test.c", ROOT / "port" / "linux" / "src" / "title_tool.c",
+    sources = [ROOT / "port" / "linux" / "tests" / "title_tool_test.c", ROOT / "port" / "common" / "ui" / "host" / "title_tool.c",
                *(ZLIB / f"{name}.c" for name in ("adler32", "crc32", "inffast", "inflate", "inftrees", "zutil"))]
     build = subprocess.run(
         [cc, "-std=c11", "-Wall", "-Wextra", "-O2", "-DZ_PREFIX", f"-I{ZLIB}", *map(str, sources), "-lm",
@@ -57,7 +57,7 @@ def tool(tmp_path_factory):
     # (the tool's own file with warnings as errors: zlib's are others')
     strict = subprocess.run(
         [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-DZ_PREFIX", f"-I{ZLIB}", "-c",
-         str(ROOT / "port" / "linux" / "src" / "title_tool.c"), "-o", str(binary) + ".o"],
+         str(ROOT / "port" / "common" / "ui" / "host" / "title_tool.c"), "-o", str(binary) + ".o"],
         capture_output=True, text=True)
     assert strict.returncode == 0, strict.stdout + strict.stderr
     return binary

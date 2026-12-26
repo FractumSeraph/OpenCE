@@ -219,7 +219,7 @@ symbols in this file:
 /* ---------- headers */
 
 #include "cseries.h"
-#include "mcc_campaign.h" /* port: port/linux/game/mcc_campaign.c */
+#include "mcc_campaign.h" /* port: port/common/mcc/game/mcc_campaign.c */
 #include "errors.h"
 #include "data.h"
 #include "cseries/profile.h"
@@ -244,7 +244,7 @@ symbols in this file:
 #include "render/render_debug.h"
 #include "scenario/scenario.h"
 #include "tag_files/tag_files.h"
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 
 #include <math.h>
 #include <stdio.h>

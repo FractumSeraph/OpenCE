@@ -208,7 +208,7 @@ symbols in this file:
 #include "units/units.h"
 #include "units/vehicle_definitions.h"
 #include "units/vehicles.h"
-#include "mcc_seats.h" /* port: port/linux/game/mcc_seats.c */
+#include "mcc_seats.h" /* port: port/common/mcc/game/mcc_seats.c */
 
 #include "real_math.h"
 #include "passenger_camera.h" /* port: port/linux/game/passenger_camera.c; after the limit2d alias above */
@@ -686,7 +686,7 @@ static boolean player_control_port_menu_has_controller(
 	gamepad_index = player->local_player_index;
 #ifdef HALO_GUIDE
 	/* (the Guide: the first player's controls are its own while it is
-	open, port/linux/game/guide.c) */
+	open, port/common/ui/game/guide.c) */
 	{
 		extern boolean guide_takes_player(void);
 
@@ -1080,7 +1080,7 @@ void player_control_unzoom(
 		}
 #ifdef HALO_SERVER
 		/* port: a Custom Edition player's choices are kept for it as a local
-		player's are here (port/linux/host/server_ce.c) */
+		player's are here (port/common/server/host/server_ce.c) */
 		else
 		{
 			void server_ce_unzoom(long player_index);

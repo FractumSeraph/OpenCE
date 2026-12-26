@@ -1,6 +1,6 @@
 #include "harness.h"
 
-/* mcc_hud_anchor_point (port/linux/game/mcc_hud_draw.c) on a 640x480
+/* mcc_hud_anchor_point (port/common/mcc/game/mcc_hud_draw.c) on a 640x480
  * screen's single view: the Xbox's window 48 and 36 in from the viewport,
  * and a safe zone 20 and 10 in. Off, the MCC frame is as before; on, the
  * corners and edge centers are in the safe zone's frame. */

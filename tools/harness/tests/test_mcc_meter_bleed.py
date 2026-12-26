@@ -25,7 +25,7 @@ NEGATIVE_CONTROLS = {
 
 
 def generated(fault=None):
-    source = read("port/linux/game/mcc_bitmaps.c")
+    source = read("port/common/mcc/game/mcc_bitmaps.c")
     code = "#define MCC_METER_BLEED_PASSES %d\n" % constant(source, "MCC_METER_BLEED_PASSES")
     code += function(source, "mcc_meter_bleed")
     if fault:

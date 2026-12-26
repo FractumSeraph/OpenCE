@@ -64,7 +64,7 @@ WEB_ABI_FLAGS = [
     "-DHALO_BROWSER=1",
     # (ChupathingyCE's Custom Edition maps, as every native build has them,
     # and the port's own menus' map list with the map packs' Xbox maps
-    # (port/linux/game/ui_map_list.c, map_packs.c): linux_build.py's
+    # (port/common/ui/game/ui_map_list.c, map_packs.c): linux_build.py's
     # CUSTOM_EDITION_DEFINES)
     "-DHALO_CUSTOM_EDITION",
     "-DHALO_MAP_LIST",

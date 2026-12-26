@@ -93,7 +93,7 @@ def test_readmes():
 def test_both_ways_make_them():
     """The setup screen (launcher.c) and the message boxes (sdl_platform.c)
     both make the packs' folders with the others."""
-    launcher = (SRC / "launcher.c").read_text()
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     body = launcher[launcher.index("static void make_folders(void)"):]
     assert "map_pack_folders_make(launcher.root);" in body[:body.index("\n}\n")]
     platform = (SRC / "sdl_platform.c").read_text()

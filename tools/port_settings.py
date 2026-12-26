@@ -45,7 +45,7 @@ VOLUMES = [(str(step), f"{step / 10:g}") for step in range(11)]
 # (the voices' volume goes to 2, as settings_rows.c's VOICE VOLUME and network_voice.c take it)
 VOICE_VOLUMES = [(str(step), f"{step / 10:g}") for step in range(21)]
 # the platforms a row can be for (the menus' platform attribute,
-# port/linux/src/menu_files.c): this fork's browser build is "web"; the
+# port/common/ui/host/menu_files.c): this fork's browser build is "web"; the
 # consoles are ChupathingyCE's, packed by _layout's places as the others
 # (their _console_places is not used here)
 PLATFORMS = ("desktop", "android", "web", "switch", "console")
@@ -70,7 +70,7 @@ INSTALL_UPDATE = Action("INSTALL UPDATE:", "install_update", "port update instal
                         "Download the new version. Fractum Halo restarts.", "desktop")
 
 # A row's platform: None for every platform, else the names it is on,
-# separated by spaces (port/linux/src/menu_files.c): "desktop", "android",
+# separated by spaces (port/common/ui/host/menu_files.c): "desktop", "android",
 # "switch", and "console" for the Xbox 360 and the Wii U, which show the
 # Chupathingy menus without the desktop's extras. A row the consoles leave
 # out (a setting they do not have, or one the console decides) is on
@@ -259,7 +259,7 @@ SCREENS = {
                 ("FAR CLIP:", "display.far_clip_distance",
                  [("1024 (XBOX)", "1024"), ("2048", "2048"), ("4096", "4096"), ("8192", "8192"), ("10000", "10000")],
                  "How far the world is drawn.", None),
-                # (port/linux/game/ragdolls.c: the builds with Jolt Physics,
+                # (port/common/modes/ragdolls/game/ragdolls.c: the builds with Jolt Physics,
                 # HALO_PORT_RAGDOLLS)
                 ("RAGDOLLS:", "display.ragdolls", ON_OFF_XBOX,
                  "Dead bodies fall limp and come to rest.", "desktop"),

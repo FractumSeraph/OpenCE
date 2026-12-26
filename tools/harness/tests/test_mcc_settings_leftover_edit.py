@@ -22,7 +22,7 @@ REUSE = """if (player_ui_get_edit_player_profile() &&
 
 
 def generated(fault=None):
-    source = read("port/linux/game/mcc_ui.c")
+    source = read("port/common/mcc/game/mcc_ui.c")
     code = "\n".join(function(source, name) for name in FUNCTIONS)
     code += "\n" + function(read("port/linux/game/menu_functions.c"), "profile_settings_save")
     if fault:

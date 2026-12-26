@@ -143,6 +143,9 @@ HALO_H2_TELEPORTER_LOG=1 each teleporter's sends and blocked exits.
 #include "units/bipeds.h"
 #include "game/player_control.h"
 #include "items/weapons.h"
+#include "items/weapon_definitions.h"
+#include "items/projectile_definitions.h"
+#include "objects/damage.h"
 #include "network_coop.h"
 
 #include <math.h>
@@ -309,6 +312,9 @@ static struct
 	struct h2_vehicle_state vehicles[H2_RULES_VEHICLES];
 	boolean spawned[H2_RULES_PLAYERS];
 	boolean died[H2_RULES_PLAYERS];
+	/* each player's unit as last seen, and the tick it was first seen */
+	long unit_seen[H2_RULES_PLAYERS];
+	long unit_seen_time[H2_RULES_PLAYERS];
 	/* the teleporters' (one per key, Halo 2's 16): resting ticks left
 	after one was used, the blocked message's ticks left; each player's
 	near an entrance this tick, and gone through and not off every
@@ -681,6 +687,8 @@ static void h2_rules_game_check(void)
 	memset(h2_rules.items, 0, sizeof(h2_rules.items));
 	memset(h2_rules.spawned, 0, sizeof(h2_rules.spawned));
 	memset(h2_rules.died, 0, sizeof(h2_rules.died));
+	memset(h2_rules.unit_seen, 0xFF, sizeof(h2_rules.unit_seen));
+	memset(h2_rules.unit_seen_time, 0, sizeof(h2_rules.unit_seen_time));
 	memset(h2_rules.teleporter_recharge_ticks, 0, sizeof(h2_rules.teleporter_recharge_ticks));
 	memset(h2_rules.teleporter_blocked_ticks, 0, sizeof(h2_rules.teleporter_blocked_ticks));
 	memset(h2_rules.near_entrance, 0, sizeof(h2_rules.near_entrance));
@@ -701,6 +709,11 @@ static void h2_rules_players_update(void)
 
 		if (index < 0 || index >= H2_RULES_PLAYERS)
 			continue;
+		if (player->unit_index != h2_rules.unit_seen[index])
+		{
+			h2_rules.unit_seen[index] = player->unit_index;
+			h2_rules.unit_seen_time[index] = game_time_get();
+		}
 		unit = player->unit_index != NONE ? object_try_and_get(player->unit_index) : NULL;
 		if (unit && !TEST_FLAG(unit->object.damage_flags, _object_dead_bit))
 		{
@@ -1847,6 +1860,41 @@ long h2_rules_juggernaut_ally_kill_points(
 	return h2_rules_juggernaut() && !kept ? -1 : 0;
 }
 
+/* (game_allegiance.c game_team_is_enemy) whether two players' teams are
+allies in a Halo 2 level's Juggernaut: Halo 2 makes everyone but the
+juggernaut one side (no juggernaut: everyone is everyone's enemy), so the
+others are friends to each other - their HUD and motion sensor show each
+other as friends, only the juggernaut's marker is an enemy's, and a kill of
+one is a betrayal. Halo CE's Juggernaut leaves every player everyone's
+enemy. HALO_H2_JUGGERNAUT_ENEMIES=1: as Halo CE */
+boolean h2_rules_juggernaut_allies(
+	short team_a,
+	short team_b)
+{
+	static int kept = -1;
+	struct game_variant const *variant;
+	struct data_iterator iterator;
+	struct player_datum *player;
+	short juggernaut_team = NONE;
+
+	if (team_a == team_b || team_a < 0 || team_b < 0 || !game_engine || !game_engine_running() || !h2_rules_level())
+		return FALSE;
+	variant = game_engine_get_variant();
+	if (variant->game_engine_index != game_engine_oddball || variant->game_engine_variant.oddball.oddball_ball_type != 2)
+		return FALSE;
+	if (kept < 0)
+		kept = getenv("HALO_H2_JUGGERNAUT_ENEMIES") && atoi(getenv("HALO_H2_JUGGERNAUT_ENEMIES")) != 0;
+	if (kept)
+		return FALSE;
+	data_iterator_new(&iterator, player_data);
+	while ((player = (struct player_datum *)data_iterator_next(&iterator)) != NULL)
+	{
+		if (player_has_ball(iterator.datum_index))
+			juggernaut_team = player->team_index;
+	}
+	return juggernaut_team != NONE && team_a != juggernaut_team && team_b != juggernaut_team;
+}
+
 long h2_rules_juggernaut_pick(
 	long dead_player_index)
 {
@@ -2061,6 +2109,119 @@ static void h2_rules_objective_update(
 #endif
 }
 
+/* HALO_H2_TEST_HIT=seconds (tests, the host's): the first player's carried
+gun (not a flag or ball) hits the last player with its bullet's damage,
+as a shot that lands does, the moment the last player's new body appears
+and 45 ticks later; and every that many seconds the first and the last
+hit each other. Each hit logs its target's shield and body before and
+after, whose drop shows the rules that scale a player's damage (spawn
+protection, a carrier's extra damage) */
+static void h2_rules_test_hit(
+	long shooter_index,
+	long target_index,
+	char const *why)
+{
+	struct player_datum *shooter = player_get(shooter_index);
+	struct player_datum *target = player_get(target_index);
+	struct unit_datum *unit;
+	struct object_datum *target_object;
+	struct damage_data damage;
+	long damage_index = NONE;
+	real shield, body;
+	short slot;
+
+	if (shooter->unit_index == NONE || target->unit_index == NONE)
+		return;
+	unit = unit_get(shooter->unit_index);
+	for (slot = 0; slot < MAXIMUM_WEAPONS_PER_UNIT && damage_index == NONE; slot++)
+	{
+		long weapon_index = unit->unit.weapon_object_indices[slot];
+		struct weapon_definition *weapon;
+
+		if (weapon_index == NONE || weapon_is_flag(weapon_index))
+			continue;
+		weapon = weapon_definition_get(object_get(weapon_index)->definition_index);
+		if (weapon->weapon.triggers.count > 0)
+		{
+			struct weapon_trigger_definition *trigger = TAG_BLOCK_GET_ELEMENT(&weapon->weapon.triggers, 0,
+				struct weapon_trigger_definition);
+
+			if (trigger->projectile.index != NONE)
+				damage_index = projectile_definition_get(trigger->projectile.index)->projectile.impact_damage.index;
+		}
+	}
+	if (damage_index == NONE)
+		return;
+	target_object = object_get(target->unit_index);
+	shield = target_object->object.shield_vitality;
+	body = target_object->object.body_vitality;
+	damage_data_new(&damage, damage_index);
+	damage.owner_player_index = shooter_index;
+	damage.owner_object_index = shooter->unit_index;
+	damage.owner_team_index = unit->object.owner_team_index;
+	damage.origin = target_object->object.position;
+	damage.epicenter = target_object->object.position;
+	damage.direction.i = target_object->object.position.x - unit->object.position.x;
+	damage.direction.j = target_object->object.position.y - unit->object.position.y;
+	damage.direction.k = target_object->object.position.z - unit->object.position.z;
+	normalize3d(&damage.direction);
+	damage.scale = 1.0f;
+	scenario_location_from_point(&damage.location, &damage.epicenter);
+	object_cause_damage(&damage, target->unit_index, NONE, NONE, NONE, NULL);
+	target_object = object_try_and_get(target->unit_index);
+	platform_log("h2 test hit: tick %ld %s: player %ld%s hits player %ld%s: shield %.3f -> %.3f, body %.3f -> %.3f",
+		game_time_get(), why, (long)DATUM_INDEX_TO_ABSOLUTE_INDEX(shooter_index),
+		game_engine_player_has_flag(shooter_index) || player_has_ball(shooter_index) ? " (carrier)" : "",
+		(long)DATUM_INDEX_TO_ABSOLUTE_INDEX(target_index),
+		game_engine_player_has_flag(target_index) || player_has_ball(target_index) ? " (carrier)" : "",
+		shield, target_object ? target_object->object.shield_vitality : 0.0f,
+		body, target_object ? target_object->object.body_vitality : 0.0f);
+}
+
+static void h2_rules_test_hit_update(
+	void)
+{
+	static int configured = -1;
+	static long interval, last_unit = NONE, life_start;
+	struct data_iterator iterator;
+	struct player_datum *player;
+	long first = NONE, last = NONE, now = game_time_get();
+
+	if (configured < 0)
+	{
+		char const *value = getenv("HALO_H2_TEST_HIT");
+
+		interval = value ? (long)(atof(value) * TICKS_PER_SECOND) : 0;
+		configured = 1;
+	}
+	if (interval <= 0 || network_game_distributed_client() || !game_engine_can_score())
+		return;
+	data_iterator_new(&iterator, player_data);
+	while ((player = (struct player_datum *)data_iterator_next(&iterator)) != NULL)
+	{
+		if (first == NONE)
+			first = iterator.datum_index;
+		last = iterator.datum_index;
+	}
+	if (first == NONE || first == last)
+		return;
+	player = player_get(last);
+	if (player->unit_index != last_unit)
+	{
+		last_unit = player->unit_index;
+		life_start = now;
+		if (last_unit != NONE)
+			h2_rules_test_hit(first, last, "life tick 0");
+	}
+	else if (last_unit != NONE && now - life_start == 45)
+		h2_rules_test_hit(first, last, "life tick 45");
+	if (now > 0 && now % interval == 0)
+	{
+		h2_rules_test_hit(first, last, "timed");
+		h2_rules_test_hit(last, first, "timed");
+	}
+}
+
 boolean h2_rules_update_teleporters(
 	void)
 {
@@ -2074,6 +2235,7 @@ boolean h2_rules_update_teleporters(
 		return FALSE;
 	h2_rules_game_check();
 	h2_rules_objective_update();
+	h2_rules_test_hit_update();
 	/* (Halo 2's teleporters_initialize: each key's first entrance and
 	first exit, which the level builder wrote as the netgame flags'
 	teleporter sources and targets, the key their team index) */
@@ -2445,6 +2607,8 @@ boolean h2_rules_vehicle_placement_allowed(
 }
 
 static boolean h2_rules_variant_stock(struct game_variant *variant, boolean log);
+static boolean h2_rules_variant_stock_apply(struct game_variant *variant, struct game_variant *(*build)(struct game_variant *variant),
+	long score_to_win, long respawn_seconds, long suicide_seconds);
 boolean halo2_mode_active(void);
 
 void h2_rules_variant_defaults(
@@ -2461,6 +2625,23 @@ boolean h2_rules_variant_shown(
 	struct game_variant *variant)
 {
 	return variant && halo2_mode_active() && h2_rules_variant_stock(variant, FALSE);
+}
+
+boolean halo3_mode_active(void);
+
+/* (h3_gametypes.c, a game type asked for by its name in Halo 2 mode) the
+stock game types are MCC's Halo 2 variants of them from the moment they are
+named, not only once the game engine starts on the level: the network game's
+variant is what the game list, a server's card and a joining machine show
+before and during the game, and it said Halo CE's Slayer to 15 for a game
+played to 25. Halo 2's own game list reads the session's game variant, the
+one the game plays (network_session_browser_summary in Kirk's decomp). At
+the level's start h2_rules_variant_defaults finds the values already there */
+void h2_rules_variant_named(
+	struct game_variant *variant)
+{
+	if (variant && halo2_mode_active() && !halo3_mode_active())
+		h2_rules_variant_stock(variant, FALSE);
 }
 
 static boolean h2_rules_variant_stock(
@@ -2496,40 +2677,66 @@ static boolean h2_rules_variant_stock(
 	for (k = 0; k < (long)NUMBEROF(stock); k++)
 	{
 		struct game_variant built;
+		boolean already = FALSE;
 
 		stock[k].build(&built);
 		/* (whatever vehicles it places: "+vehicles", the big team's) */
 		built.universal_variant.vehicle_set = variant->universal_variant.vehicle_set;
 		if (memcmp(variant, &built, sizeof(built)))
-			continue;
-		variant->universal_variant.score_to_win = stock[k].score_to_win;
-		variant->universal_variant.respawn_time = stock[k].respawn_seconds * TICKS_PER_SECOND;
-		variant->universal_variant.suicide_penalty = stock[k].suicide_seconds * TICKS_PER_SECOND;
-		/* (Juggernaut: MCC's juggernaut movement (@0xF4) 1, normal speed;
-		Halo CE's stock Juggernaut leaves him the slow speed, 0.75 times.
-		HALO_H2_JUGGERNAUT_SLOW=1: as Halo CE) */
-		if (stock[k].build == build_game_variant_juggernaut &&
-			!(getenv("HALO_H2_JUGGERNAUT_SLOW") && atoi(getenv("HALO_H2_JUGGERNAUT_SLOW")) != 0))
-			variant->game_engine_variant.oddball.speed_with_ball = 1;
-		/* (CTF: MCC's multi flag CTF's flags (@0xF0) 2, sudden death
-		alone - "flag may be returned" (bit 2) off: touching one's own
-		dropped flag does not send it home, its reset time does,
-		h2_rules_ctf_flag_return_ticks) */
-		if (variant->game_engine_index == game_engine_ctf)
-			variant->game_engine_variant.ctf.flag_must_reset = TRUE;
-		/* (Team King: MCC's hill movement (@0xF4) 0, the hill stays where it
-		is all game; Halo CE's Team King moves it every minute, as Crazy King
-		does - MCC's Crazy King every 60 s too. HALO_H2_TEAM_KING_MOVES=1: as
-		Halo CE) */
-		if (stock[k].build == build_game_variant_team_king &&
-			!(getenv("HALO_H2_TEAM_KING_MOVES") && atoi(getenv("HALO_H2_TEAM_KING_MOVES")) != 0))
-			variant->game_engine_variant.king.moving_hill = FALSE;
+		{
+			/* (one made MCC's already, when it was named:
+			h2_rules_variant_named - the same values, said again) */
+			struct game_variant made = built;
+
+			if (!h2_rules_variant_stock_apply(&made, stock[k].build, stock[k].score_to_win,
+				stock[k].respawn_seconds, stock[k].suicide_seconds) || memcmp(variant, &made, sizeof(made)))
+			{
+				continue;
+			}
+			already = TRUE;
+		}
+		if (!already)
+			h2_rules_variant_stock_apply(variant, stock[k].build, stock[k].score_to_win,
+				stock[k].respawn_seconds, stock[k].suicide_seconds);
 		if (log)
 			platform_log("h2 rules: the stock game type as MCC's Halo 2 %s: score to win %ld, %ld s respawn, %ld s suicide penalty, no time limit",
 				stock[k].mcc, stock[k].score_to_win, stock[k].respawn_seconds, stock[k].suicide_seconds);
 		return TRUE;
 	}
 	return FALSE;
+}
+
+/* MCC's values on a stock variant (h2_rules_variant_stock): TRUE */
+static boolean h2_rules_variant_stock_apply(
+	struct game_variant *variant,
+	struct game_variant *(*build)(struct game_variant *variant),
+	long score_to_win,
+	long respawn_seconds,
+	long suicide_seconds)
+{
+	variant->universal_variant.score_to_win = score_to_win;
+	variant->universal_variant.respawn_time = respawn_seconds * TICKS_PER_SECOND;
+	variant->universal_variant.suicide_penalty = suicide_seconds * TICKS_PER_SECOND;
+	/* (Juggernaut: MCC's juggernaut movement (@0xF4) 1, normal speed;
+	Halo CE's stock Juggernaut leaves him the slow speed, 0.75 times.
+	HALO_H2_JUGGERNAUT_SLOW=1: as Halo CE) */
+	if (build == build_game_variant_juggernaut &&
+		!(getenv("HALO_H2_JUGGERNAUT_SLOW") && atoi(getenv("HALO_H2_JUGGERNAUT_SLOW")) != 0))
+		variant->game_engine_variant.oddball.speed_with_ball = 1;
+	/* (CTF: MCC's multi flag CTF's flags (@0xF0) 2, sudden death
+	alone - "flag may be returned" (bit 2) off: touching one's own
+	dropped flag does not send it home, its reset time does,
+	h2_rules_ctf_flag_return_ticks) */
+	if (variant->game_engine_index == game_engine_ctf)
+		variant->game_engine_variant.ctf.flag_must_reset = TRUE;
+	/* (Team King: MCC's hill movement (@0xF4) 0, the hill stays where it
+	is all game; Halo CE's Team King moves it every minute, as Crazy King
+	does - MCC's Crazy King every 60 s too. HALO_H2_TEAM_KING_MOVES=1: as
+	Halo CE) */
+	if (build == build_game_variant_team_king &&
+		!(getenv("HALO_H2_TEAM_KING_MOVES") && atoi(getenv("HALO_H2_TEAM_KING_MOVES")) != 0))
+		variant->game_engine_variant.king.moving_hill = FALSE;
+	return TRUE;
 }
 
 short h2_rules_time_limit(
@@ -2790,6 +2997,39 @@ boolean h2_rules_hud_message_style(
 	*fade_seconds = h2_rules.hud_message_fade_seconds;
 	*spacing = h2_rules.hud_message_spacing > 0.5f && h2_rules.hud_message_spacing < 3.0f ? h2_rules.hud_message_spacing : 1.0f;
 	return TRUE;
+}
+
+/* (game_engine.c game_engine_get_damage_multiplier) Halo 2's spawn
+protection: for a second after he spawns, a player takes a tenth of the
+damage other players deal him. Halo CE has none: a player spawned in a
+fight could die before he could move. HALO_H2_SPAWN_PROTECTION=0: as Halo
+CE */
+real h2_rules_spawn_protection_scale(
+	long damaging_player_index,
+	long damaged_player_index)
+{
+	static int kept = -1;
+	long index = damaged_player_index != NONE ? DATUM_INDEX_TO_ABSOLUTE_INDEX(damaged_player_index) : NONE;
+	struct player_datum *player;
+
+	if (kept < 0)
+		kept = getenv("HALO_H2_SPAWN_PROTECTION") && atoi(getenv("HALO_H2_SPAWN_PROTECTION")) == 0;
+	/* (the host's: a client of the distributed netcode keeps no spawn times,
+	h2_rules_update_items) */
+	if (kept || !h2_rules_game() || network_game_distributed_client() ||
+		damaging_player_index == NONE || damaging_player_index == damaged_player_index ||
+		index < 0 || index >= H2_RULES_PLAYERS)
+	{
+		return 1.0f;
+	}
+	h2_rules_game_check();
+	player = player_get(damaged_player_index);
+	/* (seen first this tick, before the items' update: just spawned) */
+	if (player->unit_index != NONE && player->unit_index != h2_rules.unit_seen[index])
+		return 0.1f;
+	if (player->unit_index != NONE && game_time_get() - h2_rules.unit_seen_time[index] < TICKS_PER_SECOND)
+		return 0.1f;
+	return 1.0f;
 }
 
 /* (game_statistics.c, a kill counted) on a Halo 2 level the driver of the

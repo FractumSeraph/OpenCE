@@ -43,6 +43,7 @@ it did before the console had the file.
 #include <SDL3/SDL.h>
 #endif
 #include <ctype.h>
+#include <limits.h>
 #include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -1219,7 +1220,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"(at 30 frames a second they end before they are drawn). false: as on\n"
 		"the Xbox, at any frame rate. Thanks to ugoboom for the idea." },
 #ifdef HALO_PORT_RAGDOLLS
-	/* (port/linux/game/ragdolls.c; Video Setup's RAGDOLLS. Live) */
+	/* (port/common/modes/ragdolls/game/ragdolls.c; Video Setup's RAGDOLLS. Live) */
 	{ "display.ragdolls", _config_boolean, "false", "HALO_RAGDOLLS", _environment_value, _platform_desktop,
 		"true: a character killed plays its death animation and falls limp\n"
 		"partway through it, as in Halo 2 and 3 (one thrown into the air by an\n"
@@ -1934,7 +1935,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 #endif
 
 #ifdef HALO_GUIDE
-	/* ---- DELTA (port/linux/game/guide.c); an older version's guide.* and
+	/* ---- DELTA (port/common/ui/game/guide.c); an older version's guide.* and
 	controls.guide names go on under these (config_renamed) */
 #ifdef __APPLE__
 	/* (a Mac keeps F3 for Mission Control and the F keys for itself unless
@@ -2756,7 +2757,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"turned around in mid-air goes where you aim (the \"180 glitch\" fixed).\n"
 		"Off plays as the Xbox did: the shot leaves at an angle." },
 #if HALO_MPBOTS
-	/* ---- the multiplayer bots (port/linux/game/mpbots.c, mpbots_lobby.c) */
+	/* ---- the multiplayer bots (port/common/modes/mpbots/game/mpbots.c, mpbots_lobby.c) */
 	{ "mpbots.count", _config_integer, "0", "HALO_MPBOTS_COUNT", _environment_value, _platform_all,
 		"Computer players (bots) in a split screen multiplayer game, or in a\n"
 		"system link game you host: 0 (the default) to 15 join its lobby with\n"
@@ -3961,7 +3962,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"1: a line in debug.txt each time a ragdoll starts, sleeps, wakes or is\n"
 		"let go, and their cost every ten seconds; 2: each one's rig too. Also\n"
 		"lets the console's ragdolls tests run in a local game\n"
-		"(port/linux/game/ragdolls.c). 0 for none." },
+		"(port/common/modes/ragdolls/game/ragdolls.c). 0 for none." },
 #endif
 	{ "debug.determinism", _config_string, "\"\"", "HALO_DETERMINISM", _environment_value, _platform_all,
 		"The input replay check (tools/test_determinism.py). \"record:<file>\"\n"
@@ -4782,6 +4783,25 @@ int platform_packaged(void)
 }
 
 #if defined(__linux__) && !defined(HALO_ANDROID) && !defined(HALO_XBOX_CONSOLE)
+/* whether the game runs from an AppImage's files unpacked, as RecompLauncher
+plays one (and --appimage-extract leaves one): APPDIR names the folder, as
+the AppImage's runtime does, but APPIMAGE is not set, and the game is its
+usr/bin (base, the executable's folder), which the next version's files
+replace. What the game writes then goes where a mounted AppImage's does */
+static int linux_in_unpacked_appimage(const char *base)
+{
+	const char *appdir = getenv("APPDIR");
+	char folder[PATH_MAX];
+	size_t length;
+
+	if (!appdir || !*appdir || !base || !*base || !realpath(appdir, folder))
+		return 0;
+	length = strlen(folder);
+	while (length > 1 && folder[length - 1] == '/')
+		folder[--length] = '\0';
+	return !strncmp(base, folder, length) && base[length] == '/';
+}
+
 /* An AppImage (which sets APPIMAGE) runs from its own file, mounted
 read-only, and a packaged install (packaged_install.h) from a folder its
 player cannot write: their data and settings go in the save root's usual
@@ -4803,7 +4823,8 @@ static int linux_home_folder(char *path, unsigned long size, const char *setup)
 	int writable = !base || !*base || access(base, W_OK) == 0;
 	char found[256];
 
-	if (!packaged_install_files_in_home(appimage && *appimage, platform_packaged(), writable,
+	if (!packaged_install_files_in_home((appimage && *appimage) || linux_in_unpacked_appimage(base),
+			platform_packaged(), writable,
 			writable || posix_find_entry_case_insensitive(base, setup, found, sizeof(found))))
 	{
 		return 0;

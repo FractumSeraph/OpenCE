@@ -89,7 +89,7 @@ symbols in this file:
 #include "cache/texture_cache.h"
 #include "tag_files/tag_files.h"
 #include "tag_files/tag_groups.h"
-#include "mcc_sprites.h" /* port: port/linux/game/mcc_sprites.c */
+#include "mcc_sprites.h" /* port: port/common/mcc/game/mcc_sprites.c */
 #include "view_fov.h" /* port: port/linux/game/view_fov.c */
 
 #ifdef HALO_SWITCH_CONSOLE
@@ -114,7 +114,7 @@ static long build_sprite_big_limit(
 	return limit;
 }
 #endif
-#include "mcc_sprites.h" /* port: port/linux/game/mcc_sprites.c */
+#include "mcc_sprites.h" /* port: port/common/mcc/game/mcc_sprites.c */
 
 /* ---------- constants */
 

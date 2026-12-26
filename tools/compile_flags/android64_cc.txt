@@ -25,7 +25,21 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/common/input/host/touch_input.c -> build/android64/obj/port/common/input/host/touch_input.o
   build/android64/lp64/port/common/input/host/touch_menu.c -> build/android64/obj/port/common/input/host/touch_menu.o
   build/android64/lp64/port/common/input/host/xinput_sdl.c -> build/android64/obj/port/common/input/host/xinput_sdl.o
+  build/android64/lp64/port/common/mcc/host/mcc_environment_shader_gl.c -> build/android64/obj/port/common/mcc/host/mcc_environment_shader_gl.o
+  build/android64/lp64/port/common/mcc/host/mcc_local_package.c -> build/android64/obj/port/common/mcc/host/mcc_local_package.o
+  build/android64/lp64/port/common/mcc/host/mcc_manifest.c -> build/android64/obj/port/common/mcc/host/mcc_manifest.o
+  build/android64/lp64/port/common/mcc/host/mcc_memory.c -> build/android64/obj/port/common/mcc/host/mcc_memory.o
+  build/android64/lp64/port/common/mcc/host/mcc_menu_metadata.c -> build/android64/obj/port/common/mcc/host/mcc_menu_metadata.o
+  build/android64/lp64/port/common/mcc/host/mcc_preview_image.c -> build/android64/obj/port/common/mcc/host/mcc_preview_image.o
+  build/android64/lp64/port/common/mcc/host/mcc_texture_bridge.c -> build/android64/obj/port/common/mcc/host/mcc_texture_bridge.o
   build/android64/lp64/port/common/modes/forge/host/forge_store.c -> build/android64/obj/port/common/modes/forge/host/forge_store.o
+  build/android64/lp64/port/common/ui/host/guide_layout.c -> build/android64/obj/port/common/ui/host/guide_layout.o
+  build/android64/lp64/port/common/ui/host/launcher.c -> build/android64/obj/port/common/ui/host/launcher.o
+  build/android64/lp64/port/common/ui/host/lobby_layout.c -> build/android64/obj/port/common/ui/host/lobby_layout.o
+  build/android64/lp64/port/common/ui/host/menu_files.c -> build/android64/obj/port/common/ui/host/menu_files.o
+  build/android64/lp64/port/common/ui/host/menu_text_fit.c -> build/android64/obj/port/common/ui/host/menu_text_fit.o
+  build/android64/lp64/port/common/ui/host/title_tool.c -> build/android64/obj/port/common/ui/host/title_tool.o
+  build/android64/lp64/port/common/ui/host/ui_overlay_style.c -> build/android64/obj/port/common/ui/host/ui_overlay_style.o
   build/android64/lp64/port/linux/src/about.c -> build/android64/obj/port/linux/src/about.o
   build/android64/lp64/port/linux/src/browser.c -> build/android64/obj/port/linux/src/browser.o
   build/android64/lp64/port/linux/src/browser_ping.c -> build/android64/obj/port/linux/src/browser_ping.o
@@ -83,14 +97,11 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/src/game_files.c -> build/android64/obj/port/linux/src/game_files.o
   build/android64/lp64/port/linux/src/game_report.c -> build/android64/obj/port/linux/src/game_report.o
   build/android64/lp64/port/linux/src/gl_functions.c -> build/android64/obj/port/linux/src/gl_functions.o
-  build/android64/lp64/port/linux/src/guide_layout.c -> build/android64/obj/port/linux/src/guide_layout.o
   build/android64/lp64/port/linux/src/halo2_files.c -> build/android64/obj/port/linux/src/halo2_files.o
   build/android64/lp64/port/linux/src/halo_linker_common.c -> build/android64/obj/port/linux/src/halo_linker_common.o
   build/android64/lp64/port/linux/src/hud_hires.c -> build/android64/obj/port/linux/src/hud_hires.o
   build/android64/lp64/port/linux/src/identity.c -> build/android64/obj/port/linux/src/identity.o
-  build/android64/lp64/port/linux/src/launcher.c -> build/android64/obj/port/linux/src/launcher.o
   build/android64/lp64/port/linux/src/link_register.c -> build/android64/obj/port/linux/src/link_register.o
-  build/android64/lp64/port/linux/src/lobby_layout.c -> build/android64/obj/port/linux/src/lobby_layout.o
   build/android64/lp64/port/linux/src/log_address.c -> build/android64/obj/port/linux/src/log_address.o
   build/android64/lp64/port/linux/src/log_paths.c -> build/android64/obj/port/linux/src/log_paths.o
   build/android64/lp64/port/linux/src/log_send.c -> build/android64/obj/port/linux/src/log_send.o
@@ -100,16 +111,7 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/src/map_repo.c -> build/android64/obj/port/linux/src/map_repo.o
   build/android64/lp64/port/linux/src/map_repo_game.c -> build/android64/obj/port/linux/src/map_repo_game.o
   build/android64/lp64/port/linux/src/map_share_files.c -> build/android64/obj/port/linux/src/map_share_files.o
-  build/android64/lp64/port/linux/src/mcc_environment_shader_gl.c -> build/android64/obj/port/linux/src/mcc_environment_shader_gl.o
-  build/android64/lp64/port/linux/src/mcc_local_package.c -> build/android64/obj/port/linux/src/mcc_local_package.o
-  build/android64/lp64/port/linux/src/mcc_manifest.c -> build/android64/obj/port/linux/src/mcc_manifest.o
-  build/android64/lp64/port/linux/src/mcc_memory.c -> build/android64/obj/port/linux/src/mcc_memory.o
-  build/android64/lp64/port/linux/src/mcc_menu_metadata.c -> build/android64/obj/port/linux/src/mcc_menu_metadata.o
-  build/android64/lp64/port/linux/src/mcc_preview_image.c -> build/android64/obj/port/linux/src/mcc_preview_image.o
-  build/android64/lp64/port/linux/src/mcc_texture_bridge.c -> build/android64/obj/port/linux/src/mcc_texture_bridge.o
   build/android64/lp64/port/linux/src/memory_watch.c -> build/android64/obj/port/linux/src/memory_watch.o
-  build/android64/lp64/port/linux/src/menu_files.c -> build/android64/obj/port/linux/src/menu_files.o
-  build/android64/lp64/port/linux/src/menu_text_fit.c -> build/android64/obj/port/linux/src/menu_text_fit.o
   build/android64/lp64/port/linux/src/modern_lighting.c -> build/android64/obj/port/linux/src/modern_lighting.o
   build/android64/lp64/port/linux/src/msvc_crt.c -> build/android64/obj/port/linux/src/msvc_crt.o
   build/android64/lp64/port/linux/src/msvc_wide.c -> build/android64/obj/port/linux/src/msvc_wide.o
@@ -152,9 +154,7 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/src/test_virtual_pad.c -> build/android64/obj/port/linux/src/test_virtual_pad.o
   build/android64/lp64/port/linux/src/thread_stop.c -> build/android64/obj/port/linux/src/thread_stop.o
   build/android64/lp64/port/linux/src/title_overrides.c -> build/android64/obj/port/linux/src/title_overrides.o
-  build/android64/lp64/port/linux/src/title_tool.c -> build/android64/obj/port/linux/src/title_tool.o
   build/android64/lp64/port/linux/src/ui_overlay.c -> build/android64/obj/port/linux/src/ui_overlay.o
-  build/android64/lp64/port/linux/src/ui_overlay_style.c -> build/android64/obj/port/linux/src/ui_overlay_style.o
   build/android64/lp64/port/linux/src/ui_point.c -> build/android64/obj/port/linux/src/ui_point.o
   build/android64/lp64/port/linux/src/update_manifest.c -> build/android64/obj/port/linux/src/update_manifest.o
   build/android64/lp64/port/linux/src/update_signature.c -> build/android64/obj/port/linux/src/update_signature.o
@@ -256,10 +256,82 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/common/content/game/tag_validate.c -> build/android64/obj/port/common/content/game/tag_validate.o
   build/android64/lp64/port/common/content/game/tag_validate_report.c -> build/android64/obj/port/common/content/game/tag_validate_report.o
   build/android64/lp64/port/common/input/game/touch_game.c -> build/android64/obj/port/common/input/game/touch_game.o
+  build/android64/lp64/port/common/mcc/game/mcc_audio.c -> build/android64/obj/port/common/mcc/game/mcc_audio.o
+  build/android64/lp64/port/common/mcc/game/mcc_bitmaps.c -> build/android64/obj/port/common/mcc/game/mcc_bitmaps.o
+  build/android64/lp64/port/common/mcc/game/mcc_cache.c -> build/android64/obj/port/common/mcc/game/mcc_cache.o
+  build/android64/lp64/port/common/mcc/game/mcc_cache_format.c -> build/android64/obj/port/common/mcc/game/mcc_cache_format.o
+  build/android64/lp64/port/common/mcc/game/mcc_camera.c -> build/android64/obj/port/common/mcc/game/mcc_camera.o
+  build/android64/lp64/port/common/mcc/game/mcc_campaign.c -> build/android64/obj/port/common/mcc/game/mcc_campaign.o
+  build/android64/lp64/port/common/mcc/game/mcc_checkpoint.c -> build/android64/obj/port/common/mcc/game/mcc_checkpoint.o
+  build/android64/lp64/port/common/mcc/game/mcc_damage.c -> build/android64/obj/port/common/mcc/game/mcc_damage.o
+  build/android64/lp64/port/common/mcc/game/mcc_environment_shader.c -> build/android64/obj/port/common/mcc/game/mcc_environment_shader.o
+  build/android64/lp64/port/common/mcc/game/mcc_errors.c -> build/android64/obj/port/common/mcc/game/mcc_errors.o
+  build/android64/lp64/port/common/mcc/game/mcc_game_speed.c -> build/android64/obj/port/common/mcc/game/mcc_game_speed.o
+  build/android64/lp64/port/common/mcc/game/mcc_geometry.c -> build/android64/obj/port/common/mcc/game/mcc_geometry.o
+  build/android64/lp64/port/common/mcc/game/mcc_grenades.c -> build/android64/obj/port/common/mcc/game/mcc_grenades.o
+  build/android64/lp64/port/common/mcc/game/mcc_hud.c -> build/android64/obj/port/common/mcc/game/mcc_hud.o
+  build/android64/lp64/port/common/mcc/game/mcc_hud_draw.c -> build/android64/obj/port/common/mcc/game/mcc_hud_draw.o
+  build/android64/lp64/port/common/mcc/game/mcc_identity.c -> build/android64/obj/port/common/mcc/game/mcc_identity.o
+  build/android64/lp64/port/common/mcc/game/mcc_loading.c -> build/android64/obj/port/common/mcc/game/mcc_loading.o
+  build/android64/lp64/port/common/mcc/game/mcc_main.c -> build/android64/obj/port/common/mcc/game/mcc_main.o
+  build/android64/lp64/port/common/mcc/game/mcc_maps.c -> build/android64/obj/port/common/mcc/game/mcc_maps.o
+  build/android64/lp64/port/common/mcc/game/mcc_menu_preview.c -> build/android64/obj/port/common/mcc/game/mcc_menu_preview.o
+  build/android64/lp64/port/common/mcc/game/mcc_movement.c -> build/android64/obj/port/common/mcc/game/mcc_movement.o
+  build/android64/lp64/port/common/mcc/game/mcc_network.c -> build/android64/obj/port/common/mcc/game/mcc_network.o
+  build/android64/lp64/port/common/mcc/game/mcc_object_names.c -> build/android64/obj/port/common/mcc/game/mcc_object_names.o
+  build/android64/lp64/port/common/mcc/game/mcc_object_names_network.c -> build/android64/obj/port/common/mcc/game/mcc_object_names_network.o
+  build/android64/lp64/port/common/mcc/game/mcc_objects.c -> build/android64/obj/port/common/mcc/game/mcc_objects.o
+  build/android64/lp64/port/common/mcc/game/mcc_package.c -> build/android64/obj/port/common/mcc/game/mcc_package.o
+  build/android64/lp64/port/common/mcc/game/mcc_particles.c -> build/android64/obj/port/common/mcc/game/mcc_particles.o
+  build/android64/lp64/port/common/mcc/game/mcc_pause.c -> build/android64/obj/port/common/mcc/game/mcc_pause.o
+  build/android64/lp64/port/common/mcc/game/mcc_pause_runtime.c -> build/android64/obj/port/common/mcc/game/mcc_pause_runtime.o
+  build/android64/lp64/port/common/mcc/game/mcc_player.c -> build/android64/obj/port/common/mcc/game/mcc_player.o
+  build/android64/lp64/port/common/mcc/game/mcc_precache.c -> build/android64/obj/port/common/mcc/game/mcc_precache.o
+  build/android64/lp64/port/common/mcc/game/mcc_progress.c -> build/android64/obj/port/common/mcc/game/mcc_progress.o
+  build/android64/lp64/port/common/mcc/game/mcc_projectiles.c -> build/android64/obj/port/common/mcc/game/mcc_projectiles.o
+  build/android64/lp64/port/common/mcc/game/mcc_recording_control.c -> build/android64/obj/port/common/mcc/game/mcc_recording_control.o
+  build/android64/lp64/port/common/mcc/game/mcc_recordings.c -> build/android64/obj/port/common/mcc/game/mcc_recordings.o
+  build/android64/lp64/port/common/mcc/game/mcc_resources.c -> build/android64/obj/port/common/mcc/game/mcc_resources.o
+  build/android64/lp64/port/common/mcc/game/mcc_script_effects.c -> build/android64/obj/port/common/mcc/game/mcc_script_effects.o
+  build/android64/lp64/port/common/mcc/game/mcc_script_parameters.c -> build/android64/obj/port/common/mcc/game/mcc_script_parameters.o
+  build/android64/lp64/port/common/mcc/game/mcc_scripts.c -> build/android64/obj/port/common/mcc/game/mcc_scripts.o
+  build/android64/lp64/port/common/mcc/game/mcc_seats.c -> build/android64/obj/port/common/mcc/game/mcc_seats.o
+  build/android64/lp64/port/common/mcc/game/mcc_share_rules.c -> build/android64/obj/port/common/mcc/game/mcc_share_rules.o
+  build/android64/lp64/port/common/mcc/game/mcc_skulls.c -> build/android64/obj/port/common/mcc/game/mcc_skulls.o
+  build/android64/lp64/port/common/mcc/game/mcc_sprites.c -> build/android64/obj/port/common/mcc/game/mcc_sprites.o
+  build/android64/lp64/port/common/mcc/game/mcc_syntax.c -> build/android64/obj/port/common/mcc/game/mcc_syntax.o
+  build/android64/lp64/port/common/mcc/game/mcc_tag_validate.c -> build/android64/obj/port/common/mcc/game/mcc_tag_validate.o
+  build/android64/lp64/port/common/mcc/game/mcc_tags.c -> build/android64/obj/port/common/mcc/game/mcc_tags.o
+  build/android64/lp64/port/common/mcc/game/mcc_terminal.c -> build/android64/obj/port/common/mcc/game/mcc_terminal.o
+  build/android64/lp64/port/common/mcc/game/mcc_texture_cache.c -> build/android64/obj/port/common/mcc/game/mcc_texture_cache.o
+  build/android64/lp64/port/common/mcc/game/mcc_ui.c -> build/android64/obj/port/common/mcc/game/mcc_ui.o
+  build/android64/lp64/port/common/mcc/game/mcc_ui_teams.c -> build/android64/obj/port/common/mcc/game/mcc_ui_teams.o
   build/android64/lp64/port/common/modes/forge/game/forge.c -> build/android64/obj/port/common/modes/forge/game/forge.o
   build/android64/lp64/port/common/modes/forge/game/forge_ai_tags.c -> build/android64/obj/port/common/modes/forge/game/forge_ai_tags.o
   build/android64/lp64/port/common/modes/forge/game/forge_files.c -> build/android64/obj/port/common/modes/forge/game/forge_files.o
   build/android64/lp64/port/common/modes/forge/game/forge_menu.c -> build/android64/obj/port/common/modes/forge/game/forge_menu.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots_lobby.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots_lobby.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots_roles.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots_roles.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots_routes.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots_routes.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots_squads.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots_squads.o
+  build/android64/lp64/port/common/modes/mpbots/game/mpbots_vantage.c -> build/android64/obj/port/common/modes/mpbots/game/mpbots_vantage.o
+  build/android64/lp64/port/common/modes/opensauce/game/lua_opensauce.c -> build/android64/obj/port/common/modes/opensauce/game/lua_opensauce.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_additive.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_additive.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_bsp_sets.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_bsp_sets.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_initc.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_initc.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_map.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_map.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_maps.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_maps.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_mod_sets.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_mod_sets.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_postprocess.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_postprocess.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_scripts.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_scripts.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_session.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_session.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_shader_extensions.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_shader_extensions.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_survey.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_survey.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_transforms.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_transforms.o
+  build/android64/lp64/port/common/modes/opensauce/game/opensauce_units.c -> build/android64/obj/port/common/modes/opensauce/game/opensauce_units.o
+  build/android64/lp64/port/common/modes/opensauce/game/tag_schema_opensauce.c -> build/android64/obj/port/common/modes/opensauce/game/tag_schema_opensauce.o
+  build/android64/lp64/port/common/modes/ragdolls/game/ragdolls.c -> build/android64/obj/port/common/modes/ragdolls/game/ragdolls.o
   build/android64/lp64/port/common/modes/shadowrun/game/shadowrun_abilities.c -> build/android64/obj/port/common/modes/shadowrun/game/shadowrun_abilities.o
   build/android64/lp64/port/common/modes/shadowrun/game/shadowrun_buy_menu.c -> build/android64/obj/port/common/modes/shadowrun/game/shadowrun_buy_menu.o
   build/android64/lp64/port/common/modes/shadowrun/game/shadowrun_console_link.c -> build/android64/obj/port/common/modes/shadowrun/game/shadowrun_console_link.o
@@ -284,6 +356,51 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/common/modes/stubbs/game/stubbs_possession.c -> build/android64/obj/port/common/modes/stubbs/game/stubbs_possession.o
   build/android64/lp64/port/common/modes/stubbs/game/stubbs_regions.c -> build/android64/obj/port/common/modes/stubbs/game/stubbs_regions.o
   build/android64/lp64/port/common/modes/stubbs/game/stubbs_vegetation.c -> build/android64/obj/port/common/modes/stubbs/game/stubbs_vegetation.o
+  build/android64/lp64/port/common/server/host/combat_log.c -> build/android64/obj/port/common/server/host/combat_log.o
+  build/android64/lp64/port/common/server/host/command_line.c -> build/android64/obj/port/common/server/host/command_line.o
+  build/android64/lp64/port/common/server/host/dedicated.c -> build/android64/obj/port/common/server/host/dedicated.o
+  build/android64/lp64/port/common/server/host/probe.c -> build/android64/obj/port/common/server/host/probe.o
+  build/android64/lp64/port/common/server/host/server_admin.c -> build/android64/obj/port/common/server/host/server_admin.o
+  build/android64/lp64/port/common/server/host/server_ce.c -> build/android64/obj/port/common/server/host/server_ce.o
+  build/android64/lp64/port/common/server/host/server_combat.c -> build/android64/obj/port/common/server/host/server_combat.o
+  build/android64/lp64/port/common/server/host/server_commands.c -> build/android64/obj/port/common/server/host/server_commands.o
+  build/android64/lp64/port/common/server/host/server_conduct.c -> build/android64/obj/port/common/server/host/server_conduct.o
+  build/android64/lp64/port/common/server/host/server_config.c -> build/android64/obj/port/common/server/host/server_config.o
+  build/android64/lp64/port/common/server/host/server_delta_only.c -> build/android64/obj/port/common/server/host/server_delta_only.o
+  build/android64/lp64/port/common/server/host/server_gamespy.c -> build/android64/obj/port/common/server/host/server_gamespy.o
+  build/android64/lp64/port/common/server/host/server_gametype_variant.c -> build/android64/obj/port/common/server/host/server_gametype_variant.o
+  build/android64/lp64/port/common/server/host/server_identity.c -> build/android64/obj/port/common/server/host/server_identity.o
+  build/android64/lp64/port/common/server/host/server_matchmaking.c -> build/android64/obj/port/common/server/host/server_matchmaking.o
+  build/android64/lp64/port/common/server/host/server_moderation.c -> build/android64/obj/port/common/server/host/server_moderation.o
+  build/android64/lp64/port/common/server/host/server_reports.c -> build/android64/obj/port/common/server/host/server_reports.o
+  build/android64/lp64/port/common/server/host/server_shared_bans.c -> build/android64/obj/port/common/server/host/server_shared_bans.o
+  build/android64/lp64/port/common/ui/game/console_shell.c -> build/android64/obj/port/common/ui/game/console_shell.o
+  build/android64/lp64/port/common/ui/game/controls_screen.c -> build/android64/obj/port/common/ui/game/controls_screen.o
+  build/android64/lp64/port/common/ui/game/duct_tape_logo.c -> build/android64/obj/port/common/ui/game/duct_tape_logo.o
+  build/android64/lp64/port/common/ui/game/follow_camera.c -> build/android64/obj/port/common/ui/game/follow_camera.o
+  build/android64/lp64/port/common/ui/game/guide.c -> build/android64/obj/port/common/ui/game/guide.o
+  build/android64/lp64/port/common/ui/game/guide_logs.c -> build/android64/obj/port/common/ui/game/guide_logs.o
+  build/android64/lp64/port/common/ui/game/guide_switch.c -> build/android64/obj/port/common/ui/game/guide_switch.o
+  build/android64/lp64/port/common/ui/game/halt_screen.c -> build/android64/obj/port/common/ui/game/halt_screen.o
+  build/android64/lp64/port/common/ui/game/hud_buttons.c -> build/android64/obj/port/common/ui/game/hud_buttons.o
+  build/android64/lp64/port/common/ui/game/lobby_screen.c -> build/android64/obj/port/common/ui/game/lobby_screen.o
+  build/android64/lp64/port/common/ui/game/medal_hud.c -> build/android64/obj/port/common/ui/game/medal_hud.o
+  build/android64/lp64/port/common/ui/game/menu_controls.c -> build/android64/obj/port/common/ui/game/menu_controls.o
+  build/android64/lp64/port/common/ui/game/menu_delta_profile.c -> build/android64/obj/port/common/ui/game/menu_delta_profile.o
+  build/android64/lp64/port/common/ui/game/menu_direct_ip.c -> build/android64/obj/port/common/ui/game/menu_direct_ip.o
+  build/android64/lp64/port/common/ui/game/menu_find_game.c -> build/android64/obj/port/common/ui/game/menu_find_game.o
+  build/android64/lp64/port/common/ui/game/menu_game_setup.c -> build/android64/obj/port/common/ui/game/menu_game_setup.o
+  build/android64/lp64/port/common/ui/game/menu_main.c -> build/android64/obj/port/common/ui/game/menu_main.o
+  build/android64/lp64/port/common/ui/game/menu_map_select.c -> build/android64/obj/port/common/ui/game/menu_map_select.o
+  build/android64/lp64/port/common/ui/game/menu_pictures.c -> build/android64/obj/port/common/ui/game/menu_pictures.o
+  build/android64/lp64/port/common/ui/game/menu_profile_edit.c -> build/android64/obj/port/common/ui/game/menu_profile_edit.o
+  build/android64/lp64/port/common/ui/game/menu_profiles.c -> build/android64/obj/port/common/ui/game/menu_profiles.o
+  build/android64/lp64/port/common/ui/game/menu_quit.c -> build/android64/obj/port/common/ui/game/menu_quit.o
+  build/android64/lp64/port/common/ui/game/menu_screens.c -> build/android64/obj/port/common/ui/game/menu_screens.o
+  build/android64/lp64/port/common/ui/game/menu_settings.c -> build/android64/obj/port/common/ui/game/menu_settings.o
+  build/android64/lp64/port/common/ui/game/menu_style.c -> build/android64/obj/port/common/ui/game/menu_style.o
+  build/android64/lp64/port/common/ui/game/powerup_timers.c -> build/android64/obj/port/common/ui/game/powerup_timers.o
+  build/android64/lp64/port/common/ui/game/ui_map_list.c -> build/android64/obj/port/common/ui/game/ui_map_list.o
   build/android64/lp64/port/linux/game/ai_nav.c -> build/android64/obj/port/linux/game/ai_nav.o
   build/android64/lp64/port/linux/game/ambient_emitter_lighting.c -> build/android64/obj/port/linux/game/ambient_emitter_lighting.o
   build/android64/lp64/port/linux/game/ammo_counter_falloff.c -> build/android64/obj/port/linux/game/ammo_counter_falloff.o
@@ -297,8 +414,6 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/ce_session.c -> build/android64/obj/port/linux/game/ce_session.o
   build/android64/lp64/port/linux/game/chat.c -> build/android64/obj/port/linux/game/chat.o
   build/android64/lp64/port/linux/game/conduct_rules.c -> build/android64/obj/port/linux/game/conduct_rules.o
-  build/android64/lp64/port/linux/game/console_shell.c -> build/android64/obj/port/linux/game/console_shell.o
-  build/android64/lp64/port/linux/game/controls_screen.c -> build/android64/obj/port/linux/game/controls_screen.o
   build/android64/lp64/port/linux/game/coop_enemies.c -> build/android64/obj/port/linux/game/coop_enemies.o
   build/android64/lp64/port/linux/game/coop_progress.c -> build/android64/obj/port/linux/game/coop_progress.o
   build/android64/lp64/port/linux/game/coop_scripts.c -> build/android64/obj/port/linux/game/coop_scripts.o
@@ -309,23 +424,16 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/developer_flames.c -> build/android64/obj/port/linux/game/developer_flames.o
   build/android64/lp64/port/linux/game/direct_join.c -> build/android64/obj/port/linux/game/direct_join.o
   build/android64/lp64/port/linux/game/discord_game.c -> build/android64/obj/port/linux/game/discord_game.o
-  build/android64/lp64/port/linux/game/duct_tape_logo.c -> build/android64/obj/port/linux/game/duct_tape_logo.o
-  build/android64/lp64/port/linux/game/follow_camera.c -> build/android64/obj/port/linux/game/follow_camera.o
   build/android64/lp64/port/linux/game/game_events.c -> build/android64/obj/port/linux/game/game_events.o
   build/android64/lp64/port/linux/game/game_list_claims.c -> build/android64/obj/port/linux/game/game_list_claims.o
   build/android64/lp64/port/linux/game/game_stats.c -> build/android64/obj/port/linux/game/game_stats.o
-  build/android64/lp64/port/linux/game/guide.c -> build/android64/obj/port/linux/game/guide.o
-  build/android64/lp64/port/linux/game/guide_logs.c -> build/android64/obj/port/linux/game/guide_logs.o
   build/android64/lp64/port/linux/game/guide_record.c -> build/android64/obj/port/linux/game/guide_record.o
-  build/android64/lp64/port/linux/game/guide_switch.c -> build/android64/obj/port/linux/game/guide_switch.o
   build/android64/lp64/port/linux/game/guide_workshop.c -> build/android64/obj/port/linux/game/guide_workshop.o
   build/android64/lp64/port/linux/game/halo2_mode.c -> build/android64/obj/port/linux/game/halo2_mode.o
-  build/android64/lp64/port/linux/game/halt_screen.c -> build/android64/obj/port/linux/game/halt_screen.o
   build/android64/lp64/port/linux/game/headhunter.c -> build/android64/obj/port/linux/game/headhunter.o
   build/android64/lp64/port/linux/game/hit_sound.c -> build/android64/obj/port/linux/game/hit_sound.o
   build/android64/lp64/port/linux/game/host_evidence.c -> build/android64/obj/port/linux/game/host_evidence.o
   build/android64/lp64/port/linux/game/host_rules.c -> build/android64/obj/port/linux/game/host_rules.o
-  build/android64/lp64/port/linux/game/hud_buttons.c -> build/android64/obj/port/linux/game/hud_buttons.o
   build/android64/lp64/port/linux/game/hud_hires_tags.c -> build/android64/obj/port/linux/game/hud_hires_tags.o
   build/android64/lp64/port/linux/game/invite_prompt.c -> build/android64/obj/port/linux/game/invite_prompt.o
   build/android64/lp64/port/linux/game/late_join.c -> build/android64/obj/port/linux/game/late_join.o
@@ -333,10 +441,8 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/lighting_config.c -> build/android64/obj/port/linux/game/lighting_config.o
   build/android64/lp64/port/linux/game/line_of_sight.c -> build/android64/obj/port/linux/game/line_of_sight.o
   build/android64/lp64/port/linux/game/loading_screen.c -> build/android64/obj/port/linux/game/loading_screen.o
-  build/android64/lp64/port/linux/game/lobby_screen.c -> build/android64/obj/port/linux/game/lobby_screen.o
   build/android64/lp64/port/linux/game/lua_chimera_api.c -> build/android64/obj/port/linux/game/lua_chimera_api.o
   build/android64/lp64/port/linux/game/lua_chimera_text.c -> build/android64/obj/port/linux/game/lua_chimera_text.o
-  build/android64/lp64/port/linux/game/lua_opensauce.c -> build/android64/obj/port/linux/game/lua_opensauce.o
   build/android64/lp64/port/linux/game/lua_sapp.c -> build/android64/obj/port/linux/game/lua_sapp.o
   build/android64/lp64/port/linux/game/lua_scripting.c -> build/android64/obj/port/linux/game/lua_scripting.o
   build/android64/lp64/port/linux/game/lua_twiddlings.c -> build/android64/obj/port/linux/game/lua_twiddlings.o
@@ -344,82 +450,11 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/map_share_client.c -> build/android64/obj/port/linux/game/map_share_client.o
   build/android64/lp64/port/linux/game/map_share_host.c -> build/android64/obj/port/linux/game/map_share_host.o
   build/android64/lp64/port/linux/game/map_share_wire.c -> build/android64/obj/port/linux/game/map_share_wire.o
-  build/android64/lp64/port/linux/game/mcc_audio.c -> build/android64/obj/port/linux/game/mcc_audio.o
-  build/android64/lp64/port/linux/game/mcc_bitmaps.c -> build/android64/obj/port/linux/game/mcc_bitmaps.o
-  build/android64/lp64/port/linux/game/mcc_cache.c -> build/android64/obj/port/linux/game/mcc_cache.o
-  build/android64/lp64/port/linux/game/mcc_cache_format.c -> build/android64/obj/port/linux/game/mcc_cache_format.o
-  build/android64/lp64/port/linux/game/mcc_camera.c -> build/android64/obj/port/linux/game/mcc_camera.o
-  build/android64/lp64/port/linux/game/mcc_campaign.c -> build/android64/obj/port/linux/game/mcc_campaign.o
-  build/android64/lp64/port/linux/game/mcc_checkpoint.c -> build/android64/obj/port/linux/game/mcc_checkpoint.o
-  build/android64/lp64/port/linux/game/mcc_damage.c -> build/android64/obj/port/linux/game/mcc_damage.o
-  build/android64/lp64/port/linux/game/mcc_environment_shader.c -> build/android64/obj/port/linux/game/mcc_environment_shader.o
-  build/android64/lp64/port/linux/game/mcc_errors.c -> build/android64/obj/port/linux/game/mcc_errors.o
-  build/android64/lp64/port/linux/game/mcc_game_speed.c -> build/android64/obj/port/linux/game/mcc_game_speed.o
-  build/android64/lp64/port/linux/game/mcc_geometry.c -> build/android64/obj/port/linux/game/mcc_geometry.o
-  build/android64/lp64/port/linux/game/mcc_grenades.c -> build/android64/obj/port/linux/game/mcc_grenades.o
-  build/android64/lp64/port/linux/game/mcc_hud.c -> build/android64/obj/port/linux/game/mcc_hud.o
-  build/android64/lp64/port/linux/game/mcc_hud_draw.c -> build/android64/obj/port/linux/game/mcc_hud_draw.o
-  build/android64/lp64/port/linux/game/mcc_identity.c -> build/android64/obj/port/linux/game/mcc_identity.o
-  build/android64/lp64/port/linux/game/mcc_loading.c -> build/android64/obj/port/linux/game/mcc_loading.o
-  build/android64/lp64/port/linux/game/mcc_main.c -> build/android64/obj/port/linux/game/mcc_main.o
-  build/android64/lp64/port/linux/game/mcc_maps.c -> build/android64/obj/port/linux/game/mcc_maps.o
-  build/android64/lp64/port/linux/game/mcc_menu_preview.c -> build/android64/obj/port/linux/game/mcc_menu_preview.o
-  build/android64/lp64/port/linux/game/mcc_movement.c -> build/android64/obj/port/linux/game/mcc_movement.o
-  build/android64/lp64/port/linux/game/mcc_network.c -> build/android64/obj/port/linux/game/mcc_network.o
-  build/android64/lp64/port/linux/game/mcc_object_names.c -> build/android64/obj/port/linux/game/mcc_object_names.o
-  build/android64/lp64/port/linux/game/mcc_object_names_network.c -> build/android64/obj/port/linux/game/mcc_object_names_network.o
-  build/android64/lp64/port/linux/game/mcc_objects.c -> build/android64/obj/port/linux/game/mcc_objects.o
-  build/android64/lp64/port/linux/game/mcc_package.c -> build/android64/obj/port/linux/game/mcc_package.o
-  build/android64/lp64/port/linux/game/mcc_particles.c -> build/android64/obj/port/linux/game/mcc_particles.o
-  build/android64/lp64/port/linux/game/mcc_pause.c -> build/android64/obj/port/linux/game/mcc_pause.o
-  build/android64/lp64/port/linux/game/mcc_pause_runtime.c -> build/android64/obj/port/linux/game/mcc_pause_runtime.o
-  build/android64/lp64/port/linux/game/mcc_player.c -> build/android64/obj/port/linux/game/mcc_player.o
-  build/android64/lp64/port/linux/game/mcc_precache.c -> build/android64/obj/port/linux/game/mcc_precache.o
-  build/android64/lp64/port/linux/game/mcc_progress.c -> build/android64/obj/port/linux/game/mcc_progress.o
-  build/android64/lp64/port/linux/game/mcc_projectiles.c -> build/android64/obj/port/linux/game/mcc_projectiles.o
-  build/android64/lp64/port/linux/game/mcc_recording_control.c -> build/android64/obj/port/linux/game/mcc_recording_control.o
-  build/android64/lp64/port/linux/game/mcc_recordings.c -> build/android64/obj/port/linux/game/mcc_recordings.o
-  build/android64/lp64/port/linux/game/mcc_resources.c -> build/android64/obj/port/linux/game/mcc_resources.o
-  build/android64/lp64/port/linux/game/mcc_script_effects.c -> build/android64/obj/port/linux/game/mcc_script_effects.o
-  build/android64/lp64/port/linux/game/mcc_script_parameters.c -> build/android64/obj/port/linux/game/mcc_script_parameters.o
-  build/android64/lp64/port/linux/game/mcc_scripts.c -> build/android64/obj/port/linux/game/mcc_scripts.o
-  build/android64/lp64/port/linux/game/mcc_seats.c -> build/android64/obj/port/linux/game/mcc_seats.o
-  build/android64/lp64/port/linux/game/mcc_share_rules.c -> build/android64/obj/port/linux/game/mcc_share_rules.o
-  build/android64/lp64/port/linux/game/mcc_skulls.c -> build/android64/obj/port/linux/game/mcc_skulls.o
-  build/android64/lp64/port/linux/game/mcc_sprites.c -> build/android64/obj/port/linux/game/mcc_sprites.o
-  build/android64/lp64/port/linux/game/mcc_syntax.c -> build/android64/obj/port/linux/game/mcc_syntax.o
-  build/android64/lp64/port/linux/game/mcc_tag_validate.c -> build/android64/obj/port/linux/game/mcc_tag_validate.o
-  build/android64/lp64/port/linux/game/mcc_tags.c -> build/android64/obj/port/linux/game/mcc_tags.o
-  build/android64/lp64/port/linux/game/mcc_terminal.c -> build/android64/obj/port/linux/game/mcc_terminal.o
-  build/android64/lp64/port/linux/game/mcc_texture_cache.c -> build/android64/obj/port/linux/game/mcc_texture_cache.o
-  build/android64/lp64/port/linux/game/mcc_ui.c -> build/android64/obj/port/linux/game/mcc_ui.o
-  build/android64/lp64/port/linux/game/mcc_ui_teams.c -> build/android64/obj/port/linux/game/mcc_ui_teams.o
   build/android64/lp64/port/linux/game/mcc_workshop.c -> build/android64/obj/port/linux/game/mcc_workshop.o
-  build/android64/lp64/port/linux/game/medal_hud.c -> build/android64/obj/port/linux/game/medal_hud.o
-  build/android64/lp64/port/linux/game/menu_controls.c -> build/android64/obj/port/linux/game/menu_controls.o
-  build/android64/lp64/port/linux/game/menu_delta_profile.c -> build/android64/obj/port/linux/game/menu_delta_profile.o
-  build/android64/lp64/port/linux/game/menu_direct_ip.c -> build/android64/obj/port/linux/game/menu_direct_ip.o
-  build/android64/lp64/port/linux/game/menu_find_game.c -> build/android64/obj/port/linux/game/menu_find_game.o
   build/android64/lp64/port/linux/game/menu_functions.c -> build/android64/obj/port/linux/game/menu_functions.o
-  build/android64/lp64/port/linux/game/menu_game_setup.c -> build/android64/obj/port/linux/game/menu_game_setup.o
-  build/android64/lp64/port/linux/game/menu_main.c -> build/android64/obj/port/linux/game/menu_main.o
-  build/android64/lp64/port/linux/game/menu_map_select.c -> build/android64/obj/port/linux/game/menu_map_select.o
-  build/android64/lp64/port/linux/game/menu_pictures.c -> build/android64/obj/port/linux/game/menu_pictures.o
-  build/android64/lp64/port/linux/game/menu_profile_edit.c -> build/android64/obj/port/linux/game/menu_profile_edit.o
-  build/android64/lp64/port/linux/game/menu_profiles.c -> build/android64/obj/port/linux/game/menu_profiles.o
-  build/android64/lp64/port/linux/game/menu_quit.c -> build/android64/obj/port/linux/game/menu_quit.o
-  build/android64/lp64/port/linux/game/menu_screens.c -> build/android64/obj/port/linux/game/menu_screens.o
-  build/android64/lp64/port/linux/game/menu_settings.c -> build/android64/obj/port/linux/game/menu_settings.o
-  build/android64/lp64/port/linux/game/menu_style.c -> build/android64/obj/port/linux/game/menu_style.o
   build/android64/lp64/port/linux/game/menu_tags.c -> build/android64/obj/port/linux/game/menu_tags.o
   build/android64/lp64/port/linux/game/moderation_screen.c -> build/android64/obj/port/linux/game/moderation_screen.o
   build/android64/lp64/port/linux/game/modern_lighting_scene.c -> build/android64/obj/port/linux/game/modern_lighting_scene.o
-  build/android64/lp64/port/linux/game/mpbots.c -> build/android64/obj/port/linux/game/mpbots.o
-  build/android64/lp64/port/linux/game/mpbots_lobby.c -> build/android64/obj/port/linux/game/mpbots_lobby.o
-  build/android64/lp64/port/linux/game/mpbots_roles.c -> build/android64/obj/port/linux/game/mpbots_roles.o
-  build/android64/lp64/port/linux/game/mpbots_routes.c -> build/android64/obj/port/linux/game/mpbots_routes.o
-  build/android64/lp64/port/linux/game/mpbots_squads.c -> build/android64/obj/port/linux/game/mpbots_squads.o
-  build/android64/lp64/port/linux/game/mpbots_vantage.c -> build/android64/obj/port/linux/game/mpbots_vantage.o
   build/android64/lp64/port/linux/game/msvc_comdat.c -> build/android64/obj/port/linux/game/msvc_comdat.o
   build/android64/lp64/port/linux/game/muzzle_lighting.c -> build/android64/obj/port/linux/game/muzzle_lighting.o
   build/android64/lp64/port/linux/game/needler_lighting.c -> build/android64/obj/port/linux/game/needler_lighting.o
@@ -434,19 +469,6 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/network_test.c -> build/android64/obj/port/linux/game/network_test.o
   build/android64/lp64/port/linux/game/object_bounds_cache.c -> build/android64/obj/port/linux/game/object_bounds_cache.o
   build/android64/lp64/port/linux/game/opence_welcome.c -> build/android64/obj/port/linux/game/opence_welcome.o
-  build/android64/lp64/port/linux/game/opensauce_additive.c -> build/android64/obj/port/linux/game/opensauce_additive.o
-  build/android64/lp64/port/linux/game/opensauce_bsp_sets.c -> build/android64/obj/port/linux/game/opensauce_bsp_sets.o
-  build/android64/lp64/port/linux/game/opensauce_initc.c -> build/android64/obj/port/linux/game/opensauce_initc.o
-  build/android64/lp64/port/linux/game/opensauce_map.c -> build/android64/obj/port/linux/game/opensauce_map.o
-  build/android64/lp64/port/linux/game/opensauce_maps.c -> build/android64/obj/port/linux/game/opensauce_maps.o
-  build/android64/lp64/port/linux/game/opensauce_mod_sets.c -> build/android64/obj/port/linux/game/opensauce_mod_sets.o
-  build/android64/lp64/port/linux/game/opensauce_postprocess.c -> build/android64/obj/port/linux/game/opensauce_postprocess.o
-  build/android64/lp64/port/linux/game/opensauce_scripts.c -> build/android64/obj/port/linux/game/opensauce_scripts.o
-  build/android64/lp64/port/linux/game/opensauce_session.c -> build/android64/obj/port/linux/game/opensauce_session.o
-  build/android64/lp64/port/linux/game/opensauce_shader_extensions.c -> build/android64/obj/port/linux/game/opensauce_shader_extensions.o
-  build/android64/lp64/port/linux/game/opensauce_survey.c -> build/android64/obj/port/linux/game/opensauce_survey.o
-  build/android64/lp64/port/linux/game/opensauce_transforms.c -> build/android64/obj/port/linux/game/opensauce_transforms.o
-  build/android64/lp64/port/linux/game/opensauce_units.c -> build/android64/obj/port/linux/game/opensauce_units.o
   build/android64/lp64/port/linux/game/party_teams.c -> build/android64/obj/port/linux/game/party_teams.o
   build/android64/lp64/port/linux/game/plasma_collision.c -> build/android64/obj/port/linux/game/plasma_collision.o
   build/android64/lp64/port/linux/game/plasma_collision_models.c -> build/android64/obj/port/linux/game/plasma_collision_models.o
@@ -454,10 +476,8 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/plasma_falloff.c -> build/android64/obj/port/linux/game/plasma_falloff.o
   build/android64/lp64/port/linux/game/plasma_lighting.c -> build/android64/obj/port/linux/game/plasma_lighting.o
   build/android64/lp64/port/linux/game/plasma_occlusion.c -> build/android64/obj/port/linux/game/plasma_occlusion.o
-  build/android64/lp64/port/linux/game/powerup_timers.c -> build/android64/obj/port/linux/game/powerup_timers.o
   build/android64/lp64/port/linux/game/profile_names.c -> build/android64/obj/port/linux/game/profile_names.o
   build/android64/lp64/port/linux/game/profile_screen.c -> build/android64/obj/port/linux/game/profile_screen.o
-  build/android64/lp64/port/linux/game/ragdolls.c -> build/android64/obj/port/linux/game/ragdolls.o
   build/android64/lp64/port/linux/game/render_enumerate.c -> build/android64/obj/port/linux/game/render_enumerate.o
   build/android64/lp64/port/linux/game/render_interpolation.c -> build/android64/obj/port/linux/game/render_interpolation.o
   build/android64/lp64/port/linux/game/report_player.c -> build/android64/obj/port/linux/game/report_player.o
@@ -469,30 +489,10 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   build/android64/lp64/port/linux/game/spv3_mode.c -> build/android64/obj/port/linux/game/spv3_mode.o
   build/android64/lp64/port/linux/game/stats_log.c -> build/android64/obj/port/linux/game/stats_log.o
   build/android64/lp64/port/linux/game/structure_culling.c -> build/android64/obj/port/linux/game/structure_culling.o
-  build/android64/lp64/port/linux/game/tag_schema_opensauce.c -> build/android64/obj/port/linux/game/tag_schema_opensauce.o
   build/android64/lp64/port/linux/game/team_change.c -> build/android64/obj/port/linux/game/team_change.o
   build/android64/lp64/port/linux/game/titles.c -> build/android64/obj/port/linux/game/titles.o
-  build/android64/lp64/port/linux/game/ui_map_list.c -> build/android64/obj/port/linux/game/ui_map_list.o
   build/android64/lp64/port/linux/game/view_dark.c -> build/android64/obj/port/linux/game/view_dark.o
   build/android64/lp64/port/linux/game/voice_game.c -> build/android64/obj/port/linux/game/voice_game.o
-  build/android64/lp64/port/linux/host/combat_log.c -> build/android64/obj/port/linux/host/combat_log.o
-  build/android64/lp64/port/linux/host/command_line.c -> build/android64/obj/port/linux/host/command_line.o
-  build/android64/lp64/port/linux/host/dedicated.c -> build/android64/obj/port/linux/host/dedicated.o
-  build/android64/lp64/port/linux/host/probe.c -> build/android64/obj/port/linux/host/probe.o
-  build/android64/lp64/port/linux/host/server_admin.c -> build/android64/obj/port/linux/host/server_admin.o
-  build/android64/lp64/port/linux/host/server_ce.c -> build/android64/obj/port/linux/host/server_ce.o
-  build/android64/lp64/port/linux/host/server_combat.c -> build/android64/obj/port/linux/host/server_combat.o
-  build/android64/lp64/port/linux/host/server_commands.c -> build/android64/obj/port/linux/host/server_commands.o
-  build/android64/lp64/port/linux/host/server_conduct.c -> build/android64/obj/port/linux/host/server_conduct.o
-  build/android64/lp64/port/linux/host/server_config.c -> build/android64/obj/port/linux/host/server_config.o
-  build/android64/lp64/port/linux/host/server_delta_only.c -> build/android64/obj/port/linux/host/server_delta_only.o
-  build/android64/lp64/port/linux/host/server_gamespy.c -> build/android64/obj/port/linux/host/server_gamespy.o
-  build/android64/lp64/port/linux/host/server_gametype_variant.c -> build/android64/obj/port/linux/host/server_gametype_variant.o
-  build/android64/lp64/port/linux/host/server_identity.c -> build/android64/obj/port/linux/host/server_identity.o
-  build/android64/lp64/port/linux/host/server_matchmaking.c -> build/android64/obj/port/linux/host/server_matchmaking.o
-  build/android64/lp64/port/linux/host/server_moderation.c -> build/android64/obj/port/linux/host/server_moderation.o
-  build/android64/lp64/port/linux/host/server_reports.c -> build/android64/obj/port/linux/host/server_reports.o
-  build/android64/lp64/port/linux/host/server_shared_bans.c -> build/android64/obj/port/linux/host/server_shared_bans.o
   build/android64/lp64/source/ai/action_alert.c -> build/android64/obj/source/ai/action_alert.o
   build/android64/lp64/source/ai/action_avoid.c -> build/android64/obj/source/ai/action_avoid.o
   build/android64/lp64/source/ai/action_charge.c -> build/android64/obj/source/ai/action_charge.o
@@ -977,7 +977,7 @@ flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -
   port/linux/src/posix_upnp.c -> build/android64/obj/port/linux/src/posix_upnp.o
 
 flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -DHOST_VK_GLSLANG_TAG='"16.6.0"' -fsigned-char -std=gnu11 -D_GNU_SOURCE -O2 -g -Wall -Werror=incompatible-pointer-types -Werror=int-conversion -Iport/linux/src -DHALO_BGFX -Ibuild/bgfx/bgfx/include -Ibuild/bgfx/bx/include -Ibuild/bgfx/bgfx/3rdparty/glslang -Ibuild/bgfx/bgfx/3rdparty/spirv-cross -Ibuild/bgfx/bgfx/3rdparty/khronos -Ibuild/android/third_party/SDL3/include -Iport/android/include -Iport/android/host -Ibuild/android/third_party/glslang -Iport/third_party/mbedtls/include -DHALO_GAME_BROWSER -Iport/third_party/stb
-  port/linux/src/posix_ui_font.c -> build/android64/obj/port/linux/src/posix_ui_font.o
+  port/common/ui/host/posix_ui_font.c -> build/android64/obj/port/common/ui/host/posix_ui_font.o
 
 flags: --target=aarch64-linux-android28 -fPIC -DHALO_ANDROID=1 -DHALO_VULKAN=1 -DHOST_VK_GLSLANG_TAG='"16.6.0"' -fsigned-char -std=gnu11 -D_GNU_SOURCE -O2 -g -Wall -Werror=incompatible-pointer-types -Werror=int-conversion -Iport/linux/src -DHALO_BGFX -Ibuild/bgfx/bgfx/include -Ibuild/bgfx/bx/include -Ibuild/bgfx/bgfx/3rdparty/glslang -Ibuild/bgfx/bgfx/3rdparty/spirv-cross -Ibuild/bgfx/bgfx/3rdparty/khronos -Ibuild/android/third_party/SDL3/include -Iport/android/include -Iport/android/host -Ibuild/android/third_party/glslang -Iport/third_party/mbedtls/include -DHALO_GAME_BROWSER -Iport/third_party/vulkan-headers/include
   port/linux/src/posix_modern_lighting_rt.c -> build/android64/obj/port/linux/src/posix_modern_lighting_rt.o

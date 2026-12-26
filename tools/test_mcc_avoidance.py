@@ -13,7 +13,7 @@ def test_passenger_avoidance_and_legacy_path(tmp_path):
     compiler = shutil.which("clang") or shutil.which("cc")
     if not compiler:
         pytest.skip("C compiler required")
-    adapter = (ROOT / "port/linux/game/mcc_seats.c").read_text()
+    adapter = (ROOT / "port/common/mcc/game/mcc_seats.c").read_text()
     native = (ROOT / "source/ai/action_avoid.c").read_text()
     source = r'''
 #include <string.h>

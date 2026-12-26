@@ -195,11 +195,12 @@ STB_DIR = Path("port/third_party/stb")
 # Vulkan side path, port/linux/src/posix_modern_lighting_rt.c, which loads
 # libvulkan at run time and needs only the headers to build
 VULKAN_HEADERS_DIR = Path("port/third_party/vulkan-headers/include")
-# the ragdolls' physics (port/linux/game/ragdolls.c, display.ragdolls) and
-# Halo 2 mode's: Rukus, Chupathingy's physics module (port/third_party/rukus,
-# MIT, C++17: Jolt Physics and its C interface, include/rukus.h), and the C
-# faces on it (port/linux/game/physics_jolt.cpp, halo2/h2_physics_jolt.cpp),
-# native objects with the host's own C++ ABI, the game's units built with
+# the ragdolls' physics (port/common/modes/ragdolls/game/ragdolls.c,
+# display.ragdolls) and Halo 2 mode's: Rukus, Chupathingy's physics module
+# (port/third_party/rukus, MIT, C++17: Jolt Physics and its C interface,
+# include/rukus.h), and the C faces on it
+# (port/common/modes/ragdolls/game/physics_jolt.cpp,
+# port/linux/game/halo2/h2_physics_jolt.cpp), native objects with the host's own C++ ABI, the game's units built with
 # HALO_JOLT. Every unit Jolt's own build lists (Jolt/Jolt.cmake), with its
 # defaults: no debug renderer, profiler, object streams or asserts; one
 # thread (JobSystemSingleThreaded, Rukus's). Left out: its thread pool and its
@@ -500,7 +501,7 @@ def musl_math_cflags(abi: str) -> str:
 # and 64-bit: windows_build.py) and Android (android_build.py). Only the
 # Xbox builds (Warthog) do not. With them the port's own menus' map list
 # and map packs' Xbox maps (maps_cex/<name>.map, <name>@cex:
-# port/linux/game/ui_map_list.c, map_packs.c; HALO_MAP_LIST), which the
+# port/common/ui/game/ui_map_list.c, map_packs.c; HALO_MAP_LIST), which the
 # original Xbox's build has too (port/xbox/build.py).
 CUSTOM_EDITION_DEFINES = ["-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST"]
 # ... and the mods folder (port/common/content/game/mods.c, mod_sounds.c and

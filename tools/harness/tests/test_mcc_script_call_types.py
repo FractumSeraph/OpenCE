@@ -17,7 +17,7 @@ def code():
     types += structure(read("source/hs/hs_scenario_definitions.h"), "hs_syntax_node")
     # (ChupathingyCE's mcc_scripts.c checks the arguments in a function of
     # their own, which mcc_script_call_valid calls)
-    scripts = read("port/linux/game/mcc_scripts.c")
+    scripts = read("port/common/mcc/game/mcc_scripts.c")
     return types, (function(scripts, "mcc_script_call_arguments_valid") + "\n" +
                    function(scripts, "mcc_script_call_valid"))
 

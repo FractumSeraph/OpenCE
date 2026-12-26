@@ -1,4 +1,4 @@
-"""How the game reads an OpenSauce map (port/linux/game/opensauce_maps.c),
+"""How the game reads an OpenSauce map (port/common/modes/opensauce/game/opensauce_maps.c),
 outside SPV3 mode as in it: which of its header's flags are accepted (memory
 upgrades only, and only with the larger tag window mapped), the tag cache's
 size, which is OpenSauce's only for the map that asks for the memory
@@ -266,8 +266,8 @@ def build(tmp_path_factory, name, defines):
         rewrite(stubs / stub, work / stub)
     for header in ("opensauce.h", "opensauce_maps.h", "opensauce_mod_sets.h", "opensauce_survey.h", "spv3_mode.h"):
         rewrite(ROOT / "port/linux/include" / header, work / header)
-    rewrite(ROOT / "port/linux/game/opensauce_maps.c", work / "opensauce_maps.c")
-    rewrite(ROOT / "port/linux/game/opensauce_mod_sets.c", work / "opensauce_mod_sets.c")
+    rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_maps.c", work / "opensauce_maps.c")
+    rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_mod_sets.c", work / "opensauce_mod_sets.c")
     binary = work / "maps"
     command = [cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-format", "-DHALO_CUSTOM_EDITION",
                *defines, "-g", "-I", str(work), str(work / "harness.c"), str(work / "opensauce_maps.c"),

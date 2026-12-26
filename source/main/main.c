@@ -368,7 +368,7 @@ symbols in this file:
 #include "interface/attract_mode.h"
 #include "interface/interface.h"
 #include "interface/marketing_and_strategic_business_development.h"
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 #include "interface/player_ui.h"
 #include "interface/terminal.h"
 #include "saved games/player_profile.h"
@@ -441,7 +441,7 @@ void platform_log(const char *format, ...);
 #include "lua_scripting.h" /* port: Chimera scripts' "precamera" (port/linux/game/lua_scripting.c) */
 #include "script_rcon.h" /* port: the scripts' rcon (port/linux/game/script_rcon.c) */
 #ifdef HALO_GUIDE
-#include "halt_screen.h" /* port: port/linux/game/halt_screen.c */
+#include "halt_screen.h" /* port: port/common/ui/game/halt_screen.c */
 #endif
 #if defined(HALO_GAME_BROWSER) && defined(HALO_CUSTOM_EDITION) && !defined(HALO_CONSOLE) && !defined(HALO_SWITCH_CONSOLE)
 #include "ce_session.h" /* port: a Custom Edition server's game (port/linux/game/ce_session.c) */
@@ -768,7 +768,7 @@ void shadowrun_network_register(void);
 void shadowrun_network_frame(void);
 #endif
 #if HALO_MPBOTS
-/* port/linux/game/mpbots_lobby.c */
+/* port/common/modes/mpbots/game/mpbots_lobby.c */
 void mpbots_lobby_update(void);
 #endif
 #ifdef HALO_GAME_BROWSER
@@ -3386,6 +3386,7 @@ static void main_won_map_private(
 		struct network_game *game = network_game_get_game();
 
 		main_globals.won_map = FALSE;
+		HALO2({ extern boolean h2_progress_coop_won(char const *); if (game && h2_progress_coop_won(game->map.name)) return; })
 		level = game ? main_get_solo_level_from_name(game->map.name) : NONE;
 		/* port: the level from the network game's map, on its difficulty, in
 		every local player's profile (coop_progress.c). The solo map name
@@ -5133,7 +5134,7 @@ static boolean main_loop_iteration(
 #endif
 #if HALO_MPBOTS
 			/* the multiplayer bots joining and leaving a split screen game's
-			lobby (port/linux/game/mpbots_lobby.c) */
+			lobby (port/common/modes/mpbots/game/mpbots_lobby.c) */
 			MAIN_STAGE("mpbots_lobby_update");
 			mpbots_lobby_update();
 #endif
@@ -5276,8 +5277,8 @@ static boolean main_loop_iteration(
 			process_ui_widgets();
 #ifdef HALO_GAME_BROWSER
 			{
-				/* the dedicated server's director (port/linux/host/dedicated.c); the
-				game list's probe (port/linux/host/probe.c); the game list's confirmed
+				/* the dedicated server's director (port/common/server/host/dedicated.c); the
+				game list's probe (port/common/server/host/probe.c); the game list's confirmed
 				players (port/linux/game/game_list_claims.c) and statistics
 				recorder (port/linux/game/game_stats.c); the game on Discord
 				(port/linux/game/discord_game.c) */

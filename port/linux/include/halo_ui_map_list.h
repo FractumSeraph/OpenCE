@@ -2,7 +2,7 @@
 HALO_UI_MAP_LIST.H
 
 The menus' list of multiplayer maps on the native builds
-(port/linux/game/ui_map_list.c): the Xbox's thirteen, as they were, then the
+(port/common/ui/game/ui_map_list.c): the Xbox's thirteen, as they were, then the
 Custom Edition maps, named with [CE], with Halo PC's names, descriptions and
 pictures of them (or the picture and description beside a map, <name>.bmp
 and <name>.txt), then HaloMD's maps, named with [MD] (halo_map_families.h);

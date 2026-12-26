@@ -94,7 +94,7 @@ These hooks are necessary because a feature module cannot intercept native bitma
 or inline draws through existing interfaces. The menu module owns selection and
 layout; the source hooks only offer the existing draw to it.
 
-MCC pause definitions remain owned by [mcc_pause.c](../../port/linux/game/mcc_pause.c).
+MCC pause definitions remain owned by [mcc_pause.c](../../port/common/mcc/game/mcc_pause.c).
 `mcc_pause_key_button` identifies only its own footer icons; `mcc_pause_key_offset`
 reads those owned child bounds to apply the compact keyboard layout. The context
 adapter supplies the same button identities for controller glyphs. Only keyboard

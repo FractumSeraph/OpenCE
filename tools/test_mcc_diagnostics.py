@@ -77,7 +77,7 @@ int main(int argc,char **argv) {
     output = work / ("diagnostics.exe" if sys.platform == "win32" else "diagnostics")
     command = [compiler, "-std=gnu89", "-Wall", "-Wextra", "-Werror", "-Wno-multichar",
                "-I" + str(work), "-I" + str(ROOT / "port/linux/game"), str(source),
-               str(ROOT / "port/linux/game/mcc_diagnostics.c"), str(ROOT / "port/linux/game/mcc_errors.c"), "-o", str(output)]
+               str(ROOT / "port/linux/game/mcc_diagnostics.c"), str(ROOT / "port/common/mcc/game/mcc_errors.c"), "-o", str(output)]
     if sys.platform == "win32":
         command[1:1] = ["--target=i686-pc-windows-msvc", "-fuse-ld=lld", "-D_CRT_SECURE_NO_WARNINGS"]
     result = subprocess.run(command, capture_output=True, text=True)

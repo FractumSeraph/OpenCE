@@ -144,7 +144,7 @@ int main(void) {
 }
 ''')
     game = ROOT / "port/linux/game"
-    exe = compile_tool(tmp_path, [source, game / "mcc_workshop.c", game / "mcc_package.c", *workshop_extras(tmp_path)])
+    exe = compile_tool(tmp_path, [source, game / "mcc_workshop.c", ROOT / "port/common/mcc/game/mcc_package.c", *workshop_extras(tmp_path)])
     result = subprocess.run([str(exe)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
@@ -210,6 +210,6 @@ int main(void) {
 }
 ''')
     game = ROOT / "port/linux/game"
-    exe = compile_tool(tmp_path, [source, game / "mcc_workshop.c", game / "mcc_package.c", *workshop_extras(tmp_path)])
+    exe = compile_tool(tmp_path, [source, game / "mcc_workshop.c", ROOT / "port/common/mcc/game/mcc_package.c", *workshop_extras(tmp_path)])
     result = subprocess.run([str(exe)], cwd=tmp_path, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

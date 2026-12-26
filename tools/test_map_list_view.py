@@ -1,4 +1,4 @@
-"""The map choosers' Search, Show and Sort (port/linux/game/ui_map_list.c's
+"""The map choosers' Search, Show and Sort (port/common/ui/game/ui_map_list.c's
 view): which maps a view shows and in what order, with the list's own
 functions compiled against a small stand-in list, no maps or game needed.
 MCC maps are left out of the rows while a network game is hosted. The
@@ -12,7 +12,7 @@ import pytest
 from harness import function
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / "port/linux/game/ui_map_list.c").read_text()
+SOURCE = (ROOT / "port/common/ui/game/ui_map_list.c").read_text()
 
 PRELUDE = r"""
 #include <stdio.h>

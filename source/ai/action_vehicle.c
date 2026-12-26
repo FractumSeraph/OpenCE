@@ -82,7 +82,7 @@ symbols in this file:
 #include "units/units.h"
 #include "units/vehicle_definitions.h"
 #include "units/vehicles.h"
-#include "opensauce_units.h" /* port: port/linux/game/opensauce_units.c */
+#include "opensauce_units.h" /* port: port/common/modes/opensauce/game/opensauce_units.c */
 #include "map_kind.h" /* port: port/linux/include/map_kind.h */
 
 #include "cache/cache_files.h" /* port: cache_file_tags_are_ce (this fork's Custom Edition loader) */
@@ -398,7 +398,7 @@ static boolean action_vehicle_evaluate_seat(
 			if (result)
 			{
 				/* port: on an OpenSauce map a biped's seats too
-				(port/linux/game/opensauce_units.c), and on Custom Edition maps a
+				(port/common/modes/opensauce/game/opensauce_units.c), and on Custom Edition maps a
 				biped's (action_vehicle_port_seat_parent); otherwise on Custom
 				Edition maps any unit, as on Halo PC: their scripts send AI to
 				bipeds, and ai_scripting_go_to_vehicle_internal takes any unit */
@@ -828,7 +828,7 @@ boolean action_vehicle_perform(
 		!actor->meta.swarm);
 
 	/* port: on an OpenSauce map a biped's seats too, and the actor is in
-	once it rides the biped it went for (port/linux/game/opensauce_units.c) */
+	once it rides the biped it went for (port/common/modes/opensauce/game/opensauce_units.c) */
 	if (!vehicle)
 		vehicle = action_vehicle_port_seat_parent(state_data->vehicle_index);
 	if (actor->input.vehicle_index != NONE ||

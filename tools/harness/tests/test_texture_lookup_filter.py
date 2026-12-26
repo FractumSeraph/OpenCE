@@ -39,7 +39,7 @@ def first_function(source, *names):
 
 
 def under_test(faults=()):
-    menu = read("port/linux/src/menu_files.c").replace("\r\n", "\n")
+    menu = read("port/common/ui/host/menu_files.c").replace("\r\n", "\n")
     hud = read("port/linux/src/hud_hires.c").replace("\r\n", "\n")
     for where, before, after in faults:
         if where == "menu":

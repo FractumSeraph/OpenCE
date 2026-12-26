@@ -1,7 +1,7 @@
 /*
 TITLE_TOOL_TEST.C
 
-Runs the title tool (port/linux/src/title_tool.c) on a ui.map, for
+Runs the title tool (port/common/ui/host/title_tool.c) on a ui.map, for
 tools/test_title_tool.py:
 
     title_tool_test <ui.map> <titles> <output folder>

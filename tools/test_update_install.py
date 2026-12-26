@@ -846,7 +846,7 @@ def test_install_row_wiring():
     assert 'else if (!strcmp(name, "port update install"))' in functions
     assert '!strcmp(list->focused_child->name, "op_install_update")' in functions
     assert "updater_install_begin()" in functions and "updater_ready(" in functions
-    launcher = (ROOT / "port/linux/src/launcher.c").read_text()
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     assert "updater_install_begin()" in launcher and "updater_install_status(" in launcher
     assert "updater_install()" not in launcher
 
@@ -1073,7 +1073,7 @@ def test_launcher_restart_in_the_same_process(builds, tmp_path):
         assert has(lines, f"{OLD} halo arguments: {argument}"), "\n".join(lines)
         runs = pids(lines, OLD, "halo")
         assert len(runs) == 2 and runs[0] == runs[1], runs
-    launcher = (ROOT / "port/linux/src/launcher.c").read_text()
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     for function in ("static int restart_with(const char *mode)", "int launcher_restart_to_setup(void)"):
         body = launcher[launcher.index(function):]
         body = body[:body.index("\n}\n")]

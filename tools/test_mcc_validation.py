@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_menu_validation_cache(tmp_path):
-    source = (ROOT / "port/linux/game/mcc_cache.c").read_text()
+    source = (ROOT / "port/common/mcc/game/mcc_cache.c").read_text()
     state = re.search(r"static struct \{.*?\} mcc_validation;", source, re.S)
     declarations = state.group()
     names = ["mcc_cache_validation_clear", "mcc_cache_probe"]
@@ -101,7 +101,7 @@ int main(void) {
 '''
     path = tmp_path / "validation.c"
     path.write_text(test)
-    binary = compile_tool(tmp_path, [path, ROOT / "port/linux/game/mcc_errors.c"])
+    binary = compile_tool(tmp_path, [path, ROOT / "port/common/mcc/game/mcc_errors.c"])
     subprocess.run([str(binary)], check=True, capture_output=True)
 
 

@@ -1,4 +1,4 @@
-"""Runs the C tests of the game lobby's layout (port/linux/src/lobby_layout.c):
+"""Runs the C tests of the game lobby's layout (port/common/ui/host/lobby_layout.c):
 at every screen shape and player count the list, the card, the facts and
 the menu stay inside the screen and apart, the rows in their columns, and
 the selected row in view. The unit has no SDL or game dependency, so it
@@ -29,7 +29,7 @@ def build_and_run(tmp_path, name, extra):
     build = subprocess.run(
         [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", *extra,
          str(ROOT / "port" / "linux" / "tests" / "lobby_layout_test.c"),
-         str(ROOT / "port" / "linux" / "src" / "lobby_layout.c"),
+         str(ROOT / "port" / "common" / "ui" / "host" / "lobby_layout.c"),
          "-o", str(binary)],
         capture_output=True, text=True,
     )

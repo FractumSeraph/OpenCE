@@ -40,7 +40,7 @@ symbols in this file:
 #include "stubbs_campaign.h" /* port: port/linux/game/stubbs_campaign.c */
 #include "spv3_mode.h" /* port: port/linux/game/spv3_mode.c */
 #include "shadowrun_mode.h" /* port: port/common/modes/shadowrun/game/shadowrun_mode.c */
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 
 #ifdef HALO_BROWSER
 void platform_web_initialize(void);
@@ -192,6 +192,19 @@ int main(
 		{
 			xbox_boot_log("shell_initialize FAILED (Direct3D or the sound: the lines above), %lu KB free",
 				xbox_memory_free() >> 10);
+		}
+#elif !defined(HALO_SERVER) && !defined(HALO_CONSOLE)
+		else
+		{
+			/* port: the start failed (Direct3D or the sound: debug.txt
+			says which): said to the player, and the run ends with a
+			failure for what started it, rather than quitting with no
+			window and success (sdl_platform.c; the consoles' platforms
+			have their own way back) */
+			void platform_start_failed(void);
+
+			platform_start_failed();
+			return EXIT_FAILURE;
 		}
 #endif
 	}

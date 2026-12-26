@@ -73,7 +73,7 @@ def geometry_tool(tmp_path_factory):
                "-iquote", str(ROOT/"port/linux/include")]
     command += ["-I"+str(ROOT/p) for p in includes]
     command += [str(ROOT/p) for p in ["port/tools/mcc_geometry_check.c",
-                "port/linux/game/mcc_geometry.c", "port/linux/game/mcc_diagnostics.c", "port/linux/game/mcc_cache_format.c",
+                "port/common/mcc/game/mcc_geometry.c", "port/linux/game/mcc_diagnostics.c", "port/common/mcc/game/mcc_cache_format.c",
                 "source/rasterizer/rasterizer_geometry.c"]]
     # Exercise the real legacy callback with the same long strips. Its
     # original 16-bit count limit must remain effective for Xbox/CE.

@@ -10,7 +10,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from harness import CHECK_FAILED, build, constant, function, mutated, read, run, structure  # noqa: E402
 
-SOURCE = "port/linux/game/ui_map_list.c"
+SOURCE = "port/common/ui/game/ui_map_list.c"
 # (ChupathingyCE's: a bitmaps.map's header and table are content_resource_map.h's, its type
 # CONTENT_RESOURCE_BITMAPS)
 RESOURCE_HEADERS = ["port/linux/game/content_bytes.h", "port/linux/game/content_resource_map.h"]

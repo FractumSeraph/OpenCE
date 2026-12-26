@@ -8,7 +8,7 @@ from tools.harness import build, function, mutated, read, run
 def code():
     hud = read("source/interface/hud.c")
     return "\n".join([
-        function(read("port/linux/game/mcc_hud_draw.c"), "mcc_hud_bitmap_scale"),
+        function(read("port/common/mcc/game/mcc_hud_draw.c"), "mcc_hud_bitmap_scale"),
         function(read("source/interface/hud_draw.c"), "hud_bitmap_group_scale"),
         function(hud, "hud_draw_friendly_indicator"),
         function(hud, "hud_draw_player_name"),

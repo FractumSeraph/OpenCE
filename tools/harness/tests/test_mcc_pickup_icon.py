@@ -8,7 +8,7 @@ from tools.harness import build, function, mutated, read, run, structure
 
 
 def code():
-    source = read("port/linux/game/mcc_hud_draw.c")
+    source = read("port/common/mcc/game/mcc_hud_draw.c")
     return "\n".join(function(source, name) for name in
                      ("mcc_hud_bitmap_scale", "mcc_hud_icon_draw"))
 

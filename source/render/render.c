@@ -98,7 +98,7 @@ symbols in this file:
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_player.h" /* port: port/linux/game/stubbs_image_effects.c */
 #include "stubbs_looks.h" /* port: port/linux/game/stubbs_looks.c */
-#include "opensauce_postprocess.h" /* port: port/linux/game/opensauce_postprocess.c */
+#include "opensauce_postprocess.h" /* port: port/common/modes/opensauce/game/opensauce_postprocess.c */
 #ifdef HALO_PORT_CHAT
 #include "chat.h" /* port: port/linux/game/chat.c */
 #endif
@@ -1040,7 +1040,7 @@ static void render_window(
 #endif
 		HALO_PERF_RENDER_PART(_halo_perf_render_effects);
 		/* port: an OpenSauce map's post-processing before what is alpha
-		blended (port/linux/game/opensauce_postprocess.c; a no-op on every
+		blended (port/common/modes/opensauce/game/opensauce_postprocess.c; a no-op on every
 		other map) */
 		if (rasterizer_target == _render_target_primary)
 		{

@@ -1,6 +1,6 @@
 """The host's game settings, again: a client that resolved the host's MCC
 package takes the same session (name and digest, its package's files
-unchanged) again without hashing it (port/linux/game/mcc_identity.c,
+unchanged) again without hashing it (port/common/mcc/game/mcc_identity.c,
 mcc_identity_accept and mcc_identity_seen).
 
 The settings come with every lobby change, and a host may send them as often
@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-IDENTITY_C = ROOT / "port/linux/game/mcc_identity.c"
+IDENTITY_C = ROOT / "port/common/mcc/game/mcc_identity.c"
 
 
 def function(source, signature):

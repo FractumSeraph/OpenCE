@@ -607,7 +607,7 @@ enum
 	/* started in the game in progress (network_game_server_start_late_joiner) */
 	_network_client_machine_started_late_bit,
 	/* port: a machine of the host's own making, with no connection: a
-	dedicated server's Custom Edition client's (port/linux/host/server_ce.c),
+	dedicated server's Custom Edition client's (port/common/server/host/server_ce.c),
 	whose one player's input the host takes from that client. Always loaded
 	and precached; never timed out, sent to, or dropped for its silence.
 	The host's alone: no machine is told of it but as a machine */
@@ -1046,7 +1046,7 @@ static byte network_game_server_kick_pending[MAXIMUM_NETWORK_MACHINE_COUNT];
 static boolean network_game_server_client_machine_is_virtual(
 	struct network_game_server_client_machine const *machine);
 /* (how each is refused: the dedicated server's commands give their own
-reasons, port/linux/host/server_commands.c) */
+reasons, port/common/server/host/server_commands.c) */
 static short network_game_server_kick_rejection_codes[MAXIMUM_NETWORK_MACHINE_COUNT];
 /* port: each client machine's hardware id as it told it joining, hex only
 (p2p_hardware_id_sanitize), by slot */
@@ -1779,7 +1779,7 @@ static boolean network_game_server_machine_may_add_player_ingame(
 	if (!VALID_INDEX(machine_index, MAXIMUM_NETWORK_MACHINE_COUNT) ||
 		network_game_server_client_machine_is_local(server, &server->client_machines[machine_index]) ||
 		/* (port: a virtual machine's one player: its client was held to
-		the address limit as it joined, port/linux/host/server_ce.c) */
+		the address limit as it joined, port/common/server/host/server_ce.c) */
 		network_game_server_client_machine_is_virtual(&server->client_machines[machine_index]))
 	{
 		return TRUE;
@@ -1950,8 +1950,8 @@ unsigned network_game_server_machine_joined_number(struct network_game_server *s
 boolean network_game_server_machine_without_delta(struct network_game_server *server,
 	struct network_game_server_client_machine *machine);
 #ifdef HALO_GAME_BROWSER
-boolean dedicated_server_active(void); /* (port/linux/host/dedicated.c) */
-boolean server_matchmaking_pregame(struct network_game *game); /* (port/linux/host/server_matchmaking.c) */
+boolean dedicated_server_active(void); /* (port/common/server/host/dedicated.c) */
+boolean server_matchmaking_pregame(struct network_game *game); /* (port/common/server/host/server_matchmaking.c) */
 long dedicated_playlist_count(void);
 char const *dedicated_playlist_map(long entry);
 #else
@@ -3012,7 +3012,7 @@ seconds at most), so none is sent the round's settings. Whether to wait */
 rule by its own settings, server.enemy_vehicle_entry and
 server.enemy_vehicle_entry_override_gametype (port_config.c), read again
 each round as OpenCE's are, unless ChupathingyCE's dedicated server
-configured the wire first (port/linux/host/dedicated.c, its own settings) */
+configured the wire first (port/common/server/host/dedicated.c, its own settings) */
 int halo_server_mode(void);
 int config_boolean(const char *name);
 static void network_game_server_opence_server_keys(
@@ -5401,7 +5401,7 @@ boolean server_needs_more_teams(
 		game with one team, as Custom Edition's own server plays its game
 		whoever is in it: a Custom Edition client can't wait in a lobby (it
 		gives up on its join in about 15 seconds), so the first one into an
-		empty team game was turned away (port/linux/host/server_ce.c) */
+		empty team game was turned away (port/common/server/host/server_ce.c) */
 		boolean server_ce_players_present(void); SERVER_BOTS(if (server_bots_present()) return FALSE;)
 
 		if (server_ce_players_present())
@@ -5480,7 +5480,7 @@ boolean server_has_a_player_on_each_machine(
 
 #ifdef HALO_GAME_BROWSER
 			{
-				/* (a dedicated server's own machine has none: port/linux/host/dedicated.c) */
+				/* (a dedicated server's own machine has none: port/common/server/host/dedicated.c) */
 				boolean dedicated_server_active(void);
 
 				if (!has_a_player && dedicated_server_active())
@@ -5515,7 +5515,7 @@ boolean server_has_enough_machines(
 	{
 		/* port: a dedicated server's Custom Edition players are machines of
 		its own making (virtual machines, below): with one there no other
-		machine is needed (port/linux/host/server_ce.c) */
+		machine is needed (port/common/server/host/server_ce.c) */
 		boolean server_ce_players_present(void); SERVER_BOTS(if (server_bots_present()) minimum_machine_count = 1;)
 
 		if (server_ce_players_present())
@@ -6182,7 +6182,7 @@ boolean network_game_server_change_map_name(
 		if (client_machine->machine_index >= 0 &&
 			client_machine->machine_index < MAXIMUM_NETWORK_MACHINE_COUNT &&
 			/* (port: a virtual machine has every map: its client was let
-			in only on a map it has, port/linux/host/server_ce.c) */
+			in only on a map it has, port/common/server/host/server_ce.c) */
 			!network_game_server_client_machine_is_virtual(client_machine))
 		{
 			SET_FLAG(
@@ -6258,7 +6258,7 @@ void network_game_server_change_game_variant(
 }
 
 #ifdef HALO_GAME_BROWSER
-/* port: the game lobby (port/linux/game/lobby_screen.c): a hosted game back
+/* port: the game lobby (port/common/ui/game/lobby_screen.c): a hosted game back
 from a game with no game type (the next stage of a playlist the menus' game
 hasn't) gets the menus' game type again, as the postgame map select's
 gametype pick would set it */
@@ -6444,7 +6444,7 @@ static boolean network_game_server_client_machine_timed_out(
 	if (server->state != _network_game_server_state_ingame ||
 		network_game_server_client_machine_is_local(server, machine) ||
 		/* (port: a virtual machine is never heard from; its client's own
-		connection times out, port/linux/host/ce_transport.c) */
+		connection times out, port/common/server/host/ce_transport.c) */
 		network_game_server_client_machine_is_virtual(machine))
 	{
 		return FALSE;
@@ -6753,7 +6753,7 @@ void network_game_server_update_countdown(
 						on virtual machines, which have no connection to count
 						(server_has_enough_machines): with them there, the
 						lobby counts down without another machine, or a game
-						with only them never starts (port/linux/host/server_ce.c) */
+						with only them never starts (port/common/server/host/server_ce.c) */
 						boolean server_ce_players_present(void); SERVER_BOTS(if (server_bots_present()) other_players = TRUE;)
 
 						if (server_ce_players_present())
@@ -7414,6 +7414,16 @@ static boolean network_game_server_setup_game_from_playlist(
 	if (mcc_ui_network_restart_settings(server))
 		return TRUE;
 
+#ifdef HALO_HALO2
+	/* port: Halo 3 mode's lobby keeps its map after a game. Its lobbies (the
+	front end's, h3_net.c, and network_test.c's host) set the map on the
+	server alone, so the playlist's stage still holds what it had when the
+	game was hosted: with Halo's ui.map installed, the engine's default,
+	carousel. Back from the scores, every joined machine was sent that map,
+	which is in no Halo 3 files, and refused the lobby and left. */
+	if (halo3_mode_active() && server->game.map.name[0])
+		game_engine_override_map_name(server->game.map.name);
+#endif
 	network_event("setting up a net game");
 	if (game_engine_get_current_stage(&server->game.variant, server->game.map.name))
 	{
@@ -7637,7 +7647,7 @@ static boolean network_game_server_handle_client_machines(
 			continue;
 
 		/* port: a virtual machine has no connection to read or lose; one
-		the host kicks or bans goes as its client does (port/linux/host/server_ce.c
+		the host kicks or bans goes as its client does (port/common/server/host/server_ce.c
 		drops that client and removes the machine) */
 		if (network_game_server_client_machine_is_virtual(client_machine))
 		{
@@ -8043,7 +8053,7 @@ static boolean network_game_server_idle_pregame_tasks(
 		if (party_teams_pregame(&server->game))
 			network_game_server_send_game_data_pregame(server);
 		/* port: a matchmaking server's players on their tickets' teams
-		(port/linux/host/server_matchmaking.c) */
+		(port/common/server/host/server_matchmaking.c) */
 		if (server_matchmaking_pregame(&server->game))
 			network_game_server_send_game_data_pregame(server);
 #endif
@@ -8456,7 +8466,7 @@ boolean network_game_server_reset_to_pregame(
 }
 
 #ifdef HALO_GAME_BROWSER
-/* the dedicated server's countdown (port/linux/host/dedicated.c): the pregame
+/* the dedicated server's countdown (port/common/server/host/dedicated.c): the pregame
 screen's players start it (a game start request, network_server_message_handler.c),
 and the dedicated server has none of its own; started as a joining player's
 would, once it may run */
@@ -8725,7 +8735,7 @@ static void network_game_server_delta_refusals(
 			/* (port: nor a virtual machine, a Custom Edition client's: it
 			never says HELLO, and its slot's record of the number it joined
 			at may be a machine's before it; its client is let in by
-			port/linux/host/server_ce.c's own rules, as when it was a seat of
+			port/common/server/host/server_ce.c's own rules, as when it was a seat of
 			this machine) */
 			network_game_server_client_machine_is_virtual(machine) ||
 			machine->machine_index < 0 || machine->machine_index >= MAXIMUM_NETWORK_MACHINE_COUNT)
@@ -9009,7 +9019,7 @@ long network_game_server_machine_count(
 /* ---------- virtual machines (port)
 
 A dedicated server's Custom Edition client is a machine of the game of its
-own (port/linux/host/server_ce.c): one player, at controller 0, on a machine
+own (port/common/server/host/server_ce.c): one player, at controller 0, on a machine
 slot with no connection. Every other machine is told of it as of any other
 machine and player (the settings record, the in-game add and quit
 messages): nothing new on the wire. The host runs its player from its
@@ -9139,7 +9149,7 @@ void network_game_server_port_remove_virtual_machine(
 
 /* port: how many machines in the game this machine hosts lack a Delta
 capability (a machine without Delta lacks them all): 0 when it hosts no
-game. OpenSauce's biped seats ask it (port/linux/game/opensauce_units.c) */
+game. OpenSauce's biped seats ask it (port/common/modes/opensauce/game/opensauce_units.c) */
 long network_game_server_machines_lacking(
 	short capability)
 {

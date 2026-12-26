@@ -1114,6 +1114,7 @@ struct vertex_shader_object
 	world the lit form that hands on the world position for OpenSauce's
 	shader extensions too */
 	void *bg_shader[16];
+	unsigned short bg_vertex_inputs;
 #endif
 #ifdef HALO_VULKAN
 	/* the Vulkan backend's name for its program: a hash of its instructions
@@ -4860,6 +4861,13 @@ HRESULT WINAPI D3DDevice_CreateVertexShader(CONST DWORD *declaration, CONST DWOR
 			return E_OUTOFMEMORY;
 		}
 		memcpy(object->instructions, function + 1, object->instruction_count * 4 * sizeof(DWORD));
+#ifdef HALO_BGFX
+		/* All input operands of an NV2A instruction share one selector
+		(nv2a_vsh.c, _mux_input). Include even unused selectors so this
+		is a conservative mask for every lighting variant. */
+		for (unsigned long i = 0; i < object->instruction_count; i++)
+			object->bg_vertex_inputs |= 1U << ((object->instructions[4 * i + 1] >> 9) & 15);
+#endif
 #ifdef HALO_SHADER_PREP
 		object->code_hash = xgpu_vertex_code_hash(object->instructions, object->instruction_count * 4);
 		prep_vertex_program_made(object);
@@ -12408,7 +12416,7 @@ HRESULT WINAPI D3DDevice_PersistDisplay(void)
 #ifdef HALO_SHADER_PREP
 #include "d3d8_shader_prep.inl"
 #endif
-/* OpenSauce maps' post-processing (port/linux/game/opensauce_postprocess.c) */
+/* OpenSauce maps' post-processing (port/common/modes/opensauce/game/opensauce_postprocess.c) */
 #include "opensauce_postprocess_gl.inl"
 #ifndef HALO_CONSOLE_NO_DRAW_HASH
 #include "d3d8_draw_hash.inl"

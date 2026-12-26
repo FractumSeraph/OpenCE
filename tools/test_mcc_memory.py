@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def implementation():
-    text = (ROOT / "port/linux/src/mcc_memory.c").read_text()
+    text = (ROOT / "port/common/mcc/host/mcc_memory.c").read_text()
     return "\n".join(line for line in text.splitlines()
                      if not line.startswith("#include"))
 

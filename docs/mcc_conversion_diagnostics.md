@@ -69,7 +69,7 @@ correlating a compiled map, but are no longer the only way to identify a tag.
 
 Locations: `bitmaps[index]`, or the owning shader/HUD bitmap reference field. Setup failures use `(map), bitmap conversion setup`. Read/packing/allocation failures append pixel file offset, required source bytes and allocation bytes. Normalized-descriptor failure includes signature, flags, format, type, dimensions and mip count; the subordinate check text is listed as well.
 
-[Implementation](../port/linux/game/mcc_bitmaps.c).
+[Implementation](../port/common/mcc/game/mcc_bitmaps.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ Locations: `bitmaps[index]`, or the owning shader/HUD bitmap reference field. Se
 
 Locations: sound header or `pitch_ranges[i] 'name'.permutations[j] 'name'`. The final sound error appends codec number and name, original payload offset and byte count. Decode/store failures also print `mcc sound payload: codec %d, %d channels, %lu Hz, offset 0x%08lx, %ld bytes, %s, decoder error %d`. Supported codec labels are `16-bit PCM`, `Xbox ADPCM`, `Ogg Vorbis`; codec 2 is `IMA ADPCM (unsupported)` and other values are `unknown`.
 
-[Implementation](../port/linux/game/mcc_audio.c).
+[Implementation](../port/common/mcc/game/mcc_audio.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ the broader setup/packet-stage text. The numeric code is still logged.
 
 Locations: model `geometries[g].parts[p] (shader index n)`; BSP `lightmaps[l].materials[m]`; or the named model/BSP header. Vertex and triangle indices are included in the reason when that element is known. GPU failure means allocation/upload failed; it is not asserted to be bad authoring data.
 
-[Implementation](../port/linux/game/mcc_geometry.c).
+[Implementation](../port/common/mcc/game/mcc_geometry.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -262,7 +262,7 @@ Locations: model `geometries[g].parts[p] (shader index n)`; BSP `lightmaps[l].ma
 
 Locations identify the unit/grenade/weapon HUD reference, auxiliary overlay/meter, static/meter/number element, crosshair/screen overlay, HUD globals, or `strings[100] (scoreboard hint)`. Header failures identify the original tag.
 
-[Implementation](../port/linux/game/mcc_hud.c).
+[Implementation](../port/common/mcc/game/mcc_hud.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -287,7 +287,7 @@ Locations identify the unit/grenade/weapon HUD reference, auxiliary overlay/mete
 
 Locations include `recorded_animations[i] 'name'`, `cutscene_camera_points[i] 'name'.field_of_view`, HUD block names, or the metadata root. Damage/weapon fields and widget event handlers are named in the reason.
 
-[Implementation](../port/linux/game/mcc_tags.c).
+[Implementation](../port/common/mcc/game/mcc_tags.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -304,7 +304,7 @@ Locations include `recorded_animations[i] 'name'`, `cutscene_camera_points[i] 'n
 
 Each reason is expanded into the recording error as `%s at stream byte %lu (version %u, unit version %u, size %lu)`, with the scenario path and recorded-animation index/name. The byte offset is inside that recording's control stream.
 
-[Implementation](../port/linux/game/mcc_recordings.c).
+[Implementation](../port/common/mcc/game/mcc_recordings.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -319,7 +319,7 @@ Each reason is expanded into the recording error as `%s at stream byte %lu (vers
 
 Locations identify the original `.scenario` and `syntax_nodes[i] (source offset n, string offset n)` where possible. Unsupported function/global reporting retains the existing limit of 16 reported names.
 
-[Implementation](../port/linux/game/mcc_scripts.c).
+[Implementation](../port/common/mcc/game/mcc_scripts.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -346,7 +346,7 @@ Locations identify the original `.scenario` and `syntax_nodes[i] (source offset 
 
 These reasons appear in the scenario refusal with `(capacity 32767 nodes)`. Invalid graph links and cycles identify the offending syntax node and source/string offsets; header/count failures identify the script data as a whole.
 
-[Implementation](../port/linux/game/mcc_syntax.c).
+[Implementation](../port/common/mcc/game/mcc_syntax.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -367,7 +367,7 @@ These reasons appear in the scenario refusal with `(capacity 32767 nodes)`. Inva
 
 Locations identify `scripts[i] 'name'`, `globals[i] 'name'`, signature arguments, or `syntax_nodes[i].arguments[j]`. Scope failures also include the offending syntax-node index/handle in the reason.
 
-[Implementation](../port/linux/game/mcc_script_parameters.c).
+[Implementation](../port/common/mcc/game/mcc_script_parameters.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -391,7 +391,7 @@ Locations identify `scripts[i] 'name'`, `globals[i] 'name'`, signature arguments
 
 Previously the report named only a hexadecimal handle and the current leaf field. It now adds the original tag path and complete nested field/block indices. Existing correction policy is unchanged. The original `MCC tag ...: rejected: ...` report is retained with the nested path; the new refusal line carries the same reason. Messages supplied by existing schema callbacks use this same transformation, including their runtime values; the callback checks themselves are unchanged.
 
-[Implementation](../port/linux/game/mcc_tag_validate.c).
+[Implementation](../port/common/mcc/game/mcc_tag_validate.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -431,7 +431,7 @@ Previously the report named only a hexadecimal handle and the current leaf field
 
 Before: `mcc: <coarse status> (tag <index>, location <hex>)`, or only a generic preflight refusal. After: `mcc: '<map>', <source tag path or map header>: <detail>; map refused (tag index <n>, reader location 0x<hex>)`. Asset/BSP/script details are listed below. Reader locations are compiled-map addresses/offsets, not editor indices. Unknown tag groups are shown as `[group xxxx]`. The standalone `mcc_cache_report` tool also prints `problem_path` and `problem_detail`.
 
-[Implementation](../port/linux/game/mcc_cache_format.c).
+[Implementation](../port/common/mcc/game/mcc_cache_format.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -459,7 +459,7 @@ Before: `mcc: <coarse status> (tag <index>, location <hex>)`, or only a generic 
 
 Location: the source scenario, `script thread storage`. Other map-opening, address-window, identity and package-checksum failures already name the map and retain their existing explanations.
 
-[Implementation](../port/linux/game/mcc_cache.c).
+[Implementation](../port/common/mcc/game/mcc_cache.c).
 
 | Check/function | Before | After (reason template) |
 | --- | --- | --- |
@@ -526,8 +526,8 @@ messages are outside this refusal catalogue.
 Read [mcc_diagnostics.c](../port/linux/game/mcc_diagnostics.c) first for bounded
 identity, formatting and preservation of player prompts, then the relevant converter
 linked above. [mcc_runtime.h](../port/linux/game/mcc_runtime.h) owns the state;
-[mcc_cache.c](../port/linux/game/mcc_cache.c) captures scenario identity and clears
-it on unload. [mcc_tag_validate.c](../port/linux/game/mcc_tag_validate.c) builds
+[mcc_cache.c](../port/common/mcc/game/mcc_cache.c) captures scenario identity and clears
+it on unload. [mcc_tag_validate.c](../port/common/mcc/game/mcc_tag_validate.c) builds
 nested validation paths and resolves bitmap copies back to their source handle.
 No shared-engine hooks or Xbox/Custom Edition loading changes are needed.
 

@@ -1,7 +1,7 @@
 /*
 LOBBY_LAYOUT_TEST.C
 
-Tests of the game lobby's layout (port/linux/src/lobby_layout.c): at every
+Tests of the game lobby's layout (port/common/ui/host/lobby_layout.c): at every
 screen shape (4:3, 16:10, 16:9, 21:9) and with 1, 2, 8, 16, 32 and 128
 players, in a team game or not, every piece stays inside the screen and
 apart from the others, the rows stay in their columns, a name has room,

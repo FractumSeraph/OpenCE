@@ -90,7 +90,7 @@ symbols in this file:
 #include "bitmaps/bitmap_group.h"
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
 #include "mcc_skulls.h" /* port: MCC's skulls on MCC maps */
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 
 /* ---------- constants */
 

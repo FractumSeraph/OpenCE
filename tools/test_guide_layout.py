@@ -1,4 +1,4 @@
-"""Runs the C tests of the Guide's pane layouts (port/linux/src/guide_layout.c):
+"""Runs the C tests of the Guide's pane layouts (port/common/ui/host/guide_layout.c):
 the Workshop item's page and the Steam sign-in's window keep their pieces
 apart and in their boxes at any length of text, and Steam's markup is
 stripped. The unit has no SDL or game dependency, so it compiles anywhere."""
@@ -32,7 +32,7 @@ def test_guide_layout(tmp_path):
     build = subprocess.run(
         [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1",
          str(ROOT / "port" / "linux" / "tests" / "guide_layout_test.c"),
-         str(ROOT / "port" / "linux" / "src" / "guide_layout.c"),
+         str(ROOT / "port" / "common" / "ui" / "host" / "guide_layout.c"),
          "-o", str(binary)],
         capture_output=True, text=True,
     )
@@ -53,7 +53,7 @@ def test_guide_layout_address_sanitizer(tmp_path):
         [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1", "-g", "-fno-omit-frame-pointer",
          "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
          str(ROOT / "port" / "linux" / "tests" / "guide_layout_test.c"),
-         str(ROOT / "port" / "linux" / "src" / "guide_layout.c"),
+         str(ROOT / "port" / "common" / "ui" / "host" / "guide_layout.c"),
          "-o", str(binary)],
         capture_output=True, text=True,
     )

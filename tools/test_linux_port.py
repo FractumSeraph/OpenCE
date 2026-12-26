@@ -247,7 +247,7 @@ MENU_INTEGER_ATTRIBUTES = {"auto_close", "auto_close_fade", "height", "index", "
 
 
 def test_menus_are_well_formed():
-    """What port/linux/src/menu_files.c and port/linux/game/menu_tags.c check
+    """What port/common/ui/host/menu_files.c and port/linux/game/menu_tags.c check
     when the game loads them, but the map's own names (paths with backslashes),
     which only the map has."""
     import json
@@ -434,7 +434,7 @@ def test_host_hears_of_failed_joins():
     assert "peer->asked_time - peer->offered_time > FAILED_JOIN_ASKED" in timeout
     take = re.search(r"^int p2p_take_failed_joins\(.*?^\}", p2p, re.M | re.S).group(0)
     assert "pthread_mutex_lock(&p2p_lock)" in take and "p2p.failed_joins = 0" in take
-    guide = (root / "port/linux/game/guide.c").read_text()
+    guide = (root / "port/common/ui/game/guide.c").read_text()
     note = re.search(r"^static void failed_joins_note\(.*?^\}", guide, re.M | re.S).group(0)
     assert "p2p_take_failed_joins()" in note and "JOIN_HINT_NO_CONNECTION" in note
     assert "JOIN_HOST_FAILED_ONE" in note and "JOIN_HOST_FAILED_SOME" in note
@@ -861,7 +861,7 @@ def test_guide_test_steps_are_for_debug_builds_only():
     """debug.delta_test presses DELTA's buttons (accepting an invite,
     kicking from a clan): a release build (HALO_RELEASE) compiles that out
     and keeps the setting harmless"""
-    guide = (Path(__file__).resolve().parent.parent / "port/linux/game/guide.c").read_text()
+    guide = (Path(__file__).resolve().parent.parent / "port/common/ui/game/guide.c").read_text()
     gated = re.search(r"#ifdef HALO_RELEASE\nstatic void debug_steps\(void\)\n\{\n\}\n#else\n(.*?)\n#endif\n", guide, re.S)
     assert gated, "debug_steps has no empty release version"
     assert 'config_string("debug.delta_test")' in gated.group(1)

@@ -118,7 +118,7 @@ symbols in this file:
 #include "halo_perf_log.h" /* port: console.perf_log */
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_looks.h" /* port: port/linux/game/stubbs_looks.c */
-#include "ragdolls.h" /* port: display.ragdolls (port/linux/game/ragdolls.c) */
+#include "ragdolls.h" /* port: display.ragdolls (port/common/modes/ragdolls/game/ragdolls.c) */
 #include "render/render.h"
 
 /* ---------- constants */
@@ -530,7 +530,7 @@ static void find_rendered_objects(
 
 #ifdef HALO_PORT_RAGDOLLS
 	/* port: the dead bodies' ragdolls, found in the clusters they lie in,
-	wherever the game has their bodies (port/linux/game/ragdolls.c) */
+	wherever the game has their bodies (port/common/modes/ragdolls/game/ragdolls.c) */
 	render_object_globals.rendered_object_count += ragdolls_find_rendered(
 		&render_object_globals.rendered_object_indices[render_object_globals.rendered_object_count],
 		MAXIMUM_RENDERED_OBJECTS - render_object_globals.rendered_object_count,

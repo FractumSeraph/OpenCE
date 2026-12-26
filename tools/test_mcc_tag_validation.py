@@ -125,7 +125,7 @@ void validation_free(void *p) {
                # (port, this fork: XBOX_POINTER and XPTR, and ChupathingyCE's tag_validate.c's errors.h,
                # after the test's own cseries.h and tag_groups.h)
                f"-I{ROOT / 'source/cseries'}", f"-I{ROOT / 'source'}",
-               str(GAME / "mcc_tag_validate.c"),
+               str(ROOT / "port/common/mcc/game/mcc_tag_validate.c"),
                str(ROOT / "port" / "common" / "content" / "game" / "tag_validate.c"), str(GAME / "mcc_diagnostics.c"), str(ROOT / "tools/harness/tests/mcc_tag_validation.c"), str(allocator),
                "-o", str(binary)]
     if hud:
@@ -171,7 +171,7 @@ typedef struct {float x,y;} real_point2d;
             assert fields and schema, name
             schemas.extend([fields.group(), schema.group()])
         (directory / "hud_test_schemas.inc").write_text("\n".join(schemas))
-        hud_source = (GAME / "mcc_hud.c").read_text()
+        hud_source = (ROOT / "port/common/mcc/game/mcc_hud.c").read_text()
         # Keep production helper includes; replace only platform/header dependencies.
         hud_source = "\n".join(line for line in hud_source.splitlines()
                                if not line.startswith("#include ") or line.endswith('.inl"'))
@@ -208,7 +208,7 @@ void validation_free(void *pointer) { free(pointer); }
 int main(void) { return tag_validate_corrections() != 0; }
 ''')
     legacy_binary = directory / ("legacy.exe" if os.name == "nt" else "legacy")
-    standalone = command[:command.index(str(GAME / "mcc_tag_validate.c"))] + [
+    standalone = command[:command.index(str(ROOT / "port/common/mcc/game/mcc_tag_validate.c"))] + [
         str(ROOT / "port" / "common" / "content" / "game" / "tag_validate.c"), str(legacy), "-o", str(legacy_binary)]
     linked = subprocess.run(standalone, capture_output=True, text=True)
     assert linked.returncode == 0, linked.stdout + linked.stderr

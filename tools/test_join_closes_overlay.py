@@ -29,7 +29,7 @@ def test_each_join_closes_the_overlay():
 
 
 def test_close_all_forgets_every_screen():
-    text = (ROOT / "port/linux/game/menu_screens.c").read_text(encoding="utf-8")
+    text = (ROOT / "port/common/ui/game/menu_screens.c").read_text(encoding="utf-8")
     body = text[text.index("void menu_screens_close_all("):]
     body = body[:body.index("\n}\n")]
     for field in ("active = FALSE", "class = NULL", "return_count = 0", "suspended = NULL"):

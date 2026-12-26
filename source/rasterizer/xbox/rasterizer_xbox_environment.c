@@ -140,7 +140,7 @@ symbols in this file:
 
 #define REAL_MATH_EXTERNAL_POINT_FROM_LINE3D
 #include "cseries.h"
-#include "mcc_environment_shader.h" /* port: port/linux/game/mcc_environment_shader.c */
+#include "mcc_environment_shader.h" /* port: port/common/mcc/game/mcc_environment_shader.c */
 #include "bitmaps/bitmaps.h"
 #include "cseries/errors.h"
 #include "effects/decals.h"
@@ -170,7 +170,7 @@ symbols in this file:
 #include "rasterizer_xbox_internal.h"
 
 #include "plasma_lighting.h" /* port: port/linux/game/plasma_falloff.c */
-#include "opensauce_shader_extensions.h" /* port: port/linux/game/opensauce_shader_extensions.c */
+#include "opensauce_shader_extensions.h" /* port: port/common/modes/opensauce/game/opensauce_shader_extensions.c */
 
 /* ---------- constants */
 

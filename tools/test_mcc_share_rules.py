@@ -8,8 +8,8 @@ import pytest
 from mcc_test_support import compile_tool
 
 ROOT = Path(__file__).resolve().parents[1]
-RULES = ROOT / "port/linux/game/mcc_share_rules.c"
-PACKAGE = ROOT / "port/linux/game/mcc_package.c"
+RULES = ROOT / "port/common/mcc/game/mcc_share_rules.c"
+PACKAGE = ROOT / "port/common/mcc/game/mcc_package.c"
 DRIVER = ROOT / "tools/tests/mcc_share_rules.c"
 CASES = ["policy", "stock", "workshop", "states", "names", "lengths", "resources", "reasons"]
 

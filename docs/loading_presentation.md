@@ -24,7 +24,7 @@ capture are private to their respective implementations. Map loading and
 simulation contracts are unchanged.
 
 MCC conversion keeps its own stage tracking and draw scheduling in
-[mcc_loading.c](../port/linux/game/mcc_loading.c). `mcc_loading_begin` starts
+[mcc_loading.c](../port/common/mcc/game/mcc_loading.c). `mcc_loading_begin` starts
 the same stock loading renderer, `mcc_loading_pulse` displays its progress,
 and `mcc_loading_end` closes it on success or failure. Consequently the same
 framing choice, mask, feedback and chant apply without a second MCC effect.

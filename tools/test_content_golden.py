@@ -332,7 +332,7 @@ def adpcm_code():
     """the mixer's decoder (from its tables to decode_adpcm) and MCC's IMA
     coder (from struct mcc_ima to mcc_ima_quantize), cut out of their files"""
     mixer = (SRC / "dsound_sdl.c").read_text()
-    mcc = (GAME / "mcc_audio.c").read_text()
+    mcc = (ROOT / "port/common/mcc/game/mcc_audio.c").read_text()
     code = ["#define XBOX_ADPCM_BLOCK_BYTES 36", "#define XBOX_ADPCM_BLOCK_SAMPLES 64",
             "#define CEILING(n, ceiling) ((n) > (ceiling) ? (ceiling) : (n))",
             "#define PIN(n, floor, ceiling) ((n) < (floor) ? (floor) : CEILING((n), (ceiling)))"]
@@ -411,7 +411,7 @@ def test_adpcm_step_tables_are_the_retail_games():
 # the step tables outside the retail game's, and their adjustment tables
 ADPCM_TABLES = [(CONTENT_AUDIO, "content_ima_steps", "content_ima_changes")] if CONTENT_AUDIO.exists() else [
     (SRC / "dsound_sdl.c", "ima_step_table", "ima_index_table"),
-    (GAME / "mcc_audio.c", "mcc_ima_steps", "mcc_ima_changes"),
+    (ROOT / "port/common/mcc/game/mcc_audio.c", "mcc_ima_steps", "mcc_ima_changes"),
 ]
 
 

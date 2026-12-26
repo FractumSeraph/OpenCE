@@ -98,7 +98,7 @@ symbols in this file:
 
 /* ---------- headers */
 
-#include "mcc_hud_draw.h" /* port: port/linux/game/mcc_hud_draw.c */
+#include "mcc_hud_draw.h" /* port: port/common/mcc/game/mcc_hud_draw.c */
 #include "cseries/cseries.h"
 #include "cseries/errors.h"
 #include "game_state.h"
@@ -128,7 +128,7 @@ symbols in this file:
 #include "cseries/errors.h"
 #endif
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
-#include "mcc_campaign.h" /* port: port/linux/game/mcc_campaign.c */
+#include "mcc_campaign.h" /* port: port/common/mcc/game/mcc_campaign.c */
 
 /* ---------- constants */
 

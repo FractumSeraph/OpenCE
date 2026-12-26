@@ -1,5 +1,5 @@
 """A joining client's MCC base resources are picked by the host's SHA-256
-(port/linux/game/mcc_resources.c, mcc_resources_candidates and
+(port/common/mcc/game/mcc_resources.c, mcc_resources_candidates and
 mcc_resources_fingerprint_match; mcc_package.c's base sets). From chester's
 GulchCE fix.
 
@@ -21,8 +21,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGE_C = ROOT / "port/linux/game/mcc_package.c"
-RESOURCES_C = ROOT / "port/linux/game/mcc_resources.c"
+PACKAGE_C = ROOT / "port/common/mcc/game/mcc_package.c"
+RESOURCES_C = ROOT / "port/common/mcc/game/mcc_resources.c"
 
 
 def function(source, signature):

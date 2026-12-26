@@ -277,14 +277,14 @@ symbols in this file:
 #include "scenario/scenario.h"
 #include "structures/structure_bsp_definitions.h"
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
-#include "mcc_seats.h" /* port: port/linux/game/mcc_seats.c */
-#include "opensauce_units.h" /* port: port/linux/game/opensauce_units.c */
+#include "mcc_seats.h" /* port: port/common/mcc/game/mcc_seats.c */
+#include "opensauce_units.h" /* port: port/common/modes/opensauce/game/opensauce_units.c */
 #include "mcc_script_effects.h" /* port: MCC campaign effects and host-owned possession */
 #include "mcc_movement.h" /* port: MCC weapon-authored movement penalties */
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_player.h" /* port: port/linux/game/stubbs_player.c */
 #include "halo_perf_log.h" /* port: console.perf_log */
-#include "opensauce.h" /* port: port/linux/game/opensauce_map.c */
+#include "opensauce.h" /* port: port/common/modes/opensauce/game/opensauce_map.c */
 #include "shadowrun_abilities.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
 #include "shadowrun_grapple.h" /* port: port/common/modes/shadowrun/game/shadowrun_grapple.c */
 
@@ -1842,6 +1842,7 @@ static void biped_vehicle_speech(
 	return;
 }
 
+HALO2(boolean h2_spec_late_jump(long biped_index);)
 static boolean biped_jump(
 	long biped_index)
 {
@@ -1849,7 +1850,7 @@ static boolean biped_jump(
 	struct biped_definition *definition = biped_definition_get(biped->definition_index);
 	boolean jumped = FALSE;
 
-	if (!TEST_FLAG(biped->biped.flags, _biped_airborne_bit) &&
+	if ((!TEST_FLAG(biped->biped.flags, _biped_airborne_bit) HALO2(|| h2_spec_late_jump(biped_index))) &&
 		biped->biped.landing!=1)
 	{
 		long actor_index;
@@ -2288,10 +2289,11 @@ static void biped_update_jumping(
 	struct biped_datum *biped = biped_get(biped_index);
 
 	biped_definition_get(biped->definition_index);
-	if (!TEST_FLAG(biped->biped.flags, _biped_airborne_bit) &&
+	/* (port: on a Halo 2 level a player just off a ledge may still jump - h2_spec_play.c) */
+	if ((!TEST_FLAG(biped->biped.flags, _biped_airborne_bit) HALO2(|| h2_spec_late_jump(biped_index))) &&
 		biped->biped.landing != 1)
 	{
-		if (biped->biped.jump_recovery_timer < SCHAR_MAX)
+		if (biped->biped.jump_recovery_timer < SCHAR_MAX && !TEST_FLAG(biped->biped.flags, _biped_airborne_bit))
 			++biped->biped.jump_recovery_timer;
 
 		if (TEST_FLAG(biped->unit.control_flags, _unit_control_jump_bit) &&
@@ -4483,7 +4485,7 @@ boolean biped_update(
 
 		/* port: OpenSauce lets bipeds have seats: on an OpenSauce map a
 		biped's rider is updated as a vehicle's, as OpenSauce has it
-		(port/linux/game/opensauce_units.c) */
+		(port/common/modes/opensauce/game/opensauce_units.c) */
 		if (parent->object.type==_object_type_vehicle || opensauce_units_rides_biped(biped_index))
 		{
 			struct unit_datum *vehicle = parent->object.type==_object_type_vehicle ?
@@ -4722,7 +4724,7 @@ boolean biped_update(
 	}
 
 	/* port: a seated player's melee from a seat that allows it, OpenSauce's
-	(only on an OpenSauce map: port/linux/game/opensauce_units.c) */
+	(only on an OpenSauce map: port/common/modes/opensauce/game/opensauce_units.c) */
 	if (!biped_replaying)
 		opensauce_units_biped_seated_melee(biped_index);
 

@@ -1,7 +1,7 @@
 /*
 MENU_TEXT_FIT_TEST.C
 
-Tests of the menus' text fit (port/linux/src/menu_text_fit.c): a map list
+Tests of the menus' text fit (port/common/ui/host/menu_text_fit.c): a map list
 card's name cut with "..." where a word is wider than the card, never
 clipped mid-word. Built and run by tools/test_menu_text_fit.py; exits
 nonzero on a failure.

@@ -1,4 +1,4 @@
-"""Runs the C tests of the menus' text fit (port/linux/src/menu_text_fit.c),
+"""Runs the C tests of the menus' text fit (port/common/ui/host/menu_text_fit.c),
 with the build machine's C compiler: a map card's name wider than the card
 is cut with "..." where it stops fitting, never clipped mid-word
 ("TRUTH AND RECONCILIATIO", "coldsnap_20th_"). The unit has no game
@@ -21,7 +21,7 @@ def test_menu_text_fit(tmp_path):
     build = subprocess.run(
         [cc, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O1",
          str(ROOT / "port" / "linux" / "tests" / "menu_text_fit_test.c"),
-         str(ROOT / "port" / "linux" / "src" / "menu_text_fit.c"),
+         str(ROOT / "port" / "common" / "ui" / "host" / "menu_text_fit.c"),
          "-o", str(binary)],
         capture_output=True, text=True,
     )

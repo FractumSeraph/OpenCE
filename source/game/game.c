@@ -192,10 +192,10 @@ struct game_options;
 #include "rasterizer/common/rasterizer_common.h"
 #endif
 #include "units/bipeds.h" /* port: bipeds_riding_latch */
-#include "mcc_loading.h" /* port: port/linux/game/mcc_loading.c */
+#include "mcc_loading.h" /* port: port/common/mcc/game/mcc_loading.c */
 #include "mcc_cache.h" /* port: mcc_level_name */
 #include "network_coop.h" /* port: port/linux/game/network_coop.c */
-#include "mcc_loading.h" /* port: port/linux/game/mcc_loading.c */
+#include "mcc_loading.h" /* port: port/common/mcc/game/mcc_loading.c */
 #ifdef HALO_PROFILE
 #include "profile_console.h" /* port: port/linux/game/profile_console.c */
 #endif
@@ -209,11 +209,11 @@ struct game_options;
 #include "../../port/linux/game/network_rules.h" /* port: the further options' bytes */
 #include <stddef.h>
 #include "lua_scripting.h" /* port: mods' Lua scripts (port/linux/game/lua_scripting.c) */
-#include "ragdolls.h" /* port: display.ragdolls (port/linux/game/ragdolls.c) */
-#include "opensauce_transforms.h" /* port: port/linux/game/opensauce_transforms.c */
-#include "opensauce_units.h" /* port: port/linux/game/opensauce_units.c */
-#include "opensauce_bsp_sets.h" /* port: port/linux/game/opensauce_bsp_sets.c */
-#include "opensauce_scripts.h" /* port: port/linux/game/opensauce_scripts.c */
+#include "ragdolls.h" /* port: display.ragdolls (port/common/modes/ragdolls/game/ragdolls.c) */
+#include "opensauce_transforms.h" /* port: port/common/modes/opensauce/game/opensauce_transforms.c */
+#include "opensauce_units.h" /* port: port/common/modes/opensauce/game/opensauce_units.c */
+#include "opensauce_bsp_sets.h" /* port: port/common/modes/opensauce/game/opensauce_bsp_sets.c */
+#include "opensauce_scripts.h" /* port: port/common/modes/opensauce/game/opensauce_scripts.c */
 #ifdef HALO_CONSOLE_LOAD_TIMING
 #include "map_load_timing.h" /* port: port/console/game/map_load_timing.c */
 #endif
@@ -486,11 +486,11 @@ void game_tick(
 #endif
 	profile_scope(game_tick_recorded_animations_section, recorded_animations_update();)
 	/* port: an OpenSauce map's actor variant transforms step on, before the
-	objects, as OpenSauce's do (port/linux/game/opensauce_transforms.c); any
+	objects, as OpenSauce's do (port/common/modes/opensauce/game/opensauce_transforms.c); any
 	other map, nothing */
 	opensauce_transforms_update();
 	/* port: OpenSauce's seat boarding and mounted states, before the
-	objects, as OpenSauce's (port/linux/game/opensauce_units.c); any other
+	objects, as OpenSauce's (port/common/modes/opensauce/game/opensauce_units.c); any other
 	map, nothing */
 	opensauce_units_update();
 	HALO_PERF_BEGIN(_halo_perf_tick_objects);
@@ -851,7 +851,7 @@ void game_initialize_for_new_map(
 	game_state_initialize_for_new_map();
 	/* port: an OpenSauce map's scripts' runtime values and its BSPs' sets
 	start over with each new game of it, as OpenSauce's do, before the
-	scenario loads a BSP or the scripts run (port/linux/game/opensauce_scripts.c,
+	scenario loads a BSP or the scripts run (port/common/modes/opensauce/game/opensauce_scripts.c,
 	opensauce_bsp_sets.c); nothing for any other map */
 	opensauce_scripts_initialize_for_new_map();
 	opensauce_bsp_sets_initialize_for_new_map();
@@ -878,7 +878,7 @@ void game_initialize_for_new_map(
 	render_interpolation_reset(); HALO2(/* port: the last map's physics props let go (ragdolls_props.c) */ ragdolls_props_reset();)
 #ifdef HALO_PORT_RAGDOLLS
 	/* port: the last map's ragdolls let go, and its level's mesh
-	(port/linux/game/ragdolls.c) */
+	(port/common/modes/ragdolls/game/ragdolls.c) */
 	ragdolls_new_map();
 #endif
 	render_initialize_for_new_map();

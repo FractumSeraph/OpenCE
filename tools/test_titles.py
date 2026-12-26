@@ -99,6 +99,7 @@ STAND_INS = {
     "stubbs_mode.h": "boolean stubbs_mode_active(void);\n",
     "shadowrun_mode.h": "boolean shadowrun_mode_active(void);\n",
     "delta.h": "enum { _delta_capability_shadowrun = 31 };\n",
+    "halo_map_families.h": "short map_family_from_wire_name(char const *wire, char *map, long size);\n",
 }
 
 MODES_PROGRAM = r"""
@@ -116,6 +117,8 @@ int halo3odst_mode_active(void) { return !strcmp(mode, "odst"); }
 int halo2_mode_title_of_map(char const *map_name) { return !strcmp(map_name, "zanzibar") ? 2 : 0; }
 int stubbs_mode_active(void) { return !strcmp(mode, "stubbs"); }
 int shadowrun_mode_active(void) { return !strcmp(mode, "s"); }
+/* (its maps' names as they are: tools/test_halo2_mp_join_titles.py reads the protocol's) */
+short map_family_from_wire_name(char const *wire, char *map, long size) { snprintf(map, (size_t)size, "%s", wire); return 0; }
 
 int main(int count, char **arguments)
 {
@@ -356,7 +359,7 @@ def test_back_prompt_names_the_title_it_restarts_in():
     assert "launcher_title_return_name(back, sizeof(back));" in ask
     assert '"Fractum Halo restarts in %s."' in ask
     assert "Chupathingy restarts in Halo: Combat Evolved." not in ask
-    launcher = (ROOT / "port/linux/src/launcher.c").read_text(encoding="utf-8")
+    launcher = (ROOT / "port/common/ui/host/launcher.c").read_text(encoding="utf-8")
     name = launcher[launcher.index("void launcher_title_return_name("):]
     name = name[:name.index("\n}\n")]
     assert 'getenv("HALO_TITLE_RETURN")' in name

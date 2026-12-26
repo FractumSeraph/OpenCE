@@ -185,7 +185,7 @@ struct encounter_definition {
         "{(void)old_base;(void)new_base;(void)size;rebases++;}\n") + funcs
     data_source = (ROOT / "source/memory/data.c").read_text()
     objects = (ROOT / "source/objects/objects.c").read_text()
-    grenades = (ROOT / "port/linux/game/mcc_grenades.c").read_text()
+    grenades = (ROOT / "port/common/mcc/game/mcc_grenades.c").read_text()
     real_units = "\n".join((function(native, "game_state_image_pointer"),
         function(native, "game_state_image_data_valid").replace("game_state_image_data_valid", "checkpoint_native_data_valid"),
         function(data_source, "datum_try_and_get"),
@@ -246,7 +246,7 @@ static struct data_array *hs_global_data;
 static short hs_external_global_count;
 struct test_scenario {struct {long count;} hs_globals;};
 static struct test_scenario *global_scenario_get(void) {static struct test_scenario scenario;return &scenario;}
-''' + '#include "' + (ROOT / "port/linux/game/mcc_checkpoint.c").as_posix() + '"\n' + r'''
+''' + '#include "' + (ROOT / "port/common/mcc/game/mcc_checkpoint.c").as_posix() + '"\n' + r'''
 boolean mcc_cache_tags_loaded(void) {return loaded;}
 int mcc_script_threads_capture(void) {return 1;}
 int mcc_script_threads_validate(void const *a,void const *b,unsigned long c,unsigned long d)

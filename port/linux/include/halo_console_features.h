@@ -45,7 +45,7 @@ HALO_CONSOLE_WIDGET_POOL_SIZE
 	(port/assets/menus), which have many more widgets (source/interface/
 	ui_widget.c; console.widget_pool_log logs what the menus use)
 HALO_CONSOLE_MAP_LIST_ROWS
-	the rows of the menus' map list (port/linux/game/ui_map_list.c): the
+	the rows of the menus' map list (port/common/ui/game/ui_map_list.c): the
 	original Xbox's 128, every other console's 256; the desktop builds and
 	Android leave it undefined and hold 2560, room for a large Custom
 	Edition folder beside the whole MCC catalog. A row's map name, names
@@ -64,7 +64,7 @@ HALO_CONSOLE_MAP_SWAP_CACHE
 	does not match its map, the swap code's version or its own hash is not
 	used, and the map is read and swapped as without it
 HALO_CONSOLE_NO_GUIDE
-	no Guide (port/linux/game/guide.c, over any screen) and no presence
+	no Guide (port/common/ui/game/guide.c, over any screen) and no presence
 	sent to the site (browser.c, network.share_presence), their settings
 	left out of config.toml: every console for now, until the Guide is
 	sized to each one's memory and input
@@ -372,7 +372,7 @@ HALO_CONSOLE_MENU_PLATFORM
 	a console that shows the Chupathingy menus without the desktop's
 	extras: the menus' elements marked platform="console", or with this
 	console's own name ("x360", "wiiu"), in place of the desktop's
-	(port/linux/src/menu_files.c; tools/port_settings.py packs the settings
+	(port/common/ui/host/menu_files.c; tools/port_settings.py packs the settings
 	rows the consoles show), and the menus' button prompts drawn with
 	ui.map's own pictures where no overlay draws them
 	(chupathingy/prompts.xml)
@@ -499,7 +499,7 @@ HALO_CONSOLE_NO_CE_GEARBOX_MAPS
 HALO_CONSOLE_NO_HALOMD_MAPS
 	a console that plays Custom Edition maps but not HaloMD's, named in
 	the message a HaloMD map gets ("the Xbox"): the menus' map list leaves
-	maps_md out (port/linux/game/ui_map_list.c), and a game on a HaloMD
+	maps_md out (port/common/ui/game/ui_map_list.c), and a game on a HaloMD
 	map says it can't be played here rather than that the map is missing
 	(source/cache/cache_files.c)
 HALO_CONSOLE_NO_LOADING_PICTURE
@@ -516,7 +516,7 @@ HALO_CONSOLE_NO_TITLE_CHOICE
 	titles_cyborg and the menus' ce/port_cyborg, about 2.5 MB of pictures):
 	every console, for its memory; the desktop builds and the phones have
 	both (HALO_TITLE_CHOICE), and display.title_font = "halo", the titles
-	made from the player's own ui.map (port/linux/src/title_tool.c)
+	made from the player's own ui.map (port/common/ui/host/title_tool.c)
 HALO_CONSOLE_ANAMORPHIC_SCREEN
 	a console that draws 640x480 and can show it on a 16:9 television,
 	which stretches the picture to fit (display.widescreen). The port says
@@ -820,7 +820,7 @@ d3d8_gl.c) */
 #endif
 #endif
 
-/* the Guide (port/linux/game/guide.c, port/linux/src/social.c) and the
+/* the Guide (port/common/ui/game/guide.c, port/linux/src/social.c) and the
 presence it tells the site (browser.c): desktop and Android first; each
 console gets them sized to its limits later */
 #if (defined(HALO_CONSOLE) || defined(HALO_SWITCH_CONSOLE) || defined(HALO_WIIU_CONSOLE) || \

@@ -265,7 +265,7 @@ the null renderer) */
 int ui_overlay_available(void);
 
 /* ---------- the Guide's look (ui_overlay_style.c), shared by the screens
-drawn in it: the Guide (port/linux/game/guide.c) and the setup launcher
+drawn in it: the Guide (port/common/ui/game/guide.c) and the setup launcher
 (launcher.c). The Chupathingy menus' blues over the Xbox menus' plasma:
 translucent panels and rows, a glow on the selected row and the edges. In
 the menus' 640x480, as everything here */

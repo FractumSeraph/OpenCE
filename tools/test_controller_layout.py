@@ -118,7 +118,7 @@ def check_tables():
 		unit.index("};", unit.index("action_titles["))])))
 	sys.path.insert(0, str(ROOT / "tools"))
 	import port_settings
-	for path in ("port/linux/game/menu_functions.c", "port/linux/game/controls_screen.c"):
+	for path in ("port/linux/game/menu_functions.c", "port/common/ui/game/controls_screen.c"):
 		source = (ROOT / path).read_text()
 		start = source.index("button_row_actions[BUTTON_ROWS] =")
 		rows = re.findall(r"CONTROLLER_ACTION_\w+", source[start:source.index("};", start)])

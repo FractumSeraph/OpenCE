@@ -15,9 +15,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "port" / "linux" / "game"
 RULES_C = GAME / "conduct_rules.c"
-CONDUCT_C = ROOT / "port" / "linux" / "host" / "server_conduct.c"
-CONFIG_C = ROOT / "port" / "linux" / "host" / "server_config.c"
-DEDICATED_C = ROOT / "port" / "linux" / "host" / "dedicated.c"
+CONDUCT_C = ROOT / "port" / "common" / "server" / "host" / "server_conduct.c"
+CONFIG_C = ROOT / "port" / "common" / "server" / "host" / "server_config.c"
+DEDICATED_C = ROOT / "port" / "common" / "server" / "host" / "dedicated.c"
 DISTRIBUTED_C = GAME / "network_distributed.c"
 SETTINGS_MD = ROOT / "server" / "docs" / "settings.md"
 

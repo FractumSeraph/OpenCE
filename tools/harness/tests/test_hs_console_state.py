@@ -36,7 +36,7 @@ def console_state_tool(tmp_path_factory, request):
     data = configured(read("source/memory/data.c"))
     data_h = configured(read("source/memory/data.h"))
     syntax = read("source/hs/hs_scenario_definitions.h")
-    checkpoint = read("port/linux/game/mcc_checkpoint.c")
+    checkpoint = read("port/common/mcc/game/mcc_checkpoint.c")
     compiler = read("source/hs/hs_compile.c")
     hs = read("source/hs/hs.c")
     # (port, this fork: the thread stack's size first, which its structure uses)
@@ -79,7 +79,7 @@ def console_state_tool(tmp_path_factory, request):
         ("hs_syntax_try_get", "hs_syntax_node_check", "hs_console_syntax_node_valid"))
     compile_code = "\n".join(function(compiler, name) for name in
         ("hs_parse_string", "hs_compile_initialize", "hs_compile_dispose", "hs_compile_expression"))
-    mcc_calls = "\n".join(function(read("port/linux/game/mcc_scripts.c"), name) for name in
+    mcc_calls = "\n".join(function(read("port/common/mcc/game/mcc_scripts.c"), name) for name in
         ("mcc_script_call_arguments_valid", "mcc_script_call_valid"))
     # hs_can_cast only checks these function pointers for presence. Keep the
     # real table's shape and NULL entries without linking conversion effects.
@@ -88,7 +88,7 @@ def console_state_tool(tmp_path_factory, request):
     cast_table = cast_table[:start] + re.sub(r"\b(?:hs_|object_list_)\w+\b",
         "test_cast_available", cast_table[start:])
     casts = declaration(hs, "hs_object_type_masks") + "\n" + cast_table
-    casts += "\n" + "\n".join(function(read("port/linux/game/mcc_scripts.c"), name)
+    casts += "\n" + "\n".join(function(read("port/common/mcc/game/mcc_scripts.c"), name)
         for name in ("mcc_script_ai_cast", "mcc_script_can_cast"))
     casts += "\n" + "\n".join(function(runtime, name)
         for name in ("hs_object_type_can_cast", "hs_can_cast"))
