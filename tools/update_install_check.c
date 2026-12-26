@@ -40,6 +40,7 @@ uses of it is here) */
 
 #include "build_identity.h"
 #include "packaged_install.h"
+#include "network_gate.h"
 
 #include <signal.h>
 #include <stdarg.h>
@@ -165,6 +166,18 @@ int config_boolean(const char *name)
 		return !online || strcmp(online, "0");
 	}
 	return !strcmp(name, "update.auto");
+}
+
+/* (posix_browser.c's gate, network_gate.h: this test's servers are on this
+computer, which internet play off does not close) */
+int network_online_allowed(void)
+{
+	return config_boolean("network.online");
+}
+
+int network_request_allowed(const char *url)
+{
+	return network_online_allowed() || !strncmp(url, "https://localhost", 17) || !strncmp(url, "http://127.0.0.1", 16);
 }
 
 double config_real(const char *name)
