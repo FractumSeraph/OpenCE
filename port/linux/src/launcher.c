@@ -1584,6 +1584,24 @@ a mode that is no title's); when its folder is here but what is in it
 isn't the pick's files, or not all of them, what was found there
 (halo2_files_none_why) */
 static unsigned long long title_download_size(const struct launcher_title *title);
+
+/* (the fork) one row stands for a game's sets: with none here, the one the
+site lists to download, else the row's own */
+static const struct launcher_title *title_download_pick(const struct launcher_title *title)
+{
+	size_t index;
+
+	if (!title || title_download_size(title))
+		return title;
+	for (index = 0; index < sizeof(launcher_titles) / sizeof(*launcher_titles); index++)
+	{
+		if (launcher_titles[index].delta_title == title->delta_title && launcher_titles[index].set &&
+			title_download_size(&launcher_titles[index]))
+			return &launcher_titles[index];
+	}
+	return title;
+}
+
 static void title_none_help(const char *id, char *help, size_t size)
 {
 	const struct launcher_title *title = launcher_title_find(id);
@@ -1596,9 +1614,12 @@ static void title_none_help(const char *id, char *help, size_t size)
 	if (!strncmp(why, "Looked in ", 10))
 		snprintf(help, size, "%s It needs the %s folder's files.", why, title->files);
 	else
+	{
+		title = title_download_pick(title);
 		snprintf(help, size, "Put the %s folder's files in %s, beside " GAME_ASSETS_HALO ".%s", title->files,
 			title->set_folder, title_download_size(title) ? " Or download them in MAPS." :
 			strcmp(title->set, HALO2_FILES_SET_MCC) ? " Or add your disc image in MAPS, or your MCC files." : "");
+	}
 }
 
 /* the pick by its set each game's row plays this run, where one was named
@@ -6078,7 +6099,7 @@ static void act(const struct row *row)
 			enter_screen(_screen_maps);
 #ifdef HALO_HALO2
 			const struct launcher_title *title = !strcmp(launcher.modes[row->argument].id, launcher_odst.id) ? &launcher_odst :
-				launcher_title_find(launcher.modes[row->argument].id);
+				title_download_pick(launcher_title_find(launcher.modes[row->argument].id));
 
 			if (title && title_download_size(title))
 				set_status(COLOR_AMBER, "Download %s below, or put your own files in %s.", title->title, title->set_folder);
