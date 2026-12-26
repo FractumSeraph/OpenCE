@@ -44,7 +44,10 @@ def test_console_claims(tmp_path):
                      "\t\ttext[index * 2 + 1] = digits[bytes[index] & 15];\n"
                      "\t}\n"
                      "\ttext[size * 2] = 0;\n"
-                     "}\n")
+                     "}\n"
+                     # (posix_browser.c's: internet play is on here, network_gate.h)
+                     "int network_online_allowed(void);\n"
+                     "int network_online_allowed(void) { return 1; }\n")
     binary = tmp_path / "console_claims_test"
     monocypher = ROOT / "port" / "third_party" / "monocypher"
     qrcodegen = ROOT / "port" / "third_party" / "qrcodegen"

@@ -299,6 +299,7 @@ def build(cc, kind, directory, rows=False):
 			"modern_lighting.h", "capture.h"):
 			shutil.copy(ROOT / "port/linux/src" / name, source)
 	shutil.copy(ROOT / "port/linux/src/port_config.h", source)
+	shutil.copy(ROOT / "port/linux/src/network_gate.h", source)
 	shutil.copy(ROOT / "port/linux/src/launcher.h", source)
 	shutil.copy(ROOT / "port/linux/src/packaged_install.h", source)
 	shutil.copy(ROOT / "port/linux/src/config_template_repair.h", source)
