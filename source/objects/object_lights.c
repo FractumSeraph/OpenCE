@@ -204,6 +204,7 @@ void shield_glow_update(void); /* port: port/linux/game/shield_glow.c */
 #include "items/weapon_export_function_mode.h"
 #include "units/unit_definitions.h"
 #endif
+#include "shield_look.h" /* port: port/linux/game/shield_look.c */
 
 /* port: port/linux/src (halo.log) */
 void platform_log(const char *format, ...);
@@ -212,7 +213,6 @@ void platform_log(const char *format, ...);
 static long light_port_glow_definition;
 
 #include "overshield_effect.h" /* port: port/linux/game/overshield_effect.c */
-#include "shield_look.h" /* port: port/linux/game/shield_look.c */
 
 /* ---------- constants */
 

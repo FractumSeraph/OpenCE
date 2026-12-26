@@ -103,7 +103,6 @@ symbols in this file:
 
 #include "cseries.h"
 #include "damage.h"
-#include "game_modes.h" /* port: port/linux/game/game_modes.c */
 #include "ai/ai.h"
 #include "cseries/errors.h"
 #include "effects/effects.h"
@@ -1214,17 +1213,22 @@ static void object_damage_aftermath(
 
 			game_stats_kill_damage(damage->definition_index);
 #endif
-			/* port: whether it is a melee's (Gun Game's demotion: game_modes.c) */
-			game_modes_kill_by_melee(damage_effect->damage.category == _damage_category_melee);
+#ifdef HALO_GAME_MODES
+			/* port: (and its category, for the game modes layer's kill
+			rules: game_modes.c) */
+			game_mode_kill_damage(damage_effect->damage.category);
+#endif
 			game_statistics_record_kill(
 				object_index,
 				damage->owner_player_index,
 				damage->owner_object_index,
 				damage->owner_team_index);
+#ifdef HALO_GAME_MODES
+			game_mode_kill_damage(NONE);
+#endif
 #ifdef HALO_PORT_GAME_REPORTS
 			game_stats_kill_damage(NONE);
 #endif
-			game_modes_kill_by_melee(FALSE);
 		}
 	}
 	else if (game_engine_can_score())
@@ -1388,7 +1392,7 @@ static void object_damage_body(
 	{
 		boolean headshots = TEST_FLAG(damage_definition->flags, _damage_can_cause_headshots_bit);
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_GAME_MODES
 		/* port: SWAT (game_modes.c, the host's rule): a shot (bullet,
 		sniper, plasma, needle or shotgun damage; not melee, not an
 		explosion) on a player's biped's head kills, as if the damage could
@@ -1407,14 +1411,7 @@ static void object_damage_body(
 #endif
 		if (damage_amount > 0.f && TEST_FLAG(damage_material->flags, _damage_material_head_bit))
 		{
-			/* port: SWAT's headshots, a shot of any weapon's (game_modes.c) */
-			if (headshots ||
-				game_modes_headshot_kills(object_index,
-					damage_definition->category == _damage_category_bullet ||
-					damage_definition->category == _damage_category_sniper ||
-					damage_definition->category == _damage_category_plasma ||
-					damage_definition->category == _damage_category_needle ||
-					damage_definition->category == _damage_category_shotgun))
+			if (headshots)
 			{
 				if (game_engine_running() ||
 					object->object.type != _object_type_biped ||
@@ -1729,6 +1726,13 @@ void object_cause_damage(
 		total_damage *= game_engine_get_damage_multiplier(
 			get_player_index_from_object_or_parents(damage->owner_object_index),
 			get_player_index_from_object_or_parents(object_index));
+#ifdef HALO_GAME_MODES
+		/* port: a mode's scale of a melee blow (Infection's zombie with its
+		skull: game_modes.c), the host's own */
+		if (damage_definition->category == _damage_category_melee)
+			total_damage *= game_mode_melee_damage_multiplier(
+				get_player_index_from_object_or_parents(damage->owner_object_index));
+#endif
 #if HALO_MPBOTS
 		/* port: the multiplayer bots (port/linux/game/mpbots.c): a bot's damage
 		to an enemy player and a player's to an enemy bot scaled by the bots'

@@ -569,7 +569,7 @@ WINDOWS_SERVERS = {"server-windows": "x86", "server-windows64": "x64"}
 
 def server_dist(platform: str, config: str, outputs: list) -> int:
     """dist/chupathingyce-server-linux-<arch>[-debug]: the server, its
-    README, its playlists, its blocked names list, its license and the notices
+    README and docs, its playlists, its blocked names list, its license and the notices
     its parts' licenses ask for. A Windows one,
     dist/chupathingyce-server-windows-<arch>[-debug], also has start-server.bat
     and its own README.txt (server/windows), the guide (server/docs/windows.md),
@@ -609,8 +609,18 @@ def server_dist(platform: str, config: str, outputs: list) -> int:
             # build ships it
             strip_debug(dist / Path(output).name)
         shutil.copy2(ROOT / "server/README.md", dist / "README.md")
+        # (the settings a host changes, in one file to run: as Windows'
+        # start-server.bat)
+        shutil.copy2(ROOT / "server/linux/start-server.sh", dist / "start-server.sh")
+        (dist / "start-server.sh").chmod(0o755)
     for playlist in sorted((ROOT / "server/playlists").glob("*.txt")):
         shutil.copy2(playlist, dist / "playlists")
+    # the docs the README links to (the example custom game type a playlist
+    # above plays is not a file here: admin/ is the host's, and the server
+    # writes it there at its first start, server_admin_first_start)
+    (dist / "docs").mkdir()
+    for page in sorted((ROOT / "server/docs").glob("*.md")):
+        shutil.copy2(page, dist / "docs")
     # (sv_name_filter's list, read from the data folder)
     shutil.copy2(ROOT / "port/linux/host/blocked_names.txt", dist / "blocked_names.txt")
     # port (this fork): the maps' torrent index beside the program, as the

@@ -6,24 +6,13 @@ Headhunter, a mode of King of the Hill, and Hardcore, rules over any game
 engine's. Which a gametype plays is in its PC options (game_engine.h's
 struct game_variant_options, from mode on), which a saved gametype keeps
 (playlist_profile.c), the network game carries to every machine
-(network_game_manager.h) and the game plays by (game_variant_options_get).
+(network_game_manager.h) and the game plays by. Here are the built-in
+gametypes, the options' ranges and the kinds' names.
 
-- SWAT: no shields, and a shot to the head of any weapon kills (damage.c).
-  Its built-in gametype starts everyone with a pistol and an assault rifle,
-  with no weapons on the map, no grenades and no motion sensor.
-- Infection (infection.c): on teams. Humans are red, zombies blue; the host
-  chooses the first zombies after a countdown, a human killed joins them, and
-  the zombies win when no human is left, the humans when the time runs out.
-- Gun Game (gun_game.c): free for all. Each kill gives the killer the next
-  weapon of a list; a kill with the last wins.
-- Headhunter: free for all or on teams. A player killed drops skulls, which
-  those who walk over them carry to a hill to score; its hill moves each
-  minute. This fork plays ChupathingyCE's (port/linux/game/headhunter.c,
-  hooked into game_engine_king.c, one hill): this mode byte turns it on
-  (game.c's game_mode_options_from_variant_options), and OpenCE's two hills
-  at once are not hosted.
-- Hardcore: no motion sensor, no aim assist, and a kill restores the
-  killer's health and shields.
+The game itself is played by ChupathingyCE's game modes layer
+(source/game/game_modes.c, docs/modes.md), written to OpenCE's rules, since
+2026-12-26; game.c's game_mode_options_from_variant_options gives it the
+gametype's options.
 
 The built-in gametypes (game_modes_gametype) are written with the Xbox's
 default ones, after them, and the Select Gametype screen lists them in a bank
@@ -31,18 +20,10 @@ of their own (menu_functions.c's OPENCE).
 */
 
 #include "cseries.h"
-#include "game/game.h"
 #include "game/game_engine.h"
 #include "game/game_engine_playlist.h"
-#include "game/players.h"
-#include "networking/network_game_globals.h"
-#include "objects/objects.h"
 #include "text/unicode.h"
-#include "units/units.h"
 #include "game_modes.h"
-#include "gun_game.h"
-#include "headhunter.h"
-#include "infection.h"
 
 #include <string.h>
 
@@ -112,9 +93,6 @@ static struct
 	{ "headhunter", L"Headhunter", L"Headhunter" },
 	{ "team_headhunter", L"Team Headhunter", L"Team Hunter" },
 };
-
-/* the kill being recorded is a melee's (game_modes_kill_by_melee) */
-static boolean game_modes_melee_kill;
 
 /* ---- the built-in gametypes */
 
@@ -408,120 +386,4 @@ boolean game_modes_variant_is_opence(
 	struct game_variant_options const *options)
 {
 	return options && (options->hardcore || game_modes_variant_mode(variant, options) != _game_mode_none);
-}
-
-/* ---- the game being played */
-
-short game_modes_mode(
-	void)
-{
-	if (!game_engine_running())
-		return _game_mode_none;
-	return game_modes_variant_mode(game_engine_get_variant(), game_variant_options_get());
-}
-
-boolean game_modes_hardcore(
-	void)
-{
-	return game_engine_running() && game_variant_options_get()->hardcore;
-}
-
-struct game_engine *game_modes_engine(
-	struct game_engine *engine)
-{
-	switch (game_modes_mode())
-	{
-	case _game_mode_swat:
-		/* (SWAT is played without shields, whatever its variant's) */
-		SET_FLAG(game_engine_get_variant()->universal_variant.flags, _game_variant_no_shields_bit, TRUE);
-		break;
-	case _game_mode_infection:
-		return infection_engine_get(engine);
-	case _game_mode_gun_game:
-		return gun_game_engine_get(engine);
-	case _game_mode_headhunter:
-		/* (ChupathingyCE's, in King's own engine: headhunter.c) */
-		break;
-	}
-	return engine;
-}
-
-void game_modes_postspawn(
-	long player_index)
-{
-	switch (game_modes_mode())
-	{
-	case _game_mode_infection:
-		infection_postspawn(player_index);
-		break;
-	case _game_mode_gun_game:
-		gun_game_postspawn(player_index);
-		break;
-	}
-}
-
-void game_modes_player_killed(
-	long killing_player_index,
-	long dead_player_index,
-	boolean friendly_fire)
-{
-	struct player_datum *killer;
-	struct unit_datum *unit;
-
-	/* Hardcore: the host restores the killer's health, and their shields
-	unless an overshield has them past full */
-	if (!game_modes_hardcore() || network_game_distributed_client() || friendly_fire ||
-		killing_player_index == NONE || killing_player_index == dead_player_index)
-	{
-		return;
-	}
-	killer = player_try_and_get(killing_player_index);
-	if (!killer || killer->unit_index == NONE)
-		return;
-	unit = unit_try_and_get(killer->unit_index);
-	if (!unit || TEST_FLAG(unit->object.damage_flags, _object_dead_bit))
-		return;
-	unit->object.body_vitality = 1.0f;
-	if (unit->object.maximum_shield_vitality > 0.0f && unit->object.shield_vitality < 1.0f)
-	{
-		unit->object.shield_vitality = 1.0f;
-		SET_FLAG(unit->object.damage_flags, _object_shield_depleted_bit, FALSE);
-		SET_FLAG(unit->object.damage_flags, _object_shield_charging_bit, FALSE);
-	}
-}
-
-void game_modes_kill_by_melee(
-	boolean melee)
-{
-	game_modes_melee_kill = melee;
-}
-
-boolean game_modes_killed_by_melee(
-	void)
-{
-	return game_modes_melee_kill;
-}
-
-boolean game_modes_headshot_kills(
-	long object_index,
-	boolean shot)
-{
-	struct unit_datum *unit;
-
-	if (!shot || game_modes_mode() != _game_mode_swat)
-		return FALSE;
-	unit = (struct unit_datum *)object_try_and_get_and_verify_type(object_index, _object_mask_biped);
-	return unit && unit->unit.player_index != NONE;
-}
-
-boolean game_modes_motion_sensor_hidden(
-	void)
-{
-	return game_modes_hardcore();
-}
-
-boolean game_modes_aim_assist_off(
-	void)
-{
-	return game_modes_hardcore();
 }

@@ -8,7 +8,7 @@ moves them only
 
 - with server.team_switch on;
 - in a game being played (not the postgame) that has teams: not co-op, nor
-  Infection, whose teams are its roles (infection.c);
+  Infection, whose teams are its roles (source/game/game_modes.c);
 - once in server.team_switch_cooldown_seconds, each player;
 - with the gametype's auto team balance on, to a team with fewer players
   than theirs (them counted): the new team is then one player bigger than
@@ -50,7 +50,7 @@ the hooks find none.
 #include "scenario/scenario.h"
 #include "scenario/scenario_definitions.h"
 #include "units/units.h"
-#include "infection.h"
+#include "game/game_modes.h"
 #include "server_team_switch.h"
 #include "../src/port_config.h" /* port: port/linux/src/port_config.c */
 #include "../src/server_log.h" /* port: port/linux/src/server_log.c */
@@ -241,7 +241,7 @@ boolean server_team_switch(
 		snprintf(notice, (size_t)notice_size, "!switch works only in team games");
 		return FALSE;
 	}
-	if (infection_enabled())
+	if (!game_mode_team_change_allowed())
 	{
 		snprintf(notice, (size_t)notice_size, "Infection decides the teams");
 		return FALSE;
@@ -369,7 +369,7 @@ boolean server_team_switch_request(
 		return FALSE;
 	if (!global_scenario || global_scenario->type != _scenario_type_multiplayer ||
 		!game_engine_running() || !game_engine_can_score() || !game_engine_has_teams() ||
-		infection_enabled() || game_variant_options_get()->auto_team_balance)
+		!game_mode_team_change_allowed() || game_variant_options_get()->auto_team_balance)
 	{
 		return FALSE;
 	}

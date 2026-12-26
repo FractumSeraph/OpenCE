@@ -220,7 +220,7 @@ int halo_keyboard_binding_label(int action, int slot, char *shown, unsigned int 
 	return 0;
 }
 
-/* Forge's monitor's keys (port/linux/game/forge.c, which the server builds
+/* Forge's monitor's keys (port/common/modes/forge/game/forge.c, which the server builds
 with the rest of port/linux/game): a server has no keyboard */
 unsigned long halo_forge_keys(void)
 {

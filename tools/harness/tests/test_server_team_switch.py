@@ -57,7 +57,7 @@ NEGATIVE_CONTROLS = {
     "map-keeps-moves": (("csmemset(team_switch_moves, 0, sizeof(team_switch_moves));", ""),
                         "server_team_switch_initialize_for_new_map", "new-map"),
     "no-teams-allowed": (("if (!game_engine_has_teams())", "if (0)"), "server_team_switch", "no-teams"),
-    "infection-allowed": (("if (infection_enabled())", "if (0)"), "server_team_switch", "infection"),
+    "infection-allowed": (("if (!game_mode_team_change_allowed())", "if (0)"), "server_team_switch", "infection"),
     "postgame-allowed": (("if (!game_engine_running() || !game_engine_can_score())", "if (!game_engine_running())"),
                          "server_team_switch", "postgame"),
     "coop-allowed": (("if (!global_scenario || global_scenario->type != _scenario_type_multiplayer)",

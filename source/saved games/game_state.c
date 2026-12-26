@@ -257,7 +257,7 @@ static game_state_after_load_proc after_load_procs[] =
 	/* port: (vehicle_riding.c: also for a revert in the same structure) */
 	bipeds_riding_latch,
 	/* port: Stubbs mode's region rows start again from the objects put back
-	(port/linux/game/stubbs_regions.c) */
+	(port/common/modes/stubbs/game/stubbs_regions.c) */
 	stubbs_regions_forget,
 	/* port: an OpenSauce map's transforms under way end where they stood
 	(port/linux/game/opensauce_transforms.c) */

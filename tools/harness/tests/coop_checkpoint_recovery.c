@@ -277,7 +277,6 @@ static void unit_exit_seat_end(long index) {object_detach(index);unit_get(index)
 static void unit_set_actively_controlled(long index,int active) {(void)index;(void)active;}
 static void player_control_new_unit(short local,long index) {CHECK(local==0,"local controller");control_unit=index;controls_changed++;}
 static void observer_obsolete_position(short local) {CHECK(local==0,"local observer");}
-static void infection_reconcile_player(long index) {(void)index;}
 static void object_set_garbage(long index,int value) {SET_FLAG(object_get(index)->object.flags,_object_garbage_bit,value);}
 static void object_disconnect_from_map(long index) {SET_FLAG(object_get(index)->object.flags,_object_connected_to_map_bit,FALSE);}
 static void object_set_visibility(long index,int visible) {(void)index;(void)visible;}

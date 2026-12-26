@@ -833,8 +833,8 @@ evaluation, as before */
 #include "hs_library_external.h" /* port: (hs_object_create, below) */
 /* port: (in every build: hs_cast asks Stubbs mode for a name placed on
 demand, and a console's header gives the empty one) */
-#include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
-#include "stubbs_functions.h" /* port: port/linux/game/stubbs_functions.c */
+#include "stubbs_mode.h" /* port: port/common/modes/stubbs/game/stubbs_mode.c */
+#include "stubbs_functions.h" /* port: port/common/modes/stubbs/game/stubbs_functions.c */
 #include "hs_console_state.inl" /* port: port/linux/game/hs_console_state.inl */
 #include "opensauce_scripts.h" /* port: port/linux/game/opensauce_scripts.c */
 
@@ -1548,7 +1548,7 @@ void hs_runtime_update(
 #endif
 #ifndef HALO_CONSOLE_NO_FORGE
 			/* port: a campaign mission's scripts, off in a Forge game on it
-			(port/linux/game/forge_ai.inc), which places its own AI */
+			(port/common/modes/forge/game/forge_ai.inc), which places its own AI */
 			if (thread->type==_hs_thread_type_script && forge_mission_off())
 				continue;
 #endif
@@ -2302,7 +2302,7 @@ long hs_cast(
 			demand (a10's spare zombies for the whistle lesson, placed
 			"not automatically" and handed straight to ai_attach): such a
 			unit is created as its name is first used (Stubbs mode only:
-			port/linux/game/stubbs_functions.c) */
+			port/common/modes/stubbs/game/stubbs_functions.c) */
 			if (object_index == NONE && desired_type == _hs_type_unit && stubbs_mode_active() &&
 				stubbs_functions_name_placed_on_demand((short)value))
 			{

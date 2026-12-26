@@ -7,9 +7,9 @@ Host-replicated policies sent reliably to every client on ready and on change:
 - shield effects (_distributed_message_shield_effects, 91): stock, glow,
   light_show, overshield combinations, or "players" (each player's own); online
   co-op always uses each player's own;
-- permission to use a local shield look (_distributed_message_shield_look,
-  113), independent of glow and overshield (sent here; a client hears it in
-  source/networking/opence_wire_game.c);
+- (the permission to use a local shield look, message 113, is sent by
+  network_distributed.c's distributed_tell_shield_look and heard in
+  source/networking/opence_wire_game.c;)
 - permission to show the kill feed (_distributed_message_kill_feed, 114): a
   client whose host has not said, an older build's, goes by its own setting;
 - vehicle riding map choice & latched values (_distributed_message_vehicle_riding_map,
@@ -46,8 +46,6 @@ static boolean client_blocks_mouse = TRUE;
 
 static short client_shield_effects = _shield_effects_stock;
 static short sent_shield_effects = NONE;
-
-static short sent_shield_look = NONE;
 
 static boolean client_allows_kill_feed = TRUE;
 static short sent_kill_feed = NONE;
@@ -149,7 +147,6 @@ void network_host_policy_reset(void)
 	client_blocks_mouse = TRUE;
 	client_shield_effects = _shield_effects_stock;
 	sent_shield_effects = NONE;
-	sent_shield_look = NONE;
 	client_allows_kill_feed = TRUE;
 	sent_kill_feed = NONE;
 	vehicle_riding_map_received(NONE);
@@ -182,22 +179,9 @@ short network_shield_effects(void)
 
 boolean network_shield_look_allowed(void)
 {
-	if (network_coop_active())
-		return TRUE;
-	if (game_connection() == _game_connection_network_server)
-	{
-		static unsigned long read_at = (unsigned long)-1;
-		static boolean allowed;
-		unsigned long changes = config_changes();
-
-		if (read_at != changes)
-		{
-			read_at = changes;
-			allowed = config_boolean("network.allow_shield_look") != 0;
-		}
-		return allowed;
-	}
-	/* (a client's: as its host's message 113 said, FALSE until heard) */
+	/* (the host's own setting, or what message 113 said, FALSE until heard;
+	TRUE in online co-op and in a game of this machine's own:
+	source/networking/opence_wire_game.c) */
 	return opence_wire_shield_look_allowed() != 0;
 }
 
@@ -221,7 +205,6 @@ void network_host_policy_send(long machine_index)
 	and on a change, with network_rules.c's layout: sent here too it would
 	go twice) */
 	host_policy_send_word(machine_index, _distributed_message_shield_effects, (word)host_shield_effects());
-	host_policy_send_word(machine_index, _distributed_message_shield_look, network_shield_look_allowed());
 	host_policy_send_word(machine_index, _distributed_message_kill_feed, network_kill_feed_allowed());
 	riding_map_fill(&riding);
 	distributed_send_to_machine_reliably(machine_index, &riding,
@@ -239,7 +222,6 @@ void network_host_policy_update(void)
 	}
 	/* (this fork: not the aim assist policy: network_host_policy_send) */
 	host_policy_update_word(&sent_shield_effects, _distributed_message_shield_effects, host_shield_effects());
-	host_policy_update_word(&sent_shield_look, _distributed_message_shield_look, network_shield_look_allowed());
 	host_policy_update_word(&sent_kill_feed, _distributed_message_kill_feed, network_kill_feed_allowed());
 	riding_map_fill(&riding);
 	if (!sent_riding || sent_riding_map != vehicle_riding_map() ||

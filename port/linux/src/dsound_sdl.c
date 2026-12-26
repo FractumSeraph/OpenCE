@@ -2969,16 +2969,22 @@ static void mix_cost_say(void)
 		(double)microseconds * OUTPUT_RATE / 1.0e4 / (double)frames, (double)peak / 10.0, voices, hrtf_voices);
 }
 
+/* one mix at a time: the device's callback and the silent clock's thread
+(silent_clock_thread) hand over as a device closes or opens */
+static pthread_mutex_t mix_running = PTHREAD_MUTEX_INITIALIZER;
+
 /* a mix of at most MIX_PASS_FRAMES (mix) */
 static void mix_chunk(float *output, unsigned long frames)
 {
-	unsigned long started = mix_clock();
+	unsigned long started;
 	struct sdl_stream *stream;
 	DSI3DL2LISTENER properties;
 	BOOL enabled, changed = FALSE;
 	BOOL capturing = capture.on;
 	unsigned long serial = 0;
 
+	pthread_mutex_lock(&mix_running);
+	started = mix_clock();
 	memset(output, 0, frames * output_channels * sizeof(float));
 	memset(reverb.send, 0, frames * sizeof(float));
 	mix_voices_now = mix_hrtf_voices_now = 0;
@@ -3070,6 +3076,7 @@ static void mix_chunk(float *output, unsigned long frames)
 	capture_clip_audio(output, frames, output_channels);
 #endif
 	mix_cost_add(started, frames);
+	pthread_mutex_unlock(&mix_running);
 }
 
 /* frames of output_channels floats of the mix into output (at most
@@ -3124,9 +3131,10 @@ int platform_audio_device_names(char const **names, int maximum)
 #endif
 }
 
-/* the device it plays on (audio.output_device), and when it was looked at */
+/* the device it plays on (audio.output_device), and the sound it is given */
 static char audio_device_name[PLATFORM_AUDIO_DEVICE_NAME_SIZE];
-static unsigned long audio_device_read_at = (unsigned long)-1;
+static SDL_AudioDeviceID audio_device;
+static SDL_AudioSpec audio_spec;
 
 /* audio.output_device ("default": the system's; none on Android). port (this
 fork): OpenCE's setting, kept over ChupathingyCE's audio.device, which chose
@@ -3224,9 +3232,13 @@ static void *silent_clock_thread(void *parameter)
 	thread_stop.h) */
 	while (!thread_stop_requested())
 	{
-		/* (10 ms, in chunks of MIX_CHUNK_FRAMES at most) */
-		mix(buffer, 240);
-		mix(buffer, 240);
+		/* (stopped while a stream opened later, on another output, plays) */
+		if (!audio_stream)
+		{
+			/* (10 ms, in chunks of MIX_CHUNK_FRAMES at most) */
+			mix(buffer, 240);
+			mix(buffer, 240);
+		}
 		next.tv_nsec += 10000000L;
 		if (next.tv_nsec >= 1000000000L)
 		{
@@ -3260,6 +3272,132 @@ static void audio_silent_clock_start(void)
 		return;
 	audio_silent_clock = TRUE;
 	thread_stop_create("silent audio clock", silent_clock_thread, NULL);
+}
+
+/* the playback device named so (SDL's name for it), else the system's
+default output, which SDL moves to wherever the system's default goes.
+(ChupathingyCE's, on this fork's setting, audio.output_device) */
+static SDL_AudioDeviceID audio_device_listed(char const *name);
+
+static SDL_AudioDeviceID audio_device_named(char const *name)
+{
+	SDL_AudioDeviceID found = audio_device_listed(name);
+
+	if (found == SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK && name && name[0] && strcmp(name, "default"))
+		platform_log("audio: there is no output named \"%s\"; the system's default plays", name);
+	return found;
+}
+
+/* audio_device_named's lookup, saying nothing: the output of that name
+plugged in now, else the system's default */
+static SDL_AudioDeviceID audio_device_listed(char const *name)
+{
+	SDL_AudioDeviceID found = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+	SDL_AudioDeviceID *devices;
+	int count = 0, index;
+
+	if (!name || !name[0] || !strcmp(name, "default"))
+		return found;
+	devices = SDL_GetAudioPlaybackDevices(&count);
+	for (index = 0; devices && index < count; index++)
+	{
+		char const *device_name = SDL_GetAudioDeviceName(devices[index]);
+
+		if (device_name && !strcmp(device_name, name))
+		{
+			found = devices[index];
+			break;
+		}
+	}
+	SDL_free(devices);
+	return found;
+}
+
+/* the stream opened on audio.output_device's output (else the default's); FALSE
+when none opens */
+static BOOL audio_stream_open(void)
+{
+	char const *name = audio_device_setting();
+
+	snprintf(audio_device_name, sizeof(audio_device_name), "%s", name);
+	audio_device = audio_device_named(name);
+	audio_stream = SDL_OpenAudioDeviceStream(audio_device, &audio_spec, audio_callback, NULL);
+	if (!audio_stream && audio_device != SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK)
+	{
+		platform_log("audio: cannot open \"%s\" (%s); the system's default plays", name, SDL_GetError());
+		audio_device = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+		audio_stream = SDL_OpenAudioDeviceStream(audio_device, &audio_spec, audio_callback, NULL);
+	}
+	if (!audio_stream)
+		return FALSE;
+	SDL_ResumeAudioStreamDevice(audio_stream);
+	return TRUE;
+}
+
+/* audio.output_device changed (Settings > Audio): the stream closed (which waits
+out the mixer's callback) and opened on the new one */
+static void audio_device_update(void)
+{
+	char const *name = audio_device_setting();
+
+	if (!audio_stream || !strcmp(name, audio_device_name))
+		return;
+	if (audio_device_named(name) == audio_device)
+	{
+		/* the same output (an unknown name plays on the default) */
+		snprintf(audio_device_name, sizeof(audio_device_name), "%s", name);
+		return;
+	}
+	SDL_DestroyAudioStream(audio_stream);
+	audio_stream = NULL;
+	if (!audio_stream_open())
+	{
+		platform_log("cannot open an audio device (%s); sound is silent", SDL_GetError());
+		audio_silent_clock_start();
+	}
+}
+
+/* (every frame, dsound_sdl_output_device_check) the output looked at again every
+AUDIO_DEVICE_WATCH_MILLISECONDS: with none open (none at the start, or
+none would open on a change), one opened when one can be; on audio.output_device's
+output, a new stream on the system's default once it is unplugged, and
+back on it once it is plugged in again (the system's default SDL moves by
+itself) */
+enum { AUDIO_DEVICE_WATCH_MILLISECONDS = 2000 };
+
+static BOOL audio_sdl_output;
+static SDL_AudioDeviceID audio_device_refused;
+
+static void audio_device_watch(void)
+{
+	static Uint64 checked_at;
+	Uint64 now = SDL_GetTicks();
+	SDL_AudioDeviceID wanted;
+
+	if (!audio_sdl_output || now - checked_at < AUDIO_DEVICE_WATCH_MILLISECONDS)
+		return;
+	checked_at = now;
+	if (!audio_stream)
+	{
+		if (audio_stream_open())
+			platform_log("audio: an output opened; sound plays again");
+		return;
+	}
+	if (!audio_device_name[0] || !strcmp(audio_device_name, "default"))
+		return;
+	wanted = audio_device_listed(audio_device_name);
+	/* (an output that refused to open, audio_stream_open, isn't tried
+	again until it is plugged in again) */
+	if (wanted == audio_device || wanted == audio_device_refused)
+		return;
+	platform_log(wanted == SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK ?
+		"audio: \"%s\" was unplugged; the system's default plays" :
+		"audio: \"%s\" is back; it plays again", audio_device_name);
+	SDL_DestroyAudioStream(audio_stream);
+	audio_stream = NULL;
+	if (!audio_stream_open())
+		platform_log("cannot open an audio device (%s); sound is silent until one opens", SDL_GetError());
+	audio_device_refused = audio_stream && audio_device != wanted ? wanted : 0;
 }
 
 /* whether the output's name says it is headphones (a headset, earbuds),
@@ -3383,7 +3521,6 @@ int console_audio_start(int rate, int channels, void (*mix)(float *output, unsig
 
 static void audio_start(void)
 {
-	SDL_AudioSpec spec;
 	long buffer_frames;
 	char frames[16];
 
@@ -3409,9 +3546,9 @@ static void audio_start(void)
 		snprintf(audio_device_name, sizeof(audio_device_name), "%s", audio_device_setting());
 		output_channels = choose_output_channels(platform_audio_device(FALSE, audio_device_name));
 		platform_log("sound: %s", output_channels == 8 ? "7.1 surround" : output_channels == 6 ? "5.1 surround" : "stereo");
-		spec.format = SDL_AUDIO_F32;
-		spec.channels = (int)output_channels;
-		spec.freq = OUTPUT_RATE;
+		audio_spec.format = SDL_AUDIO_F32;
+		audio_spec.channels = (int)output_channels;
+		audio_spec.freq = OUTPUT_RATE;
 		/* audio.buffer_frames: the device's buffer (port_config.c) */
 		buffer_frames = config_integer("audio.buffer_frames");
 		if (buffer_frames < 64)
@@ -3425,14 +3562,9 @@ static void audio_start(void)
 #if !defined(HALO_BROWSER) && !defined(HALO_WEB)
 		SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, frames);
 #endif
-		audio_device_read_at = config_changes();
-		audio_stream = SDL_OpenAudioDeviceStream(platform_audio_device(FALSE, audio_device_name), &spec,
-			audio_callback, NULL);
-		if (!audio_stream && strcmp(audio_device_name, "default"))
-			audio_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, audio_callback, NULL);
-		if (audio_stream)
+		if (audio_stream_open())
 		{
-			SDL_ResumeAudioStreamDevice(audio_stream);
+			audio_sdl_output = TRUE;
 			return;
 		}
 #ifdef HALO_CONSOLE_AUDIO_OUTPUT
@@ -3445,48 +3577,24 @@ static void audio_start(void)
 			return;
 		}
 #endif
-		platform_log("cannot open an audio device (%s); sound is silent", SDL_GetError());
+		platform_log("cannot open an audio device (%s); sound is silent until one opens", SDL_GetError());
+		/* (the stream opened later, audio_device_watch, plays the stereo
+		the silent clock mixes until then) */
 		output_channels = 2;
+		audio_spec.channels = (int)output_channels;
+		audio_sdl_output = TRUE;
 	}
 	audio_silent_clock_start();
 }
 
 /* (the event thread, each frame: sdl_platform.c) audio.output_device
-changed (Settings > Audio): the sound goes on on the new device, else the
-system's default. audio.hrtf = "auto" sees the new output within a second
+changed (Settings > Audio), or its output unplugged or plugged in: the
+sound goes on on the new device, else the system's default. audio.hrtf = "auto" sees the new output within a second
 (DirectSoundDoWork's hrtf_update, on the game's thread) */
 void dsound_sdl_output_device_check(void)
 {
-	SDL_AudioSpec spec;
-	SDL_AudioStream *stream;
-
-	if (!audio_stream || audio_device_read_at == config_changes())
-		return;
-	audio_device_read_at = config_changes();
-	if (!strcmp(audio_device_name, audio_device_setting()))
-		return;
-	snprintf(audio_device_name, sizeof(audio_device_name), "%s", audio_device_setting());
-	spec.format = SDL_AUDIO_F32;
-	/* (the game's mix bins are set for the channels the sound started with;
-	SDL turns them into the new device's) */
-	spec.channels = (int)output_channels;
-	spec.freq = OUTPUT_RATE;
-	SDL_DestroyAudioStream(audio_stream);
-	stream = SDL_OpenAudioDeviceStream(platform_audio_device(FALSE, audio_device_name), &spec, audio_callback, NULL);
-	if (!stream)
-		stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, audio_callback, NULL);
-	audio_stream = stream;
-	if (audio_stream)
-	{
-		SDL_ResumeAudioStreamDevice(audio_stream);
-		platform_log("audio: playing on %s", audio_device_name);
-	}
-	else
-	{
-		/* (none at all: the voices drained in real time, as at the start) */
-		platform_log("audio: cannot open an audio device (%s); sound is silent", SDL_GetError());
-		audio_silent_clock_start();
-	}
+	audio_device_update();
+	audio_device_watch();
 }
 
 /* ---------- completion */

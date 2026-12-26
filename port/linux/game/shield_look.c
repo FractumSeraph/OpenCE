@@ -139,7 +139,8 @@ void shield_look_update(void)
 	if (read_at != changes)
 	{
 		read_at = changes;
-		requested = !strcmp(config_string("display.shield_look"), "classic_with_sprinkles");
+		requested = !strcmp(config_string("display.shield_look"), "enhanced") ||
+			!strcmp(config_string("display.shield_look"), "classic_with_sprinkles");
 	}
 	enabled = requested && network_shield_look_allowed();
 	if (!enabled && !enhanced)

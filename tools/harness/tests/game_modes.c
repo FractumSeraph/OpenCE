@@ -1,68 +1,20 @@
 #include "harness.h"
 #include <wchar.h>
 #include "enums.inc"
-/* OpenCE's gametypes (port/linux/game/game_modes.c, infection.c, gun_game.c):
-a gametype's options kept in range, the modes each game engine and teams
-allow, Infection's round result and the state a client takes, and Gun Game's
-list of weapons. */
+/* OpenCE's gametypes (port/linux/game/game_modes.c): a gametype's options
+kept in range, the modes each game engine and teams allow, and the kinds'
+names. The rules the game plays by are source/game/game_modes.c's
+(tools/test_gun_game_rules.py, tools/test_infection_rules.py). */
 typedef unsigned short word;
 #define VALID_INDEX(index, count) ((index) >= 0 && (index) < (count))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #define NUMBEROF(array) ((long)(sizeof(array) / sizeof((array)[0])))
 #define csmemset memset
-#define HALO_PORT_MAXIMUM_NETWORK_PLAYERS 4
-#define INFECTION_MAXIMUM_SCORE 1000000
 #include "structures.inc"
 
-/* Gun Game's world: the map's weapons, the host or a client, the draw */
 static struct game_variant_options options;
-static boolean map_has[NUMBER_OF_LOADOUT_WEAPONS];
-static boolean client;
-static short draws;
-static struct { byte levels[8]; short level_count; } gun_game;
-static struct game_variant_options const *game_variant_options_get(void){return &options;}
-static long game_engine_loadout_weapon_definition(byte weapon){return map_has[weapon]?100+weapon:NONE;}
-static boolean network_game_distributed_client(void){return client;}
-/* (the draw: the first of the range each time, so each weapon from the last
-swaps with the first) */
-static short local_random_range(short lower,short upper){draws++;(void)upper;return lower;}
-/* Hardcore's world: a killer's unit, the host or a client */
-enum { _object_dead_bit = 0, _object_shield_depleted_bit, _object_shield_charging_bit };
-#define SET_FLAG(flags, bit, value) ((value) ? ((flags) |= FLAG(bit)) : ((flags) &= ~FLAG(bit)))
-struct player_datum { long unit_index; };
-struct unit_datum { struct { real body_vitality, shield_vitality, maximum_shield_vitality; long damage_flags; } object; };
-static struct player_datum killer_player = { 7 };
-static struct unit_datum killer_unit;
-static boolean hardcore=TRUE;
-static boolean game_modes_hardcore(void){return hardcore;}
-static struct player_datum *player_try_and_get(long index){return index==1?&killer_player:NULL;}
-static struct unit_datum *unit_try_and_get(long index){return index==7?&killer_unit:NULL;}
 #include "under_test.inc"
-
-static void wounded_killer(real body,real shield)
-{
- memset(&killer_unit,0,sizeof(killer_unit));
- killer_unit.object.body_vitality=body;killer_unit.object.shield_vitality=shield;
- killer_unit.object.maximum_shield_vitality=1.0f;
- SET_FLAG(killer_unit.object.damage_flags,_object_shield_depleted_bit,TRUE);
- hardcore=TRUE;client=FALSE;
-}
-
-static void map_with_every_weapon(void)
-{
- for(int weapon=0;weapon<NUMBER_OF_LOADOUT_WEAPONS;weapon++) map_has[weapon]=weapon>=_loadout_weapon_assault_rifle;
-}
-
-static struct distributed_infection_state valid_state(void)
-{
- struct distributed_infection_state state;
- memset(&state,0,sizeof(state));
- state.game_number=3;state.revision=5;state.phase=_distributed_infection_active;state.winner=NONE;
- state.players[0].identity=11;state.players[0].role=_distributed_infection_role_human;state.players[0].score=2;
- state.players[1].identity=12;state.players[1].role=_distributed_infection_role_zombie;
- return state;
-}
 
 int main(int argc,char **argv)
 {
@@ -86,32 +38,6 @@ int main(int argc,char **argv)
    options.starting_plasma_grenades==_starting_grenades_game,"the game's own starting grenades");
   game_modes_options_sanitize(&options);
   CHECK(options.infection_countdown==10&&options.infection_zombie_speed==150,"the defaults are in range");
- } else CASE("hardcore_restore") {
-  wounded_killer(0.25f,0.0f);
-  game_modes_player_killed(1,2,FALSE);
-  CHECK(killer_unit.object.body_vitality==1.0f&&killer_unit.object.shield_vitality==1.0f,"health and shields restored");
-  CHECK(!TEST_FLAG(killer_unit.object.damage_flags,_object_shield_depleted_bit),"the shields no longer depleted");
-  wounded_killer(0.5f,2.0f);
-  game_modes_player_killed(1,2,FALSE);
-  CHECK(killer_unit.object.shield_vitality==2.0f,"an overshield kept");
- } else CASE("hardcore_no_restore") {
-  wounded_killer(0.25f,0.0f);hardcore=FALSE;
-  game_modes_player_killed(1,2,FALSE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"not Hardcore");
-  wounded_killer(0.25f,0.0f);
-  game_modes_player_killed(1,2,TRUE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"a betrayal");
-  game_modes_player_killed(1,1,FALSE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"a suicide");
-  game_modes_player_killed(NONE,2,FALSE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"no killer");
-  client=TRUE;
-  game_modes_player_killed(1,2,FALSE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"a client's copy of the kill");
-  client=FALSE;
-  SET_FLAG(killer_unit.object.damage_flags,_object_dead_bit,TRUE);
-  game_modes_player_killed(1,2,FALSE);
-  CHECK(killer_unit.object.body_vitality==0.25f,"a killer already dead");
  } else CASE("sanitize_range") {
   /* (another machine's, or a file's, out of range) */
   memset(&options,0xFF,sizeof(options));
@@ -167,66 +93,6 @@ int main(int argc,char **argv)
   CHECK(game_modes_variant_mode(&variant,&options)==_game_mode_none,"a mode this build does not know, no engine");
   CHECK(game_modes_variant_mode(NULL,&options)==_game_mode_none&&game_modes_variant_mode(&variant,NULL)==_game_mode_none,
    "none without a gametype");
- } else CASE("round_result") {
-  long limit=300*30;
-  CHECK(infection_round_result(3,1,0,limit)==NONE,"humans and zombies left");
-  CHECK(infection_round_result(0,4,10,limit)==1,"no human left: the zombies");
-  CHECK(infection_round_result(2,1,limit,limit)==0,"the time out: the humans");
-  CHECK(infection_round_result(0,4,limit,limit)==1,"the last human turned as the time runs out: the zombies");
-  CHECK(infection_round_result(2,1,limit*10,0)==NONE,"no time limit");
-  CHECK(infection_round_result(3,0,10,limit)==0,"every zombie gone: the humans");
-  CHECK(infection_round_result(0,0,10,limit)==2,"everyone gone: no one");
- } else CASE("state_valid") {
-  struct distributed_infection_state state=valid_state();
-  CHECK(infection_state_valid(&state,3,5),"a state of the game, as new");
-  CHECK(!infection_state_valid(&state,4,0),"another game's");
-  CHECK(!infection_state_valid(&state,3,6),"older than the client's");
-  state=valid_state();state.phase=_distributed_infection_finished+1;
-  CHECK(!infection_state_valid(&state,3,0),"an unknown phase");
-  state=valid_state();state.winner=1;
-  CHECK(!infection_state_valid(&state,3,0),"a winner before the round is over");
-  state.phase=_distributed_infection_finished;
-  CHECK(infection_state_valid(&state,3,0),"a winner after");
-  state.winner=2;
-  CHECK(!infection_state_valid(&state,3,0),"no third side");
-  state=valid_state();state.players[2].role=_distributed_infection_role_zombie+1;
-  CHECK(!infection_state_valid(&state,3,0),"an unknown role");
-  state=valid_state();state.players[2].role=_distributed_infection_role_human;
-  CHECK(!infection_state_valid(&state,3,0),"a role with no player");
-  state=valid_state();state.players[0].score=-1;
-  CHECK(!infection_state_valid(&state,3,0),"a negative score");
-  state=valid_state();state.players[0].score=INFECTION_MAXIMUM_SCORE+1;
-  CHECK(!infection_state_valid(&state,3,0),"a score too large");
-  state=valid_state();state.players[1].reserved[1]=1;
-  CHECK(!infection_state_valid(&state,3,0),"reserved bytes set");
- } else CASE("gun_game_order") {
-  map_with_every_weapon();memset(&options,0,sizeof(options));
-  options.gun_game_order=_gun_game_order_strongest_first;
-  gun_game_levels_build();
-  CHECK(gun_game.level_count==8,"every weapon: %d",gun_game.level_count);
-  CHECK(gun_game.levels[0]==_loadout_weapon_rocket_launcher&&gun_game.levels[7]==_loadout_weapon_pistol,
-   "the rocket launcher first, the pistol last");
-  options.gun_game_order=_gun_game_order_weakest_first;
-  gun_game_levels_build();
-  CHECK(gun_game.levels[0]==_loadout_weapon_pistol&&gun_game.levels[7]==_loadout_weapon_rocket_launcher,
-   "the pistol first");
- } else CASE("gun_game_missing") {
-  map_with_every_weapon();memset(&options,0,sizeof(options));
-  map_has[_loadout_weapon_shotgun]=FALSE;map_has[_loadout_weapon_needler]=FALSE;
-  gun_game_levels_build();
-  CHECK(gun_game.level_count==6,"the map's weapons only: %d",gun_game.level_count);
-  for(int level=0;level<gun_game.level_count;level++)
-   CHECK(gun_game.levels[level]!=_loadout_weapon_shotgun&&gun_game.levels[level]!=_loadout_weapon_needler,"none missing");
- } else CASE("gun_game_random") {
-  map_with_every_weapon();memset(&options,0,sizeof(options));
-  options.gun_game_order=_gun_game_order_random;draws=0;
-  gun_game_levels_build();
-  CHECK(draws==7&&gun_game.level_count==8,"the host draws the order");
-  CHECK(gun_game.levels[0]!=_loadout_weapon_rocket_launcher,"in another order");
-  client=TRUE;draws=0;
-  gun_game_levels_build();
-  CHECK(draws==0&&gun_game.level_count==8,"a client draws nothing, its list as long");
-  client=FALSE;
  } else CASE("kind") {
   struct game_variant variant;
   memset(&variant,0,sizeof(variant));memset(&options,0,sizeof(options));

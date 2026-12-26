@@ -37,6 +37,8 @@ QUIT_ITEM_PLACE = (192, 427)
 UPDATE_CHANNEL_HELP = "Testing gets new features first and may have bugs. Going back waits for the next release."
 YES_NO = [("YES", "true"), ("NO", "false")]
 ON_OFF = [("ON", "true"), ("OFF", "false")]
+# a switch whose OFF draws as the Xbox did (settings_rows.c's xbox_values)
+ON_OFF_XBOX = [("ON", "true"), ("OFF (XBOX)", "false")]
 # the mouse's: 0.1 to 4 in steps of 0.05 (port/linux/src/settings_rows.c)
 SENSITIVITIES = [(f"{step / 20:g}", f"{step / 20:g}") for step in range(2, 81)]
 VOLUMES = [(str(step), f"{step / 10:g}") for step in range(11)]
@@ -241,10 +243,10 @@ SCREENS = {
                  None),
                 ("SOFT SHADOWS:", "display.shadow_filtering", ON_OFF,
                  "Soften the edges of object shadows.\nOff draws them sharp.", None),
-                ("CAMO WEAPON FIX:", "display.camo_weapon_fix", ON_OFF,
-                 "Walls never cut your camouflaged weapon.\nOff looks like the Xbox.", None),
-                ("PLASMA SPARKS:", "display.plasma_sparks", ON_OFF,
-                 "Sparks off a live plasma grenade.\nOff looks like the Xbox.", None),
+                ("CAMO WEAPON FIX:", "display.camo_weapon_fix", ON_OFF_XBOX,
+                 "Walls never cut your camouflaged weapon.", None),
+                ("PLASMA SPARKS:", "display.plasma_sparks", ON_OFF_XBOX,
+                 "Sparks off a live plasma grenade.", None),
                 ("FULL MODEL DETAIL:", "display.full_model_detail", ON_OFF,
                  "Always draw models at their highest detail.", None),
                 ("MODEL DETAIL:", "display.model_detail",
@@ -259,8 +261,8 @@ SCREENS = {
                  "How far the world is drawn.", None),
                 # (port/linux/game/ragdolls.c: the builds with Jolt Physics,
                 # HALO_PORT_RAGDOLLS)
-                ("RAGDOLLS:", "display.ragdolls", ON_OFF,
-                 "Dead bodies fall limp and come to rest.\nOff looks like the Xbox.", "desktop"),
+                ("RAGDOLLS:", "display.ragdolls", ON_OFF_XBOX,
+                 "Dead bodies fall limp and come to rest.", "desktop"),
             ]),
             # (the first person's: port/linux/game/view_fov.c and the rest)
             ("viewmodels", "VIEWMODELS", "Your weapon, arms and legs in first person.", [
@@ -274,7 +276,7 @@ SCREENS = {
                 ("LEGS:", "display.first_person_legs", ON_OFF,
                  "Your legs in first person, seen looking down,\nmoving as you run. Your body as others see it.", None),
                 ("SHIELD LOOK:", "display.shield_look",
-                 [("CLASSIC", "classic"), ("ENHANCED", "classic_with_sprinkles")],
+                 [("CLASSIC", "classic"), ("ENHANCED", "enhanced")],
                  "Enhanced adds arcs and a recharge flare to\nstock shields. Custom shields keep their look.", None),
             ]),
             # (the visual modifiers the stock game has not)
@@ -410,8 +412,8 @@ SCREENS = {
             # (menu_functions.c names ray tracing in its help where it runs)
             ("lighting", "MODERN LIGHTING", "Glow. Off looks like the Xbox.", [
                 ("RAY TRACING:", "display.ray_tracing",
-                 [("OFF", "off"), ("SHADOWS", "shadows"), ("SHADOWS + AO", "ao")],
-                 "Ray-traced sun shadows of characters and vehicles,\nand AO. Off looks like the Xbox.", "desktop"),
+                 [("OFF (XBOX)", "off"), ("SHADOWS", "shadows"), ("SHADOWS + AO", "ao")],
+                 "Ray-traced sun shadows of characters and vehicles,\nand AO.", "desktop"),
                 ("RT QUALITY:", "display.ray_tracing_quality",
                  [("AUTO", "auto"), ("LOW", "low"), ("MEDIUM", "medium"), ("HIGH", "high")],
                  "Lower is faster and softer.\nAuto is Medium on laptops and handhelds, else High.",

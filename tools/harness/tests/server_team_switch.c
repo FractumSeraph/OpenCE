@@ -56,7 +56,7 @@ static unsigned long now_ms = 100000;
 static boolean game_engine_running(void) { return running; }
 static boolean game_engine_can_score(void) { return can_score; }
 static boolean game_engine_has_teams(void) { return teams; }
-static boolean infection_enabled(void) { return infection; }
+static boolean game_mode_team_change_allowed(void) { return !infection; }
 static struct game_variant_options *game_variant_options_get(void) { return &options; }
 static int config_boolean_value(void) { return switch_on; }
 #define config_boolean(name) config_boolean_value()

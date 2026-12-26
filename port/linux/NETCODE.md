@@ -134,8 +134,10 @@ with ideas from VALORANT's netcode articles, keeping the 30 Hz tick:
   won ends the round as in multiplayer, and the next round is the
   campaign's next level.
 
-  Cutscenes are skipped by vote: more than half the machines must press
-  skip. The host then reverts as single player does, but keeps its clock
+  Cutscenes are skipped by vote: more than half the players must press
+  skip. A client's vote says which of its players voted and how many it
+  has, in what was the message's padding; an older client sends 0 there and
+  counts as one vote, so the change takes no version. The host then reverts as single player does, but keeps its clock
   moving forward (the netcode depends on that) and moves the script
   threads' wake times along with it. The object, device and name syncs
   bring the clients up to date.
@@ -417,7 +419,7 @@ options of OpenCE's gametypes (SWAT, Infection, Gun Game and Hardcore:
 `port/linux/game/game_modes.c`), which make the gametype's PC options 0x2C
 bytes where they were 0x1C, and the game settings record 16 bytes longer; and
 in an Infection game the host sends its round in the game type's state
-(`struct distributed_infection_state`: each player's role and score, the
+(`network_rules_infection_write`: each player's role and score, the
 round's phase and winner) in place of Slayer's, which each client checks whole
 before taking it. Then version 36 sends the host's shield effects (distributed
 message 91, `network_host_policy.c`: the shield glow, its Light Show reach
@@ -701,8 +703,7 @@ host's damage to one as damage to its own copy nearest the damage. Version
 Infection, Gun Game and Hardcore: `port/linux/game/game_modes.c`), which make
 the gametype's PC options 0x2C bytes where they were 0x1C, and the game
 settings record 16 bytes longer (13,136 bytes at the network's slots); and in
-an Infection game the host sends its round in the game type's state (`struct
-distributed_infection_state`: each player's role and score, the round's
+an Infection game the host sends its round in the game type's state (`network_rules_infection_write`: each player's role and score, the round's
 phase and winner) in place of Slayer's, which each client checks whole
 before taking it; and version 36 sends the host's shield effects (distributed
 message 91, `network_shield_effects.c`: the shield glow, its Light Show reach

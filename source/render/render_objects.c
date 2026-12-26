@@ -90,6 +90,7 @@ symbols in this file:
 #include "math/real_math.h"
 #include "bitmaps/bitmaps.h"
 #include "render/render.h"
+#include "shield_look.h" /* port: port/linux/game/shield_look.c */
 #include "camera/camera_scripting.h"
 #include "editor/editor_stubs.h"
 #include "rasterizer/rasterizer.h"
@@ -112,7 +113,6 @@ symbols in this file:
 #include "tag_files/tag_files.h"
 #include "saved games/game_state.h"
 #include "rasterizer/rasterizer_console_vars.h"
-#include "shield_look.h" /* port: port/linux/game/shield_look.c */
 #include "rasterizer/rasterizer_model_types.h"
 #include "game/game_engine.h"
 #include "halo_perf_log.h" /* port: console.perf_log */

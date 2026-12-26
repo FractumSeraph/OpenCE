@@ -24,6 +24,9 @@ are the page's own (online_client.js), and nobody is signed in.
 #include "delta_services/delta_identity.h"
 #include "delta_services/delta_playlists.h"
 #include "delta_services/delta_content.h"
+#include "delta_services/delta_appearance.h"
+#include "delta_services/delta_clans.h"
+#include "delta_services/delta_inbox.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -132,29 +135,6 @@ unsigned char direct_join_command_line_pending(void)
 
 unsigned char invite_prompt_active(void)
 {
-	return 0;
-}
-
-/* ---------- this fork's game modes (game_modes.c): the stock ones */
-
-unsigned char const *game_mode_options_get(void)
-{
-	/* (none asked for: network_rules.h's extended options, all zero) */
-	static unsigned char const none[256];
-
-	return none;
-}
-
-long game_mode_active(void)
-{
-	return 0;
-}
-
-struct game_variant;
-long game_mode_kind(struct game_variant const *variant, unsigned char const *options)
-{
-	(void)variant;
-	(void)options;
 	return 0;
 }
 
@@ -292,6 +272,125 @@ int delta_social_join_any(int title, const char *handle, int *other, char *line,
 	if (other)
 		*other = 0;
 	return social_refused(line, size);
+}
+
+/* (messages and clans: none) */
+int delta_inbox_messages(int title, struct delta_inbox_message *rows, int most)
+{
+	(void)title;
+	(void)rows;
+	(void)most;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_inbox_unread(int title)
+{
+	(void)title;
+	return 0;
+}
+
+const char *delta_inbox_kind_name(int kind)
+{
+	(void)kind;
+	return "Message";
+}
+
+int delta_clans_roster(int title, struct delta_clans_roster *roster)
+{
+	(void)title;
+	if (roster)
+		memset(roster, 0, sizeof(*roster));
+	return DELTA_SERVICE_OFFLINE;
+}
+
+const char *delta_clans_rank_name(int rank)
+{
+	(void)rank;
+	return "Member";
+}
+
+int delta_clans_can(int rank, int act, int their_rank)
+{
+	(void)rank;
+	(void)act;
+	(void)their_rank;
+	return 0;
+}
+
+int delta_clans_act(int act, const char *who, const char *text, char *line, int size)
+{
+	(void)act;
+	(void)who;
+	(void)text;
+	return social_refused(line, size);
+}
+
+int delta_clans_act_answer(char *line, int size)
+{
+	return social_refused(line, size);
+}
+
+/* (the look kept on a Delta profile: nobody is signed in, so each stays in
+this browser: appearance_sync.c) */
+int browser_appearance_send(const char *fields)
+{
+	(void)fields;
+	return 0;
+}
+
+int browser_appearance_answer(int *status, char *text, int size)
+{
+	if (status)
+		*status = 0;
+	return text_none(text, size);
+}
+
+const char *delta_appearance_field(int title, int index)
+{
+	(void)title;
+	(void)index;
+	return NULL;
+}
+
+int delta_appearance_add(struct delta_appearance_look *look, const char *field, const char *value)
+{
+	(void)look;
+	(void)field;
+	(void)value;
+	return 0;
+}
+
+const char *delta_appearance_value(const struct delta_appearance_look *look, const char *field)
+{
+	(void)look;
+	(void)field;
+	return NULL;
+}
+
+int delta_appearance_save_fields(char *fields, int size, const struct delta_appearance_look *look, long base_serial)
+{
+	(void)look;
+	(void)base_serial;
+	text_none(fields, size);
+	return -1;
+}
+
+int delta_appearance_answer(const char *text, int length, struct delta_appearance_look *looks, int most)
+{
+	(void)text;
+	(void)length;
+	(void)looks;
+	(void)most;
+	return -1;
+}
+
+int delta_appearance_decide(long synced, int edited, int local, const struct delta_appearance_look *site)
+{
+	(void)synced;
+	(void)edited;
+	(void)local;
+	(void)site;
+	return DELTA_APPEARANCE_KEEP;
 }
 
 /* (parties: none) */

@@ -1,8 +1,8 @@
 /*
 FORGE_FILES_TEST.C
 
-Tests of Forge's layout files (port/linux/game/forge_files.c) and their
-folder (port/linux/src/forge_store.c): the writer and the lowest version
+Tests of Forge's layout files (port/common/modes/forge/game/forge_files.c) and their
+folder (port/common/modes/forge/host/forge_store.c): the writer and the lowest version
 that holds a layout, a round trip of every record kind, the validator
 refusing each kind of damaged or hostile file with its own result, the
 map's own objects a layout takes away (version 11), a

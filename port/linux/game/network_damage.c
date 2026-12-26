@@ -53,7 +53,7 @@ being hit looks and feels like on the clients).
 */
 
 #include "cseries.h"
-#include "infection.h"
+#include "game/game_modes.h"
 #include "cseries/cseries_windows.h"
 #include "cseries/errors.h"
 #include "game/game.h"
@@ -246,6 +246,19 @@ FIRE_ORIGIN_FRESH_TICKS, over a lost one or two */
 
 int config_boolean(char const *name);
 unsigned long config_changes(void);
+
+/* the players the host's tables keep (damage_host, below), by their datums'
+absolute indices: every player a game holds, or a console's own hosting
+limit (HALO_CONSOLE_HOST_PLAYERS: the original Xbox hosts 16 and joins
+games of 32, and its tables for 32 were about 600 KB of its 64 MB). A
+console host gives its players no slot past it (network_game_manager.c),
+and a player past it would have none of the host's checks: their reports
+are refused, as a player's the host doesn't have */
+#if defined(HALO_CONSOLE_HOST_PLAYERS) && HALO_CONSOLE_HOST_PLAYERS < HALO_PORT_MAXIMUM_NETWORK_PLAYERS
+#define DAMAGE_HOST_PLAYERS HALO_CONSOLE_HOST_PLAYERS
+#else
+#define DAMAGE_HOST_PLAYERS MAXIMUM_TRACKED_PLAYERS
+#endif
 
 enum
 {
@@ -609,8 +622,8 @@ struct damage_history_tick
 		real_point3d position;
 		real speed;
 		boolean driving;
-	} objects[MAXIMUM_TRACKED_PLAYERS][2];
-	struct damage_sight sight[MAXIMUM_TRACKED_PLAYERS];
+	} objects[DAMAGE_HOST_PLAYERS][2];
+	struct damage_sight sight[DAMAGE_HOST_PLAYERS];
 };
 /* ... and where each player's living unit was every few ticks, longer (NONE
 for no time: none), how fast it or its vehicle went, and the size of the
@@ -664,11 +677,11 @@ none of the reports: network_damage_handle_reports) */
 static struct damage_host_tables
 {
 	struct damage_history_tick history[TARGET_HISTORY_TICKS];
-	struct damage_trail_point trails[MAXIMUM_TRACKED_PLAYERS][PLAYER_TRAIL_POINTS];
+	struct damage_trail_point trails[DAMAGE_HOST_PLAYERS][PLAYER_TRAIL_POINTS];
 	struct damage_rate_cache_entry rate_cache[DAMAGE_RATE_CACHE_SIZE];
-	struct damage_player players[MAXIMUM_TRACKED_PLAYERS];
-	struct damage_player_explosions explosions[MAXIMUM_TRACKED_PLAYERS];
-	struct damage_projectile_track projectiles[MAXIMUM_TRACKED_PLAYERS][MAXIMUM_TRACKED_PROJECTILES];
+	struct damage_player players[DAMAGE_HOST_PLAYERS];
+	struct damage_player_explosions explosions[DAMAGE_HOST_PLAYERS];
+	struct damage_projectile_track projectiles[DAMAGE_HOST_PLAYERS][MAXIMUM_TRACKED_PROJECTILES];
 } *damage_host;
 static boolean damage_host_missing_logged;
 #define damage_history (damage_host->history)
@@ -2172,7 +2185,7 @@ static void distributed_note_targets(
 	short player_index;
 
 	tick->time = game_time_get();
-	for (player_index = 0; player_index < MAXIMUM_TRACKED_PLAYERS; player_index++)
+	for (player_index = 0; player_index < DAMAGE_HOST_PLAYERS; player_index++)
 	{
 		long unit_index = distributed_living_unit(distributed_player(player_index));
 		short slot;
@@ -2390,7 +2403,7 @@ static short distributed_target_seen(
 			short player_index;
 
 			column_player_index = NONE;
-			for (player_index = 0; player_index < MAXIMUM_TRACKED_PLAYERS && column_player_index == NONE;
+			for (player_index = 0; player_index < DAMAGE_HOST_PLAYERS && column_player_index == NONE;
 				player_index++)
 			{
 				short slot;
@@ -2550,7 +2563,7 @@ static void distributed_note_weapons(
 		long units[2];
 		short unit_number;
 
-		if (player_index >= MAXIMUM_TRACKED_PLAYERS || unit_index == NONE)
+		if (player_index >= DAMAGE_HOST_PLAYERS || unit_index == NONE)
 			continue;
 		damage_players[player_index].unarmed_melee_damage_index = unit_unarmed_melee_damage(unit_index);
 		damage_players[player_index].unarmed_time = game_time_get(); HALO2(h2_damage_note_left_weapon(player_index, unit_index);)
@@ -3335,7 +3348,7 @@ static short distributed_player_of_object(
 
 		player_index = driver ? driver->unit.player_index : NONE;
 	}
-	if (player_index == NONE || DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) >= MAXIMUM_TRACKED_PLAYERS)
+	if (player_index == NONE || DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index) >= DAMAGE_HOST_PLAYERS)
 		return NONE;
 	return (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(player_index);
 }
@@ -3482,7 +3495,7 @@ static void distributed_note_projectiles(
 		short index;
 
 		if (player_index == NONE && object->object.owner_player_index != NONE &&
-			DATUM_INDEX_TO_ABSOLUTE_INDEX(object->object.owner_player_index) < MAXIMUM_TRACKED_PLAYERS)
+			DATUM_INDEX_TO_ABSOLUTE_INDEX(object->object.owner_player_index) < DAMAGE_HOST_PLAYERS)
 		{
 			player_index = (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(object->object.owner_player_index);
 		}
@@ -3822,6 +3835,47 @@ target. */
 /* (a report refused, and why: the server's combat log, server_combat.h) */
 #define REPORT_REFUSED(reason) do { damage_report_refusal = (reason); return FALSE; } while (0)
 
+#ifdef HALO_GAME_MODES
+/* (port, this fork) whether a melee blow of the striker's in the direction
+meets the rider itself, by the host's own rays from the striker's head, as
+units.c's unit_cause_player_melee_damage casts them */
+static boolean distributed_melee_rider_visible(
+	long striker_index,
+	long rider_index,
+	real_vector3d const *direction)
+{
+	struct object_marker head;
+	real_vector3d facing = *direction;
+	real_vector3d perpendicular;
+	real_vector3d cross;
+	real_vector3d ray;
+	struct collision_result hit;
+	long outer;
+	long inner;
+
+	if (normalize3d(&facing) <= 0.0f)
+		return FALSE;
+	object_get_marker_by_name(striker_index, "head", &head, 1);
+	normalize3d(perpendicular3d(&facing, &perpendicular));
+	cross_product3d(&facing, &perpendicular, &cross);
+	for (outer = -2; outer <= 2; outer++)
+	{
+		for (inner = -2; inner <= 2; inner++)
+		{
+			ray.i = facing.i * 0.8f + (cross.i * inner + perpendicular.i * outer) * 0.1f;
+			ray.j = facing.j * 0.8f + (cross.j * inner + perpendicular.j * outer) * 0.1f;
+			ray.k = facing.k * 0.8f + (cross.k * inner + perpendicular.k * outer) * 0.1f;
+			if (collision_test_vector(_collision_test_for_projectiles_flags, &head.matrix.position, &ray,
+				striker_index, &hit) && hit.type == _collision_result_object && hit.object_index == rider_index)
+			{
+				return TRUE;
+			}
+		}
+	}
+	return FALSE;
+}
+#endif
+
 static boolean distributed_report_valid(
 	long machine_index,
 	struct distributed_hit_report const *report,
@@ -3853,7 +3907,7 @@ static boolean distributed_report_valid(
 	boolean same_impact;
 
 	/* that machine's player */
-	if (player_index == NO_PLAYER || player_index >= MAXIMUM_TRACKED_PLAYERS ||
+	if (player_index == NO_PLAYER || player_index >= DAMAGE_HOST_PLAYERS ||
 		!(player = distributed_player(player_index)) || !distributed_machine_has_player(machine_index, player_index))
 	{
 		REPORT_REFUSED("player");
@@ -4005,14 +4059,17 @@ static boolean distributed_report_valid(
 	{
 		REPORT_REFUSED("melee");
 	}
-	/* an Infection zombie's blow at a rider (not the vehicle, as the game's
-	melee has it) only past the host's own line to them (infection.c) */
-	if (melee && infection_unit_is_zombie(distributed_living_unit(player)) && target->object.type == _object_type_biped &&
-		target->object.parent_object_index != NONE &&
-		!infection_melee_rider_visible(distributed_living_unit(player), report->object_index, &report->damage.direction))
+#ifdef HALO_GAME_MODES
+	/* (port, this fork) a mode's blow at a rider (Infection's zombie at a
+	human in an open seat, not at the vehicle as the game's melee has it:
+	game_modes.c) only past the host's own line to them */
+	if (melee && target->object.type == _object_type_biped && target->object.parent_object_index != NONE &&
+		game_mode_melee_strikes_rider(distributed_living_unit(player), report->object_index) &&
+		!distributed_melee_rider_visible(distributed_living_unit(player), report->object_index, &report->damage.direction))
 	{
 		return FALSE;
 	}
+#endif
 	if (collision && !distributed_player_drove_into(player_index, &report->damage.epicenter, &report->target_position,
 		target->object.bounding_sphere_radius, ticks))
 	{
@@ -4174,8 +4231,8 @@ static boolean distributed_report_valid(
 	{
 		normalize3d(&damage->direction);
 	}
-	/* (an Infection zombie's skull's blow: its multiplier the host's own) */
-	damage->multiplier = melee ? infection_melee_multiplier(distributed_living_unit(player)) : 1.0f;
+	/* (a mode's scale of a melee blow is the host's own: objects/damage.c) */
+	damage->multiplier = 1.0f;
 	damage->owner_player_index = DATUM_INDEX_NEW(player_index, player->identifier);
 	damage->owner_team_index = (short)player->team_index;
 	/* (the players' traits' multipliers go by the object) */
@@ -4273,7 +4330,7 @@ static boolean distributed_handle_report(
 			long last = NONE;
 			short index;
 
-			for (index = 0; player_index < MAXIMUM_TRACKED_PLAYERS && index < MAXIMUM_SEEN_SHOTS; index++)
+			for (index = 0; player_index < DAMAGE_HOST_PLAYERS && index < MAXIMUM_SEEN_SHOTS; index++)
 				last = MAX(last, damage_players[player_index].shot_times[index]);
 			error(_error_silent, "damage: hit with no shot: shooter %d damage %s stamp %ld now %ld last shot %ld",
 				(int)player_index, tag_get_name(report->damage.definition_index), report->host_time, game_time_get(),
@@ -4446,7 +4503,7 @@ static void distributed_judge_hit(
 	}
 	player_index = (short)DATUM_INDEX_TO_ABSOLUTE_INDEX(damage->owner_player_index);
 	/* (a bot's machine is the server's own, virtual: the player's) */
-	if (player_index >= MAXIMUM_TRACKED_PLAYERS || !(player = player_try_and_get(damage->owner_player_index)) ||
+	if (player_index >= DAMAGE_HOST_PLAYERS || !(player = player_try_and_get(damage->owner_player_index)) ||
 		!combat_forge_machine_is_cheater(machine_index = player->network_player_data.machine_index))
 	{
 		return;
@@ -4543,7 +4600,7 @@ static void distributed_note_event_destinations(
 		}
 		if (tick->time != game_time_get())
 			continue;
-		for (player_index = 0; player_index < MAXIMUM_TRACKED_PLAYERS; player_index++)
+		for (player_index = 0; player_index < DAMAGE_HOST_PLAYERS; player_index++)
 		{
 			if ((tick->objects[player_index][0].object_index == event->object_index ||
 				tick->objects[player_index][1].object_index == event->object_index) &&
@@ -5037,7 +5094,7 @@ void network_damage_note_grenade(
 		return;
 	}
 	player_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(unit->unit.player_index);
-	if (player_index >= MAXIMUM_TRACKED_PLAYERS)
+	if (player_index >= DAMAGE_HOST_PLAYERS)
 		return;
 	/* (in a free place, else the oldest's) */
 	for (index = 0; index < MAXIMUM_GRENADE_THROWS; index++)
@@ -5064,7 +5121,7 @@ static void damage_host_tables_reset(
 	if (!damage_host)
 		return;
 	csmemset(damage_players, 0, sizeof(damage_players));
-	for (player_index = 0; player_index < MAXIMUM_TRACKED_PLAYERS; player_index++)
+	for (player_index = 0; player_index < DAMAGE_HOST_PLAYERS; player_index++)
 	{
 		for (index = 0; index < MAXIMUM_RECENT_WEAPONS; index++)
 			damage_players[player_index].definition_indices[index] = NONE;
@@ -5087,7 +5144,7 @@ static void damage_host_tables_reset(
 	}
 	for (index = 0; index < TARGET_HISTORY_TICKS; index++)
 		damage_history[index].time = NONE;
-	for (player_index = 0; player_index < MAXIMUM_TRACKED_PLAYERS; player_index++)
+	for (player_index = 0; player_index < DAMAGE_HOST_PLAYERS; player_index++)
 	{
 		for (index = 0; index < PLAYER_TRAIL_POINTS; index++)
 			damage_trails[player_index][index].time = NONE;
@@ -5103,6 +5160,16 @@ boolean network_damage_host_tables_allocate(
 	if (damage_host)
 		return TRUE;
 	damage_host = (struct damage_host_tables *)system_malloc(sizeof(*damage_host));
+#ifdef HALO_XBOX_CONSOLE
+	/* (in debug.txt with the heap's large allocations, which system_malloc
+	isn't: port/xbox/src/xbox_memory.c) */
+	{
+		void xbox_memory_heap_allocation(char const *file, long line, unsigned long size, void const *address);
+
+		xbox_memory_heap_allocation("network_damage.c (the host's tables)", DAMAGE_HOST_PLAYERS,
+			sizeof(*damage_host), damage_host);
+	}
+#endif
 	if (!damage_host)
 	{
 		if (!damage_host_missing_logged)

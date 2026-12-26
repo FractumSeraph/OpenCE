@@ -348,34 +348,48 @@ int main(void)
 	CHECK(opence_wire_join_word_taken(45, 44, 1), "and a plain 45, refused later by the rule if it needs one");
 
 	/* OpenCE 46's shield look permission (1.1.0c, message 113): the header
-	(12 bytes, data, kind 113, one entry, a time), the value, 16 bits of 0 */
+	(16 bytes, data, kind 113, one entry, a time, a checkpoint epoch: this
+	fork's header is OpenCE's own), the value, 16 bits of 0 */
 	{
-		static const unsigned char look_good[12] = { 0xC8, 0x00, 113, 1, 0x10, 0x20, 0, 0, 1, 0, 0, 0 };
-		unsigned char look[12];
+		static const unsigned char look_good[16] = { 0x08, 0x01, 113, 1, 0x10, 0x20, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 };
+		unsigned char look[16];
 		int allowed = -1;
 
-		CHECK(network_rules_shield_look_read(look_good, 12, 0, &allowed) && allowed == 1, "113: allowed");
+		CHECK(network_rules_shield_look_read(look_good, 16, 0, &allowed) && allowed == 1, "113: allowed");
 		memcpy(look, look_good, sizeof(look));
-		look[8] = 0;
+		look[12] = 0;
 		allowed = -1;
-		CHECK(network_rules_shield_look_read(look, 12, 0, &allowed) && allowed == 0, "113: not allowed");
-		CHECK(!network_rules_shield_look_read(look_good, 12, 1, &allowed), "113 from a datagram: dropped");
-		CHECK(!network_rules_shield_look_read(look_good, 11, 0, &allowed), "113 of another size: dropped");
+		CHECK(network_rules_shield_look_read(look, 16, 0, &allowed) && allowed == 0, "113: not allowed");
+		CHECK(!network_rules_shield_look_read(look_good, 16, 1, &allowed), "113 from a datagram: dropped");
+		CHECK(!network_rules_shield_look_read(look_good, 12, 0, &allowed), "113 of another size: dropped");
 		memcpy(look, look_good, sizeof(look));
-		look[8] = 2;
-		CHECK(!network_rules_shield_look_read(look, 12, 0, &allowed), "113 saying 2: dropped");
+		look[12] = 2;
+		CHECK(!network_rules_shield_look_read(look, 16, 0, &allowed), "113 saying 2: dropped");
 		memcpy(look, look_good, sizeof(look));
-		look[10] = 1;
-		CHECK(!network_rules_shield_look_read(look, 12, 0, &allowed), "113 whose reserved half isn't 0: dropped");
+		look[14] = 1;
+		CHECK(!network_rules_shield_look_read(look, 16, 0, &allowed), "113 whose reserved half isn't 0: dropped");
 		memcpy(look, look_good, sizeof(look));
 		look[2] = NETWORK_RULES_SHIELD_EFFECTS_KIND;
-		CHECK(!network_rules_shield_look_read(look, 12, 0, &allowed), "another kind: dropped");
+		CHECK(!network_rules_shield_look_read(look, 16, 0, &allowed), "another kind: dropped");
 		memcpy(look, look_good, sizeof(look));
 		look[3] = 2;
-		CHECK(!network_rules_shield_look_read(look, 12, 0, &allowed), "two entries: dropped");
+		CHECK(!network_rules_shield_look_read(look, 16, 0, &allowed), "two entries: dropped");
 		memcpy(look, look_good, sizeof(look));
-		look[0] = 0xC4;
-		CHECK(!network_rules_shield_look_read(look, 12, 0, &allowed), "not a data message: dropped");
+		look[0] = 0x04;
+		CHECK(!network_rules_shield_look_read(look, 16, 0, &allowed), "not a data message: dropped");
+	}
+	/* ... and our hosts' own 113, as OpenCE's: the same bytes, read back */
+	{
+		static const unsigned char look_good[16] = { 0x08, 0x01, 113, 1, 0x10, 0x20, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0 };
+		unsigned char look[16];
+		int allowed = -1;
+
+		network_rules_shield_look_write(look, 1, 0x2010);
+		CHECK(!memcmp(look, look_good, sizeof(look)), "our 113 (allowed) is OpenCE's bytes");
+		network_rules_shield_look_write(look, 0, 0x2010);
+		CHECK(network_rules_shield_look_read(look, 16, 0, &allowed) && allowed == 0, "our 113 (not allowed) reads back");
+		network_rules_shield_look_write(look, 7, 0);
+		CHECK(network_rules_shield_look_read(look, 16, 0, &allowed) && allowed == 1, "any other value is sent as 1");
 	}
 
 	printf("%d failures\n", failures);
@@ -547,3 +561,14 @@ def test_shield_look_reaches_its_reader():
     assert reset > 0
     rules = read("port/linux/game/network_rules.h")
     assert re.search(r"#define NETWORK_RULES_SHIELD_LOOK_KIND 113\b", rules)
+
+
+def test_kill_feed_policy_dropped_quietly():
+    """OpenCE 1.1.1's kill feed policy (114) is dropped before the
+    unknown-kind path, so it neither warns nor logs"""
+    source = read("port/linux/game/network_distributed.c")
+    feed = source.index("if (header.type == NETWORK_RULES_KILL_FEED_KIND)\n\t\treturn;")
+    unknown = source.index("if (!distributed_kind_known(header.type))")
+    assert feed < unknown
+    rules = read("port/linux/game/network_rules.h")
+    assert re.search(r"#define NETWORK_RULES_KILL_FEED_KIND 114\b", rules)

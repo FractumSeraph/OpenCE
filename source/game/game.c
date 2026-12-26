@@ -218,7 +218,7 @@ struct game_options;
 #include "map_load_timing.h" /* port: port/console/game/map_load_timing.c */
 #endif
 
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_GAME_MODES
 static void game_mode_options_from_variant_options(void);
 #endif
 
@@ -474,6 +474,7 @@ void game_tick(
 	{
 		profile_scope(game_tick_hs_section, hs_update();)
 	}
+	HALO2(else if (__extension__ ({ boolean halo3_mode_active(void); halo3_mode_active(); })) { /* port: a Halo 3 level's own updates on a network co-op joiner, its scripts the host's (halo2_mode.c) */ extern void halo3_mode_coop_client_update(void); halo3_mode_coop_client_update(); })
 #ifndef HALO_CONSOLE_NO_FORGE
 	/* port: a Forge game's or a layout's volumes act on what is in them
 	(port/linux/game/forge_volumes.inc); nothing in any other game */
@@ -604,21 +605,17 @@ void game_set_game_variant(
 	/* port: its PC options, until the network game's are given, and no
 	further options (the game modes layer's) until they are */
 	game_variant_options_default(&game_variant_global, &game_variant_options_global);
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_GAME_MODES
 	game_mode_options_from_variant_options();
 #endif
 
 	return;
 }
 
-#ifdef HALO_GAME_BROWSER
-/* port, this fork: ChupathingyCE's game modes layer's further options, from
-the gametype's options (game_variant_options from its mode on: the same 16
-bytes, network_rules.h's NETWORK_RULES_OPTION_*). The layer plays only
-Headhunter here (ChupathingyCE's: port/linux/game/headhunter.c, one hill):
-SWAT, Infection, Gun Game and Hardcore are OpenCE's layer's
-(port/linux/game/game_modes.c), which the other would apply a second time,
-and the starting grenades are read from the gametype's options themselves */
+#ifdef HALO_GAME_MODES
+/* port, this fork: the game modes layer's further options (game_modes.c),
+from the gametype's options (game_variant_options from its mode on: the same
+16 bytes, network_rules.h's NETWORK_RULES_OPTION_*) */
 typedef char verify_game_mode_options_bytes[
 	offsetof(struct game_variant_options, starting_plasma_grenades) -
 	offsetof(struct game_variant_options, mode) == NETWORK_RULES_OPTION_PLASMA_GRENADES &&
@@ -630,9 +627,6 @@ static void game_mode_options_from_variant_options(
 	byte further[GAME_MODE_OPTIONS_SIZE];
 
 	csmemcpy(further, &game_variant_options_global.mode, sizeof(further));
-	if (further[NETWORK_RULES_OPTION_MODE] != NETWORK_RULES_MODE_HEADHUNTER)
-		further[NETWORK_RULES_OPTION_MODE] = NETWORK_RULES_MODE_NONE;
-	further[NETWORK_RULES_OPTION_HARDCORE] = 0;
 	/* (this fork's FORCE TEAM SPAWNS, a byte ChupathingyCE leaves 0) */
 	further[NETWORK_RULES_OPTION_RESERVED_10] = 0;
 	game_mode_options_set(further);
@@ -650,7 +644,7 @@ void game_set_game_variant_options(
 	}
 	else
 		game_variant_options_default(&game_variant_global, &game_variant_options_global);
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_GAME_MODES
 	game_mode_options_from_variant_options();
 #endif
 
@@ -666,7 +660,7 @@ struct game_variant_options const *game_variant_options_get(
 void game_set_game_mode_options(
 	unsigned char const *options)
 {
-#ifdef HALO_GAME_BROWSER
+#ifdef HALO_GAME_MODES
 	/* port, this fork: the further options are the gametype's options' own
 	bytes (both machines send them there), so ChupathingyCE's game modes layer
 	takes them from those (game_mode_options_from_variant_options) */

@@ -68,9 +68,15 @@ enum
 	(OpenCE's #900: and the glow particles' sprites, four each, beside them,
 	since both pools share this buffer; one more, as a request that would
 	fill it exactly is refused by _rasterizer_dynamic_vertices_new) */
+#ifdef HALO_PORT_MAXIMUM_DYNAMIC_UNLIT_VERTICES
+	/* (the desktop's own number) */
+	RASTERIZER_MAXIMUM_DYNAMIC_UNLIT_VERTICES = HALO_PORT_MAXIMUM_DYNAMIC_UNLIT_VERTICES +
+		4 * HALO_PORT_MAXIMUM_GLOW_PARTICLES + 1,
+#else
 	RASTERIZER_MAXIMUM_DYNAMIC_UNLIT_VERTICES = (8 * HALO_PORT_MAXIMUM_PARTICLES > 12288 ?
 		8 * HALO_PORT_MAXIMUM_PARTICLES :
 		12288) + 4 * HALO_PORT_MAXIMUM_GLOW_PARTICLES + 1,
+#endif
 #else
 	/* (3 x the 4096 of the Xbox's 1024 particles: a busy 16-player match
 	spent 8192 on sprites, the frame's particles drawn in several passes) */

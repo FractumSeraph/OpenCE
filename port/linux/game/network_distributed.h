@@ -85,7 +85,8 @@ enum
 	every unit's left weapon, to its clients when it changes and twice a
 	second (h2_dual_wield.c). Kept whatever the build, as the two above.
 	(54 is the lobby's emblems on the connection streams, h2_emblem_net.c,
-	and 56 a dedicated server's playlist there, h2_lobby_info.c) */
+	56 a dedicated server's playlist there, h2_lobby_info.c, and 58 the
+	lobby's nameplates there, h2_nameplate.c) */
 	_distributed_message_h2_dual_wield = 55,
 	/* (Halo 2 and Halo 3 modes) the host's build stamp, to a machine when it
 	has loaded, reliably: a joiner of another build leaves and says why
@@ -106,6 +107,14 @@ enum
 	it; a build without it drops it as a kind it does not know and plays its
 	own equipment, as before. Kept whatever the build, as the ones above */
 	_distributed_message_h3_equipment = 62,
+	/* (Halo 3 mode) host migration (halo2/h3_host_migration.c,
+	network.host_migration, off by default): the host's roster to its
+	clients, reliably, when the machines change and every few seconds - the
+	game's key, and for each machine its index, its address as the host has
+	it and its place in the order the machines would take the game over in -
+	and the host's goodbye as it leaves. A build without it drops it as a
+	kind it does not know, and leaves the game when the host goes, as before */
+	_distributed_message_h3_host_migration = 63,
 	/* the host's actors' units: their control and state (network_actors.c).
 	Retain its established number, separate from upstream's base kinds.
 	The shared checkpoint agreement now requires matching session versions. */
@@ -553,6 +562,12 @@ word network_chat_line_entry_size(void);
 void network_chat_handle_config(void const *entries, boolean from_stream);
 word network_chat_config_entry_size(void);
 
+/* the host's shield look permission (OpenCE's message 113): a dedicated
+server's allow_shield_look, set; a player's host's network.allow_shield_look;
+always in online co-op */
+void network_distributed_set_shield_look_allowed(boolean allowed);
+boolean network_distributed_host_allows_shield_look(void);
+
 /* ---------- prototypes/NETWORK_ACTORS.C */
 
 void network_actors_new_game(void);
@@ -622,6 +637,8 @@ void network_objects_handle_synchronized(void);
 checkpoint epoch (FALSE) or at its snapshot's end (TRUE) */
 boolean network_objects_client_synchronized(void);
 void network_objects_checkpoint_reset(boolean synchronized_again);
+/* (Halo 3 mode's host migration: this machine, a client until now, is the host) */
+void network_objects_take_over(void);
 /* (host_time: the message's, the host's tick its states are of) */
 void network_objects_handle_states(void const *entries, short count, long host_time);
 void network_objects_handle_inventories(void const *entries, short count);

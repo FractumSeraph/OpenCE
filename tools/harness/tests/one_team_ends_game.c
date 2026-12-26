@@ -27,7 +27,9 @@ static int engine_running = 1, *game_engine = &engine_running;
 /* (a player's host by default; the settings' defaults: port_config.c) */
 static boolean infection, server_mode, host_one_team_ends = TRUE, server_one_team_ends = FALSE;
 static long now_ticks;
-static boolean infection_enabled(void) { return infection; }
+/* (the game modes layer's: Infection's) */
+#define HALO_GAME_MODES 1
+static boolean game_mode_ends_own_game(void) { return infection; }
 static struct game_variant_options *game_variant_options_get(void) { return &options; }
 static long game_time_get(void) { return now_ticks; }
 static int halo_server_mode(void) { return server_mode; }

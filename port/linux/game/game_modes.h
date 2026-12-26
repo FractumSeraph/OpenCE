@@ -1,4 +1,5 @@
-/* game_modes.h: OpenCE's gametypes (port/linux/game/game_modes.c)
+/* game_modes.h: OpenCE's gametypes (port/linux/game/game_modes.c), whose
+rules ChupathingyCE's layer plays (source/game/game_modes.h)
 
 SWAT, Infection and Gun Game are modes of Slayer, Headhunter one of King of
 the Hill, and Hardcore is a set of rules over any game engine's: a gametype's PC options (game_engine.h's struct
@@ -9,7 +10,6 @@ Select Gametype screen lists them in a bank of their own, OPENCE. */
 #ifndef HALO_GAME_MODES_H
 #define HALO_GAME_MODES_H
 
-struct game_engine;
 struct game_variant;
 struct game_variant_options;
 
@@ -57,32 +57,5 @@ this build does not know, is none) */
 wchar_t const *game_modes_kind_name(long game_engine_index, byte kind, boolean abbreviated);
 /* whether a gametype is one of OpenCE's (a mode, or Hardcore) */
 boolean game_modes_variant_is_opence(struct game_variant const *variant, struct game_variant_options const *options);
-
-/* ---- the game being played */
-
-/* its mode (_game_mode_none with no game engine) */
-short game_modes_mode(void);
-/* whether it plays by Hardcore's rules */
-boolean game_modes_hardcore(void);
-/* the game engine a mode plays with: Infection's and Gun Game's are
-Slayer's with their own rules, Headhunter's King's; SWAT's variant has no
-shields (game_engine_initialize) */
-struct game_engine *game_modes_engine(struct game_engine *engine);
-/* a player's spawn, after its starting equipment (game_engine_postspawn_player_update) */
-void game_modes_postspawn(long player_index);
-/* a player killed (game_engine_player_killed, after the game engine's):
-Hardcore's restore of the killer */
-void game_modes_player_killed(long killing_player_index, long dead_player_index, boolean friendly_fire);
-/* the kill being recorded is a melee's (damage.c, around
-game_statistics_record_kill) */
-void game_modes_kill_by_melee(boolean melee);
-boolean game_modes_killed_by_melee(void);
-/* a shot's hit on a player's head (a bullet's, a plasma bolt's, a needle's,
-not a melee's or an explosion's) kills at once (SWAT) */
-boolean game_modes_headshot_kills(long object_index, boolean shot);
-/* the motion sensor is not drawn (Hardcore) */
-boolean game_modes_motion_sensor_hidden(void);
-/* no aim assist: neither autoaim nor magnetism (Hardcore) */
-boolean game_modes_aim_assist_off(void);
 
 #endif

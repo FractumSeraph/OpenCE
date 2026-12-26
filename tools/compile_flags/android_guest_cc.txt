@@ -65,7 +65,7 @@ flags: --target=arm64_32-apple-watchos -U__APPLE__ -U__MACH__ -fno-define-target
   port/linux/src/event_gzip.c -> build/android/guest/obj/port/linux/src/event_gzip.o
   port/linux/src/event_log.c -> build/android/guest/obj/port/linux/src/event_log.o
   port/linux/src/event_upload.c -> build/android/guest/obj/port/linux/src/event_upload.o
-  port/linux/src/forge_store.c -> build/android/guest/obj/port/linux/src/forge_store.o
+  port/common/modes/forge/host/forge_store.c -> build/android/guest/obj/port/linux/src/forge_store.o
   port/linux/src/game_files.c -> build/android/guest/obj/port/linux/src/game_files.o
   port/linux/src/game_report.c -> build/android/guest/obj/port/linux/src/game_report.o
   port/common/content/host/gametype_folder.c -> build/android/guest/obj/port/linux/src/gametype_folder.o
@@ -253,10 +253,10 @@ flags: --target=arm64_32-apple-watchos -U__APPLE__ -U__MACH__ -fno-define-target
   port/linux/game/discord_game.c -> build/android/guest/obj/port/linux/game/discord_game.o
   port/linux/game/duct_tape_logo.c -> build/android/guest/obj/port/linux/game/duct_tape_logo.o
   port/linux/game/follow_camera.c -> build/android/guest/obj/port/linux/game/follow_camera.o
-  port/linux/game/forge.c -> build/android/guest/obj/port/linux/game/forge.o
-  port/linux/game/forge_ai_tags.c -> build/android/guest/obj/port/linux/game/forge_ai_tags.o
-  port/linux/game/forge_files.c -> build/android/guest/obj/port/linux/game/forge_files.o
-  port/linux/game/forge_menu.c -> build/android/guest/obj/port/linux/game/forge_menu.o
+  port/common/modes/forge/game/forge.c -> build/android/guest/obj/port/linux/game/forge.o
+  port/common/modes/forge/game/forge_ai_tags.c -> build/android/guest/obj/port/linux/game/forge_ai_tags.o
+  port/common/modes/forge/game/forge_files.c -> build/android/guest/obj/port/linux/game/forge_files.o
+  port/common/modes/forge/game/forge_menu.c -> build/android/guest/obj/port/linux/game/forge_menu.o
   port/linux/game/game_events.c -> build/android/guest/obj/port/linux/game/game_events.o
   port/linux/game/game_list_claims.c -> build/android/guest/obj/port/linux/game/game_list_claims.o
   port/linux/game/game_stats.c -> build/android/guest/obj/port/linux/game/game_stats.o
@@ -434,18 +434,18 @@ flags: --target=arm64_32-apple-watchos -U__APPLE__ -U__MACH__ -fno-define-target
   port/linux/game/spv3_mode.c -> build/android/guest/obj/port/linux/game/spv3_mode.o
   port/linux/game/stats_log.c -> build/android/guest/obj/port/linux/game/stats_log.o
   port/linux/game/structure_culling.c -> build/android/guest/obj/port/linux/game/structure_culling.o
-  port/linux/game/stubbs_campaign.c -> build/android/guest/obj/port/linux/game/stubbs_campaign.o
-  port/linux/game/stubbs_engine.c -> build/android/guest/obj/port/linux/game/stubbs_engine.o
-  port/linux/game/stubbs_functions.c -> build/android/guest/obj/port/linux/game/stubbs_functions.o
-  port/linux/game/stubbs_horde.c -> build/android/guest/obj/port/linux/game/stubbs_horde.o
-  port/linux/game/stubbs_image_effects.c -> build/android/guest/obj/port/linux/game/stubbs_image_effects.o
-  port/linux/game/stubbs_looks.c -> build/android/guest/obj/port/linux/game/stubbs_looks.o
-  port/linux/game/stubbs_mode.c -> build/android/guest/obj/port/linux/game/stubbs_mode.o
-  port/linux/game/stubbs_multiplayer.c -> build/android/guest/obj/port/linux/game/stubbs_multiplayer.o
-  port/linux/game/stubbs_player.c -> build/android/guest/obj/port/linux/game/stubbs_player.o
-  port/linux/game/stubbs_possession.c -> build/android/guest/obj/port/linux/game/stubbs_possession.o
-  port/linux/game/stubbs_regions.c -> build/android/guest/obj/port/linux/game/stubbs_regions.o
-  port/linux/game/stubbs_vegetation.c -> build/android/guest/obj/port/linux/game/stubbs_vegetation.o
+  port/common/modes/stubbs/game/stubbs_campaign.c -> build/android/guest/obj/port/linux/game/stubbs_campaign.o
+  port/common/modes/stubbs/game/stubbs_engine.c -> build/android/guest/obj/port/linux/game/stubbs_engine.o
+  port/common/modes/stubbs/game/stubbs_functions.c -> build/android/guest/obj/port/linux/game/stubbs_functions.o
+  port/common/modes/stubbs/game/stubbs_horde.c -> build/android/guest/obj/port/linux/game/stubbs_horde.o
+  port/common/modes/stubbs/game/stubbs_image_effects.c -> build/android/guest/obj/port/linux/game/stubbs_image_effects.o
+  port/common/modes/stubbs/game/stubbs_looks.c -> build/android/guest/obj/port/linux/game/stubbs_looks.o
+  port/common/modes/stubbs/game/stubbs_mode.c -> build/android/guest/obj/port/linux/game/stubbs_mode.o
+  port/common/modes/stubbs/game/stubbs_multiplayer.c -> build/android/guest/obj/port/linux/game/stubbs_multiplayer.o
+  port/common/modes/stubbs/game/stubbs_player.c -> build/android/guest/obj/port/linux/game/stubbs_player.o
+  port/common/modes/stubbs/game/stubbs_possession.c -> build/android/guest/obj/port/linux/game/stubbs_possession.o
+  port/common/modes/stubbs/game/stubbs_regions.c -> build/android/guest/obj/port/linux/game/stubbs_regions.o
+  port/common/modes/stubbs/game/stubbs_vegetation.c -> build/android/guest/obj/port/linux/game/stubbs_vegetation.o
   port/common/content/game/tag_schema_collision.c -> build/android/guest/obj/port/linux/game/tag_schema_collision.o
   port/common/content/game/tag_schema_effects.c -> build/android/guest/obj/port/linux/game/tag_schema_effects.o
   port/common/content/game/tag_schema_groups.c -> build/android/guest/obj/port/linux/game/tag_schema_groups.o

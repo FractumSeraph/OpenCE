@@ -207,6 +207,13 @@ symbols in this file:
 #include "weapon_datum_flags.h"
 #include "weapon_definitions.h"
 #include "headhunter.h" /* port: port/linux/game/headhunter.c */
+#include "game/game_modes.h" /* port: the game modes layer (docs/modes.md) */
+/* port: a flag weapon a mode deletes in a game (Infection's skulls) */
+#ifdef HALO_GAME_MODES
+#define GAME_MODE_CAN_DELETE_FLAG(weapon_index) game_mode_can_delete_flag(weapon_index)
+#else
+#define GAME_MODE_CAN_DELETE_FLAG(weapon_index) FALSE
+#endif
 #include "weapon_export_function_mode.h"
 #include "projectile_definitions.h"
 #include "projectiles.h"
@@ -223,8 +230,6 @@ symbols in this file:
 #include "mcc_campaign.h" /* port: MCC host-approved reserve/battery prediction */
 #include "game/game.h"
 #include "game/game_engine.h"
-#include "infection.h" /* port: port/linux/game/infection.c */
-#include "headhunter.h" /* port: port/linux/game/headhunter.c */
 #include "game/players.h"
 #include "game/aim_assist.h" /* port: the reticle's read-only shot direction */
 #include "interface/first_person_weapons.h"
@@ -982,19 +987,19 @@ void weapon_delete(
 	object_delete_initial_recursive) */
 	if (game_engine_running() && !CACHE_FILE_TAGS_ARE_CE() && !network_objects_client_deleting())
 	{
-		/* port: (but an Infection zombie's skull: infection.c, or a
+		/* port: (but an Infection zombie's skull: game_modes.c, or a
 		Headhunter skull on the ground: headhunter.c) */
 #if defined(HALO_CONSOLE) || defined(HALO_XBOX_CONSOLE)
 		/* port: on the consoles a warning in debug.txt, and the game goes on:
 		a modded host's game that deleted the oddball stopped an Xbox here.
 		Nothing follows that the check protects */
 		match_warn("c:\\halo\\SOURCE\\items\\weapons.c", 234,
-			!weapon_is_flag(weapon_index) || infection_can_delete_skull(weapon_index) ||
-			headhunter_can_delete_skull(weapon_index));
+			!weapon_is_flag(weapon_index) || headhunter_can_delete_skull(weapon_index) ||
+			GAME_MODE_CAN_DELETE_FLAG(weapon_index));
 #else
 		match_assert("c:\\halo\\SOURCE\\items\\weapons.c", 234,
-			!weapon_is_flag(weapon_index) || infection_can_delete_skull(weapon_index) ||
-			headhunter_can_delete_skull(weapon_index));
+			!weapon_is_flag(weapon_index) || headhunter_can_delete_skull(weapon_index) ||
+			GAME_MODE_CAN_DELETE_FLAG(weapon_index));
 #endif
 	}
 

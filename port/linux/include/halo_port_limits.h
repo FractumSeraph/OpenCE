@@ -16,6 +16,14 @@ a finishing place in 7 bits.
 #ifndef __HALO_PORT_LIMITS_H
 #define __HALO_PORT_LIMITS_H
 
+/* port, this fork: the game modes layer (source/game/game_modes.c: SWAT,
+Hardcore, Headhunter, Gun Game and Infection) in every build with the game
+browser, as ChupathingyCE has it, and in the browser's own, which have none:
+their players play the same games */
+#if defined(HALO_GAME_BROWSER) || defined(HALO_BROWSER) || defined(HALO_WEB)
+#define HALO_GAME_MODES 1
+#endif
+
 /* what a console build asks of the shared code (its capabilities) */
 #include "halo_console_features.h"
 

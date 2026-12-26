@@ -15,7 +15,6 @@ bound DISTRIBUTED_UNIT_STATE_MAXIMUM_SIZE 3 + 4 + (4 + 2) + (12 + 3 * 6) + DISTR
 bound DISTRIBUTED_UNIT_STATE_MINIMUM_SIZE 3
 bound GAME_ALLEGIANCE_BITVECTOR_LONGS 4
 bound HALO_PORT_MAXIMUM_NETWORK_MACHINES 128
-bound HALO_PORT_MAXIMUM_NETWORK_PLAYERS 128
 bound LEVEL_NAME_BYTES 64
 bound MAP_SHARE_HASH_BYTES 32
 bound MAXIMUM_DEVICE_GROUPS 1024
@@ -90,13 +89,6 @@ enum _distributed_actor_shield_charging_bit 2
 enum _distributed_actor_shield_depleted_bit 1
 enum _distributed_actor_shield_over_charging_bit 3
 enum _distributed_actor_super_camouflaged_bit 5
-enum _distributed_infection_active 2
-enum _distributed_infection_countdown 1
-enum _distributed_infection_finished 3
-enum _distributed_infection_role_human 1
-enum _distributed_infection_role_none 0
-enum _distributed_infection_role_zombie 2
-enum _distributed_infection_waiting 0
 enum _distributed_message_actor_damage 73
 enum _distributed_message_actor_states 64
 enum _distributed_message_aim_assist_policy 90
@@ -128,6 +120,7 @@ enum _distributed_message_h2_emblems 53
 enum _distributed_message_h2_medals 52
 enum _distributed_message_h3_appearance 60
 enum _distributed_message_h3_equipment 62
+enum _distributed_message_h3_host_migration 63
 enum _distributed_message_hit_reports 11
 enum _distributed_message_inventories 4
 enum _distributed_message_kill_feed 114
@@ -358,8 +351,6 @@ struct distributed_fire_origin 700dfdb20582
 struct distributed_fire_origin_message 7613e8f9d43e
 struct distributed_hit_report 9a44ca43a88b
 struct distributed_hit_report_message 37279f2addca
-struct distributed_infection_player d8b98eecf26b
-struct distributed_infection_state 8a01c46945ad
 struct distributed_inventory 05a279a76ba5
 struct distributed_inventory_message 11825a84dc29
 struct distributed_lobby_reply_message a7b3fb90b4e1
@@ -385,6 +376,7 @@ struct distributed_player_ping 377e0e3045f4
 struct distributed_player_statistics 2a44afb8f96c
 struct distributed_riding_latched 3d13fb412582
 struct distributed_riding_map_message 01a360e89e36
+struct distributed_shield_look_message 242c06e43190
 struct distributed_statistics_message 79134e6e9811
 struct distributed_structure_bsp 53f7d5067cc9
 struct distributed_structure_bsp_message 096278a05681

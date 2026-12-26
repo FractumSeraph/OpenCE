@@ -6,7 +6,7 @@ though no game puts it down. Its one trigger is marked "projectiles cannot
 be aimed", so weapons.c fires its flames along the gun's own marker, and the
 Spartan has no animations for it: the flames always landed on the ground in
 front of the player's feet, wherever they looked, and its HUD had no reticle.
-Forge's palette (port/linux/game/forge.c, forge_tag_category) offered it, and
+Forge's palette (port/common/modes/forge/game/forge.c, forge_tag_category) offered it, and
 its ammunition, as any other weapon.
 
 This builds forge_tag_category and the two checks it now makes
