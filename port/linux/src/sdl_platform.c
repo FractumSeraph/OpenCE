@@ -40,6 +40,7 @@ and the debug keyboard that the game's console reads.
 #include "crash_report.h"
 #include "dualsense.h"
 #include "../game/text_filter.h"
+#include "network_gate.h"
 #include "launcher.h"
 #include "halo2_files.h"
 #include "vrr.h"
@@ -666,6 +667,31 @@ static void title_maps_folder_ready(void)
 }
 #endif
 
+/* whether this run starts in Stubbs mode, asked as halo2_mode_wanted asks:
+--mode, else HALO_PACK_MENUS, else launcher.mode, else game.pack_menus */
+static int stubbs_mode_wanted(void)
+{
+	const char *named;
+#ifdef HALO_LAUNCHER
+	char argument[512];
+	int index;
+
+	for (index = 1; posix_command_line_argument(index, argument, sizeof(argument)); index++)
+	{
+		if (!strncmp(argument, "--mode=", 7))
+			return !SDL_strcasecmp(argument + 7, "stubbs");
+		if (!strcmp(argument, "--mode"))
+			return posix_command_line_argument(index + 1, argument, sizeof(argument)) &&
+				!SDL_strcasecmp(argument, "stubbs");
+	}
+	named = config_launcher_mode_named();
+	if (!getenv("HALO_PACK_MENUS") && named && named[0])
+		return !SDL_strcasecmp(named, "stubbs");
+#endif
+	named = config_string("game.pack_menus");
+	return named && !SDL_strcasecmp(named, "stubbs");
+}
+
 /* the maps folder checked to hold the Xbox maps (platform_maps_folder_check).
 When it holds Halo PC's instead, or no ui.map, the player is told where each
 kind goes and the game quits, rather than failing to load Halo PC's ui.map
@@ -683,6 +709,22 @@ static void data_check_maps(void)
 #ifdef HALO_METAL_ASK
 	metal_testing_offer(quiet);
 #endif
+	/* port: Stubbs with its PC release's maps, which it can't play
+	(platform_stubbs_pc_maps): said so, rather than a black screen (#4084) */
+	if (stubbs_mode_wanted() && platform_stubbs_pc_maps())
+	{
+		platform_log("maps folder: %s", STUBBS_PC_MAPS_WANTED);
+#ifdef HALO_LAUNCHER
+		if (!quiet)
+		{
+			launcher_open_on_maps_saying(STUBBS_PC_MAPS_WANTED);
+			return;
+		}
+#endif
+		if (!quiet)
+			SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Fractum Halo", STUBBS_PC_MAPS_WANTED, NULL);
+		exit(EXIT_FAILURE);
+	}
 	/* port: a game in its own folder (assets_<game>/maps, xbox_files.c's
 	platform_game_assets_game) chosen by game.pack_menus plays from its own
 	ui.map: Halo's Xbox maps are not needed */
@@ -1903,7 +1945,17 @@ static void *data_extraction_thread(void *context)
 	BOOL succeeded;
 
 	if (extraction->url[0])
+	{
+		/* (the setup's Download, the player's own: with internet play off
+		too, network_gate.h; the shared files' own thread asks for nothing) */
+#ifdef HALO_GAME_BROWSER
+		network_player_asks_begin();
+#endif
 		succeeded = data_download(extraction);
+#ifdef HALO_GAME_BROWSER
+		network_player_asks_end();
+#endif
+	}
 	else switch (extraction->kind)
 	{
 	case _data_halo_pc_disc:

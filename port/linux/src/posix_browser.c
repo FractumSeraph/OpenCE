@@ -20,6 +20,7 @@ platform.
 
 #include "browser_http.h"
 #include "http_url_rules.h"
+#include "network_gate.h"
 
 #include "mbedtls/error.h"
 #include "mbedtls/net_sockets.h"
@@ -259,6 +260,76 @@ struct connection
 	mbedtls_ssl_context ssl;
 	mbedtls_ssl_config config;
 };
+
+/* ---------- internet play's switch (network_gate.h) */
+
+/* (the calling thread's depth of network_player_asks_begin: the player's
+own requests, made with internet play off) */
+#ifdef _MSC_VER
+static __declspec(thread) int player_asks;
+#else
+static __thread int player_asks;
+#endif
+
+void network_player_asks_begin(void)
+{
+	player_asks++;
+}
+
+void network_player_asks_end(void)
+{
+	if (player_asks > 0)
+		player_asks--;
+}
+
+#ifdef HALO_NETWORK_GATE_HOST
+/* (port, this fork: the 32-bit Android app's host half has no settings: the
+game tells it network.online, port_config.c, and when a request is the
+player's own) */
+static int host_online = 1;
+
+int network_online_allowed(void)
+{
+	return __atomic_load_n(&host_online, __ATOMIC_SEQ_CST);
+}
+
+void posix_network_online(int online)
+{
+	__atomic_store_n(&host_online, online != 0, __ATOMIC_SEQ_CST);
+}
+
+void posix_network_player_asks(int begin)
+{
+	if (begin)
+		network_player_asks_begin();
+	else
+		network_player_asks_end();
+}
+#endif
+
+int network_request_allowed(const char *url)
+{
+	return player_asks > 0 || http_url_on_this_computer(url) || network_online_allowed();
+}
+
+/* a request refused by the switch: said in the log once a run (its why is
+the caller's error), so that a test can see nothing went out */
+static int refused(const char *url, char *error, int error_size)
+{
+	static int said;
+
+	if (network_request_allowed(url))
+		return 0;
+	if (!said)
+	{
+		said = 1;
+#ifndef __ANDROID__
+		platform_log("network: internet play is off (network.online): no request to another computer is made");
+#endif
+	}
+	set_error(error, error_size, NETWORK_GATE_REFUSED, 0);
+	return 1;
+}
 
 static long long monotonic_milliseconds(void)
 {
@@ -763,6 +834,8 @@ static int request_as(const char *url, const char *body_data, size_t body_length
 		set_error(error, error_size, "not an http:// or https:// address", 0);
 		return 0;
 	}
+	if (refused(url, error, error_size))
+		return 0;
 	if (secure)
 	{
 		set_up();
@@ -987,6 +1060,9 @@ static int download_request(const char *url, const char *user_agent, char *locat
 		set_error(error, error_size, "not an http:// or https:// address", 0);
 		return 0;
 	}
+	/* (each redirect's address asked again) */
+	if (refused(url, error, error_size))
+		return 0;
 	if (secure)
 	{
 		set_up();

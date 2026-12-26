@@ -27,6 +27,10 @@ it did before the console had the file.
 #include "halo_port_features.h" /* HALO_PORT_MODERN_LIGHTING */
 #include "launcher.h" /* HALO_LAUNCHER */
 #include "posix.h"
+#include "network_gate.h"
+#ifdef HALO_NETWORK_GATE_GUEST
+#include "browser_http.h"
+#endif
 #if !defined(HALO_ANDROID) && !defined(HALO_WEB)
 /* (the command line: --config, --server, --probe...) */
 #include "posix_server.h"
@@ -2862,6 +2866,14 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"In games you host, hits through walls are checked and logged; on,\n"
 		"they are also refused: the shot (or the explosion) needs a clear\n"
 		"line to its target. Off (the default) while the check is reworked." },
+#ifdef HALO_HALO2
+	/* (Halo 2 mode, network_damage.c, #4042) */
+	{ "network.hit_line_of_sight_halo2", _config_boolean, "false", "HALO_NET_HIT_LINE_OF_SIGHT_HALO2",
+		_environment_value, _platform_all | _platform_server,
+		"In Halo 2 games you host, refuse hits through walls, as\n"
+		"network.hit_line_of_sight does, whatever it says. Halo 1 and Halo 3\n"
+		"games follow network.hit_line_of_sight alone." },
+#endif
 	{ "network.max_machines_per_address", _config_integer, "0", "HALO_NET_MAX_MACHINES_PER_ADDRESS",
 		_environment_value, _platform_all,
 		"In games you host, the most machines that may join from one internet\n"
@@ -2879,6 +2891,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"In games you host, how many seconds past the lobby's countdown a\n"
 		"machine may take to load the map before it is dropped and the game\n"
 		"starts without it, from 0 to 3600. 0 waits for ever." },
+	{ "network.lobby_timeout", _config_integer, "30", "HALO_NET_LOBBY_TIMEOUT", _environment_value,
+		_platform_all | _platform_server | _platform_xbox | _platform_console_gl,
+		"In games you host, how many seconds a machine in the lobby that has\n"
+		"the map may be silent before it is dropped (frozen, or its network\n"
+		"gone), from 0 to 3600. 0 never drops it." },
 	{ "network.coop_friendly_fire", _config_string, "\"on\"", "HALO_NET_COOP_FRIENDLY_FIRE", _environment_value,
 		_platform_all,
 		"Friendly fire in online co-op: \"off\", \"on\", \"shields_only\" or\n"
@@ -4719,6 +4736,29 @@ static void config_say(const char *format, ...)
 	va_end(arguments);
 }
 
+/* (port, this fork: the 32-bit Android app's requests are made in its host
+half, which has no settings: it is told network.online as it changes, under
+config_lock; network_gate.h) */
+static void config_network_gate_tell(void)
+{
+#ifdef HALO_NETWORK_GATE_GUEST
+	static long index = -1;
+	static int told = -1;
+	int online;
+
+	if (!config_loaded)
+		return;
+	if (index < 0)
+		index = config_setting_index("network.online");
+	online = (config_overridden[index] ? config_override_values[index] : config_values[index]).boolean != 0;
+	if (online != told)
+	{
+		told = online;
+		posix_network_online(online);
+	}
+#endif
+}
+
 /* config_lock let go, then the lines config_say kept written, in order */
 static void config_unlock_and_say(void)
 {
@@ -4726,6 +4766,7 @@ static void config_unlock_and_say(void)
 	char *lines = length ? malloc(length) : NULL;
 	size_t at;
 
+	config_network_gate_tell();
 	if (lines)
 		memcpy(lines, config_said, length);
 	config_said_length = 0;
@@ -10297,6 +10338,26 @@ int config_loaded_yet(void)
 {
 	return config_loaded;
 }
+
+/* internet play's switch for the requests to other computers (network_gate.h) */
+int network_online_allowed(void)
+{
+	return config_boolean("network.online");
+}
+
+#ifdef HALO_NETWORK_GATE_GUEST
+/* (port, this fork: the 32-bit Android app's host half makes the requests,
+on the game's own threads) */
+void network_player_asks_begin(void)
+{
+	posix_network_player_asks(1);
+}
+
+void network_player_asks_end(void)
+{
+	posix_network_player_asks(0);
+}
+#endif
 
 void config_read_only(void)
 {

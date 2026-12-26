@@ -84,6 +84,7 @@ only look up and create stand-ins.
 #include "posix.h"
 #include "server_master.h"
 #include "port_config.h"
+#include "network_gate.h"
 #include "p2p_internal.h"
 #include "p2p_probe.h"
 #include "p2p_host_port.h"
@@ -4112,13 +4113,17 @@ static int join_invite_text(const char *text, int public)
 	if (!text || !*text)
 		return 0;
 	p2p_identifier();
+	/* (off since the start, or turned off in the menus since) */
+	if (!network_online_allowed())
+	{
+		platform_log("Internet play is off (network.online in config.toml): the invite is ignored");
+		return 0;
+	}
 	if (!p2p.running)
 	{
+		/* (port, this fork: the browser's page plays online itself) */
 		if (!p2p_native_online())
-		{
-			platform_log("Internet play is off (network.online in config.toml): the invite is ignored");
 			return 0;
-		}
 		snprintf(pending_startup_invite, sizeof(pending_startup_invite), "%s", text);
 		pending_startup_public = public;
 		{
@@ -5734,6 +5739,7 @@ static void *p2p_thread(void *unused)
 	static int read_owners[MAXIMUM_SOCKETS], write_owners[MAXIMUM_SOCKETS];
 	/* WebRTC's connections opening or open (their timers) */
 	int webrtc_busy = 0;
+	int offline, was_offline = 0;
 
 	(void)unused;
 #ifdef HALO_PROFILE
@@ -5927,6 +5933,18 @@ static void *p2p_thread(void *unused)
 #ifdef HALO_PROFILE
 		profile_trace_end(p2p_profile_names.streams);
 #endif
+		/* (internet play turned off since, network_gate.h: the brokers let
+		go, and no address looked up, no STUN, no probes and no UPnP from
+		here on; a game already joined or hosted keeps its players until it
+		ends) */
+		offline = !network_online_allowed();
+		if (offline != was_offline)
+		{
+			platform_log(offline ? "Internet play: turned off; no connections to the internet from now on" :
+				"Internet play: turned on again");
+			was_offline = offline;
+		}
+		p2p_signal_offline(offline);
 		p2p_signal_update(read, read_count, write, write_count);
 
 #ifdef HALO_PROFILE
@@ -5946,12 +5964,14 @@ static void *p2p_thread(void *unused)
 		update_probes();
 		webrtc_busy = p2p_webrtc_update();
 		expire_proxies();
-		public_address_update();
+		if (!offline)
+			public_address_update();
 		update_hosting();
 		update_host_port();
-		stun_update();
+		if (!offline)
+			stun_update();
 		/* the server browser (p2p_lobby.c): signalling while browsing too */
-		if (p2p_lobby_browsing())
+		if (p2p_lobby_browsing() && !offline)
 			p2p_signal_start();
 		{
 			int count, maximum;
@@ -5971,8 +5991,11 @@ static void *p2p_thread(void *unused)
 		update_joining();
 		update_answering();
 		update_reaching();
-		update_ping_probes();
-		update_upnp();
+		if (!offline)
+		{
+			update_ping_probes();
+			update_upnp();
+		}
 		/* (a public game's invite is in everyone's server browser already:
 		its join secret on Discord; a password game's never) */
 		{

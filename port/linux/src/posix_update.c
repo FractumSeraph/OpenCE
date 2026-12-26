@@ -35,6 +35,7 @@ to ask for build_identity_user_agent: its own agent */
 #else
 #define update_user_agent() build_identity_user_agent()
 #endif
+#include "network_gate.h"
 #ifdef HALO_GAME_BROWSER
 #include "browser_http.h"
 #endif
@@ -655,11 +656,29 @@ static int request_locked(const char *url, const char *form, const char *agent, 
 	const char *path, unsigned long long maximum, update_progress_proc progress, void *context, char *error,
 	int error_size);
 
+/* internet play off (network.online): only what the player asked for
+(network_gate.h): 0 with the error said. update_https_request's callers ask
+for themselves */
+static int request_allowed(const char *url, char *error, int error_size)
+{
+#ifdef HALO_GAME_BROWSER
+	if (network_request_allowed(url))
+#else
+	if (network_online_allowed())
+#endif
+		return 1;
+	if (error && error_size > 0)
+		snprintf(error, (size_t)error_size, "%s", NETWORK_GATE_REFUSED);
+	return 0;
+}
+
 int update_download(const char *url, const char *path, unsigned long long maximum, update_progress_proc progress,
 	void *context, char *error, int error_size)
 {
 	int result;
 
+	if (!request_allowed(url, error, error_size))
+		return 0;
 	pthread_mutex_lock(&request_lock);
 	result = request_locked(url, NULL, NULL, NULL, path, maximum, progress, context, error, error_size);
 	pthread_mutex_unlock(&request_lock);
@@ -671,6 +690,8 @@ int update_request(const char *url, const char *form, const char *agent, const v
 {
 	int result;
 
+	if (!request_allowed(url, error, error_size))
+		return 0;
 	pthread_mutex_lock(&request_lock);
 	result = request_locked(url, form, agent, stop, path, MAXIMUM_DOWNLOAD_SIZE, progress, context, error,
 		error_size);

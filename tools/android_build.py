@@ -115,6 +115,8 @@ GUEST_ABI_FLAGS = [
     # the ILP32 guest's code paths, the OpenGL ES renderer's, and the app's
     # (in the port's sources, each its own macro)
     "-DHALO_ARM64_GUEST=1",
+    # (internet play's switch told to the host half: port_config.c)
+    "-DHALO_NETWORK_GATE_GUEST=1",
     "-DHALO_GLES=1",
     "-DHALO_ANDROID=1",
     # ARMv8.0: nothing the emulator's binary translation or an older
@@ -869,6 +871,7 @@ def generate_android_build(n: Writer, sln: Any) -> None:
     # server browser's both use it, as on Linux)
     game_browser = getattr(sln, "game_browser", False)
     mbedtls_cflags = " ".join([host_cflags, *(game_browser_defines(sln) if game_browser else []),
+                               "-DHALO_NETWORK_GATE_HOST=1",
                                f"-I{MBEDTLS_DIR / 'include'}", f"-I{MBEDTLS_DIR / 'library'}"])
     tls_sources = [LINUX_DIR / "src" / "posix_dtls.c", LINUX_DIR / "src" / "posix_update.c"]
     if game_browser:

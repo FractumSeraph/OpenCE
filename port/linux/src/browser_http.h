@@ -61,4 +61,10 @@ int posix_browser_device_key(const char *path, unsigned char *key, int size);
 int posix_browser_ban_key(const char *path, unsigned char *key, int size);
 int posix_browser_replace_key(const char *path, const unsigned char *key, int size);
 
+/* (port, this fork: the 32-bit Android app alone, whose requests are made in
+its host half: network.online as the game reads it, and network_gate.h's
+network_player_asks_begin (1) and _end (0)) */
+void posix_network_online(int online);
+void posix_network_player_asks(int begin);
+
 #endif
