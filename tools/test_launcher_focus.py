@@ -61,6 +61,7 @@ def test_only_the_event_loops_set_the_focus():
     # window's events before the game does needs platform_input_focus_sync)
     text = SDL_PLATFORM_C.read_text(encoding="utf-8")
     assert text.count("input_state.focused = ") == 4
-    polls = [path.name for path in (ROOT / "port/linux/src").glob("*.c")
+    polls = [path.name for folder in ("port/linux/src", "port/common/ui/host")
+             for path in (ROOT / folder).glob("*.c")
              if "SDL_PollEvent(" in path.read_text(encoding="utf-8", errors="replace")]
     assert sorted(polls) == ["launcher.c", "sdl_platform.c", "updater.c"], polls

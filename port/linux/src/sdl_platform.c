@@ -1248,8 +1248,10 @@ BOOL platform_sdl_initialize(void)
 	/* which build this is, first in its log (build_identity.c) */
 	build_identity_log();
 #if !defined(HALO_ANDROID) || defined(HALO_BROWSER)
+#ifndef HALO_ANDROID
 	/* (the last update settled before anything else: updater.c) */
 	updater_prepare();
+#endif
 	/* found (or offered to the player, platform_offer_game_data) before the
 	game's window opens, and checked to be the Xbox maps (a dedicated
 	server's were, by server_mode.c) */

@@ -114,9 +114,9 @@ int main(int argc,char **argv) {
     flags = ["--target=i686-pc-windows-msvc", "-fuse-ld=lld", "-D_CRT_SECURE_NO_WARNINGS"] if windows else ["-D_GNU_SOURCE"]
     files = ROOT / "port/windows/src/win32_files.c" if windows else SRC / "posix_files.c"
     zlib = ROOT / "port/third_party/zlib"
-    sources = [work / "driver.c", files, *[SRC / (name + ".c") for name in
-        ("steam_workshop", "mcc_local_package", "mcc_manifest", "mcc_menu_metadata", "mcc_preview_image",
-         "png_decode", "posix_mcc_preview", "posix_mcc_share", "server_json")],
+    sources = [work / "driver.c", files, *[ROOT / "port/common/mcc/host" / (name + ".c") for name in
+        ("mcc_local_package", "mcc_manifest", "mcc_menu_metadata", "mcc_preview_image")],
+               *[SRC / (name + ".c") for name in ("steam_workshop", "png_decode", "posix_mcc_preview", "posix_mcc_share", "server_json")],
                # (mcc_manifest.c's metadata digest, ChupathingyCE's: the SHA-256 it hashes with)
                ROOT / "port/common/content/game/content_sha256.c", *sorted(zlib.glob("*.c"))]
     exe = work / ("local.exe" if windows else "local")

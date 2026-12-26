@@ -102,6 +102,12 @@ int updater_install_begin(void)
 	return 0;
 }
 
+/* (nor does RecompLauncher start a page) */
+int updater_launcher_managed(void)
+{
+	return 0;
+}
+
 int updater_install_status(char *line, int size)
 {
 	if (line && size > 0)

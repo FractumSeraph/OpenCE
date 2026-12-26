@@ -54,5 +54,5 @@ def test_one_identity_layout():
             if pattern.search(path.read_text(encoding="utf-8", errors="replace")):
                 found.append(path.relative_to(ROOT).as_posix())
     assert found == ["port/linux/src/delta_peer.h"]
-    assert '#include "../src/delta_moderation.h"' in \
+    assert '#include "../../../linux/src/delta_moderation.h"' in \
         (ROOT / "port" / "common" / "server" / "host" / "server_moderation.c").read_text(encoding="utf-8")

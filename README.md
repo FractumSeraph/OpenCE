@@ -135,7 +135,9 @@ working version. Nothing it sends over the network differs from theirs.
 **The game for Windows, Mac, Linux, FreeBSD and Android**, this fork's
 builds of the latest `main` (each push that builds on every platform is a
 release, `v<version>-fs.<run>`, the run's number in five digits, as
-`v0.9.2-fs.00347`). The game updates itself from these releases; the Mac
+`v0.9.2-fs.00347`). The game updates itself from these releases, lists
+what's new on its UPDATES page, and puts the old version back if a new one
+fails to start three times; the Mac
 version tells you about a new one and opens its download page. At the
 first start it offers to download the game's maps (see
 [Game data](#game-data)), and it downloads Custom Edition maps as a game
@@ -582,7 +584,7 @@ You need your own copy of each game. Chupathingy never includes or downloads Mic
 - **MCC Workshop maps** and campaigns, from your Halo: The Master Chief Collection on Steam.
 - **Halo CE+ Xbox**, VKMT's map pack, with its own menus.
 - **SPV3**, the SPV3 team's campaign mod.
-- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer, online games and campaign co-op. Halo 2 has Delta friends, invites, parties, messages, clans and matchmaking in its own menus; Halo 3 has dual wielding, matchmaking and, off by default, a new host when the host leaves. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
+- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer, online games and campaign co-op. Halo 2's online co-op goes on from level to level. Halo 2 has Delta friends, invites, parties, messages, clans and matchmaking in its own menus; Halo 3 has dual wielding, matchmaking and, off by default, a new host when the host leaves. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
 - **Halo 3: ODST (Alpha)**: Campaign, solo or on a split screen, and Firefight; offline.
 - **Stubbs the Zombie (Beta)**: the campaign, with two players on one screen.
 - **Shadowrun**: FASA's unreleased prototype, built on Halo's engine. Early.

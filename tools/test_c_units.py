@@ -47,7 +47,7 @@ C11 = ["-std=c11"]
 # port/linux/tests/<name>_test.c), flags after them, whether the test is given
 # a scratch folder)
 UNITS = {
-    "console_shell": (C11, [f"{GAME}/console_shell.c"], [], False),
+    "console_shell": (C11, ["port/common/ui/game/console_shell.c"], [], False),
     "delta_input_rules": (C11, [f"{SRC}/delta_input_rules.c"], [], False),
     "discord_activity": (C11, [f"{SRC}/discord_activity.c"], [], False),
     "discord_register": (C11, [f"{SRC}/discord_register.c"], [], True),

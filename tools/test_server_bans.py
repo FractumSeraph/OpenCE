@@ -99,7 +99,7 @@ def test_only_bound_identities_reach_reports_and_bans():
     moderation = (ROOT / "port/common/server/host/server_moderation.c").read_text(encoding="utf-8")
     reports = (ROOT / "port/common/server/host/server_reports.c").read_text(encoding="utf-8")
     # (the server takes Delta Peer's own struct, so the layout can't drift)
-    assert '#include "../src/delta_moderation.h"' in moderation
+    assert '#include "../../../linux/src/delta_moderation.h"' in moderation
     assert "struct delta_peer_identity\n{" not in moderation and _struct_fields(peer_header, "delta_peer_identity")
     # (and only the home network's: another network's player gets no role or ban)
     assert "identity && identity->bound && !identity->other_network ? identity : NULL" in peer

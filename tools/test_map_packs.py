@@ -198,6 +198,16 @@ HANDLE CreateFileA(char const *name, int access, int share, void *security, int 
 	file = fopen(path, "rb");
 	return file ? (HANDLE)file : INVALID_HANDLE_VALUE;
 }
+/* (the platform layer's, xbox_files.c: whether an Xbox path's file is there) */
+int platform_file_exists(char const *path)
+{
+	HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+	if (file == INVALID_HANDLE_VALUE)
+		return 0;
+	CloseHandle(file);
+	return 1;
+}
 int ReadFile(HANDLE file, void *buffer, unsigned long size, unsigned long *count, void *overlapped)
 {
 	(void)overlapped;
@@ -416,7 +426,7 @@ def build(tmp_path_factory, library_header=None, opensauce=False):
              str(ROOT / "port/common/modes/opensauce/game/opensauce_maps.c"),
              str(ROOT / "port/common/modes/opensauce/game/opensauce_mod_sets.c")] if opensauce else []
     (work / "errors.h").write_text("enum { _error_silent };\nvoid error(int priority, char const *format, ...);\n")
-    subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-DHALO_MAP_LIST", "-I", str(work),
+    subprocess.run([cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-D_stricmp=strcasecmp", "-DHALO_MAP_LIST", "-I", str(work),
                     str(work / "harness.c"), str(work / "map_packs.c"),
                     str(ROOT / "port/common/content/game/map_families.c"), *extra, "-o", str(binary)], check=True)
     return work, binary

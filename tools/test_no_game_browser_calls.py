@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OVERLAY = [ROOT / "port" / "linux" / "src" / name for name in ("ui_overlay.c", "ui_overlay_style.c")]
+OVERLAY = [ROOT / "port" / "linux" / "src" / "ui_overlay.c", ROOT / "port" / "common" / "ui" / "host" / "ui_overlay_style.c"]
 # (the files every build compiles that may call it; a file of the game list's own is
 # gated whole, below)
 CALLERS = sorted((ROOT / "port" / "linux" / "game").glob("*.c")) + sorted((ROOT / "source").rglob("*.c"))
@@ -48,7 +48,11 @@ def unguarded_calls(text, names):
                 stack.append((kind, rest))
             elif kind in ("elif", "else") and stack:
                 was = stack.pop()
-                stack.append(("else-of-guard", "") if guarded(was) else (kind, rest))
+                # (the other side of "#ifndef HALO_GAME_BROWSER" is the game list's)
+                if kind == "else" and was[0] == "ifndef" and guarded(("ifdef", was[1])):
+                    stack.append(("ifdef", was[1]))
+                else:
+                    stack.append(("else-of-guard", "") if guarded(was) else (kind, rest))
             elif kind == "endif" and stack:
                 stack.pop()
             continue

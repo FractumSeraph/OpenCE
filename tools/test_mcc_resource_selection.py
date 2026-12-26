@@ -30,8 +30,9 @@ def build_resource_tool(work, android=False):
 #define WaitForSingleObject(h,t) ((void)(h),(void)(t),WAIT_OBJECT_0)
 #define CloseHandle(h) ((void)(h))
 ''')
-    resources = (game / 'mcc_resources.c').read_text().replace('../../third_party/zlib/zlib_prefixed.h',
-        (ROOT / 'port/third_party/zlib/zlib_prefixed.h').as_posix())
+    resources = (ROOT / 'port/common/mcc/game/mcc_resources.c').read_text().replace('../../../third_party/zlib/zlib_prefixed.h',
+        (ROOT / 'port/third_party/zlib/zlib_prefixed.h').as_posix()).replace('../../../linux/game/', '').replace('../../../linux/',
+        (ROOT / 'port/linux').as_posix() + '/')
     planner = (GAME / 'mcc_share_package.c').read_text()
     code = (ROOT / 'tools/tests/mcc_resource_selection.c').read_text()
     code = code.replace('/* RESOURCES */', resources).replace('/* PLANNER */',
@@ -49,7 +50,7 @@ def build_resource_tool(work, android=False):
         'extern int denied;\nstatic FILE *test_open(char const *path,char const *mode) {\n'
         'if(denied && strstr(path,"mcc_maps/p/sounds.map")) {errno=EACCES;return NULL;}\n'
         'return fopen(path,mode); }\n#define fopen test_open\n#include "' +
-        (game / 'mcc_package.c').as_posix() + '"\n')
+        (ROOT / 'port/common/mcc/game/mcc_package.c').as_posix() + '"\n')
     if android:
         # (the same driver as Android builds it: its host hash jobs in play)
         (work / 'android.c').write_text('#define HALO_ANDROID 1\n#include "driver.c"\n')

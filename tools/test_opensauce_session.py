@@ -195,6 +195,26 @@ HANDLE CreateFileA(char const *path, unsigned long access, unsigned long share, 
 {
 	return file_present && strstr(path, "maps_os") ? (HANDLE)file_header : INVALID_HANDLE_VALUE;
 }
+int CloseHandle(HANDLE file);
+/* (and the file as ChupathingyCE's opensauce_session.c opens it: the platform layer's path, stdio's stream) */
+void platform_translate_path(char const *xbox_path, char *host_path, unsigned long host_path_size)
+{
+	snprintf(host_path, host_path_size, "%s", xbox_path);
+}
+FILE *platform_host_fopen(char const *path, char const *mode)
+{
+	return file_present && strstr(path, "maps_os") ? fmemopen(file_header, sizeof(file_header), mode) : NULL;
+}
+/* (the platform layer's, xbox_files.c: whether an Xbox path's file is there) */
+int platform_file_exists(char const *path)
+{
+	HANDLE file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+
+	if (file == INVALID_HANDLE_VALUE)
+		return 0;
+	CloseHandle(file);
+	return 1;
+}
 int ReadFile(HANDLE file, void *buffer, unsigned long size, unsigned long *count, void *overlapped)
 {
 	(void)overlapped;
@@ -401,8 +421,13 @@ def session(tmp_path_factory):
     rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_session.c", work / "game/opensauce_session.c")
     rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_maps.c", work / "opensauce_maps.c")
     rewrite(ROOT / "port/common/modes/opensauce/game/opensauce_mod_sets.c", work / "opensauce_mod_sets.c")
+    # (their includes of the port's folders, a path from their own, to the copies here)
+    for name, source in (("game/opensauce_session.c", "../src/"), ("opensauce_maps.c", "src/"),
+                         ("opensauce_mod_sets.c", "src/")):
+        text = (work / name).read_text().replace("../../../../linux/game/", "").replace("../../../../linux/include/", "")
+        (work / name).write_text(text.replace("../../../../linux/src/", source))
     binary = work / "session"
-    command = [cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-format",
+    command = [cc, "-std=gnu99", "-Wall", "-Werror", "-Wno-unused-function", "-D_stricmp=strcasecmp", "-Wno-format",
                "-Wno-unused-parameter", "-DHALO_CUSTOM_EDITION", "-DHALO_MAP_LIST", "-DHALO_64BIT",
                "-DHALO_GAME_BROWSER", "-g", "-I", str(work), str(work / "harness.c"),
                str(work / "game/opensauce_session.c"), str(work / "opensauce_maps.c"),
@@ -569,7 +594,7 @@ def test_host_drops_machines_without_delta():
     notice = refusals.index("distributed_send_notice_to_machine(machine->machine_index, "
                             "OPENSAUCE_MAPS_NEEDS_CHUPATHINGY);")
     assert keep < notice < refusals.index("network_game_server_drop_machine(machine->machine_index, "
-                                          "_rejection_code_version_too_old)")
+                                          "_rejection_code_version_too_old)", notice)
     assert '#define OPENSAUCE_MAPS_NEEDS_CHUPATHINGY "This map needs Chupathingy"' in \
         (ROOT / "port/linux/include/opensauce_maps.h").read_text(encoding="utf-8")
     # (a virtual machine, a Custom Edition client's, is left to server_ce.c's rules, as before)

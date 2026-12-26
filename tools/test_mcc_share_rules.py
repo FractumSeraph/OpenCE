@@ -39,7 +39,7 @@ def test_negative_controls(tmp_path, before, after, case):
     source = RULES.read_text()
     assert source.count(before) == 1
     changed = tmp_path / "rules.c"
-    changed.write_text(source.replace(before, after))
+    changed.write_text(source.replace(before, after).replace('../../../linux/', (ROOT / 'port/linux').as_posix() + '/'))
     exe = compile_tool(tmp_path, [DRIVER, changed, PACKAGE])
     result = subprocess.run([str(exe), case], capture_output=True, text=True, timeout=30)
     assert result.returncode == 1, result.stderr
@@ -54,7 +54,7 @@ def test_sanitized_rules(tmp_path):
     exe = tmp_path / "sanitized"
     result = subprocess.run([clang, "-std=gnu89", "-g", "-O1", "-Wall", "-Wextra", "-Werror",
                              "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-                             "-I", str(RULES.parent), str(DRIVER), str(RULES), str(PACKAGE),
+                             "-I", str(ROOT / "port/linux/game"), str(DRIVER), str(RULES), str(PACKAGE),
                              "-o", str(exe)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     for case in CASES:
@@ -107,7 +107,7 @@ int LLVMFuzzerTestOneInput(uint8_t const *data,size_t size) {
     exe = tmp_path / "fuzz"
     built = subprocess.run([clang, "-std=gnu89", "-g", "-O1", "-Wall", "-Wextra", "-Werror",
                             "-fsanitize=fuzzer,address,undefined", "-fno-sanitize-recover=all",
-                            "-I", str(RULES.parent), str(source), str(RULES), str(PACKAGE),
+                            "-I", str(ROOT / "port/linux/game"), str(source), str(RULES), str(PACKAGE),
                             "-o", str(exe)], capture_output=True, text=True)
     assert built.returncode == 0, built.stderr
     corpus = tmp_path / "corpus"

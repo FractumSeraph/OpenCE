@@ -171,7 +171,7 @@ typedef struct {float x,y;} real_point2d;
             assert fields and schema, name
             schemas.extend([fields.group(), schema.group()])
         (directory / "hud_test_schemas.inc").write_text("\n".join(schemas))
-        hud_source = (ROOT / "port/common/mcc/game/mcc_hud.c").read_text()
+        hud_source = (ROOT / "port/common/mcc/game/mcc_hud.c").read_text().replace("../../../linux/game/", "")
         # Keep production helper includes; replace only platform/header dependencies.
         hud_source = "\n".join(line for line in hud_source.splitlines()
                                if not line.startswith("#include ") or line.endswith('.inl"'))
