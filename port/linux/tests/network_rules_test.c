@@ -635,22 +635,25 @@ static void test_game_modes(void)
 		hardcore_out == 1);
 	CHECK(network_rules_modes_mode(0, &hardcore_out) == NETWORK_RULES_MODE_NONE && hardcore_out == 0);
 
-	/* what this build plays: SWAT and Hardcore where the rules are compiled
-	in, not Gun Game or Infection; nothing on a console */
+	/* what this build plays: all four where the rules are compiled in;
+	nothing on a console */
 #ifdef HALO_GAME_BROWSER
-	CHECK(NETWORK_RULES_MODES_PLAYED == (NETWORK_RULES_MODES_SWAT | NETWORK_RULES_MODES_HARDCORE));
+	CHECK(NETWORK_RULES_MODES_PLAYED == (NETWORK_RULES_MODES_SWAT | NETWORK_RULES_MODES_INFECTION |
+		NETWORK_RULES_MODES_GUN_GAME | NETWORK_RULES_MODES_HARDCORE));
 	CHECK(network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, NETWORK_RULES_MODES_SWAT | NETWORK_RULES_MODES_HARDCORE));
 	CHECK(network_rules_modes_unplayed(NETWORK_RULES_MODES_SWAT) == NULL);
-	CHECK(!strcmp(network_rules_modes_unplayed(NETWORK_RULES_MODES_INFECTION | NETWORK_RULES_MODES_HARDCORE), "Infection"));
+	CHECK(network_rules_modes_unplayed(NETWORK_RULES_MODES_INFECTION | NETWORK_RULES_MODES_HARDCORE) == NULL);
+	CHECK(network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, NETWORK_RULES_MODES_INFECTION));
+	CHECK(network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, NETWORK_RULES_MODES_GUN_GAME));
 #else
+	CHECK(!network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, NETWORK_RULES_MODES_INFECTION));
+	CHECK(!strcmp(network_rules_modes_unplayed(NETWORK_RULES_MODES_GUN_GAME), "Gun Game"));
 	CHECK(NETWORK_RULES_MODES_PLAYED == 0);
 	CHECK(!strcmp(network_rules_modes_unplayed(NETWORK_RULES_MODES_SWAT), "SWAT"));
 	CHECK(!strcmp(network_rules_modes_unplayed(NETWORK_RULES_MODES_HARDCORE), "Hardcore"));
 #endif
 	CHECK(network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, 0));
-	CHECK(!network_rules_modes_played(NETWORK_RULES_MODES_PLAYED, NETWORK_RULES_MODES_INFECTION));
 	CHECK(!network_rules_modes_played(0, NETWORK_RULES_MODES_SWAT));
-	CHECK(!strcmp(network_rules_modes_unplayed(NETWORK_RULES_MODES_GUN_GAME), "Gun Game"));
 	CHECK(!strcmp(network_rules_modes_name(NETWORK_RULES_MODES_SWAT | NETWORK_RULES_MODES_HARDCORE), "SWAT"));
 	CHECK(!strcmp(network_rules_modes_name(NETWORK_RULES_MODES_HARDCORE), "Hardcore"));
 	CHECK(!strcmp(network_rules_modes_name(0), ""));
@@ -658,7 +661,11 @@ static void test_game_modes(void)
 	/* a host of this build sends no mode it does not play */
 	memcpy(options, infection, 16);
 	network_rules_mode_options_host(options);
+#ifdef HALO_GAME_BROWSER
+	CHECK(!memcmp(options, infection, 16));
+#else
 	CHECK(options[0] == 0 && !memcmp(options + 1, infection + 1, 15));
+#endif
 	memcpy(options, swat, 16);
 	options[1] = 7;
 	options[15] = 0xFF;

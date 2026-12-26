@@ -475,8 +475,8 @@ static void test_state(void)
 
 	/* the requests' fields */
 	CHECK(social_state_fields(text, sizeof(text), "89ab01cd23ef4567", 200) > 0);
-	CHECK(!strcmp(text, "\"since\": \"89ab01cd23ef4567\", \"limit\": 200, \"clan\": true, \"pending\": true"));
-	CHECK(social_state_fields(text, sizeof(text), "", 200) > 0 && !strcmp(text, "\"limit\": 200, \"clan\": true, \"pending\": true"));
+	CHECK(!strcmp(text, "\"since\": \"89ab01cd23ef4567\", \"limit\": 200, \"clan\": true, \"pending\": true, \"messages\": true"));
+	CHECK(social_state_fields(text, sizeof(text), "", 200) > 0 && !strcmp(text, "\"limit\": 200, \"clan\": true, \"pending\": true, \"messages\": true"));
 	CHECK(social_state_fields(text, sizeof(text), "\"}", 200) == -1);
 	CHECK(social_action_fields(text, sizeof(text), "accept", "donut") > 0);
 	CHECK(!strcmp(text, "\"action\": \"accept\", \"handle\": \"donut\""));
