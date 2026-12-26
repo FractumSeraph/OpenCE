@@ -15,7 +15,7 @@
 #include "../../../linux/game/mcc_errors.h"
 #include "cseries.h"
 #include "errors.h"
-#include "../../../third_party/zlib/zlib_prefixed.h"
+#include "../../port/third_party/zlib/zlib_prefixed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

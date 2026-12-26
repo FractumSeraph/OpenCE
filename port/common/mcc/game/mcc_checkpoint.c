@@ -19,7 +19,7 @@
 #include "../../../linux/game/mcc_campaign.h"
 #include "../../../linux/game/mcc_object_names.h"
 #include "../../../linux/game/mcc_script_threads.h"
-#include "../../../third_party/zlib/zlib_prefixed.h"
+#include "../../port/third_party/zlib/zlib_prefixed.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>

@@ -30,7 +30,7 @@ def build_resource_tool(work, android=False):
 #define WaitForSingleObject(h,t) ((void)(h),(void)(t),WAIT_OBJECT_0)
 #define CloseHandle(h) ((void)(h))
 ''')
-    resources = (ROOT / 'port/common/mcc/game/mcc_resources.c').read_text().replace('../../../third_party/zlib/zlib_prefixed.h',
+    resources = (ROOT / 'port/common/mcc/game/mcc_resources.c').read_text().replace('../../port/third_party/zlib/zlib_prefixed.h',
         (ROOT / 'port/third_party/zlib/zlib_prefixed.h').as_posix()).replace('../../../linux/game/', '').replace('../../../linux/',
         (ROOT / 'port/linux').as_posix() + '/')
     planner = (GAME / 'mcc_share_package.c').read_text()
