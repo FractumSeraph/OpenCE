@@ -112,7 +112,7 @@ static long distributed_received_times[MAXIMUM_SENDERS][NUMBER_OF_DISTRIBUTED_ME
     code += enum_with((ROOT / "port/linux/game/mcc_network_messages.h").read_text(),
                       "_distributed_message_mcc_grenades") + "\n"
     for name in ("NETWORK_RULES_HEADER_SIZE", "NETWORK_RULES_AIM_ASSIST_SIZE", "NETWORK_RULES_SHIELD_LOOK_KIND",
-                 "NETWORK_RULES_SHIELD_LOOK_SIZE"):
+                 "NETWORK_RULES_SHIELD_LOOK_SIZE", "NETWORK_RULES_KILL_FEED_KIND"):
         code += re.search(r"^#define " + name + r" .*$", rules, re.M).group(0) + "\n"
     code += "#include <stdint.h>\n"
     code += function((ROOT / "port/linux/game/network_rules.c").read_text(), "network_rules_stamp_window")

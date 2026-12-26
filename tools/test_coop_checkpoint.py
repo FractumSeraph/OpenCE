@@ -303,7 +303,7 @@ static struct {int count,applied_any,next_number,applied_number;} coop_events;
 static int host_looping_sound_stop_count;
 static int client_devices[4],client_names_differing[4],host_player_structure_bsps[4];
 static struct {int machine_count,joined,refresh;} host_resend;
-static struct {int voted,votes,client_heard_times[4],client_vote_times[4],cooldown_until;} skip_vote;
+static struct {int voted,votes,client_heard_times[4],client_vote_times[4],cooldown_until,client_votes[4],client_players[4];} skip_vote;
 /* Authoritative metadata and comparison baselines are not disposable queues. */
 static int checkpoint_players=17,players_vitality=18,host_devices=19;
 static int host_sent_transforms=20,host_sent_looks=21,host_sent_devices=22,host_hud_state=23;
@@ -330,7 +330,8 @@ int main(void){
   assert(!host_resend.machine_count && !host_resend.joined && !host_resend.refresh);
   assert(!skip_vote.voted && !skip_vote.votes && skip_vote.cooldown_until==77);
   for(i=0;i<4;i++)assert(!client_devices[i] && !client_names_differing[i] && host_player_structure_bsps[i]==NONE &&
-   skip_vote.client_heard_times[i]==NONE && skip_vote.client_vote_times[i]==NONE);
+   skip_vote.client_heard_times[i]==NONE && skip_vote.client_vote_times[i]==NONE &&
+   !skip_vote.client_votes[i] && !skip_vote.client_players[i]);
   assert(checkpoint_players==17 && players_vitality==18 && host_devices==19 && host_sent_transforms==20 &&
    host_sent_looks==21 && host_sent_devices==22 && host_hud_state==23);
   assert(stops==phase && cinematics==phase && cameras==phase);

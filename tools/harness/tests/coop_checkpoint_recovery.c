@@ -39,6 +39,7 @@ typedef struct { real red, green, blue; } real_rgb_color;
    owning production definitions, including the inventory-to-player capacity. */
 #define MAXIMUM_TRACKED_OBJECTS 128
 #define MAXIMUM_TRACKED_PLAYERS 2
+#define DAMAGE_HOST_PLAYERS MAXIMUM_TRACKED_PLAYERS
 #define HALO_PORT_MAXIMUM_NETWORK_MACHINES 2
 enum {_game_connection_network_client=1,_game_connection_network_server=2};
 enum {_distributed_to_host_reliably};
