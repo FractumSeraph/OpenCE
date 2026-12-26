@@ -73,6 +73,7 @@ same datum index (identifier and all), so that any message can name one:
 #include "items/equipment_definitions.h"
 #include "camera/observer.h"
 #include "cutscene/cinematics.h"
+#include "mcc_grenades.h"
 #include "network_coop.h"
 #include "host_evidence.h"
 #include "net_monitor.h"
@@ -148,6 +149,11 @@ enum
 	INVENTORY_REPEAT_TICKS = 2 * INVENTORY_INTERVAL_TICKS,
 	/* ... and a unit's that has come to carry nothing, for this long after */
 	EMPTY_INVENTORY_TICKS = 3 * INVENTORY_REFRESH_TICKS,
+	/* a client: a grenade its copy of a unit threw is the one the host's
+	count is next less by, for this long */
+	GRENADE_THROW_TICKS = 2 * INVENTORY_REFRESH_TICKS,
+	/* the grenade types a unit carries (MCC's maps have two more) */
+	MAXIMUM_CLIENT_GRENADE_TYPES = 4,
 	/* the host's objects at rest sent each tick, round them all */
 	RESTING_STATES_PER_TICK = 4,
 	/* an object come to rest is sent to every client this many times, this
@@ -629,6 +635,17 @@ static struct distributed_own_inventory
 	long fired_times[MAXIMUM_WEAPONS_PER_UNIT];
 	long weapon_times[MAXIMUM_WEAPONS_PER_UNIT];
 } objects_client_own_inventories[MAXIMUM_LOCAL_PLAYERS];
+/* ... the other players' units: how many grenades of each type the host last
+said each carries (NONE: not yet), and when its copy here began to throw one
+the host's count does not have yet (NONE: none) */
+static struct distributed_unit_grenades
+{
+	long unit_index;
+	short host_counts[MAXIMUM_CLIENT_GRENADE_TYPES];
+	long throw_times[MAXIMUM_CLIENT_GRENADE_TYPES];
+	/* the grenade already spent on the host but still winding up here */
+	short counted_type;
+} objects_client_unit_grenades[MAXIMUM_TRACKED_OBJECTS];
 /* ... the weapon each of them last picked up (the host said so), its unit
 and when, until it is readied (definition NONE: none) */
 static struct distributed_picked_up_weapon
@@ -2123,8 +2140,8 @@ static unsigned long distributed_checksum(
 /* the kinds of inventories sent this time */
 enum
 {
-	/* its weapons or grenades changed, or not sent for a while: to every
-	client */
+	/* its weapons or grenades changed (now or just before:
+	INVENTORY_REPEAT_TICKS), or not sent for a while: to every client */
 	_host_inventory_to_all,
 	/* its ammunition alone changed: to its own client, and to the others as
 	often as they are sent where it is */
@@ -4004,7 +4021,8 @@ static void distributed_client_dead_biped(
 }
 
 /* client: a vehicle the host says is dead is destroyed here too, with its
-explosion. No killing blow comes for vehicles, only for bipeds. */
+explosion and as the wreck it leaves. No killing blow comes for vehicles,
+only for bipeds. */
 static void distributed_client_dead_vehicle(
 	long object_index)
 {
@@ -4015,6 +4033,9 @@ static void distributed_client_dead_vehicle(
 		return;
 	unit_kill_no_statistics(object_index);
 	object_damage_update(object_index);
+	/* (unless its tag destroys it at once: gone) */
+	if (object_try_and_get_and_verify_type(object_index, _object_mask_vehicle))
+		damage_replay_dying_regions(object_index);
 }
 
 /* the facing a fraction t of the way from one sample to the next */
@@ -4455,6 +4476,120 @@ static void distributed_client_forget_retried_inventory(
 	}
 }
 
+/* the entry of the unit's grenades, a new one's empty; NULL for none */
+static struct distributed_unit_grenades *distributed_client_unit_grenades(
+	long unit_index)
+{
+	long absolute_index = DATUM_INDEX_TO_ABSOLUTE_INDEX(unit_index);
+	struct distributed_unit_grenades *grenades;
+	short grenade_type;
+
+	if (unit_index == NONE || absolute_index < 0 || absolute_index >= MAXIMUM_TRACKED_OBJECTS)
+		return NULL;
+	grenades = &objects_client_unit_grenades[absolute_index];
+	if (grenades->unit_index != unit_index)
+	{
+		grenades->unit_index = unit_index;
+		grenades->counted_type = NONE;
+		for (grenade_type = 0; grenade_type < MAXIMUM_CLIENT_GRENADE_TYPES; grenade_type++)
+		{
+			grenades->host_counts[grenade_type] = NONE;
+			grenades->throw_times[grenade_type] = NONE;
+		}
+	}
+	return grenades;
+}
+
+/* a unit begins to throw a grenade (unit_throw_grenade_begin): on a client,
+the one the host's count is next less by */
+void network_objects_note_grenade_throw(
+	long unit_index,
+	short grenade_type)
+{
+	struct distributed_unit_grenades *grenades;
+
+	if (!network_game_distributed_client() || grenade_type < 0 || grenade_type >= MAXIMUM_CLIENT_GRENADE_TYPES)
+		return;
+	grenades = distributed_client_unit_grenades(unit_index);
+	if (grenades)
+	{
+		grenades->counted_type = NONE;
+		grenades->throw_times[grenade_type] = game_time_get();
+	}
+}
+
+/* (a client) the host says how many grenades of the type another player's
+unit carries: how many its copy here is to have. The copy throws as the
+host relays its player's buttons, but never without a grenade: the host's
+count, less the one thrown, can come before the button (a player's last
+grenade then was never seen here), and the button can come before the count
+of a grenade picked up. So one less than the host said before, when no
+throw here accounts for it, is a throw this machine missed, begun now (not
+when the unit's weapons changed too: something else took them). */
+short network_objects_client_grenade_count(
+	long unit_index,
+	short grenade_type,
+	short count,
+	boolean may_have_thrown)
+{
+	struct unit_datum *unit = unit_get(unit_index);
+	struct distributed_unit_grenades *grenades;
+	short host_count;
+	long throw_time;
+
+	if (grenade_type < 0 || grenade_type >= MAXIMUM_CLIENT_GRENADE_TYPES || unit->unit.player_index == NONE ||
+		(grenades = distributed_client_unit_grenades(unit_index)) == NULL)
+	{
+		return count;
+	}
+	host_count = grenades->host_counts[grenade_type];
+	throw_time = grenades->throw_times[grenade_type];
+	grenades->host_counts[grenade_type] = count;
+	/* (the same count can arrive again before the hand takes its one) */
+	if (grenades->counted_type == grenade_type)
+	{
+		if (count == host_count && unit->unit.grenade_throw_state == _unit_grenade_throw_wind_up &&
+			unit->unit.current_grenade_index == grenade_type)
+			return count + 1;
+		grenades->counted_type = NONE;
+	}
+	if (host_count == NONE || count >= host_count)
+		return count;
+	grenades->throw_times[grenade_type] = NONE;
+	if (count != host_count - 1)
+		return count;
+	if (throw_time == NONE || game_time_get() - throw_time > GRENADE_THROW_TICKS)
+	{
+		char current_type = unit->unit.current_grenade_index;
+
+		if (!may_have_thrown ||
+			unit->unit.grenade_throw_state != _unit_grenade_throw_idle)
+		{
+			return count;
+		}
+		unit->unit.current_grenade_index = (char)grenade_type;
+		if (grenade_type < NUMBER_OF_UNIT_GRENADE_TYPES)
+			unit->unit.grenade_counts[grenade_type] = (char)host_count;
+		else
+			mcc_grenades_set(unit_index, grenade_type, host_count);
+		if (!unit_throw_grenade_begin(unit_index, NULL))
+		{
+			unit->unit.current_grenade_index = current_type;
+			return count;
+		}
+		/* (accounted for already) */
+		grenades->throw_times[grenade_type] = NONE;
+	}
+	/* (not in its hand yet: counted there, unit_throw_grenade_move_to_hand) */
+	if (unit->unit.grenade_throw_state == _unit_grenade_throw_wind_up &&
+		unit->unit.current_grenade_index == grenade_type)
+	{
+		grenades->counted_type = grenade_type;
+		return host_count;
+	}
+	return count;
+}
+
 /* the unit carries what the host's does */
 static void distributed_client_apply_inventory(
 	struct distributed_inventory const *inventory)
@@ -4462,6 +4597,7 @@ static void distributed_client_apply_inventory(
 	struct unit_datum *unit;
 	struct distributed_own_inventory *own = NULL;
 	boolean local;
+	boolean same_weapons = TRUE;
 	short weapon_slot;
 
 	/* (what is here of it now, and the rest once it is: the newest of the
@@ -4500,6 +4636,7 @@ static void distributed_client_apply_inventory(
 
 		if (weapon_index == wanted_index)
 			continue;
+		same_weapons = FALSE;
 		/* (not here yet: as it is, until it is) */
 		if (wanted_index != NONE &&
 			(!network_objects_client_has(wanted_index) || !object_try_and_get_and_verify_type(wanted_index, _object_mask_weapon)))
@@ -4568,6 +4705,8 @@ static void distributed_client_apply_inventory(
 			char count = inventory->grenade_counts[grenade_type] < 0 ? 0 :
 				(char)MIN(inventory->grenade_counts[grenade_type], MAXIMUM_INVENTORY_GRENADES);
 
+			if (!local)
+				count = (char)network_objects_client_grenade_count(inventory->unit_index, grenade_type, count, same_weapons);
 			if (!own || count < unit->unit.grenade_counts[grenade_type] ||
 				distributed_client_own_settled(own->grenade_times[grenade_type]))
 			{
@@ -5130,6 +5269,7 @@ void network_objects_reverted(
 	objects_client_retry_ticks = CLIENT_RETRY_TICKS;
 	objects_client_ask_again = FALSE;
 	objects_client_new_object_count = 0;
+	csmemset(objects_client_unit_grenades, NONE, sizeof(objects_client_unit_grenades));
 	objects_client_check_all = TRUE;
 	objects_client_local_free_index = LOCAL_OBJECTS_FIRST_INDEX;
 	objects_client_object_count = NONE;

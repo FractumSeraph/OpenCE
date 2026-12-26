@@ -3088,6 +3088,11 @@ against what the game made at startup (`game_state_image_accept` in
 `saved games/game_state.c`): an image that does not match (a damaged or
 crafted file) is refused, and the level starts over.
 
+The HUD now stores 64 script nav points per local player. Checkpoints and
+cores saved with the four-point limit have a different allocation layout
+and cannot be loaded. The co-op host's lists for resending these markers
+are outside the saved game.
+
 The game state also holds the console's syntax and text, which the threads a
 checkpoint saves can still use (about 900 KB, `hs_console_state.inl`, added
 with the MCC maps): the checkpoints and cores of the builds before it have
@@ -3304,6 +3309,7 @@ Other changes:
 | `units/units.c`, `objects/damage.c`, `game/game_time.c`, `game/game.c`, `saved games/game_state.c`, `render/render_objects.c`, `hs/hs.c` | With `display.ragdolls`, a body that dies and the blow that killed it are told to `../common/modes/ragdolls/game/ragdolls.c`, which steps the dead bodies' ragdolls after each game tick and lets them go on a new map or a checkpoint revert; the render finds a ragdoll in the cluster it lies in, and `game/render_interpolation.c` draws its pose. The console's `ragdolls` command (`ragdolls stats`). |
 | `game/game.c` | A level's load holds the loading screen for `display.loading_screen`'s seconds; the menus' accept skips the rest of the wait (`game/loading_screen.c`). |
 | `interface/hud.c` | On a map whose globals have no multiplayer HUD bitmap (some Custom Edition campaign maps), no teammate marker is drawn. `hud_draw_player_name` already skips the player's name there. |
+| `interface/hud_nav_points.c` | A map's scripts can keep 64 nav points on a player's HUD, not 4 (`include/halo_port_capacity.h`). A map that asked for more left the rest off. |
 | `text/draw_string.c`, `interface/terminal.c`, `interface/virtual_keyboard.c` | Streamer mode's words are hidden in every string drawn or measured (`game/text_filter.c`), but in the console's line and the virtual keyboard's text being typed. |
 | `objects/widgets/lightning.c` | A lightning's bolt keeps its shape through the frames of a tick and takes a new one with the next, as on the Xbox, which drew a frame a tick: its random offsets (its markers', its points' jitter, its texture's) were drawn each frame, so at high frame rates it took a new shape every frame and flickered several times as fast (the light bridges' lightning in Assault on the Control Room, 343 Guilty Spark's tendrils). The later frames of a tick draw it from the local random seed the tick's first started from, in each window of a split screen, and leave the seed as they found it. |
 | `objects/widgets/flags.c` | A flag's cloth steps a tick at a time, as on the Xbox, not every frame (eight steps a tick at 240 frames a second held it eight times as stiff), and is drawn as far from where the frame that stepped it hung it as its first attachment marker has moved since, so that it stays on a running carrier's pole. |

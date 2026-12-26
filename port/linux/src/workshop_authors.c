@@ -163,6 +163,9 @@ int workshop_authors_get(const char *item_id, char *name, int size)
 	return host_steam_author((unsigned int)(uintptr_t)item_id, (unsigned int)(uintptr_t)name, size);
 }
 #else
+#ifdef HALO_GAME_BROWSER
+#include "network_gate.h"
+#endif
 #include "update.h"
 
 #include <pthread.h>
@@ -215,6 +218,11 @@ static int workshop_authors_ask(const char *item_id, char name[WORKSHOP_AUTHORS_
 	char body[64], url[96], creator[24], error[256];
 	int found;
 
+#ifdef HALO_GAME_BROWSER
+	/* (internet play off: Steam is not asked, network_gate.h) */
+	if (!network_request_allowed("https://api.steampowered.com/"))
+		return 0;
+#endif
 	snprintf(body, sizeof(body), "itemcount=1&publishedfileids%%5B0%%5D=%s", item_id);
 	if (!update_https_request("POST", "https://api.steampowered.com/ISteamRemoteStorage/GetPublishedFileDetails/v1/",
 		"Content-Type: application/x-www-form-urlencoded\r\n", body, (unsigned long)strlen(body), MAXIMUM_ANSWER,

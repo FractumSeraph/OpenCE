@@ -20,6 +20,12 @@ The HTTP layers ask network_request_allowed before each connection
 (posix_browser.c's requests and downloads, the self-updater's downloads:
 posix_update.c, win32_update.c), so a feature that forgets its own check
 still makes no request: it gets "internet play is off" as its error.
+
+This fork: the setup's Download is the player's own too; update_request
+(map archives) asks as update_download does, update_https_request's callers
+ask for themselves; and the 32-bit Android app's requests are made in its
+host half (HALO_NETWORK_GATE_HOST, posix_browser.c), which the game tells
+network.online (HALO_NETWORK_GATE_GUEST, port_config.c).
 */
 
 #ifndef NETWORK_GATE_H
