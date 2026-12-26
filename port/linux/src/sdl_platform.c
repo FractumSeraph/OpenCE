@@ -1085,7 +1085,7 @@ BOOL platform_sdl_initialize(void)
 
 	if (platform_sdl_started)
 		return TRUE;
-#if !defined(HALO_ANDROID) && !defined(HALO_SERVER) && !defined(HALO_CONSOLE_SETUP_SCREENS)
+#if !defined(HALO_ANDROID) && !defined(HALO_WEB) && !defined(HALO_SERVER) && !defined(HALO_CONSOLE_SETUP_SCREENS)
 	/* (RecompLauncher's setup step, --prepare: the maps copied, then the
 	game exits, before any window) */
 	platform_prepare_from_command_line();
