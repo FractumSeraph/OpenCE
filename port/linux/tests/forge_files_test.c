@@ -1522,6 +1522,20 @@ static void test_fuzz(int iterations)
 
 /* ---------- the store */
 
+/* whether a layout is there, as the lists the game shows say */
+static int forge_store_exists(char const *map_name, char const *file_name)
+{
+	struct forge_store_entry entries[8];
+	int count = forge_store_list(map_name, entries, 8);
+
+	while (count-- > 0)
+	{
+		if (!strcmp(entries[count].file_name, file_name))
+			return 1;
+	}
+	return 0;
+}
+
 static void test_store(void)
 {
 	struct forge_store_entry entries[8];

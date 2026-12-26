@@ -123,7 +123,7 @@ def test_forge_keys_polled_only_when_forge_is_on():
     wanted = wanted[:wanted.index("\n}\n")]
     assert 'config_boolean("game.forge")' in wanted
     assert "#ifdef HALO_CONSOLE_NO_FORGE" in wanted
-    controls = source[source.index("static void keyboard_controls("):]
+    controls = source[source.index("	if (forge_keys_wanted())") - 600:]
     controls = controls[:controls.index("\n}\n")]
     poll = controls[controls.index("forge_bindings[action][slot]") - 400:controls.index("forge_bindings[action][slot]")]
     assert "if (forge_keys_wanted())" in poll

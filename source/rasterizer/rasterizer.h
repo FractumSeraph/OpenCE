@@ -69,7 +69,7 @@ enum
 	since both pools share this buffer; one more, as a request that would
 	fill it exactly is refused by _rasterizer_dynamic_vertices_new) */
 #ifdef HALO_PORT_MAXIMUM_DYNAMIC_UNLIT_VERTICES
-	/* (the desktop's own number) */
+	/* (the 64-bit builds' own number) */
 	RASTERIZER_MAXIMUM_DYNAMIC_UNLIT_VERTICES = HALO_PORT_MAXIMUM_DYNAMIC_UNLIT_VERTICES +
 		4 * HALO_PORT_MAXIMUM_GLOW_PARTICLES + 1,
 #else
