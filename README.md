@@ -101,7 +101,7 @@ working version. Nothing it sends over the network differs from theirs.
 | Platforms | Windows, Mac, Linux, FreeBSD, Android, browser, New 3DS, smartwatch | Windows, Linux, Android, browser (Mac in progress) | Windows, Mac, Linux, FreeBSD, Android (consoles in testing) |
 | Online play | OpenCE's newest network version, 46 (hosts announce 45 so that players of 45 and 46 all join); OpenCE and ChupathingyCE players join the same game | OpenCE players of its own version | ChupathingyCE players through its Delta network, and OpenCE players of version 39 |
 | Missing maps | From the players, ChupathingyCE's repositories, and the fork's BitTorrent archive; only approved maps are passed between players | From the players | From community repositories and maps.chupathingy.org (a signed index, a list of maps that crash games) |
-| Game types | OpenCE's SWAT, Infection, Gun Game, Headhunter and Hardcore, and ChupathingyCE's Bomb and Grifball | SWAT, Infection, Gun Game, Headhunter, Hardcore | SWAT and Hardcore (its own game modes), Bomb, Grifball |
+| Game types | SWAT, Infection, Gun Game, Headhunter, Hardcore, Bomb and Grifball, by ChupathingyCE's rules (its game modes, which play with OpenCE's players), on every version, the browser too | SWAT, Infection, Gun Game, Headhunter, Hardcore | SWAT, Infection, Gun Game, Headhunter, Hardcore, Bomb, Grifball |
 | Menus | The Xbox's, Chupathingy's and Halo PC's (`display.menus`) | Halo PC's | The Xbox's and Chupathingy's |
 | Sound | OpenCE's mixer, with ChupathingyCE's surround and headphone 3D | OpenCE's mixer | Its own mixer, at the Xbox's levels |
 | Voice chat | ChupathingyCE's on Windows, Mac, Linux and Android; OpenCE's in the browser | Its own | Its own |
@@ -582,8 +582,8 @@ You need your own copy of each game. Chupathingy never includes or downloads Mic
 - **MCC Workshop maps** and campaigns, from your Halo: The Master Chief Collection on Steam.
 - **Halo CE+ Xbox**, VKMT's map pack, with its own menus.
 - **SPV3**, the SPV3 team's campaign mod.
-- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer and online games; Halo 2 has Delta friends, invites and parties in its own menus. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
-- **Halo 3: ODST (Alpha)**: Campaign and Firefight, solo and offline.
+- **Halo 2 (Beta)** and **Halo 3 (Beta)**: multiplayer, online games and campaign co-op. Halo 2 has Delta friends, invites, parties, messages, clans and matchmaking in its own menus; Halo 3 has dual wielding, matchmaking and, off by default, a new host when the host leaves. They come from Project Ark, [Lord BirchWood](https://github.com/BirchWoodGod)'s work.
+- **Halo 3: ODST (Alpha)**: Campaign, solo or on a split screen, and Firefight; offline.
 - **Stubbs the Zombie (Beta)**: the campaign, with two players on one screen.
 - **Shadowrun**: FASA's unreleased prototype, built on Halo's engine. Early.
 

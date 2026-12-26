@@ -88,7 +88,11 @@ game's maps. [How](halo2.md#halo-3-beta).
   from Halo 3's own screens, but in our font, without their animations and
   sounds, and without the roster's and maps' pictures.
 - Multiplayer and custom games, with equipment, powerups and turrets.
-  Matchmaking and Theater are left off.
+  Matchmaking is there on a computer with internet play on; Theater is left
+  off. A player-hosted game can go on with a new host when its host leaves
+  (`network.host_migration`, off by default, LAN games only for now).
+- Campaign co-op: on one screen for up to four players, or over the network
+  from the campaign lobby. Dual wielding works on Halo 3's levels.
 - Online: custom games host and join from Halo 3's own game list.
 - The campaign opens from Halo 3's own menu. It is early.
 - Windows, Mac and Linux, 64-bit, and early on the 64-bit Android app

@@ -71,7 +71,9 @@ this fork, download MCC's
   your Delta profile (**Don't Sign In** goes on without one). Signed in, Halo
   2's own Friends list shows who is on, sends and answers friend requests and
   game invites, and keeps a party whose members follow its leader from game to
-  game. The browser version has no Delta, and asks nothing.
+  game. Messages, clans and Quick Match and OptiMatch (matchmaking) are there
+  too, in Halo 2's own screens. The browser version has no Delta, and asks
+  nothing.
 - Game types: Slayer, Capture the Flag, Assault, Oddball, King of the
   Hill, Territories and Juggernaut.
 - Zanzibar, Ascension, Coagulation, Beaver Creek, Midship, Lockout and the
@@ -130,7 +132,8 @@ Halo 3 is a mode the same way, from the same units:
    MCC's install.
 3. Halo 3's own front end is drawn from a `mainmenu.map`: its main menu,
    the campaign, custom games and Forge lobbies and its settings.
-   Matchmaking and Theater are left off. Custom games host and join
+   Theater is left off. **Matchmaking** needs internet play on a
+   computer. Custom games host and join
    online the way Halo 2's do, from Halo 3's own game list.
    `HALO_H3_START_MISSION=010_jungle` opens a mission directly.
 4. Each mission is made in memory from your MCC map as it loads, in parts
