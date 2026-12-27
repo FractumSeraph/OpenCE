@@ -4739,6 +4739,10 @@ static void config_say(const char *format, ...)
 /* (port, this fork: the 32-bit Android app's requests are made in its host
 half, which has no settings: it is told network.online as it changes, under
 config_lock; network_gate.h) */
+#ifdef HALO_NETWORK_GATE_GUEST
+static long config_setting_index(const char *name); /* (below) */
+#endif
+
 static void config_network_gate_tell(void)
 {
 #ifdef HALO_NETWORK_GATE_GUEST
