@@ -5,7 +5,7 @@
 #define MAXIMUM_PATH_LENGTH 64
 #define HIRES_FILE_EXTENSION ".hires.png"
 #define _bitmap_type_2d 0
-struct port_mod_file { long next, mod; const char *key; };
+struct port_mod_file { long next, mod; const char *key; int asset; };
 static struct {
 	long file_count, buckets[1];
 	struct port_mod_file files[3];
