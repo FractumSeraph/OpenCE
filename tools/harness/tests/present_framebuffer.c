@@ -84,7 +84,7 @@ static void glBlitFramebuffer(int sx0, int sy0, int sx1, int sy1,
 /* (port, this fork: the window's framebuffer, 0 but on iOS) */
 static GLuint platform_window_framebuffer(void) { return 0; }
 
-/* (ChupathingyCE's hdr_present, d3d8_gl.c: the HDR back buffer's shader into
+/* (ChupathingyCE's shader_present, d3d8_gl.c: the HDR back buffer's shader into
 the window, which falls back to the blit when it cannot) */
 static int test_hdr_present(GLuint texture, GLenum format)
 {
@@ -95,8 +95,8 @@ static int test_hdr_present(GLuint texture, GLenum format)
         shader_presents++;
     return shader_success;
 }
-#define hdr_present(back, read, x, y, width, height) \
-    ((void)(read), (void)(x), (void)(y), (void)(width), (void)(height), \
+#define shader_present(back, x, y, width, height) \
+    ((void)(x), (void)(y), (void)(width), (void)(height), \
      test_hdr_present((back)->target.texture, (back)->target.format))
 
 static void present(GLuint texture, int floating)

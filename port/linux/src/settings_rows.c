@@ -1254,7 +1254,7 @@ static const char *const steam_deck_lines[] =
 #endif
 static const char *const about_lines[] =
 {
-	"#CHUPATHINGY", "=version", "=platform", "@setup", "@about",
+	"#FRACTUM HALO", "=version", "=platform", "@setup", "@about",
 	"#LOGS", "@logs0", "@logs1",
 	NULL
 };

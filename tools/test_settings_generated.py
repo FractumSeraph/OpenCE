@@ -133,6 +133,9 @@ def test_chupathingy_pages_have_the_screens_rows(folder):
 
 def guide_tables():
     rows = (ROOT / "port/linux/src/settings_rows.c").read_text()
+    # (a build other than the Steam Deck's own, whose pages differ)
+    rows = re.sub(r"#ifdef HALO_STEAM_DECK\n(?:(?!#ifdef|#else|#endif).*\n)*?(?:#else\n((?:(?!#endif).*\n)*?))?#endif\n",
+                  lambda found: found.group(1) or "", rows)
     table = re.search(r"settings_rows\[\] =\s*\{(.*?)\n\};", rows, re.S).group(1)
     keys = re.findall(r'\{ [^,]+, "[^"]+", "([a-z0-9_.]+)"', table)
     pages = {}

@@ -35,13 +35,20 @@ def test_http_url_rules(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.parametrize("path,function", [("event_upload.c", "safe_for_token"), ("browser.c", "safe_for_key")])
-def test_secrets_use_the_exact_check(path, function):
-    """The events token and the claim key both go through the exact check."""
-    text = (SOURCE / path).read_text()
-    body = re.search(r"^static int " + function + r"\(const char \*url\)\n\{.*?^\}", text, re.M | re.S).group(0)
+def test_the_claim_key_uses_the_exact_check():
+    """The game list's claim key goes through the exact check."""
+    text = (SOURCE / "browser.c").read_text()
+    body = re.search(r"^static int safe_for_key\(const char \*url\)\n\{.*?^\}", text, re.M | re.S).group(0)
     assert "return http_url_safe_for_secret(url);" in body
     assert "strncmp" not in body
+
+
+def test_the_events_token_uses_the_exact_check():
+    """The events token is put in the headers only past the exact check."""
+    text = (SOURCE / "event_upload.c").read_text()
+    check = text.index("!http_url_safe_for_secret(url) || strlen(token) > TOKEN_LENGTH")
+    assert text.index("return", check) < text.index('"Authorization: Bearer %s', check)
+    assert text.count("Authorization: Bearer %s") == 1
 
 
 def test_download_checks_each_redirect():

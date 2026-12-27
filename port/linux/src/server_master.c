@@ -477,7 +477,6 @@ static unsigned long header_number(const char *headers, const char *name)
 /* whether a master's refusal is logged again while it lasts
 (docs/master_protocol.md, "Errors"): once an hour in this fork (OpenCE:
 once a minute, half of a server's log while its key waited for weeks) */
-#define REFUSAL_REPEAT_SECONDS 3600
 static int logged_each_minute(const char *code)
 {
 	return !strcmp(code, "unknown_key") || !strcmp(code, "publisher_pending") || !strcmp(code, "application_denied") ||
@@ -555,7 +554,7 @@ static void publish_answer(struct master *each, struct update_response *response
 	each->updated = posix_server_unix_seconds();
 	SDL_UnlockMutex(master.lock);
 	snprintf(outcome, sizeof(outcome), "%d %s %s", listed, probe, code);
-	if (strcmp(outcome, each->logged) || (logged_each_minute(code) && now - each->repeat_logged >= REFUSAL_REPEAT_SECONDS))
+	if (strcmp(outcome, each->logged) || (logged_each_minute(code) && now - each->repeat_logged >= 3600))
 	{
 		int changed = strcmp(outcome, each->logged) != 0;
 		struct server_json json;
