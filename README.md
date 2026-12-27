@@ -55,7 +55,7 @@ Neither OpenCE nor ChupathingyCE has these.
   same viewer (**Open a recording** on the watch page). The browser version
   keeps them in the browser, never on a server.
 - **Tools against cheaters.** ChupathingyCE's hosts log a hit through a
-  wall (refusing it is off by default); this fork's also check each move
+  wall (refusing it is off by default, but for Halo 2 games); this fork's also check each move
   and hit for shots through solid walls, off aim, teleports and flying,
   and refuse or log them (`network.fair_play`;
   `sv_suspects` on a dedicated server); record every game for their admins

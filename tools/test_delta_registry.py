@@ -275,6 +275,9 @@ def test_device_certificates_match_identity_h():
         assert f"| 0x{row['value']:02X} | `{row['name']}` |" in REGISTRY_MD, row
     # (account marks: the capabilities field's top byte, apart from the capabilities)
     marks = values(identity, r"\bIDENTITY_MARK_(\w+) = (0x\w+),")
+    # (the registry's "lead" is IDENTITY_MARK_OWNER in the code)
+    if "owner" in marks:
+        marks["lead"] = marks.pop("owner")
     assert {mark["name"]: mark["value"] for mark in REGISTRY["device_account_marks"]} == marks
     bits = int(re.search(r"#define IDENTITY_CAPABILITY_BITS (0x\w+?)UL", identity).group(1), 16)
     for mark in REGISTRY["device_account_marks"]:
