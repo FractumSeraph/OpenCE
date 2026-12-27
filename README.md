@@ -365,6 +365,7 @@ write them, in `mods/` next to `maps/`: texture, sound, text and model packs
 that play over the maps' on your machine only, in any game. Each has a
 `mod.toml`. Every mod in the folder is on; the main menu's Mods turns them
 off and on and sets the order they load in.
+A mod can also hold your own medal icons ([docs/mod-assets.md](docs/mod-assets.md)).
 Refer to [docs/mods.md](docs/mods.md).
 
 ## The browser build

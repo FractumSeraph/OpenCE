@@ -2,7 +2,7 @@
 (port/common/content/host/port_assets.c over port_mods.c; docs/mod-assets.md),
 through port/linux/tests/mod_assets_test.c: an icon written over its cell,
 the others kept, a bad file logged and the game's kept, the load order
-deciding, a scan again following the files, game.mods false using none,
+deciding, a scan again following the files,
 and the tags' lookup kept apart. Then the overlay's side (ui_overlay.c, the
 bgfx upload) and the docs' key list against medals.json.
 """
@@ -90,3 +90,12 @@ def test_medal_pack_names(tmp_path):
     assert medal_pack.key_for("double-kill", keys) == "double_kill"
     assert medal_pack.key_for("KILLJOY", keys) == "killjoy"
     assert medal_pack.key_for("dubble_kill", keys) is None
+
+
+def test_no_switch_this_fork_lacks_is_asked_for():
+    # (port, this fork: a switch port_config.c has no row for reads as false:
+    # ChupathingyCE's game.mods, which hid every mod's medals here)
+    assets = (ROOT / "port" / "common" / "content" / "host" / "port_assets.c").read_text(encoding="utf-8")
+    config = (ROOT / "port" / "linux" / "src" / "port_config.c").read_text(encoding="utf-8")
+    for name in re.findall(r'config_boolean\("([^"]+)"\)', assets):
+        assert f'{{ "{name}"' in config, name

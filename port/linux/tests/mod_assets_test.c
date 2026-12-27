@@ -6,7 +6,7 @@ port_mods.c), built with stand-ins for the platform layer
 (tools/test_mod_assets.py): a mod's medal icons written over the atlas's
 cells, the rest kept; a bad file logged and the game's kept; the load
 order deciding between mods; a scan again (mods_reload) following the
-files; game.mods false using none; and the tags' lookup kept apart.
+files; and the tags' lookup kept apart.
 
 	mod_assets_test DATA_ROOT
 */
@@ -36,7 +36,6 @@ files; game.mods false using none; and the tags' lookup kept apart.
 /* ---------- the platform layer's, stood in for */
 
 static const char *data_root;
-static int mods_on = 1;
 static char log_text[65536];
 
 void platform_log(const char *format, ...)
@@ -72,7 +71,8 @@ void memory_watch_prepare_write(void *address, unsigned long size)
 
 int config_boolean(const char *name)
 {
-	return !strcmp(name, "game.mods") ? mods_on : 0;
+	(void)name;
+	return 0;
 }
 
 char *config_file_read(const char *path, size_t *size)
@@ -457,14 +457,7 @@ int main(int argc, char **argv)
 	written = rebuild();
 	check(written == 0 && cell_stock(8), "no file left: the game's own");
 
-	/* game.mods false: none */
 	write_png("mods/a_red/assets/medals/double_kill.png", 64, 64, 0xFF0000FFU, 0);
-	generation = port_assets_generation();
-	mods_on = 0;
-	check(port_assets_generation() != generation, "turning game.mods off changes the generation");
-	written = rebuild();
-	check(written == 0 && cell_stock(8), "game.mods false uses no mod's icons");
-	mods_on = 1;
 
 	/* the tags and the assets are looked up apart */
 	{

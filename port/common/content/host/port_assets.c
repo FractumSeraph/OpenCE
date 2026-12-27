@@ -10,8 +10,9 @@ icon. Of the mods that are on, the one loaded last that has the file wins
 
 The files are found as the mods are (port_mods_scan: as a Halo map loads,
 at mods_reload and at the Mods menu's OK), once at first use if nothing
-has found them yet (a Halo 2 or Halo 3 game loads no Halo map), and with
-game.mods false there are none. A file is read whole, decoded as a PNG
+has found them yet (a Halo 2 or Halo 3 game loads no Halo map). (Port, this
+fork: ChupathingyCE's game.mods switch is not here - each mod is turned off
+by itself, load_order.toml's disabled, and none of its files are listed.) A file is read whole, decoded as a PNG
 (stb_image, as the overlay's pictures are: any bit depth, palette,
 interlacing) and resized into its cell, premultiplied, so its edges keep
 no dark fringe. A file that cannot be read, is not a PNG or is too large
@@ -239,12 +240,10 @@ static int asset_cell(long file, const char *asset_path, unsigned char *cell, in
 
 unsigned long port_assets_generation(void)
 {
-	int on = config_boolean("game.mods");
-
 	/* (found once if nothing has found them yet) */
-	if (on && !port_mods_scans())
+	if (!port_mods_scans())
 		port_mods_scan();
-	return (port_mods_scans() << 1) | (on ? 1UL : 0UL);
+	return port_mods_scans();
 }
 
 int port_assets_atlas(unsigned char *texels, int atlas_width, int atlas_height, int cell, int margin, int columns,
@@ -257,7 +256,7 @@ int port_assets_atlas(unsigned char *texels, int atlas_width, int atlas_height, 
 	int index, written = 0;
 	size_t folder_length = strlen(folder);
 
-	if (!texels || !config_boolean("game.mods") || cell <= 2 * margin || columns <= 0)
+	if (!texels || cell <= 2 * margin || columns <= 0)
 		return 0;
 	for (index = 0; index < count; index++)
 	{

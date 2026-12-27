@@ -71,7 +71,7 @@ Then pick SPV3 on the **PLAY** page. On Android, pick the zip with **Import maps
 
 ## The mods folder
 
-The `mods` folder in the data folder holds sound mods: music packs, weapon sounds and more, made as Halo Editing Kit tag files. They only change your own game. **MODS FOLDER** on the Guide's **MODS** page turns them off. See [mods.md](../mods.md).
+The `mods` folder in the data folder holds sound mods: music packs, weapon sounds and more, made as Halo Editing Kit tag files. They only change your own game. The main menu's **MODS** turns each on or off. See [mods.md](../mods.md).
 
 ## Forge
 

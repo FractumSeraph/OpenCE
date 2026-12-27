@@ -39,8 +39,8 @@ with the same `assets/medals/` inside works too.
   `logs/debug.txt` says why. A file whose name isn't a medal's is listed there too.
 - **To see changes,** restart the game, start another local game, or run
   `mods_reload` at the console.
-- **To turn it off,** turn off MODS FOLDER (`game.mods`), or turn the mod off
-  in `mods/load_order.toml`.
+- **To turn it off,** turn the mod off in the main menu's MODS, or in
+  `mods/load_order.toml`.
 
 ## From SVG
 

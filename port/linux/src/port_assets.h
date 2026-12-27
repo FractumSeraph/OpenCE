@@ -10,7 +10,7 @@ as port/assets is. The medals' icons use it today.
 #define PORT_ASSETS_H
 
 /* what the mods replace now: changes when the mods are found again
-(port_mods_scan) or game.mods is turned on or off. What draws from the
+(port_mods_scan). What draws from the
 mods' files asks each time it draws and makes its picture again when this
 has changed */
 unsigned long port_assets_generation(void);
