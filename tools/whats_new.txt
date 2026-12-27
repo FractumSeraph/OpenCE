@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Playing in the browser: a big map download from a fast host no longer drops you from the game.
-BRIGHTNESS in the video settings lifts dark areas on computers. 1.0 is the Xbox's picture.
-Any controller can open the Guide in the menus, and players near plasma shots are lit as on the Xbox.
-Halo 2: games send full match results to Delta's stats, and QUICK MATCH opens the server list if nothing matches.
-Halo 2: doors, lifts and machines have their moving sounds. Updating leaves no old files behind any more.
+Mods can hold your own medal icons. docs/mod-assets.md says how.
+Halo 2: the glow around bright lights looks as on the Xbox.
+Halo 2: Halo 1 sounds no longer play where Halo 2 has none, and bots in Matchmaking games play.
+Halo 2 and Halo 3: Halo 1's title music stays out of their menus.
+Android: VIDEO SETUP shows its options again.
