@@ -269,6 +269,8 @@ class Copy:
             "HALO_MAP_REPOSITORIES": "http://127.0.0.1:9",
             "HALO_NET_JOIN_FROM_CLIPBOARD": "false",
             "HALO_NET_ALLOW_UPNP": "false",
+            # (nor is it one of the installs the fork counts)
+            "HALO_USAGE_STATS": "false",
             "HALO_DEDICATED_PUBLIC": "false",
             "SDL_VIDEO_DRIVER": "dummy",
             # (muted: nobody listens to a test copy)
