@@ -9,6 +9,7 @@ changes nothing that the machines of a network game must agree on, so you
 can play with mods in any game, with players who have other mods or none. (A host's mod sounds of other lengths change how long
 the host's scripts and AI wait for dialogue to end; the host decides those
 for every machine, so they still agree.)
+A mod can also replace the game's own medal icons ([The game's own art](#the-games-own-art)).
 
 The game's code is `port/common/content/game/mods.c` (with `mod_sounds.c`,
 `mod_bitmaps.c`, `mod_strings.c` and `mod_models.c`, one for each kind of
@@ -82,6 +83,13 @@ The game's log is its output: the terminal on Linux, `halo.log` beside
 Limits: 256 mods, folder names of 63 bytes at most, 262144 files in all, 24
 folders deep under `tags`, 64 maps in a mod's `maps`, and 8192 entries in an
 archive.
+
+## The game's own art
+
+A mod can also carry an `assets` folder, laid out as the game's own art is,
+to replace it on your screen. Today that is the medal icons:
+`assets/medals/<key>.png`, one per medal. See
+[mod-assets.md](mod-assets.md) for the medals' keys and a converter from SVG.
 
 ## The load order
 

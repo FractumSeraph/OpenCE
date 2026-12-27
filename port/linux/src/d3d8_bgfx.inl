@@ -882,6 +882,8 @@ static struct
 	bgfx_texture_handle_t overlay_atlas, overlay_icons, overlay_picture, overlay_plasma, overlay_medals;
 	bgfx_uniform_handle_t overlay_uniforms[5], overlay_samplers[5];
 	BOOL overlay_medals_ready;
+	/* (which of ui_overlay.c's atlases it is) */
+	int overlay_medals_serial;
 	int overlay_picture_serial, overlay_plasma_serial;
 	BOOL overlay_failed, overlay_uniforms_made;
 	/* the frame it is made again from after it failed (#2028) */
@@ -8265,9 +8267,9 @@ static void bg_glow(short x0, short y0, short x1, short y1)
 /* ---------- Halo 2's bloom (h2_bloom.c's halo_bloom_pass)
 
 The OpenGL path's bloom_pass (d3d8_gl.c), drawn by bgfx: a Halo 2 level's
-frame after the 3D and before the interface - its bright part (four taps
-past the threshold, times four) into a target 480 lines high at the
-frame's aspect, stretched to half and a quarter, blurred four times back and
+frame after the 3D and before the interface - the frame at 480 lines (at
+its aspect), its bright part at a quarter of that (the mean of each four by
+four, past the threshold, times four), blurred four times back and
 forth with taps that widen by a quarter each pass, and laid over the frame
 with Halo 2's screen blend (one minus the frame's color, plus one), twice
 the brightness. Without it a Halo 2 level on bgfx had no bloom at all. The
@@ -8405,7 +8407,7 @@ static void bg_h2_bloom(float threshold, float brightness)
 	static const float box_factor = 0.25f;
 	struct bg_target *back_buffer;
 	bgfx_frame_buffer_handle_t framebuffer;
-	unsigned long frame_width, frame_height, width, height, half_width, half_height, small_width, small_height;
+	unsigned long frame_width, frame_height, width, height, small_width, small_height;
 	int source, destination, pass, index;
 	float step = 1.0f;
 
@@ -8428,14 +8430,13 @@ static void bg_h2_bloom(float threshold, float brightness)
 	framebuffer = bg_framebuffer_get(back_buffer, NULL);
 	if (!BGFX_HANDLE_IS_VALID(framebuffer) || !bg_h2_bloom_textures(frame_width, frame_height, back_buffer->wide, width, height))
 		return;
-	/* (the copy's view, the threshold's, two stretches, four blurs and the
+	/* (the copy's view, the 480 lines', the threshold's, the blurs and the
 	composite; and the next draw's) */
-	if (bg.view + 7 + (int)blur_amount >= BG_MAXIMUM_VIEWS)
+	if (bg.view + 6 + (int)blur_amount >= BG_MAXIMUM_VIEWS)
 	{
 		bg_log_once("more views than a frame has");
 		return;
 	}
-	half_width = width >> 1, half_height = height >> 1;
 	small_width = width >> 2, small_height = height >> 2;
 	if (bg.view_used)
 	{
@@ -8445,17 +8446,17 @@ static void bg_h2_bloom(float threshold, float brightness)
 	bgfx_set_view_mode(bg.view, BGFX_VIEW_MODE_SEQUENTIAL);
 	bgfx_set_view_clear(bg.view, BGFX_CLEAR_NONE, 0, 1.0f, 0);
 	bg_blit_2d(bg.view, bg.h2_bloom_copy, 0, back_buffer->texture, (uint16_t)frame_width, (uint16_t)frame_height);
-	/* (the frame's bright part: the taps a quarter of a small target's
-	texel out, by Halo 2's whole ratio of the sizes) */
-	bg_h2_bloom_draw(0, bg.h2_bloom_framebuffers[0], (uint16_t)width, (uint16_t)height, bg.h2_bloom_copy,
-		0.25f * (float)(frame_width / small_width) / (float)frame_width,
-		0.25f * (float)(frame_height / small_height) / (float)frame_height, threshold,
-		BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
-	/* (the two stretches: one tap between four texels, their mean) */
-	bg_h2_bloom_draw(1, bg.h2_bloom_framebuffers[1], (uint16_t)half_width, (uint16_t)half_height, bg.h2_bloom_textures[0],
-		0.0f, 0.0f, 0.25f, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
-	bg_h2_bloom_draw(1, bg.h2_bloom_framebuffers[2], (uint16_t)small_width, (uint16_t)small_height, bg.h2_bloom_textures[1],
-		0.0f, 0.0f, 0.25f, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+	/* (the frame at 480 lines, as the Xbox drew it: four taps' mean, a
+	quarter of a target's texel out) */
+	bg_h2_bloom_draw(1, bg.h2_bloom_framebuffers[0], (uint16_t)width, (uint16_t)height, bg.h2_bloom_copy,
+		0.25f / (float)width, 0.25f / (float)height, 0.25f, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+	/* (its bright part at a quarter of that: render_filter_bloom's 160 x 120
+	from 640 x 480 - four taps a texel of the 480 lines out, each between four
+	texels, so the mean of the four by four the small texel covers, and only
+	then past the threshold, times four. Past the threshold first, a sign's
+	lit letters bloomed each by itself where the Xbox's block mean was under it) */
+	bg_h2_bloom_draw(0, bg.h2_bloom_framebuffers[2], (uint16_t)small_width, (uint16_t)small_height, bg.h2_bloom_textures[0],
+		1.0f / (float)width, 1.0f / (float)height, threshold, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
 	/* (the blur, back and forth) */
 	source = 2, destination = 3;
 	for (pass = 0; (float)pass < blur_amount; pass++)
@@ -9370,7 +9371,7 @@ int xgpu_bgfx_overlay_draw(const void *vertices, int count, int vertex_bytes, co
 	int dirty_top, int dirty_bottom, const unsigned char *icons, int icon_size, int icon_count,
 	const unsigned char *picture, int picture_width, int picture_height, int picture_serial,
 	const unsigned char *plasma, int plasma_width, int plasma_height, int plasma_serial, const float plasma_shift[8],
-	const float cellwall[12], const unsigned char *medals, int medals_width, int medals_height,
+	const float cellwall[12], const unsigned char *medals, int medals_width, int medals_height, int medals_serial,
 	const float cutouts[4][4], int window_width, int window_height)
 {
 	bgfx_transient_vertex_buffer_t buffer;
@@ -9398,7 +9399,7 @@ int xgpu_bgfx_overlay_draw(const void *vertices, int count, int vertex_bytes, co
 	if (!bg.ready || !count || !atlas || !bg_overlay_prepare(atlas_size, icons, icon_size, icon_count) ||
 		vertex_bytes != (int)bg.overlay_layout.stride ||
 		bgfx_get_avail_transient_vertex_buffer((uint32_t)count, &bg.overlay_layout) < (uint32_t)count)
-		return bg.overlay_medals_ready;
+		return bg.overlay_medals_ready && bg.overlay_medals_serial == medals_serial;
 	if (bg.overlay_dirty_bottom > bg.overlay_dirty_top)
 	{
 		bgfx_update_texture_2d(bg.overlay_atlas, 0, 0, 0, (uint16_t)bg.overlay_dirty_top, (uint16_t)atlas_size,
@@ -9423,15 +9424,17 @@ int xgpu_bgfx_overlay_draw(const void *vertices, int count, int vertex_bytes, co
 			bgfx_copy(plasma, (uint32_t)(plasma_width * plasma_height * 4)), 0));
 		bg.overlay_plasma_serial = plasma_serial;
 	}
-	/* (the medals' atlas, once a medal is drawn: with smaller levels, as
-	the icons have) */
-	if (medals && !bg.overlay_medals_ready && medals_width > 0 && medals_height > 0)
+	/* (the medals' atlas, once a medal is drawn, and again when the mods'
+	icons in it change: with smaller levels, as the icons have) */
+	if (medals && (!bg.overlay_medals_ready || bg.overlay_medals_serial != medals_serial) && medals_width > 0 &&
+		medals_height > 0)
 	{
 		unsigned long width = (unsigned long)medals_width, height = (unsigned long)medals_height;
 		unsigned char *level = malloc(width * height * 4);
 		int mip = 0;
 
 		bg.overlay_medals_ready = TRUE;
+		bg.overlay_medals_serial = medals_serial;
 		/* (the stand-in stays bound if the atlas cannot be made: the medals
 		then draw blank, and nothing binds an invalid handle) */
 		if (!bg_overlay_replace(&bg.overlay_medals, bgfx_create_texture_2d((uint16_t)medals_width,
@@ -9482,7 +9485,7 @@ int xgpu_bgfx_overlay_draw(const void *vertices, int count, int vertex_bytes, co
 	bgfx_set_state(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA,
 		BGFX_STATE_BLEND_INV_SRC_ALPHA, BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_ALPHA), 0);
 	bgfx_submit(bg.present_view, bg.overlay, 0, BGFX_DISCARD_ALL);
-	return bg.overlay_medals_ready;
+	return bg.overlay_medals_ready && bg.overlay_medals_serial == medals_serial;
 }
 
 static void bg_callback_screen_shot(bgfx_callback_interface_t *self, const char *path, uint32_t width,
