@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-In the campaign? Finish your level first: this version can't load checkpoints saved by older ones.
-Halo 2: pick your armor colors, open Turf's doors, wreck its trucks, and find ONLINE GAMES in its menus.
-Co-op: destroyed vehicles look wrecked for everyone, and maps can show up to 64 objective markers.
-Other players' last grenades are seen being thrown, and a frozen player no longer holds up a lobby.
-With INTERNET PLAY off, the game makes no internet connections of its own.
+Playing in the browser: a big map download from a fast host no longer drops you from the game.
+BRIGHTNESS in the video settings lifts dark areas on computers. 1.0 is the Xbox's picture.
+Any controller can open the Guide in the menus, and players near plasma shots are lit as on the Xbox.
+Halo 2: games send full match results to Delta's stats, and QUICK MATCH opens the server list if nothing matches.
+Updating no longer leaves old files behind in the game's folder.
