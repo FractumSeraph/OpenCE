@@ -10,6 +10,9 @@ and the debug keyboard that the game's console reads.
 */
 
 #include "platform.h"
+#ifdef HALO_STEAM_DECK
+#include "steam_deck_model.h"
+#endif
 #include "sdl_platform.h"
 
 #ifdef HALO_BROWSER
@@ -1289,6 +1292,16 @@ BOOL platform_sdl_initialize(void)
 #endif
 	/* which build this is, first in its log (build_identity.c) */
 	build_identity_log();
+#ifdef HALO_STEAM_DECK
+	{
+		/* (the Steam Deck build: the Deck it runs on, and its defaults) */
+		const char *deck = steam_deck_model_name(steam_deck_model());
+
+		platform_log("steam deck: the Steam Deck build on %s; frame wait %s, menus at %ld fps (tuning.menu_fps)",
+			deck ? deck : "a machine that isn't a Steam Deck", config_string("tuning.frame_wait"),
+			config_integer("tuning.menu_fps"));
+	}
+#endif
 #if !defined(HALO_ANDROID) || defined(HALO_BROWSER)
 #ifndef HALO_ANDROID
 	/* (the last update settled before anything else: updater.c) */
@@ -5449,6 +5462,91 @@ static void platform_swap_read_framebuffer(void)
 }
 #endif
 
+#ifdef HALO_STEAM_DECK
+/* (the Steam Deck build) the wait for the next frame, as tuning.frame_wait
+says: "sleep", one sleep of the whole wait, or "precise", SDL_DelayPrecise's
+millisecond sleeps and a spin at the end, as everywhere else. On the Deck
+the spin and the wake-ups cost battery for no frame the player sees: the
+display or gamescope holds the frame anyway, and a sleep is late by tens of
+microseconds */
+static void frame_wait_ns(Uint64 nanoseconds)
+{
+	static unsigned long read_at = (unsigned long)-1;
+	static BOOL precise;
+
+	if (read_at != config_changes())
+	{
+		read_at = config_changes();
+		precise = !strcmp(config_string("tuning.frame_wait"), "precise");
+	}
+	if (precise)
+		SDL_DelayPrecise(nanoseconds);
+	else
+		SDL_DelayNS(nanoseconds);
+}
+
+/* when the menus last said they were up (platform_menus_drawn: the menus'
+own update each frame, ui_widget.c through halo_ui_pointer_update), and
+whether they were. The loading screen says it is a menu too
+(platform_menus_set_active), but never through here: a map's pipelines are
+made a few each frame there (d3d8_bgfx.inl's bg_warm), so it is not held */
+static Uint64 menus_drawn_at;
+static BOOL menus_drawn;
+
+void platform_menus_drawn(BOOL active)
+{
+	menus_drawn = active;
+	menus_drawn_at = SDL_GetTicks();
+}
+
+/* (the Steam Deck build) the time between frames in the menus and the pause
+menu, at least tuning.menu_fps's (0: interval as it is): they look the same
+at 30 frames a second, and the GPU and the processor rest */
+static Uint64 menus_frame_interval_ns(Uint64 interval)
+{
+	static unsigned long read_at = (unsigned long)-1;
+	static Uint64 menu_interval;
+
+	if (read_at != config_changes())
+	{
+		long fps;
+
+		read_at = config_changes();
+		fps = config_integer("tuning.menu_fps");
+		menu_interval = fps > 0 ? (Uint64)(1000000000ull / (unsigned long)fps) : 0;
+	}
+	if (!menu_interval || !menus_drawn || SDL_GetTicks() - menus_drawn_at > 250)
+		return interval;
+	return interval > menu_interval ? interval : menu_interval;
+}
+
+/* (the Steam Deck build) a sleep of the Deck, seen as the time the system
+slept: CLOCK_BOOTTIME counts it and CLOCK_MONOTONIC (the game's clock)
+doesn't, so the gap between them grows by it. The log says how long, for a
+bug report after a wake; the frames' pacing starts again (returns 1). A
+network game goes on as it does after any silence: the host's or this
+machine's timeout ends it, and the game is left to the menu as then */
+static int steam_deck_woke(void)
+{
+	static long long gap_before = -1;
+	struct timespec boot, monotonic;
+	long long gap;
+
+	if (clock_gettime(CLOCK_BOOTTIME, &boot) || clock_gettime(CLOCK_MONOTONIC, &monotonic))
+		return 0;
+	gap = ((long long)boot.tv_sec - (long long)monotonic.tv_sec) * 1000 +
+		((long long)boot.tv_nsec - (long long)monotonic.tv_nsec) / 1000000;
+	if (gap_before >= 0 && gap - gap_before >= 2000)
+	{
+		platform_log("steam deck: woke from a sleep of %.1f s", (double)(gap - gap_before) / 1000.0);
+		gap_before = gap;
+		return 1;
+	}
+	gap_before = gap;
+	return 0;
+}
+#endif
+
 /* port/linux/game/stats_log.c's: display.stats_log's shown= */
 void stats_log_frame_shown(void);
 
@@ -5535,6 +5633,11 @@ void platform_video_swap(void)
 	if (!interval && vsync && !focused)
 		interval = refresh_period_ns();
 #endif
+#ifdef HALO_STEAM_DECK
+	interval = menus_frame_interval_ns(interval);
+	if (steam_deck_woke())
+		next_frame = 0;
+#endif
 	if (!interval)
 	{
 #if defined(HALO_ANDROID) && defined(HALO_ARM64_GUEST)
@@ -5551,6 +5654,8 @@ void platform_video_swap(void)
 	{
 #ifdef HALO_ANDROID
 		platform_sleep_ns(next_frame - now);
+#elif defined(HALO_STEAM_DECK)
+		frame_wait_ns(next_frame - now);
 #else
 		SDL_DelayPrecise(next_frame - now);
 #endif

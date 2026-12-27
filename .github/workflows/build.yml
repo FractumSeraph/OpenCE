@@ -377,13 +377,13 @@ jobs:
         if: env.CACHE_RESTORE == 'true'
         with:
           path: build/linux/third_party
-          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py') }}
+          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py', 'tools/sdl-patches/**') }}
 
       # the system root and SDL's source, which the build downloads
       - uses: actions/cache@v4
         with:
           path: build/linux/third_party
-          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py') }}
+          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py', 'tools/sdl-patches/**') }}
 
       - name: Debug
         if: env.BUILD_DEBUG == 'true'
@@ -565,7 +565,7 @@ jobs:
         if: ${{ success() && env.CACHE_SAVE == 'true' && steps.cache-2.outputs.cache-hit != 'true' }}
         with:
           path: build/linux/third_party
-          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py') }}
+          key: linux-third-party-${{ hashFiles('tools/linux_sysroot.py', 'tools/sdl-patches/**') }}
 
       - uses: actions/cache/save@v4
         if: ${{ success() && env.CACHE_SAVE == 'true' && steps.apt-cache.outputs.cache-hit != 'true' }}
@@ -750,7 +750,7 @@ jobs:
         if: env.CACHE_RESTORE == 'true'
         with:
           path: build/linux64/third_party
-          key: linux64-third-party-${{ hashFiles('tools/linux_sysroot.py') }}
+          key: linux64-third-party-${{ hashFiles('tools/linux_sysroot.py', 'tools/sdl-patches/**') }}
 
       # bgfx's, bx's and bimg's sources, which the build fetches for the bgfx
       # renderer (tools/bgfx_build.py): kept so most runs fetch nothing
@@ -823,7 +823,7 @@ jobs:
         if: ${{ success() && env.CACHE_SAVE == 'true' && steps.cache-2.outputs.cache-hit != 'true' }}
         with:
           path: build/linux64/third_party
-          key: linux64-third-party-${{ hashFiles('tools/linux_sysroot.py') }}
+          key: linux64-third-party-${{ hashFiles('tools/linux_sysroot.py', 'tools/sdl-patches/**') }}
 
       - uses: actions/cache/save@v4
         if: ${{ success() && env.CACHE_SAVE == 'true' && steps.cache-3.outputs.cache-hit != 'true' }}

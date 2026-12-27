@@ -8,6 +8,7 @@
     python tools/ci_build.py linux profile
     python tools/ci_build.py web release
     python tools/ci_build.py freebsd64 release      (on FreeBSD)
+    python tools/ci_build.py steamdeck release      (the Steam Deck's own build)
 
 Builds are portable (any x86-64 processor; for the arm64 server, any
 64-bit ARM), so they run on other computers. Debug builds skip link-time and profile-guided optimisation,
@@ -36,6 +37,14 @@ chupathingyce-android-release-unsigned.apk. The native 64-bit app
 (android64) is the same app, built and named the same way:
 chupathingyce-android64-<config>.apk and so on, and so is the native 32-bit
 ARM app (android32), for a 32-bit-only Android such as a Galaxy Watch's.
+
+The Steam Deck's build (steamdeck) is ninja linux64 configured with
+--steam-deck (docs/steamdeck.md): Zen 2 code, the Deck's defaults, and no
+updates of its own. It goes into dist/chupathingyce-steamdeck-<config>
+with the Linux build's files and the Deck's launcher, chupathingy-deck.sh
+(port/linux/steamdeck), which Steam's "Add a Non-Steam Game" starts. It is a
+test build: the release does not publish it until the command repository's
+manifest says so.
 
 The dedicated server (server-x86, server-x64, server-arm64:
 tools/server_build.py) is built against musl, so that it is one static
@@ -87,6 +96,9 @@ OUTPUTS = {
     "linux": ["build/linux/halo", "build/linux/libSDL3.so.0", "build/linux/SDL3-LICENSE.txt"],
     # the native 64-bit build (ninja linux64; tools/linux64_build.py)
     "linux64": ["build/linux64/halo", "build/linux64/libSDL3.so.0", "build/linux64/SDL3-LICENSE.txt"],
+    # the Steam Deck's own build: ninja linux64 configured with --steam-deck
+    # (BUILT_AS), with its launcher and notes (STEAM_DECK_FILES)
+    "steamdeck": ["build/linux64/halo", "build/linux64/libSDL3.so.0"],
     # the native 64-bit FreeBSD build (ninja freebsd64; tools/unix64_build.py),
     # built on FreeBSD: SDL3 is the system's package (pkg install sdl3), not
     # brought along
@@ -113,6 +125,14 @@ OUTPUTS = {
     "server-windows": ["build/server-windows/chupathingyce-server.exe"],
     "server-windows64": ["build/server-windows64/chupathingyce-server.exe"],
 }
+# the builds made by another's ninja target, with options of their own
+BUILT_AS = {"steamdeck": "linux64"}
+# the Steam Deck's launcher and its notes, beside the game (port/linux/steamdeck)
+# (packaged: the file that makes it a packaged install, packaged_install.h:
+# it is updated by downloading the next one, its data and settings in
+# ~/.local/share/chupathingyce)
+STEAM_DECK_FILES = ["port/linux/steamdeck/chupathingy-deck.sh", "port/linux/steamdeck/README-steamdeck.txt",
+    "port/linux/steamdeck/packaged"]
 # RecompLauncher's description of the game (recomplauncher.com's format),
 # copied into each desktop download and the AppImage's root
 RECOMPLAUNCHER_FILE = "recomplauncher.json"
@@ -203,6 +223,8 @@ def main() -> int:
     if args.config == "profile" and args.platform not in PROFILE_PLATFORMS:
         parser.error(f"{args.platform} has no profiling build (configure.py --profile): "
                      f"{', '.join(sorted(PROFILE_PLATFORMS))} have one")
+    # (the ninja target and build folder: build/<target>)
+    target = BUILT_AS.get(args.platform, args.platform)
     if args.halo2 and args.platform not in ("server-x64", "server-arm64"):
         parser.error("--halo2 is for the 64-bit servers (the desktop builds and android64 always have it)")
     if args.alpine:
@@ -228,8 +250,10 @@ def main() -> int:
         configure.append("--without-ragdolls")
     # (the 64-bit builds of the desktop, and this fork's of Android, carry Halo 2 mode, which stays off until
     # the player picks it: configure.py --halo2)
-    if args.platform in ("macos", "linux64", "windows64", "android64") or args.halo2:
+    if target in ("macos", "linux64", "windows64", "android64") or args.halo2:
         configure.append("--halo2")
+    if args.platform == "steamdeck":
+        configure.append("--steam-deck")
     if args.window_rebase:
         if args.platform != "windows":
             parser.error("--window-rebase builds the 32-bit Windows build only")
@@ -287,7 +311,7 @@ def main() -> int:
         outputs = [apk]
         apk_names[apk] = name
     else:
-        run(["ninja", args.platform])
+        run(["ninja", target])
         outputs = OUTPUTS[args.platform]
 
     if server:
@@ -393,7 +417,7 @@ def main() -> int:
     # the bgfx renderer of the 64-bit desktop builds (tools/bgfx_build.py):
     # bgfx's, bx's and bimg's BSD licenses ask binaries to carry their
     # notices, as do glslang's and, on macOS, SPIRV-Cross's
-    if (ROOT / "build" / args.platform / "bgfx").is_dir():
+    if (ROOT / "build" / target / "bgfx").is_dir():
         bgfx_sources = ROOT / "build/bgfx"
         bgfx_licenses = [("bgfx/LICENSE", "bgfx-LICENSE.txt"), ("bx/LICENSE", "bx-LICENSE.txt"),
                          ("bimg/LICENSE", "bimg-LICENSE.txt"),
@@ -405,6 +429,10 @@ def main() -> int:
     # the talking timer's voice, shipped with every build: CC BY 4.0 asks
     # copies to credit its creator
     shutil.copy2(ROOT / "port/assets/sound/talking_timer/LICENSE", dist / "talking-timer-voice-LICENSE.txt")
+    if args.platform == "steamdeck":
+        for name in STEAM_DECK_FILES:
+            shutil.copy2(ROOT / name, dist / Path(name).name)
+            print(f"{name} -> {dist.relative_to(ROOT)}", flush=True)
     # internet play's MQTT brokers, a file beside the game (network.brokers_file;
     # Android's APK has its own copy; the macOS application reads its settings
     # folder in Application Support, never beside the app, so it uses the
@@ -527,8 +555,8 @@ def keep_native_symbols(platform: str, config: str) -> None:
     Android app's native libraries before the APK strips them. Kept by the
     release workflow for crash reports; never part of a download."""
     symbols = ROOT / "dist" / f"chupathingyce-{platform}-{config}-symbols"
-    if platform in ("linux", "linux64", "freebsd64"):
-        files = [ROOT / f"build/{platform}/halo"]
+    if platform in ("linux", "linux64", "freebsd64", "steamdeck"):
+        files = [ROOT / f"build/{BUILT_AS.get(platform, platform)}/halo"]
     elif platform in ("android", "android64", "android32"):
         files = sorted((ROOT / f"build/{platform}/jniLibs").glob("*/*.so"))
     elif platform == "macos":

@@ -2085,6 +2085,24 @@ static void updater_confirm_started(void)
 			return;
 	}
 	platform_log("update: version %s reached its menus: the old version's files go", HALO_VERSION);
+	/* (this fork's: every file the update replaced, as update.pending names
+	them; updater_clean_up knows only the names older versions left) */
+	if (!updater_appimage)
+	{
+		static char names[MAXIMUM_UPDATE_FILES][256];
+		char version[sizeof(updater_latest_version)], old_name[264], path[1300];
+		int starts, count, index;
+
+		if (updater_read_pending(version, sizeof(version), &starts, names, &count) && !strcmp(version, HALO_VERSION))
+		{
+			for (index = 0; index < count; index++)
+			{
+				snprintf(old_name, sizeof(old_name), "%s.old", names[index]);
+				updater_path(path, sizeof(path), old_name);
+				update_delete_file(path);
+			}
+		}
+	}
 	updater_delete_pending();
 	updater_clean_up();
 #endif
@@ -3033,9 +3051,15 @@ void updater_poll(SDL_Window *window)
 	answers) */
 	if (platform_packaged())
 	{
+#ifdef HALO_STEAM_DECK
+		platform_log("update: %s is out (this is %s); the Steam Deck build: download its next one",
+			updater_latest_version, HALO_VERSION);
+		build_identity_watermark_update(updater_latest_version, "by downloading the Steam Deck build");
+#else
 		platform_log("update: %s is out (this is %s); a packaged install: update Fractum Halo with your "
 			"package manager", updater_latest_version, HALO_VERSION);
 		build_identity_watermark_update(updater_latest_version, "Fractum Halo with your package manager");
+#endif
 		return;
 	}
 	/* (a newer release with no file for this build, such as a 32-bit one

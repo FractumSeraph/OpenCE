@@ -265,6 +265,8 @@ def release_zip(directory, builds, extra=(), version=NEW):
     with zipfile.ZipFile(directory / ASSET, "w") as archive:
         add(archive, "halo", builds[version].read_bytes(), 0o755)
         add(archive, "THIRD-PARTY-NOTICES.txt", b"new data\n", 0o644)
+        # (one updater_clean_up has no name for: update.pending's)
+        add(archive, "masters.txt", b"new list\n", 0o644)
         for name, data, mode in extra:
             add(archive, name, data, mode)
     return directory / ASSET
@@ -278,6 +280,7 @@ def install(tmp_path, builds):
     os.chmod(folder / "halo", 0o755)
     (folder / "THIRD-PARTY-NOTICES.txt").write_bytes(b"old data\n")
     os.chmod(folder / "THIRD-PARTY-NOTICES.txt", 0o600)
+    (folder / "masters.txt").write_bytes(b"old list\n")
     return folder
 
 
@@ -330,6 +333,7 @@ def test_update_from_the_list(keys, builds, server, tmp_path):
     # (a file that was there keeps its mode; the .old files are gone at the new start)
     assert after["halo"][1] == 0o755 and after["THIRD-PARTY-NOTICES.txt"][1] == 0o600
     assert (folder / "THIRD-PARTY-NOTICES.txt").read_bytes() == b"new data\n"
+    assert (folder / "masters.txt").read_bytes() == b"new list\n"
     assert not any(name.endswith(".old") for name in after) and not (folder / "update.partial").exists()
 
 
