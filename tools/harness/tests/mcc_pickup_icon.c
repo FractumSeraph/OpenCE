@@ -8,7 +8,7 @@ typedef struct { real x0, x1, y0, y1; } real_rectangle2d;
 struct bitmap_group { unsigned short flags; } test_group;
 struct bitmap_data { short width, height; } test_bitmap = {128, 64};
 static struct { struct { struct { void *address; short count; } button_icons; } messaging; } *hud_globals;
-static int loaded=1, players=1, replacement, draws, buttons;
+static int loaded=1, players=1, replacement, draws, buttons, hd, hd_draws;
 static point2d drawn_point;
 static real drawn_scale;
 static pixel32 drawn_color;
@@ -25,6 +25,15 @@ static pixel32 drawn_color;
 #define draw_unicode_string_capital_middle(cursor,text) 80
 #define mcc_hud_button_draw(a,b,c,d,e,f) (++buttons)
 #define _hud_anchor_bottom_left 2
+/* input.hud_buttons "hd" (hud_buttons.c), with display.high_res_hud off */
+#define mcc_hud_hd_buttons() hd
+static boolean mcc_hud_hd_button(struct icon_hud_element_definition const *icon, struct bitmap_data const *bitmap,
+    real_rectangle2d const *clip, point2d const *point, real scale, pixel32 color)
+{
+    if (hd<2) return FALSE;
+    ++hd_draws; drawn_point=*point; drawn_scale=scale; drawn_color=color;
+    return TRUE;
+}
 static void hud_draw_bitmap_direct(struct bitmap_data const *bitmap, int anchor,
     point2d const *point, real_rectangle2d const *clip, real scale, real theta,
     pixel32 color, boolean mirror)
@@ -53,6 +62,10 @@ int main(int argc, char **argv)
     if (!strcmp(mode,"absolute")) { icon.flags=4; expected_cursor=106; }
     if (!strcmp(mode,"menu")) { menu=TRUE; expected_x=117; expected_y=88; expected_cursor=157; }
     if (!strcmp(mode,"button")) replacement=1;
+    /* (2: a button with an HD picture; 1: one without, the map's own drawn) */
+    if (!strcmp(mode,"hd")) hd=2;
+    if (!strcmp(mode,"hd-none")) hd=1;
+    if (hd) replacement=1;
     if (!strcmp(mode,"legacy") || !strcmp(mode,"transition")) {
         loaded=0;
         CHECK(!mcc_hud_icon_draw(0,&test_bitmap,NULL,&cursor,123,&icon,FALSE),"legacy owns drawing");
@@ -60,7 +73,8 @@ int main(int argc, char **argv)
         loaded=1;
     }
     CHECK(mcc_hud_icon_draw(0,&test_bitmap,clip,&cursor,123,&icon,menu),"MCC owns drawing");
-    if (replacement) { CHECK(buttons==1 && draws==0,"replacement button owns layout"); return 0; }
+    if (hd) { CHECK(!buttons && hd_draws==(hd==2),"HD goes before the replacement button"); draws+=hd_draws; }
+    else if (replacement) { CHECK(buttons==1 && draws==0,"replacement button owns layout"); return 0; }
     CHECK(draws==1 && drawn_point.x==expected_x && drawn_point.y==expected_y,"authored icon position");
     CHECK(drawn_scale==expected_scale && drawn_color==123,"texture scale and colour");
     CHECK(cursor.x0==expected_cursor,"text advance");

@@ -20,13 +20,14 @@ def execute(source, case):
 
 
 @pytest.mark.parametrize("case", ["plain", "half", "highres", "split", "signed",
-                                  "clip", "absolute", "menu", "legacy", "transition", "button"])
+                                  "clip", "absolute", "menu", "legacy", "transition", "button", "hd", "hd-none"])
 def test_icon_layout(case):
     status, output = execute(code(), case)
     assert status == 0, output
 
 
-@pytest.mark.parametrize("fault,case", [("scale", "half"), ("round", "signed"), ("advance", "absolute")])
+@pytest.mark.parametrize("fault,case", [("scale", "half"), ("round", "signed"), ("advance", "absolute"),
+                                        ("order", "hd"), ("menu", "menu")])
 def test_negative_control(fault, case):
     source = code()
     if fault == "scale":
@@ -34,6 +35,10 @@ def test_negative_control(fault, case):
     elif fault == "round":
         source = mutated(source, "point.x=cursor->x0+(short)(icon->offset.x*offset_scale);",
                          "point.x=(short)(cursor->x0+icon->offset.x*offset_scale);")
+    elif fault == "order":
+        source = mutated(source, 'button=!config_boolean("display.high_res_hud") && mcc_hud_hd_buttons() ? NULL :', "button=")
+    elif fault == "menu":
+        source = mutated(source, "point.y=(short)(draw_unicode_string_capital_middle", "point.y=(short)(1+draw_unicode_string_capital_middle")
     else:
         source = mutated(source, "advance=icon->width_offset*offset_scale;", "advance=icon->width_offset*viewport_scale;")
     status, output = execute(source, case)
