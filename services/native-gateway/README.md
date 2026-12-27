@@ -59,8 +59,11 @@ Optional:
 - `GLOBAL_DAILY_BYTE_CAP` (default `10000000000`)
 
 Each session is additionally limited to 2 MiB/s, 1 GiB total, four reliable
-streams, six hours, and a 20-second authenticated-peer timeout. The daily byte
-cap fails closed until the next UTC day. Run behind a TLS terminator with TCP
+streams, six hours, and a 20-second authenticated-peer timeout. Over 2 MiB/s
+(with bursts up to 512 KiB) packets are dropped, as a full link drops them,
+and the reliable streams send them again: a fast map download is slowed, the
+session goes on. At 1 GiB it ends. The daily byte cap fails closed until the
+next UTC day. Run behind a TLS terminator with TCP
 8080 private, expose only the configured UDP range, and run the container as an
 unprivileged user (the supplied image uses UID 10001).
 
