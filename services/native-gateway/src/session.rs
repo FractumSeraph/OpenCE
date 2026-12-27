@@ -20,7 +20,14 @@ use crate::protocol::{
 };
 
 const MAX_STREAMS: usize = 4;
-const MAX_WS_BYTES_PER_SECOND: u64 = 2 * 1024 * 1024;
+/* What a session may carry, both ways and both sides (a map download's byte
+comes in over UDP and goes out over the WebSocket): over it, packets are
+dropped as a full link drops them and KCP sends them again, so a fast host's
+map slows down rather than ending the session. The last RATE_RESERVE of the
+burst is the game's own datagrams', kept from the streams. */
+const MAX_BYTES_PER_SECOND: f64 = 2.0 * 1024.0 * 1024.0;
+const RATE_BURST: f64 = 512.0 * 1024.0;
+const RATE_RESERVE: f64 = 128.0 * 1024.0;
 const MAX_SESSION_BYTES: u64 = 1024 * 1024 * 1024;
 const PUNCH_TIMEOUT: Duration = Duration::from_secs(30);
 // Addresses a host answered from that it did not list (a NAT that gives each
@@ -93,33 +100,57 @@ fn unix_day() -> u64 {
         / 86_400
 }
 
-#[derive(Default)]
 struct RateMeter {
+    filled_at: Instant,
+    room: f64,
     total: u64,
-    window_bytes: u64,
-    window_started: Option<Instant>,
 }
 
 impl RateMeter {
-    fn allow(&mut self, bytes: usize) -> bool {
-        let now = Instant::now();
-        if self
-            .window_started
-            .is_none_or(|start| now.duration_since(start) >= Duration::from_secs(1))
-        {
-            self.window_started = Some(now);
-            self.window_bytes = 0;
+    fn new(now: Instant) -> Self {
+        Self {
+            filled_at: now,
+            room: RATE_BURST,
+            total: 0,
         }
-        let bytes = bytes as u64;
-        if self.window_bytes.saturating_add(bytes) > MAX_WS_BYTES_PER_SECOND
-            || self.total.saturating_add(bytes) > MAX_SESSION_BYTES
-        {
-            return false;
-        }
-        self.window_bytes += bytes;
-        self.total += bytes;
-        true
     }
+
+    /// Counts bytes sent or received, kept or not; false past what one
+    /// session may carry in all.
+    fn count(&mut self, bytes: usize) -> bool {
+        self.total = self.total.saturating_add(bytes as u64);
+        self.total <= MAX_SESSION_BYTES
+    }
+
+    /// The room bytes take, whether there is any or not.
+    fn take(&mut self, bytes: usize) {
+        self.room -= bytes as f64;
+    }
+
+    /// Takes a packet's room if there is any now, for a stream's or for one
+    /// of the game's own datagrams; false for a packet to drop, which takes
+    /// none (a host that sends again too soon would leave the game's none).
+    fn admit(&mut self, now: Instant, bytes: usize, stream: bool) -> bool {
+        let passed = now.duration_since(self.filled_at).as_secs_f64();
+        self.filled_at = now;
+        self.room = (self.room + passed * MAX_BYTES_PER_SECOND).min(RATE_BURST);
+        let admitted = self.room > if stream { RATE_RESERVE } else { 0.0 };
+        if admitted {
+            self.take(bytes);
+        }
+        admitted
+    }
+}
+
+/// Counts bytes for the session and the day; an error past either's limit.
+fn carry(meter: &mut RateMeter, global_meter: &GlobalMeter, bytes: usize) -> Result<(), String> {
+    if !meter.count(bytes) {
+        return Err("native session data limit exceeded".into());
+    }
+    if !global_meter.allow(bytes) {
+        return Err("the gateway's data limit for today is reached".into());
+    }
+    Ok(())
 }
 
 struct Stream {
@@ -300,10 +331,12 @@ async fn send_inner(
     meter: &mut RateMeter,
     global_meter: &GlobalMeter,
 ) -> Result<(), String> {
-    let packet = crypto.seal(inner).map_err(str::to_owned)?;
-    if !meter.allow(packet.len()) || !global_meter.allow(packet.len()) {
-        return Err("native session bandwidth limit exceeded".into());
+    // (dropped over the rate: KCP sends a stream's segment again)
+    if !meter.admit(Instant::now(), inner.len(), inner.first() == Some(&4)) {
+        return Ok(());
     }
+    let packet = crypto.seal(inner).map_err(str::to_owned)?;
+    carry(meter, global_meter, packet.len())?;
     socket
         .send_to(&packet, destination)
         .await
@@ -569,7 +602,7 @@ pub async fn run(
     let mut reflexive_probes = 0_usize;
     let mut unlisted_packets = 0_u32;
     let mut streams = HashMap::new();
-    let mut meter = RateMeter::default();
+    let mut meter = RateMeter::new(Instant::now());
     let started = Instant::now();
     let mut last_heard = Instant::now();
     let mut last_join = Instant::now();
@@ -589,8 +622,8 @@ pub async fn run(
             message = websocket.recv() => {
                 match message {
                     Some(Ok(Message::Binary(frame))) => {
-                        if !meter.allow(frame.len()) || !config.global_meter.allow(frame.len()) {
-                            break Err("native session bandwidth limit exceeded".into());
+                        if let Err(error) = carry(&mut meter, &config.global_meter, frame.len()) {
+                            break 'session Err(error);
                         }
                         let Some(destination) = endpoint else { continue; };
                         let inners = browser_to_tunnel(&frame, &mut streams)?;
@@ -607,15 +640,15 @@ pub async fn run(
                         }
                     }
                     Some(Ok(Message::Ping(value))) => {
-                        if !meter.allow(value.len()) || !config.global_meter.allow(value.len()) {
-                            break Err("native session bandwidth limit exceeded".into());
+                        if let Err(error) = carry(&mut meter, &config.global_meter, value.len()) {
+                            break 'session Err(error);
                         }
                         websocket_send(&mut websocket, Message::Pong(value)).await?;
                     }
                     Some(Ok(Message::Close(_))) | None => break Ok(()),
                     Some(Ok(Message::Text(value))) => {
-                        if !meter.allow(value.len()) || !config.global_meter.allow(value.len()) {
-                            break Err("native session bandwidth limit exceeded".into());
+                        if let Err(error) = carry(&mut meter, &config.global_meter, value.len()) {
+                            break 'session Err(error);
                         }
                     }
                     Some(Ok(Message::Pong(_))) => {}
@@ -655,8 +688,8 @@ pub async fn run(
                     continue;
                 }
                 let Ok(mut inner) = cipher.open(&udp_buffer[..size]) else { continue; };
-                if !meter.allow(size) || !config.global_meter.allow(size) {
-                    break 'session Err("native session bandwidth limit exceeded".into());
+                if let Err(error) = carry(&mut meter, &config.global_meter, size) {
+                    break 'session Err(error);
                 }
                 if endpoint.is_none() {
                     // (only the pong to the probe sent to that very address
@@ -672,6 +705,8 @@ pub async fn run(
                     continue;
                 }
                 last_heard = Instant::now();
+                // (dropped over the rate, before KCP acknowledges it)
+                if !meter.admit(last_heard, size, inner.first() == Some(&4)) { continue; }
                 if inner.first() == Some(&1) && inner.len() >= 5 {
                     inner[0] = 2;
                     send_inner(
@@ -685,9 +720,10 @@ pub async fn run(
                     continue;
                 }
                 for frame in tunnel_to_browser(&inner, &mut streams)? {
-                    if !meter.allow(frame.len()) || !config.global_meter.allow(frame.len()) {
-                        break 'session Err("native session bandwidth limit exceeded".into());
+                    if let Err(error) = carry(&mut meter, &config.global_meter, frame.len()) {
+                        break 'session Err(error);
                     }
+                    meter.take(frame.len());
                     websocket_send(&mut websocket, Message::Binary(frame.into())).await?;
                 }
             }
@@ -796,8 +832,12 @@ pub async fn run(
 mod tests {
     use std::collections::HashMap;
     use std::net::{Ipv4Addr, SocketAddrV4};
+    use std::time::{Duration, Instant};
 
-    use super::{MAX_STREAM_QUEUE, answers_probe, browser_to_tunnel, probe_nonces};
+    use super::{
+        MAX_BYTES_PER_SECOND, MAX_SESSION_BYTES, MAX_STREAM_QUEUE, RATE_BURST, RateMeter, Stream,
+        answers_probe, browser_to_tunnel, probe_nonces, tunnel_to_browser,
+    };
     use crate::protocol::browser_frame;
 
     #[test]
@@ -840,5 +880,60 @@ mod tests {
         };
         assert_eq!(error, "native stream send queue is full");
         assert!(streams[&7].kcp.wait_snd() <= MAX_STREAM_QUEUE);
+    }
+
+    #[test]
+    fn a_fast_host_is_slowed_not_cut_off() {
+        // a map of 6 MiB from a host on a link far over the rate, through the
+        // meter as run() uses it, on a clock of its own
+        const MAP: usize = 6 * 1024 * 1024;
+        let start = Instant::now();
+        let mut meter = RateMeter::new(start);
+        let mut host = Stream::new(9).expect("host stream");
+        let mut streams = HashMap::new();
+        let (mut queued, mut received, mut dropped, mut held) = (0, 0, 0, 0);
+        let mut milliseconds = 0_u32;
+        while received < MAP {
+            milliseconds += 10;
+            assert!(milliseconds < 60_000, "stuck at {received} bytes");
+            let now = start + Duration::from_millis(u64::from(milliseconds));
+            while queued < MAP && host.kcp.wait_snd() < 1_024 {
+                let mut message = vec![b'D'];
+                message.resize(1_025, 0x55);
+                host.kcp.send(&message).expect("host sends");
+                queued += 1_024;
+            }
+            host.kcp.update(milliseconds).expect("host updates");
+            for packet in host.output.drain() {
+                let mut inner = vec![4];
+                inner.extend_from_slice(&packet);
+                assert!(meter.count(inner.len() + 24));
+                if !meter.admit(now, inner.len() + 24, true) {
+                    dropped += 1;
+                    continue;
+                }
+                for frame in tunnel_to_browser(&inner, &mut streams).expect("goes on") {
+                    assert!(meter.count(frame.len()));
+                    meter.take(frame.len());
+                    received += frame.len() - 12;
+                }
+            }
+            // (the game's own datagrams, meanwhile)
+            if !meter.admit(now, 200, false) {
+                held += 1;
+            }
+            if let Some(stream) = streams.get_mut(&9) {
+                stream.kcp.update(milliseconds).expect("gateway updates");
+                for packet in stream.output.drain() {
+                    host.kcp.input(&packet).expect("host hears");
+                }
+            }
+        }
+        let seconds = f64::from(milliseconds) / 1_000.0;
+        assert!(dropped > 0, "never over the rate: nothing tested");
+        assert!(held * 20 < milliseconds / 10, "datagrams held {held} times");
+        assert!(2.0 * MAP as f64 <= seconds * MAX_BYTES_PER_SECOND + RATE_BURST);
+        assert!(seconds < 12.0, "a crawl: {seconds} s");
+        assert!(!meter.count(MAX_SESSION_BYTES as usize), "the session's limit stays");
     }
 }

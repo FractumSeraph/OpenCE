@@ -619,6 +619,14 @@ static void begin_game(long tick)
 	csmemset(game_events.players, 0, sizeof(game_events.players));
 	for (index = 0; index < MAXIMUM_TRACKED; index++)
 		game_events.players[index].slot = EVENT_LOG_NONE;
+	/* (update_health's minute from this game's start: the frame before is the
+	last game's, hours ago on an idle server, whose tick_ms_max the stats
+	refused with the whole game) */
+	game_events.health_time = 0;
+	game_events.frame_time = 0;
+	game_events.frames = 0;
+	game_events.frame_sum = 0.0;
+	game_events.frame_most = 0.0;
 	game_events.recording = TRUE;
 	/* (each event in the game's recording too: recorded) */
 	event_log_listen(recorded);

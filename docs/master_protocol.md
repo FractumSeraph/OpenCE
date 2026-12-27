@@ -816,14 +816,14 @@ The message is for people and may change; programs read the code.
 | 401 | `bad_signature` | The Authorization header is malformed or its signature fails | Log it once |
 | 401 | `clock` | `ts` is more than 300 seconds from `master_time` | Log the difference (from the answer's `master_time`): the machine's clock is wrong |
 | 401 | `replay` | The nonce was used in the last 600 seconds | Send a new nonce |
-| 403 | `unknown_key` | No publisher or application has the key | Log `master: apply with key <id>` once a minute |
-| 403 | `publisher_pending` | The key's application waits for review | Log `master: publisher pending` once a minute; keep publishing every 30 s |
-| 403 | `application_denied` | The key's application was denied (`message` says why) | Log it once a minute |
+| 403 | `unknown_key` | No publisher or application has the key | Log `master: apply with key <id>` once an hour |
+| 403 | `publisher_pending` | The key's application waits for review | Log `master: publisher pending` once an hour; keep publishing every 30 s |
+| 403 | `application_denied` | The key's application was denied (`message` says why) | Log it once an hour |
 | 403 | `publisher_suspended` | The publisher is suspended | Log it; keep publishing slowly |
 | 403 | `publisher_revoked`, `key_revoked` | Revoked for good | Log it; stop publishing to that master |
 | 403 | `quota_exceeded` | The publisher has its quota of servers live | Log it |
 | 403 | `instance_taken` | Another key of the publisher has a live server of this instance | Log it; the old server expires after `ttl` |
-| 403 | `listing_taken` | The listing's host key is that of another publisher's live server, which has renewed it within 90 seconds | Log it once a minute; it is someone else's listing, or the host key is shared; keep publishing |
+| 403 | `listing_taken` | The listing's host key is that of another publisher's live server, which has renewed it within 90 seconds | Log it once an hour; it is someone else's listing, or the host key is shared; keep publishing |
 | 403 | `too_many_instances` | The publisher holds its quota and 16 server records, none of which can be dropped | Log it; use fewer instance names |
 | 403 | `tls_required` | Plain HTTP from beyond loopback | Use the `https://` URL |
 | 403 | `not_a_peer` | A peer's request from a master not configured as a peer | |

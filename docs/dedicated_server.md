@@ -1102,7 +1102,7 @@ lists;
 `Retry-After` is kept (a day at most). `key_revoked` and
 `publisher_revoked` stop the publishing to that master for the run;
 `unknown_key`, `publisher_pending`, `application_denied` and
-`listing_taken` are logged once a minute while they last.
+`listing_taken` are logged once an hour while they last.
 
 ## Files
 
