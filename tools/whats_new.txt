@@ -6,4 +6,4 @@ Playing in the browser: a big map download from a fast host no longer drops you 
 BRIGHTNESS in the video settings lifts dark areas on computers. 1.0 is the Xbox's picture.
 Any controller can open the Guide in the menus, and players near plasma shots are lit as on the Xbox.
 Halo 2: games send full match results to Delta's stats, and QUICK MATCH opens the server list if nothing matches.
-Updating no longer leaves old files behind in the game's folder.
+Halo 2: doors, lifts and machines have their moving sounds. Updating leaves no old files behind any more.
