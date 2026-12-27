@@ -2,10 +2,10 @@
 
 **A test build, ChupathingyCE's.** This fork's releases and Build workflow don't
 make it: build it yourself (below), or play the Linux AppImage. The Steam Deck has a build of its own, made from the same
-code as the Linux build. It isn't in the releases yet, and the Deck isn't
-listed as supported until it has been tested on a real Deck. Until then the
-Linux AppImage stays the way to play on a Deck ([Getting
-started](play/getting-started.md#steam-deck)).
+code as the Linux build. From 0.9.3a it's on ChupathingyCE's release page as
+`Chupathingy-<version>-SteamDeck.zip`. The Deck isn't listed as supported
+until it has been tested on a real Deck, and the Linux AppImage still runs
+there too ([Getting started](play/getting-started.md#steam-deck)).
 
 ## What's different from the Linux build
 

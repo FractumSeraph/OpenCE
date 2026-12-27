@@ -24,10 +24,12 @@
 #include "../../../linux/game/mcc_hud_draw.h"
 #include "../../../linux/game/hud_button_layout.h"
 #include "../../../linux/game/controller_glyphs.h"
+#include "../../../linux/game/hud_buttons.h"
 #include <string.h>
 
 long halo_screen_width(void);
 int config_boolean(char const *name);
+char const *config_string(char const *name);
 long hud_hires_asset_count(void);
 long hud_hires_mcc_asset(void const *bitmap);
 char const *hud_hires_asset_tag(long asset);
@@ -129,7 +131,8 @@ void mcc_hud_glyphs_dispose(void)
 
 /* Identify the controller entry, not its sequence: custom weapon/pickup
  * icons can use the same sequence numbers and must retain their artwork. */
-static short mcc_hud_button_index(struct icon_hud_element_definition const *icon)
+/* the HUD globals' button icon (0 A .. 17) the icon is, or NONE */
+static short mcc_hud_button_entry(struct icon_hud_element_definition const *icon)
 {
     short i;
     struct icon_hud_element_definition const *buttons;
@@ -137,10 +140,16 @@ static short mcc_hud_button_index(struct icon_hud_element_definition const *icon
     buttons=xbox_pointer(hud_globals->messaging.button_icons.address);
     if (!buttons) return NONE;
     for (i=0;i<18 && i<hud_globals->messaging.button_icons.count;i++)
-        if (icon==buttons+i) return i<6 ? i :
-            config_boolean("display.high_res_hud") ? hud_button_control_slot(i,
-                icon->frame_rate>0 ? game_time_get()/icon->frame_rate : 0) : NONE;
+        if (icon==buttons+i) return i;
     return NONE;
+}
+
+static short mcc_hud_button_index(struct icon_hud_element_definition const *icon)
+{
+    short i=mcc_hud_button_entry(icon);
+    if (i==NONE) return NONE;
+    return i<6 ? i : config_boolean("display.high_res_hud") ? hud_button_control_slot(i,
+        icon->frame_rate>0 ? game_time_get()/icon->frame_rate : 0) : NONE;
 }
 
 static struct bitmap_data const *mcc_hud_button_bitmap(short index)
@@ -277,6 +286,40 @@ void mcc_hud_mask_transform(struct bitmap_data const *bitmap,
     texture_scale->j/=mcc_hud_mask_scale;
 }
 
+static boolean mcc_hud_hd_buttons(void)
+{
+#ifdef HALO_HD_BUTTONS
+    char const *setting=config_string("input.hud_buttons");
+    return setting && !strcmp(setting,"hd");
+#else
+    return FALSE;
+#endif
+}
+
+/* A prompt's button in HD (input.hud_buttons "hd": hud_buttons.c) in the
+ * box the map's picture would take, as Xbox and Custom Edition maps have it;
+ * FALSE where it isn't (classic, or a button with no HD picture), and the
+ * map's picture is drawn. The words after it keep their places. */
+static boolean mcc_hud_hd_button(struct icon_hud_element_definition const *icon,
+    struct bitmap_data const *bitmap, real_rectangle2d const *clip, point2d const *point,
+    real pixel_scale, pixel32 color)
+{
+#ifdef HALO_HD_BUTTONS
+    short entry=mcc_hud_button_entry(icon);
+    real width, height, base_alpha, fade;
+    if (entry==NONE) return FALSE;
+    width=(clip ? clip->x1-clip->x0 : 1.0f)*bitmap->width*pixel_scale;
+    height=(clip ? clip->y1-clip->y0 : 1.0f)*bitmap->height*pixel_scale;
+    /* (the message's fade, as a share of the messages' own color's alpha) */
+    base_alpha=(real)((hud_globals->messaging.color.color>>24)&0xFF);
+    fade=base_alpha>0.0f ? (real)((color>>24)&0xFF)/base_alpha : 1.0f;
+    return hud_buttons_draw(entry,(real)point->x,(real)point->y-height,width,height,MIN(fade,1.0f));
+#else
+    (void)icon;(void)bitmap;(void)clip;(void)point;(void)pixel_scale;(void)color;
+    return FALSE;
+#endif
+}
+
 boolean mcc_hud_icon_draw(long bitmap_group_index, struct bitmap_data const *bitmap,
     real_rectangle2d const *clip, rectangle2d *cursor, pixel32 color,
     struct icon_hud_element_definition const *icon, boolean menu)
@@ -299,7 +342,10 @@ boolean mcc_hud_icon_draw(long bitmap_group_index, struct bitmap_data const *bit
                     return TRUE;
         }
         button_index=mcc_hud_button_index(icon);
-        button=mcc_hud_button_bitmap(button_index);
+        /* (input.hud_buttons "hd" goes before the low-res HUD's own button,
+         * as on Xbox and Custom Edition maps: mcc_hud_hd_button, below) */
+        button=!config_boolean("display.high_res_hud") && mcc_hud_hd_buttons() ? NULL :
+            mcc_hud_button_bitmap(button_index);
         if (button) {
             /* Match the native High-Res HUD's 21x26 face, capital center
              * and text advance. Low-res MCC retains its existing geometry. */
@@ -338,8 +384,9 @@ boolean mcc_hud_icon_draw(long bitmap_group_index, struct bitmap_data const *bit
         real height=(clip ? clip->y1-clip->y0 : 1.0f)*bitmap->height*pixel_scale;
         point.y=(short)(draw_unicode_string_capital_middle(cursor,L"")+height*0.5f);
     }
-    hud_draw_bitmap_direct(bitmap,_hud_anchor_bottom_left,&point,clip,pixel_scale,0.0f,
-        icon->flags&2 ? icon->color : color,FALSE);
+    if (menu || !mcc_hud_hd_button(icon,bitmap,clip,&point,pixel_scale,color))
+        hud_draw_bitmap_direct(bitmap,_hud_anchor_bottom_left,&point,clip,pixel_scale,0.0f,
+            icon->flags&2 ? icon->color : color,FALSE);
     advance=icon->width_offset*offset_scale;
     if (!(icon->flags&4)) {
         real width=(clip ? clip->x1-clip->x0 : 1.0f)*bitmap->width;
