@@ -14,6 +14,10 @@ gets "No server changes listed." Each version with release notes in
 - Halo 2 servers move crates and other loose props with the same physics
   as players' games (Jolt), so a crate rests where players see it. On
   Elongation, crates no longer catch on a belt's end over the shaft.
+- Halo 2 and Halo 3 servers keep each level they build in the data folder's
+  `level-keep` folder (about 40 to 60 MB a level) and use it again at the
+  next load, also after a restart. `HALO_LEVEL_KEEP=0` turns it off;
+  `HALO_LEVEL_KEEP_DISK=0` keeps levels in memory only.
 - Custom game types are easier to find. The control panel has a Game
   types tab: make one from a built-in, change every setting with real
   controls, delete it, or import a file saved by the game. Play and the

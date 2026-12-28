@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Halo 2: players with Xbox files and MCC files play together on the twelve maps the Xbox shipped with.
-Halo 2 and Halo 3: joiners who need long to load are kept; only this version or newer can join these games.
-Halo 2: hit flashes, fusion coils, grenades on lifts, sun shadows and the round scope are closer to the original.
-Setup, Guide, lobby and Forge: a click on a setting's left arrow steps back.
-Halo 3: the loading screen starts with the load; Halo 2 and 3 servers use far less memory.
+Halo 3: online hits on scenery and machines that stand far from their origin count now.
+Halo 2: crates and loose props on a server rest where players see them; crates clear the shaft on Elongation.
+Halo 2 and Halo 3 servers keep the levels they build, so a level played before starts almost at once.
+Servers: a game everyone has left ends by itself; the first game after a long idle time keeps its stats.
+Halo 2 and Halo 3: damaged map files and odd data from other players are checked before use.
