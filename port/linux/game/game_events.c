@@ -619,9 +619,11 @@ static void begin_game(long tick)
 	csmemset(game_events.players, 0, sizeof(game_events.players));
 	for (index = 0; index < MAXIMUM_TRACKED; index++)
 		game_events.players[index].slot = EVENT_LOG_NONE;
-	/* (update_health's minute from this game's start: the frame before is the
-	last game's, hours ago on an idle server, whose tick_ms_max the stats
-	refused with the whole game) */
+	/* (the dedicated server's minute starts over with the game: its frames
+	were measured only while a game was recorded, so the first frame of this
+	one was measured from the last of the one before, and after hours empty
+	that gap was the slowest frame, past an int as hundredths, and Delta Stats
+	refused the whole game; game issue #4390) */
 	game_events.health_time = 0;
 	game_events.frame_time = 0;
 	game_events.frames = 0;
