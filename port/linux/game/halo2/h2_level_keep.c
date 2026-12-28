@@ -43,6 +43,9 @@ memory files - h2_memory_files.c) */
 #undef fopen
 #undef remove
 #undef rename
+/* (this fork) _mkdir too: Windows' (halo_windows_file_names.h) reads the data
+folder's C: as an Xbox drive, and the folder was never made */
+#undef _mkdir
 
 /* ---------- constants */
 
