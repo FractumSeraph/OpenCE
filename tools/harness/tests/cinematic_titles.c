@@ -207,7 +207,7 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	/* an MCC title's line breaks as MCC counts them (mcc_hud_title_text,
-	ChupathingyCE's, in place of the move-up it took out): a run of breaks,
+	ChupathingyCE's): a run of breaks,
 	"\r\n\r\n" or "|n", one line; any other map's text as it is, and the
 	title drawn from it */
 	CASE("mcc-title-text")
@@ -228,6 +228,35 @@ int main(int argc, char **argv)
 		queue_title(10.0f, 0.0f);
 		frame();
 		CHECK(drawn_string && !wcscmp(drawn_string, L"one\rtwo"), "the title drawn from its text as it is");
+		return 0;
+	}
+	/* an MCC title whose text ends past the screen's bottom (480) moves up by
+	what is past it, and no further than the top; any other stays */
+	CASE("mcc-title-fit")
+	{
+		short y0, height;
+
+		title_text = L"plain";
+		text_height = 40;
+		mcc_loaded = TRUE;
+		queue_title(10.0f, 0.0f);
+		titles[0].bounds.y0 = 400;
+		titles[0].bounds.y1 = 440;
+		frame();
+		y0 = drawn_bounds.y0;
+		height = (short)(drawn_bounds.y1 - drawn_bounds.y0);
+		CHECK(y0 == 400, "a title that fits was drawn at %d", y0);
+		text_height = 130;
+		frame();
+		CHECK(drawn_bounds.y0 == 350 && drawn_bounds.y1 == 350 + height, "a title 50 past the bottom was drawn from %d to %d",
+			drawn_bounds.y0, drawn_bounds.y1);
+		text_height = 1000;
+		frame();
+		CHECK(drawn_bounds.y0 == 0, "a title taller than the screen was drawn at %d", drawn_bounds.y0);
+		mcc_loaded = FALSE;
+		text_height = 130;
+		frame();
+		CHECK(drawn_bounds.y0 == 400, "a title that is not MCC's moved to %d", drawn_bounds.y0);
 		return 0;
 	}
 	CASE("mcc-title-anchors")

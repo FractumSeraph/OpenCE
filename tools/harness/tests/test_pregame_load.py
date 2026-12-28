@@ -21,12 +21,14 @@ FUNCTIONS = (
     'network_game_server_client_machine_is_joined_to_game', 'network_game_server_client_machine_is_loaded',
     'network_game_server_machine_has_players',
     'network_game_server_machine_player_count', 'network_game_server_late_join_wait_milliseconds',
+    'network_game_server_client_machine_first_frames_begin',
     'network_game_server_late_joiner_expects_players', 'network_game_server_start_late_joiner', 'network_game_server_late_joiner_loaded',
     'network_game_server_reset_to_pregame', 'network_game_server_client_machine_is_precached',
     'network_game_server_have_all_machines_have_precached', 'network_game_server_pregame_load_timeout_milliseconds',
     'network_game_server_pregame_load_timeout', 'network_game_server_late_joiners_allocate',
     'network_game_server_late_joiners_free')
 STATICS = ('network_game_server_late_joiner_waiting', 'network_game_server_client_machine_loaded_times',
+           'network_game_server_client_machine_first_frames_over', 'network_game_server_client_machine_steady_since',
            'network_game_server_late_joiner_first_added', 'network_game_server_frequent_updates_until',
            'network_game_server_pregame_load_held_since')
 STRUCTURES = ('message_server_begin_game', 'message_server_remove_player_ingame',

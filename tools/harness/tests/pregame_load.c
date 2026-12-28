@@ -33,6 +33,9 @@
 #define match_vassert(file, line, condition, text) ((void)0)
 #define _error_silent 0
 
+#ifndef VALID_INDEX
+#define VALID_INDEX(index, count) ((index) >= 0 && (index) < (count))
+#endif
 #include "enums.inc"
 
 typedef unsigned short word;

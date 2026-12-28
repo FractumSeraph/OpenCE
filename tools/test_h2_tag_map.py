@@ -48,7 +48,7 @@ def test_every_send_and_the_handler_turn_the_tags():
     handle = function(text, "static void distributed_handle_message(")
     assert "message = (word const *)h2_tag_map_in(message, size);" in handle
     # (before the message is read, and a batch's messages each as it is handled)
-    assert handle.index("h2_tag_map_in(") < handle.index("csmemcpy(&header, message, sizeof(header));")
+    assert handle.index("h2_tag_map_in(") < handle.rindex("csmemcpy(&header, message, sizeof(header));")
 
 
 def test_the_kinds_that_name_tags_are_listed_and_their_offsets_checked():

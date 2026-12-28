@@ -129,7 +129,10 @@ int main(int argc, char **argv)
 def precache_source(game_c):
     body = function(game_c, "game_precache_new_map")
     # (its body is game_precache_map's, which a refused map's precache shares:
-    # game_precache_new_map_refusable)
+    # game_precache_new_map_refusable; between them, the mark of a blocking
+    # load for Halo 3 mode, which is not on here)
+    if "game_precache_map_marked(" in body:
+        body = "#define HALO2(...)\n" + function(game_c, "game_precache_map_marked") + "\n" + body
     if "game_precache_map(" in body:
         body = function(game_c, "game_precache_map") + "\n" + body
     # (a void return, as before the fix, still compiles: its result is then 1)

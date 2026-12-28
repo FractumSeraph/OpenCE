@@ -93,6 +93,8 @@ static struct network_connection connection;
 static unsigned long network_game_server_client_machine_join_times[MAXIMUM_NETWORK_MACHINE_COUNT];
 /* (ChupathingyCE's Shadowrun first-frames grace: when each machine loaded) */
 static unsigned long network_game_server_client_machine_loaded_times[MAXIMUM_NETWORK_MACHINE_COUNT];
+/* (its first frames begun: network_game_server_client_machine_first_frames_begin, not this test's) */
+#define network_game_server_client_machine_first_frames_begin(machine) ((void)(machine))
 static boolean network_game_server_map_pending[MAXIMUM_NETWORK_MACHINE_COUNT];
 static struct network_player network_game_server_held_players[MAXIMUM_NETWORK_PLAYER_COUNT];
 static long network_game_server_held_player_count;

@@ -78,6 +78,8 @@ static boolean network_game_add_player(struct network_game *game, struct network
 #define system_milliseconds() 1000UL
 /* (when each machine loaded: the Shadowrun, Halo 2 and Halo 3 modes' alone read it) */
 static unsigned long network_game_server_client_machine_loaded_times[MAXIMUM_NETWORK_MACHINE_COUNT];
+/* (its first frames begun: network_game_server_client_machine_first_frames_begin, not this test's) */
+#define network_game_server_client_machine_first_frames_begin(machine) ((void)(machine))
 #define create_network_game_message(type,packet,size) ((void)(packet), NULL)
 #define network_game_server_send_message_to_client_machine(...) ((void)0)
 #define network_game_server_client_machine_is_joined_to_game(server,machine) TRUE

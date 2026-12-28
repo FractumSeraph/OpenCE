@@ -581,4 +581,25 @@ int delta_content_refusal(int title, int verdict, unsigned long host, unsigned l
 	return text_none(text, size);
 }
 
+int delta_content_other_set_playable(int title, unsigned long host, unsigned long mine, const char *map_file)
+{
+	(void)title;
+	(void)host;
+	(void)mine;
+	(void)map_file;
+	return 0;
+}
+
+/* (a dedicated server's, which the browser never is: memory given back after
+a level loads, h2_host_compat.c and xbox_memory.c) */
+unsigned long h2_heap_trim(void)
+{
+	return 0;
+}
+
+unsigned long platform_contiguous_trim(void)
+{
+	return 0;
+}
+
 #endif
