@@ -121,7 +121,7 @@ static void halo2_mode_files_refused(
 	}
 #endif
 	platform_log("halo%d: not starting: the %s pick has no files here", game, value ? value : "?");
-	platform_show_message("Chupathingy", line);
+	platform_show_message("Fractum Halo", line);
 	exit(EXIT_FAILURE);
 }
 
@@ -509,6 +509,38 @@ boolean halo3_mode_tag_cache_fill(
 }
 #endif
 
+#ifdef HALO_HALO2
+/* (game.c) a map's blocking load under way: the game's start, not the
+lobby's precache before it */
+static boolean halo2_mode_level_loading;
+#endif
+
+void halo2_mode_level_load(
+	char const *map_name,
+	boolean on)
+{
+#ifdef HALO_HALO2
+	static unsigned char probe[0x800];
+	char const *name;
+	char file[64];
+
+	halo2_mode_level_loading = on;
+	/* (a level whose header the lobby's precache read: Halo 3's loading
+	screen up now, as its load begins - in the lobby it stood over the host's
+	countdown, 10 s of a bar at 0%, h2_loading.c) */
+	if (on && halo3_mode_active() && (name = halo2_mode_file_name(map_name, file, sizeof(file))) != NULL &&
+		h3_level_direct_header(name, probe))
+	{
+		void game_loading_screen_h3_begin(char const *name);
+
+		game_loading_screen_h3_begin(name);
+	}
+#else
+	(void)map_name;
+	(void)on;
+#endif
+}
+
 boolean halo2_mode_direct_header(
 	char const *map_name,
 	void *header)
@@ -533,8 +565,11 @@ boolean halo2_mode_direct_header(
 
 		if (!h3_level_direct_header(name, header))
 			return FALSE;
-		/* (its load begins: Halo 3's loading screen up for it, h3_loading_ui.inc) */
-		game_loading_screen_h3_begin(name);
+		/* (its load begins: Halo 3's loading screen up for it, h3_loading_ui.inc -
+		for a blocking load alone, halo2_mode_level_load: the lobby's precache
+		reads the header too, long before its load) */
+		if (halo2_mode_level_loading)
+			game_loading_screen_h3_begin(name);
 		return TRUE;
 	}
 	if (!h2_level_direct_header(name, header))
@@ -682,6 +717,69 @@ int h2_texture_sidecar_read(long tag_index, long offset, long size, void *buffer
 static boolean halo2_mode_sources_open;
 #endif
 
+#ifdef HALO_HALO2
+#include "tag_files/tag_groups.h"
+
+/* this process's resident memory in KB (0 where it is not known) */
+static unsigned long halo2_mode_resident_kb(
+	void)
+{
+	unsigned long kb = 0;
+#ifdef __linux__
+	FILE *file = fopen("/proc/self/status", "r");
+	char line[128];
+
+	while (file && fgets(line, sizeof(line), file))
+	{
+		if (!strncmp(line, "VmRSS:", 6))
+		{
+			kb = strtoul(line + 6, NULL, 10);
+			break;
+		}
+	}
+	if (file)
+		fclose(file);
+#endif
+	return kb;
+}
+
+/* (a Halo 2 or Halo 3 level loaded) its tags' list in the log as one number:
+each tag's group, index and name, in order. A joiner makes the level's
+objects as the host does, by these indices (h2_net_stamp.c), so two
+machines - or a dedicated server made without what only a screen needs
+(h2_map_source_headless) and a player's machine - agree on a level when
+this number does */
+static void halo2_mode_tags_fingerprint(
+	char const *map_name)
+{
+	void *cache_files_tag_instances(long *count);
+	unsigned long long hash = 14695981039346656037ULL;
+	long i, count = 0;
+	struct cache_file_tag_instance const *tags = cache_files_tag_instances(&count);
+
+	if (!tags || count <= 0)
+		return;
+	for (i = 0; i < count; i++)
+	{
+		struct cache_file_tag_instance const *tag = &tags[i];
+		unsigned long words[2];
+		char const *text = tag->name ? (char const *)xbox_pointer(tag->name) : NULL;
+		unsigned char const *b;
+		int k;
+
+		/* (each word's four bytes low first: the same number on every platform) */
+		words[0] = (unsigned long)tag->group_tag & 0xFFFFFFFFUL;
+		words[1] = (unsigned long)tag->tag_index & 0xFFFFFFFFUL;
+		for (k = 0; k < 8; k++)
+			hash = (hash ^ ((words[k / 4] >> (8 * (k % 4))) & 0xFF)) * 1099511628211ULL;
+		for (b = (unsigned char const *)(text ? text : ""); *b; b++)
+			hash = (hash ^ *b) * 1099511628211ULL;
+		hash = (hash ^ 0xFF) * 1099511628211ULL;
+	}
+	platform_log("halo2: %s: its tags' fingerprint %016llx (%ld tags)", map_name ? map_name : "?", hash, count);
+}
+#endif
+
 void halo2_mode_level_loaded(
 	char const *map_name,
 	long scenario_tag_index)
@@ -689,6 +787,27 @@ void halo2_mode_level_loaded(
 #ifdef HALO_HALO2
 	char file[64];
 	char const *name;
+
+	if (halo2_mode_active())
+	{
+		boolean h2_map_source_headless(void);
+
+		halo2_mode_tags_fingerprint(map_name);
+		/* (a dedicated server: what the make freed given back to the system -
+		the C heap's free blocks, the Xbox memory's free pages -, which a
+		player's machine soon takes again for its textures and sounds) */
+		if (h2_map_source_headless())
+		{
+			unsigned long h2_heap_trim(void);
+			unsigned long platform_contiguous_trim(void);
+			unsigned long before = halo2_mode_resident_kb();
+
+			h2_heap_trim();
+			platform_contiguous_trim();
+			platform_log("halo2: %s: a dedicated server gave back what the level's make freed: %lu KB resident, %lu KB before",
+				map_name ? map_name : "?", halo2_mode_resident_kb(), before);
+		}
+	}
 
 	/* (the last map's physics props' kinds forgotten, whatever this map is:
 	a Halo 2 level reads its own below, ragdolls_props.c) */
@@ -857,8 +976,18 @@ boolean halo2_mode_bitmap_read(
 	boolean *read)
 {
 #ifdef HALO_HALO2
+	boolean h2_map_source_headless(void);
+
 	if (!halo2_mode_sources_open || tag_index == NONE)
 		return FALSE;
+	/* (a dedicated server draws nothing: its textures' reads are zeros, none
+	made again from the map - h2_map_source_headless) */
+	if (h2_map_source_headless() && (h2_texture_sidecar_owns(tag_index) || h2_texture_source_owns(tag_index, offset)))
+	{
+		memset(buffer, 0, (size_t)size);
+		*read = TRUE;
+		return TRUE;
+	}
 	if (h2_texture_sidecar_owns(tag_index))
 	{
 		*read = h2_texture_sidecar_read(tag_index, offset, size, buffer) ? TRUE : FALSE;
@@ -3020,6 +3149,8 @@ static unsigned long identity_file_bits(
 	return bits ? bits : 1;
 }
 
+void h2_tag_map_set_other_set(boolean other_set);
+
 /* why the mode refused the last join (halo2_mode_join_refused: the host's
 files are not this machine's, its map is not here), as the player was told;
 "" for none. Halo 3's front ends say it on their game lists (h3_net.c) */
@@ -3049,6 +3180,7 @@ static boolean identity_refused(
 	char const *name;
 	int verdict;
 
+	h2_tag_map_set_other_set(FALSE);
 	/* (an older host's 0: nothing to check, and no file read) */
 	if (!version || !(version >> DELTA_CONTENT_KIND_SHIFT))
 		return FALSE;
@@ -3057,6 +3189,17 @@ static boolean identity_refused(
 	if (!delta_content_refused(verdict))
 		return FALSE;
 	name = halo2_mode_file_name(map_name, file, sizeof(file));
+	/* (Halo 2: the other set of a map measured to play the same - an Xbox
+	host's Lockout on MCC's files, or the reverse -: joined, the game's
+	messages naming tags by name, h2_tag_map.c; the host's level checked
+	once it is loaded, by its digest with its build stamp, h2_net_stamp.c) */
+	if (name && delta_content_other_set_playable(title, version, mine, name))
+	{
+		h2_tag_map_set_other_set(TRUE);
+		platform_log("halo2: joining the game on %s on the other set of its files (%08lx, ours %08lx): measured to play the same",
+			map_name, version, mine);
+		return FALSE;
+	}
 	delta_content_refusal(title, verdict, version, mine, name ? halo2_mode_map_title(name) : map_name, message,
 		(int)sizeof(message));
 	snprintf(halo2_mode_join_refusal_text, sizeof(halo2_mode_join_refusal_text), "%s", message);

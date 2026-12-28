@@ -633,7 +633,7 @@ Halo CE runs on all of them. Halo 2, Halo 3, Halo 3: ODST and Shadowrun need 64-
 ## Compatibility
 
 - Halo CE plays with Legacy players (OpenCE-compatible clients) in both directions. Every pull request runs a test game against them.
-- For Halo 2 and Halo 3, play on the same version as the host, with the same set of files: MCC, Xbox or Xbox 360.
+- For Halo 2 and Halo 3, play on the same version as the host, with the same set of files: MCC, Xbox or Xbox 360. On the twelve maps the Xbox shipped with, Halo 2 players on MCC and Xbox files can play together.
 - ChupathingyCE's desktop builds are 64-bit. This fork has 32-bit Windows and Linux builds too, for Halo CE.
 - Your saves, profiles and settings carry over when you update.
 
