@@ -108,21 +108,6 @@ const char *browser_files_tag(const char *files)
 	return NULL;
 }
 
-int browser_files_differ(const struct browser_game *game, int title, char *text, int size)
-{
-	(void)game;
-	(void)title;
-	return text_none(text, size);
-}
-
-const char *browser_files_switch(const struct browser_game *game, int title, char *text, int size)
-{
-	(void)game;
-	(void)title;
-	text_none(text, size);
-	return NULL;
-}
-
 unsigned char direct_join_active(void)
 {
 	return 0;

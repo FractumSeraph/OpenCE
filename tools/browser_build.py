@@ -22,6 +22,7 @@ from typing import Any, Dict, List
 from .android_build import VARIADIC_PROTOTYPE_FILES
 from .embed_assets import hud_assets_build, hud_configure_inputs
 from .linux_build import (
+    CELT_FLAGS,
     EXPAT_DIR,
     EXPAT_SOURCES,
     HALO2_DEFINES,
@@ -37,6 +38,7 @@ from .linux_build import (
     ZLIB_DEFINES,
     ZLIB_DIR,
     ZLIB_SOURCES,
+    celt_sources,
     compile_launcher,
     game_defines_and_includes,
     game_sources,
@@ -347,6 +349,9 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
                                # (the port's zlib, its names prefixed: lp64_build.py)
                                f"-I{ZLIB_DIR} {' '.join(ZLIB_DEFINES)} -include {HALO2_PORT_HEADER}")
         add_object(WMA_DIR / "wma_decoder.c", f"{abi_flags} -std=gnu11 -w")
+        # (MCC's Halo CE dialogue and music: linux_build.py)
+        for source in celt_sources():
+            add_object(source, " ".join([abi_flags, *CELT_FLAGS]))
 
     platform_cflags = " ".join(
         [
