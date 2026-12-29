@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Halo 3: online hits on scenery and machines that stand far from their origin count now.
-Halo 2: crates and loose props on a server rest where players see them; crates clear the shaft on Elongation.
-Halo 2 and Halo 3 servers keep the levels they build, so a level played before starts almost at once.
-Servers: a game everyone has left ends by itself; the first game after a long idle time keeps its stats.
-Halo 2 and Halo 3: damaged map files and odd data from other players are checked before use.
+Halo 3: the Banshee flies as Halo 3's own: its speed, turns, boost, rolls and loops.
+Halo 2 and Halo 3: the Banshee's bomb fires only from its own button (melee), not when you boost.
+Halo 2 and Halo 3: join games with your own files; the game no longer restarts to switch sets of files.
+Halo 2 and Halo 3: Halo CE dialogue and music from MCC's files play now; they were silent before.
+Halo 3: the reticle stays put when you zoom; bots no longer get stuck below Valhalla's turret.
