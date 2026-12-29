@@ -462,7 +462,10 @@ void build_sprite_from_bitmap(
 
 				if (group->sprite_count<data->maximum_sprite_count)
 				{
-					/* port: a glow can have more than 8192 sprites in one group */
+					/* port: long, not short. The native builds' larger particle pool lets a run have more than
+					8191 sprites (a Halo 3 Workshop map's fires ask for 13624), and four vertices each passed
+					32767: the index wrapped below zero and the sprites were written before their buffer, over
+					the memory there (Koi Swamp's helmet HUD textures, drawn as noise) */
 					long vertex_index = NUMBER_OF_VERTICES_PER_QUADRILATERAL*group->sprite_count;
 					real rotation_sine = 0.f;
 					real rotation_cosine = 1.f;
