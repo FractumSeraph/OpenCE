@@ -79,8 +79,8 @@ interface font.
 #if defined(HALO_GAME_BROWSER)
 #include "../../src/browser.h"
 #include "titles.h"
-#include "workshop_map_list.h"
 #endif
+#include "workshop_map_list.h" /* (this fork: the browser too, which has no HALO_GAME_BROWSER) */
 
 #ifndef _WIN32
 #include <dirent.h>

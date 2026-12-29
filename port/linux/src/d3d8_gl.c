@@ -13246,8 +13246,8 @@ static void halo2_custom_pair_set(const char *vertex_source, const char *fragmen
 extern void (*h2_materials_custom_program)(const char *vertex_source, const char *fragment_source,
 	const float *uniforms, int vec4_count);
 
-#ifdef HALO_SHADER_PREP
-/* (halo2_mode.c's: a level's load begins; d3d8_shader_prep.inl) */
+#if defined(HALO_SHADER_PREP) && !defined(HALO_GL_ES)
+/* (halo2_mode.c's: a level's load begins; d3d8_shader_prep.inl, which has it for desktop OpenGL and bgfx alone) */
 extern void (*halo_gpu_level_loading)(const char *name);
 static void prep_level_loading(const char *name);
 #endif
@@ -13271,7 +13271,7 @@ void halo2_custom_fragment_install(void)
 	halo_h3t4_vram_mb = h3t4_vram_mb;
 	halo_h3t4_no_swizzle = 0;
 	halo_h3t4_passes = NULL;
-#ifdef HALO_SHADER_PREP
+#if defined(HALO_SHADER_PREP) && !defined(HALO_GL_ES)
 	halo_gpu_level_loading = prep_level_loading;
 #endif
 }
@@ -14585,7 +14585,16 @@ static void h3_frame_reads_take(void)
 			/* (this fork: a phone's or the browser's, through its own host: WebGL maps no buffer to read) */
 			static float copied[H3_FRAME_READ_BYTES / sizeof(float)];
 
+#ifdef HALO_BROWSER
+			/* (Emscripten's, for WebGL 2's getBufferSubData) */
+			extern void glGetBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, void *data);
+
+			glBindBuffer(GL_PIXEL_PACK_BUFFER, h3_frame_reads.buffers[slot]);
+			glGetBufferSubData(GL_PIXEL_PACK_BUFFER, 0, (GLsizeiptr)H3_FRAME_READ_BYTES, copied);
+			mapped = copied;
+#else
 			mapped = host_gl_read_buffer(h3_frame_reads.buffers[slot], 0, H3_FRAME_READ_BYTES, copied) ? copied : NULL;
+#endif
 		}
 #else
 		glBindBuffer(GL_PIXEL_PACK_BUFFER, h3_frame_reads.buffers[slot]);
