@@ -31,6 +31,11 @@ now - calloc's large blocks are given pages as they are written too) */
 #else
 #define NATIVE_PAGES_RESERVE 1
 #include <sys/mman.h>
+/* (this fork: the game's strict C may leave it undefined, as it leaves
+madvise undeclared for native_tags.c; 0x20 on Linux) */
+#if defined(__linux__) && !defined(MAP_ANON)
+#define MAP_ANON 0x20
+#endif
 #endif
 
 /* (host memory: the C library's, never the Xbox address space's heap) */

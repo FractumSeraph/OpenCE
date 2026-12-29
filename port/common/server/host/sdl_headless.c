@@ -557,6 +557,20 @@ Uint64 SDL_GetTicks(void)
 		(now.tv_nsec - start.tv_nsec) / 1000000);
 }
 
+/* (port, this fork: title_download.c's wait between two tries) */
+void SDL_Delay(Uint32 milliseconds)
+{
+#ifdef _WIN32
+	Sleep(milliseconds);
+#else
+	struct timespec wait;
+
+	wait.tv_sec = milliseconds / 1000;
+	wait.tv_nsec = (long)(milliseconds % 1000) * 1000000;
+	nanosleep(&wait, NULL);
+#endif
+}
+
 /* ---------- threads (port, this fork: the master servers' publisher,
 server_master.c, which a ChupathingyCE server runs too: a thread, a lock and
 a condition, with POSIX's) */

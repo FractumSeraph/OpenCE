@@ -303,6 +303,8 @@ void const *h2_level_keep_part_find(struct h2_level_keep_reader const *reader, u
 #include <unistd.h>
 /* (unistd.h's, which _ANSI_SOURCE hides on macOS) */
 int fsync(int descriptor);
+/* (this fork: and readlink, which glibc hides from the strict C) */
+ssize_t readlink(char const *path, char *buffer, size_t size);
 #endif
 
 void platform_log(char const *format, ...);

@@ -755,7 +755,9 @@ static unsigned long halo2_mode_resident_kb(
 	/* (read by the system calls themselves: the game's fopen and open take a
 	path as one of the game's own files and found no /proc there - the log
 	said 0 KB) */
+#ifndef __ANDROID__ /* (this fork: Android's unistd.h always declares it) */
 	long syscall(long number, ...);
+#endif
 	char text[2048];
 	int fd = (int)syscall(SYS_openat, -100L /* AT_FDCWD */, "/proc/self/status", 0L /* O_RDONLY */);
 	long got = fd >= 0 ? read(fd, text, sizeof(text) - 1) : -1;
