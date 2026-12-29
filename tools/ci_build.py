@@ -374,7 +374,7 @@ def main() -> int:
     shutil.copy2(ROOT / "port/assets/fonts/Overpass-OFL.txt", dist / "Overpass-OFL.txt")
     shutil.copy2(ROOT / "port/assets/fonts/CyborgInterfaceGothic-OFL.txt", dist / "CyborgInterfaceGothic-OFL.txt")
     # (Chupathingy Titles, the classic titles' face, which the overlay's
-    # screens draw their titles in, and Newtown's public-domain statement)
+    # screens draw their titles in, and Halo Classic Title's public-domain statement)
     shutil.copy2(ROOT / "port/assets/fonts/ChupathingyTitles-OFL.txt", dist / "ChupathingyTitles-OFL.txt")
     # the overlay's fonts (port/linux/ui/fonts), in every build: Noto Sans's
     # license asks the same; Kenney's Input Prompts are CC0, credited all

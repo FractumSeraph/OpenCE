@@ -24,8 +24,8 @@ NOTICES = [
     ("stb_vorbis (Custom Edition maps' and mods' sounds)", "port/third_party/stb/LICENSE"),
     ("jsmn (the server browser's lists of servers)", "port/third_party/jsmn/LICENSE"),
     ("Overpass (the menus' text and the page's)", "port/assets/fonts/Overpass-OFL.txt"),
-    ("OpenCE (the title font, from Newtown)", "port/assets/fonts/OpenCE-OFL.txt"),
-    ("Newtown", "port/assets/fonts/Newtown-LICENSE.txt"),
+    ("OpenCE (the page's title font, from Newtown, public domain)", "port/assets/fonts/OpenCE-OFL.txt"),
+    ("Halo Classic Title (the menus' titles)", "port/assets/fonts/Classic-Title-LICENSE.txt"),
     ("Lucide (voice chat's speaker icons, the Mods menu's warning icons)", "port/assets/icons/lucide/LICENSE"),
     ("Rose on Toast (the talking timer's voice)", "port/assets/sound/talking_timer/LICENSE"),
 ]

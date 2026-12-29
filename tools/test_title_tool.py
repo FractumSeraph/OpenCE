@@ -4,9 +4,9 @@ player's own ui.map (display.title_font = "halo"): nothing of that lettering
 ships, as a font or as pictures.
 
 The tool is built with its test program (port/linux/tests/title_tool_test.c)
-and run on a small Xbox map made here, whose titles are drawn with Newtown
+and run on a small Xbox map made here, whose titles are drawn with Halo Classic Title
 (port/assets/fonts, public domain) as the maps' are, on a dark plate, at
-1x: the titles it makes must cover the same letters as Newtown drawn at
+1x: the titles it makes must cover the same letters as Halo Classic Title drawn at
 their size, and a title whose pixels are not the ones its letters were
 measured on is not made. With HALO_DATA_ROOT set, it is run on that data
 root's maps/ui.map too, which must give every "from_files" title."""
@@ -24,7 +24,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 ZLIB = ROOT / "port" / "third_party" / "zlib"
 TITLES = ROOT / "port" / "assets" / "titles"
-NEWTOWN = ROOT / "port" / "assets" / "fonts" / "Newtown-Regular.ttf"
+CLASSIC_TITLE = ROOT / "port" / "assets" / "fonts" / "classic_title.ttf"
 TAG_BASE = 0x803A6000
 PLATE = (0, 8, 24, 200)
 TEXT = (40, 150, 255, 255)
@@ -96,7 +96,7 @@ def dxt3(image) -> bytes:
 
 
 def draw_title(text: str, scale: int):
-    """text drawn with Newtown on the plate (a 512 by 64 picture at scale,
+    """text drawn with Halo Classic Title on the plate (a 512 by 64 picture at scale,
     the text from texel 30, its capitals CAP texels tall on a baseline at
     texel 44), its coverage, and where each letter's ink starts (texels)."""
     import numpy as np
@@ -104,9 +104,9 @@ def draw_title(text: str, scale: int):
 
     over = 8 if scale == 1 else 2
     size = scale * over
-    probe = ImageFont.truetype(str(NEWTOWN), 1000)
+    probe = ImageFont.truetype(str(CLASSIC_TITLE), 1000)
     _, top, _, bottom = probe.getbbox("H")
-    font = ImageFont.truetype(str(NEWTOWN), round(CAP * size * 1000 / (bottom - top)))
+    font = ImageFont.truetype(str(CLASSIC_TITLE), round(CAP * size * 1000 / (bottom - top)))
     canvas = Image.new("L", (512 * size, 64 * size), 0)
     ImageDraw.Draw(canvas).text((30 * size, 44 * size), text, font=font, fill=255, anchor="ls")
     coverage = np.asarray(canvas.resize((512 * scale, 64 * scale), Image.BOX), float) / 255
@@ -187,7 +187,7 @@ TEXTS = ["SELECT PROFILE", "PROFILE NAME", "SELECT MAP", "PLAYER OPTIONS", "EDIT
 
 def test_titles_from_a_map(tool, tmp_path):
     """Each title is made, scale times its bitmap, its letters where the
-    map's are (their ink, read by the text's color, covering what Newtown
+    map's are (their ink, read by the text's color, covering what Halo Classic Title
     drawn at that size covers), and its plate kept around them."""
     import numpy as np
 
@@ -209,7 +209,7 @@ def test_titles_from_a_map(tool, tmp_path):
         ours = (green - PLATE[1]) / (TEXT[1] - PLATE[1]) > 0.5
         theirs = expected > 0.5
         overlap = (ours & theirs).sum() / (ours | theirs).sum()
-        assert overlap > 0.85, f"{text}: the letters cover {overlap:.2f} of Newtown's"
+        assert overlap > 0.85, f"{text}: the letters cover {overlap:.2f} of Halo Classic Title's"
         # (the plate: dark and nearly opaque away from the text)
         assert abs(int(image[10, 10, 3]) - PLATE[3]) <= 8
         assert image[10, 10, :3].max() < 64

@@ -575,6 +575,48 @@ int delta_content_other_set_playable(int title, unsigned long host, unsigned lon
 	return 0;
 }
 
+/* (custom maps: the Steam Workshop's, which the page has none of; played
+alone, no identity is sent or checked) */
+int delta_content_custom_pack(char *name, const struct delta_content_custom *custom)
+{
+	(void)name;
+	(void)custom;
+	return 0;
+}
+
+int delta_content_custom_unpack(const char *name, struct delta_content_custom *custom)
+{
+	(void)name;
+	if (custom)
+		memset(custom, 0, sizeof(*custom));
+	return 0;
+}
+
+int delta_content_custom_check(int title, unsigned long host, const struct delta_content_custom *host_custom,
+	unsigned long mine, const struct delta_content_custom *mine_custom)
+{
+	(void)title;
+	(void)host;
+	(void)host_custom;
+	(void)mine;
+	(void)mine_custom;
+	return 0;
+}
+
+int delta_content_custom_refusal(int title, int verdict, unsigned long host,
+	const struct delta_content_custom *host_custom, unsigned long mine, const struct delta_content_custom *mine_custom,
+	const char *map_title, char *text, int size)
+{
+	(void)title;
+	(void)verdict;
+	(void)host;
+	(void)host_custom;
+	(void)mine;
+	(void)mine_custom;
+	(void)map_title;
+	return text_none(text, size);
+}
+
 /* (a dedicated server's, which the browser never is: memory given back after
 a level loads, h2_host_compat.c and xbox_memory.c) */
 unsigned long h2_heap_trim(void)

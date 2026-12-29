@@ -12,6 +12,7 @@
 #include "../src/posix.h"
 #include "../src/server_json.h"
 #include "../src/steam_workshop.h"
+#include "../src/workshop_games.h" /* port: which game an item is for */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -53,6 +54,11 @@ int mcc_workshop_parse_sidecar(char const *text, struct mcc_workshop_item *item)
 
 int mcc_workshop_parse_modinfo(char const *text, int length, struct mcc_workshop_item *item)
 {
+    return mcc_workshop_parse_modinfo_games(text,length,WORKSHOP_GAME_HALO1,item);
+}
+
+int mcc_workshop_parse_modinfo_games(char const *text, int length, int games, struct mcc_workshop_item *item)
+{
     struct server_json_document document;
     char engine[32],title[MCC_WORKSHOP_TITLE_SIZE*2];
     int token,id_length,valid=0;
@@ -66,7 +72,7 @@ int mcc_workshop_parse_modinfo(char const *text, int length, struct mcc_workshop
     if (!text || length<=0 || !server_json_parse(&document,text,length,16)) return 0;
     if (document.count<1 || document.tokens[0].type!=_server_json_object ||
         !server_json_get_string(&document,server_json_member(&document,0,"Engine"),engine,sizeof(engine)) ||
-        strcmp(engine,"Halo1")) goto done;
+        !(workshop_game_of_engine(engine) & games)) goto done; /* (workshop_games.h) */
     token=server_json_member(&document,server_json_member(&document,
         server_json_member(&document,0,"ModIdentifier"),"HostedModIds"),"SteamWorkshopId");
     if (token<0) goto done;

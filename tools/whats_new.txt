@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Browser: Halo 3's water is drawn as on a PC; it was black.
-Browser: Halo 2 and Halo 3 levels no longer stop now and then while they load.
-Halo 3: the Banshee flies as Halo 3's own: its speed, turns, boost, rolls and loops.
-Halo 2 and Halo 3: join games with your own files; the game no longer restarts to switch sets of files.
-Halo 2 and Halo 3: Halo CE dialogue and music from MCC's files play now; they were silent before.
+Halo 2 and Halo 3: Steam Workshop maps in the map menus; offered when you join a game on one (PC, with MCC's files).
+Halo 2: bots play Capture the Flag, Oddball, King of the Hill, Juggernaut and Assault far better.
+Halo 3: footsteps, hits, melees, vehicles and water play Halo 3's own sounds.
+Halo 3: turrets carried on top of your two weapons, new impact effects, and the Elephant's gunner seat.
+Halo 2 and Halo 3: less stutter, as shaders are made on the loading screen.

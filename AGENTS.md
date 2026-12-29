@@ -290,7 +290,7 @@ read `xbox/include`. To add a name, follow `port/include/xdk/README.md`.
   screenshot, a logo) may be used only if it is listed in
   `port/assets/menus/NON_HANDDRAWN.md`.
 - `AUTHORS.md` credits art only.
-- Fonts: Overpass and OpenCE (Newtown, respaced) for the game's text, see
+- Fonts: Overpass and Chupathingy Titles (Halo Classic Title) for the game's text, see
   `port/assets/fonts/README.md`; Noto Sans and Kenney's Input Prompts for
   the overlay, see `port/linux/ui/fonts/README.md`. No others. Never ship
   the maps' commercial typefaces.

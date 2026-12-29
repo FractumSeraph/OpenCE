@@ -36,7 +36,8 @@ What the words in the tables mean:
 
 - Every ChupathingyCE desktop build is 64-bit (this fork also releases 32-bit
   Windows and Linux builds, for Halo CE). For ChupathingyCE on a 32-bit PC, stay on
-  [0.9.3](https://github.com/ChupathingyCE/chupathingyce/releases/tag/v0.9.3).
+  [0.9.3](https://github.com/ChupathingyCE/chupathingyce/releases/tag/v0.9.3):
+  its updater offers 0.9.3a, then stops without changing anything.
 - This fork also has 32-bit Android (watches), New Nintendo 3DS and browser
   versions. Halo 2, Halo 3 and ODST are early in the browser, played alone.
 - On the Steam Deck, play the Linux AppImage. The Deck has a build of its
@@ -96,7 +97,7 @@ Where each set goes is in [Maps](maps.md#halo-2-and-halo-3-files).
 | Halo PC maps | `assets_halo/pc` | Desktop and Android | Yes |
 | HaloMD maps | `assets_halo/md` | Every build | Yes, with the same map file |
 | Xbox map packs (Halo CE+ Xbox and others) | `assets_halo/cex`, or a folder named for the pack | Every build, the consoles' too | Yes, with the same pack. Legacy players can't join these games |
-| MCC Workshop maps and campaigns | From the Delta Guide's **WORKSHOP** page | Windows, Mac and Linux | Yes. Joining asks before it downloads |
+| MCC Workshop maps and campaigns (Halo CE and Halo 2), maps (Halo 3). Halo 2 and Halo 3 items play on MCC's files | From the Delta Guide's **WORKSHOP** page | Windows, Mac and Linux | Yes. Joining asks before it downloads |
 | MCC custom maps | `assets_halo/mcc` | Desktop and Android | Yes |
 | SPV3 3.3.0 | **ADD SPV3** on the setup screen's **MAPS** page | 64-bit desktop builds and Android | Co-op is experimental and off by default |
 | OpenSauce maps | `assets_halo/os` | 64-bit desktop builds and Android | Early. A dedicated server can host them for Chupathingy players |
@@ -115,8 +116,9 @@ More on each: [Maps](maps.md), [MCC Workshop](mcc.md), [SPV3](spv3.md),
   IP.
 - **Legacy players, both ways.** Halo CE plays with OpenCE-compatible
   clients, which we call Legacy, on network versions 44, 45 and 46. They
-  join our games and we join theirs. Every pull request runs a test game
-  against each of those versions ([CI](ci.md#which-tests-run)).
+  join our games and we join theirs. Every pull request runs a wire test
+  for each of those versions ([CI](ci.md#which-tests-run)), and a game against
+  a real OpenCE build runs every night.
 - **Custom Edition players** on Halo PC can join servers that allow them.
 - **Halo 2 and Halo 3** play on our own network. Play on the same version
   as the host. Matchmaking on the Xbox and Xbox 360 files needs 0.9.3a.
