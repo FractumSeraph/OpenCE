@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
+Browser: Halo 3's water is drawn as on a PC; it was black.
+Browser: Halo 2 and Halo 3 levels no longer stop now and then while they load.
 Halo 3: the Banshee flies as Halo 3's own: its speed, turns, boost, rolls and loops.
-Halo 2 and Halo 3: the Banshee's bomb fires only from its own button (melee), not when you boost.
 Halo 2 and Halo 3: join games with your own files; the game no longer restarts to switch sets of files.
 Halo 2 and Halo 3: Halo CE dialogue and music from MCC's files play now; they were silent before.
-Halo 3: the reticle stays put when you zoom; bots no longer get stuck below Valhalla's turret.

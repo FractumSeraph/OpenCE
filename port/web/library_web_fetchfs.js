@@ -310,6 +310,18 @@ addToLibrary({
     var TITLE_FILE_KEEP_BYTES = 192 * 1024 * 1024;
     var titlePieces = new Map();   // "file/chunk" to its size, the oldest read first
     var titleBytes = 0;
+    // the pieces a read is waiting for or copying, "file/chunk" to how many
+    // reads: never let go of. (A read of several pieces waits for the last
+    // while other files' reads go on: they let go of its first ones, and the
+    // page stopped at a piece that was not there.)
+    var titleInUse = new Map();
+    function titleHold(file, firstChunk, lastChunk, by) {
+      for (var i = firstChunk; i <= lastChunk; i++) {
+        var key = file + '/' + i;
+        var count = (titleInUse.get(key) || 0) + by;
+        if (count > 0) titleInUse.set(key, count); else titleInUse.delete(key);
+      }
+    }
     function titlePiecesUsed(file, firstChunk, lastChunk) {
       var info = wasmFS$JSMemoryRanges[file];
       for (var i = firstChunk; i <= lastChunk; i++) {
@@ -321,12 +333,39 @@ addToLibrary({
       }
       for (var [key, size] of titlePieces) {
         if (titleBytes <= TITLE_FILE_KEEP_BYTES) break;
+        if (titleInUse.has(key)) continue;
         var [oldFile, oldChunk] = key.split('/');
         if (oldFile == file && oldChunk >= firstChunk && oldChunk <= lastChunk) continue;
         if (wasmFS$JSMemoryRanges[oldFile]) delete wasmFS$JSMemoryRanges[oldFile].chunks[oldChunk];
         titlePieces.delete(key);
         titleBytes -= size;
       }
+    }
+
+    // the bytes getFileRange has there, into the game's memory
+    function copyRange(file, buffer, length, offset, title) {
+      var fileInfo = wasmFS$JSMemoryRanges[file];
+      length = Math.min(length, fileInfo.size-offset);
+      if (length <= 0) {
+        return 0;
+      }
+      var chunks = fileInfo.chunks;
+      var chunkSize = fileInfo.chunkSize;
+      var firstChunk = (offset / chunkSize) | 0;
+      var lastChunk = ((offset+length-1) / chunkSize) | 0;
+      var readLength = 0;
+      for (var i = firstChunk; i <= lastChunk; i++) {
+        var chunk = chunks[i];
+        var start = Math.max(i*chunkSize, offset);
+        var chunkStart = i*chunkSize;
+        var end = Math.min(chunkStart+chunkSize, offset+length);
+        HEAPU8.set(chunk.subarray(start-chunkStart, end-chunkStart), buffer+(start-offset));
+        readLength = end - offset;
+      }
+      if (!fileInfo.whole && title) {
+        titlePiecesUsed(file, firstChunk, lastChunk);
+      }
+      return readLength;
     }
 
     wasmFS$backends[backend] = {
@@ -343,33 +382,22 @@ addToLibrary({
         if (offset < 0 || length <= 0) {
           return 0;
         }
+        // (a Halo 2 or Halo 3 file's pieces: held until they are copied)
+        var title = fileUrl(file).includes('/assets/title_files/');
+        var pieceSize = __wasmfs_fetch_get_chunk_size(file);
+        var firstHeld = Math.floor(offset / pieceSize);
+        var lastHeld = Math.floor((offset+length-1) / pieceSize);
+        if (title) titleHold(file, firstHeld, lastHeld, 1);
         try {
-          await getFileRange(file, offset || 0, length);
-        } catch (failedResponse) {
-          return failedResponse.status === 404 ? -{{{ cDefs.ENOENT }}} : -{{{ cDefs.EBADF }}};
+          try {
+            await getFileRange(file, offset || 0, length);
+          } catch (failedResponse) {
+            return failedResponse.status === 404 ? -{{{ cDefs.ENOENT }}} : -{{{ cDefs.EBADF }}};
+          }
+          return copyRange(file, buffer, length, offset, title);
+        } finally {
+          if (title) titleHold(file, firstHeld, lastHeld, -1);
         }
-        var fileInfo = wasmFS$JSMemoryRanges[file];
-        length = Math.min(length, fileInfo.size-offset);
-        if (length <= 0) {
-          return 0;
-        }
-        var chunks = fileInfo.chunks;
-        var chunkSize = fileInfo.chunkSize;
-        var firstChunk = (offset / chunkSize) | 0;
-        var lastChunk = ((offset+length-1) / chunkSize) | 0;
-        var readLength = 0;
-        for (var i = firstChunk; i <= lastChunk; i++) {
-          var chunk = chunks[i];
-          var start = Math.max(i*chunkSize, offset);
-          var chunkStart = i*chunkSize;
-          var end = Math.min(chunkStart+chunkSize, offset+length);
-          HEAPU8.set(chunk.subarray(start-chunkStart, end-chunkStart), buffer+(start-offset));
-          readLength = end - offset;
-        }
-        if (!fileInfo.whole && fileUrl(file).includes('/assets/title_files/')) {
-          titlePiecesUsed(file, firstChunk, lastChunk);
-        }
-        return readLength;
       },
       getSize: async (file) => {
         try {

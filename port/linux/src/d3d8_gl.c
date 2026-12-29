@@ -2555,15 +2555,23 @@ GLuint xgpu_compile_shader(GLenum type, const char *source, const char *what)
 #ifdef HALO_GL_ES
 	/* (port, this fork: and OpenGL ES's own line, a phone's and the browser's,
 	with the precisions its fragment programs must name) */
-	char es_line[1024];
+	char es_line[1536];
 
-	/* (textureQueryLod, which it lacks, by the derivatives) */
+	/* (textureQueryLod, which it lacks, by the derivatives: a flat map's, and
+	a cube's (Halo 3's water reflection: without it that program did not
+	compile and the water was black), by the direction's turn from pixel to
+	pixel, half a face's texels to a unit of it) */
 	snprintf(es_line, sizeof(es_line), "#version %s\nprecision highp float;\nprecision highp int;\n"
 		"precision highp sampler2D;\nprecision highp samplerCube;\nprecision highp sampler3D;\n%s",
 		xgpu_capabilities.shading_language, !strstr(source, "textureQueryLod(") ? "" :
 		"vec2 textureQueryLod(sampler2D map, vec2 at)\n{\n"
 		"	vec2 texels = at * vec2(textureSize(map, 0));\n"
 		"	vec2 across = dFdx(texels), down = dFdy(texels);\n"
+		"	float level = 0.5 * log2(max(max(dot(across, across), dot(down, down)), 1e-12));\n"
+		"	return vec2(max(level, 0.0), level);\n}\n"
+		"vec2 textureQueryLod(samplerCube map, vec3 at)\n{\n"
+		"	vec3 toward = normalize(at) * 0.5 * float(textureSize(map, 0).x);\n"
+		"	vec3 across = dFdx(toward), down = dFdy(toward);\n"
 		"	float level = 0.5 * log2(max(max(dot(across, across), dot(down, down)), 1e-12));\n"
 		"	return vec2(max(level, 0.0), level);\n}\n");
 #define HALO2_SHADER_LINE es_line
