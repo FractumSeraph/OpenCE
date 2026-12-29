@@ -1402,10 +1402,11 @@ static int private_key(const char *path, unsigned char *key, int size, const cha
 		/* (another copy of the game made it first: read that one) */
 		if (descriptor < 0)
 			continue;
-		/* (the system's random bytes, without posix_browser_lock: the game
-		thread makes the bans' key at a host's first fair play record or ban,
-		and a download holds that lock until it ends, which stopped the whole
-		game for as long) */
+		/* (the system's random bytes, as Windows' BCryptGenRandom above: not
+		Mbed TLS's generator, which is taken under posix_browser_lock, and a
+		download holds that lock until it closes. A host's first ban made
+		this key on the game thread, and the game stood still for everyone
+		until the download ended, #4392) */
 		posix_random_bytes(key, (posix_ulong)size);
 		ok = write(descriptor, key, (size_t)size) == size && fsync(descriptor) == 0;
 		close(descriptor);
