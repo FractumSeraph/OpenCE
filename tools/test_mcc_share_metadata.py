@@ -34,6 +34,7 @@ void platform_translate_path(const char *in,char *out,unsigned long size) {
 /* (ChupathingyCE's steam_workshop.c, since the merge of its 38aae92ee: the
    Steam download folder beside the data folder) */
 const char *platform_data_root(void) { return ""; }
+int workshop_browser_opted_out(const char *id) { (void)id; return 0; }
 static const char *test_library = "";
 static int test_campaigns;
 int config_boolean(const char *name) {

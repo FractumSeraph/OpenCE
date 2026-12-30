@@ -92,7 +92,9 @@ short h2_lighting_tier(void)
 	once - on the GL renderer and on the Vita's GXM (d3d8_gxm.c
 	blend_alpha_single, its null build's too); Android's GLES takes classic
 	until its does and is seen) */
-#if defined(HALO_ANDROID)
+	/* (port, this fork: the browser build says HALO_ANDROID too, and has the tier: seen on its OpenGL ES, 2026-12-29 -
+	without it no Halo 3 surface was brighter than white, its sunlit rocks and snow a flat grey) */
+#if defined(HALO_ANDROID) && !defined(HALO_BROWSER) && !defined(HALO_WEB)
 	return _h2_lighting_tier_classic;
 #else
 	return _h2_lighting_tier_h2;

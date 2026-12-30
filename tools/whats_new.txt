@@ -6,4 +6,4 @@ Halo 2 and Halo 3: Steam Workshop maps in the map menus; offered when you join a
 Halo 2: bots play Capture the Flag, Oddball, King of the Hill, Juggernaut and Assault far better.
 Halo 3: footsteps, hits, melees, vehicles and water play Halo 3's own sounds.
 Halo 3: turrets carried on top of your two weapons, new impact effects, and the Elephant's gunner seat.
-Halo 2 and Halo 3: less stutter, as shaders are made on the loading screen.
+Halo 3 in the browser: sunlit rocks, snow and walls are bright now. Halo 2 and Halo 3 on PC: less stutter in play.

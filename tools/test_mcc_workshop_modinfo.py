@@ -15,6 +15,7 @@ SRC = ROOT / "port/linux/src"
 DRIVER = r'''
 #include "mcc_workshop.h"
 #include "server_json.h"
+#include "workshop_games.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -47,7 +48,8 @@ def tool(tmp_path_factory):
     workshop = (GAME / "mcc_workshop.c").read_text()
     source = work / "driver.c"
     source.write_text(DRIVER + "\n".join(function(workshop, name) for name in (
-        "mcc_workshop_digits", "mcc_workshop_title_copy", "mcc_workshop_parse_modinfo")) + MAIN)
+        "mcc_workshop_digits", "mcc_workshop_title_copy", "mcc_workshop_parse_modinfo",
+        "mcc_workshop_parse_modinfo_games")) + MAIN)
     exe = work / "driver"
     result = subprocess.run([compiler, "-std=gnu11", "-Wall", "-Wextra", "-Werror", "-I", str(GAME), "-I", str(SRC),
                              str(source), str(SRC / "server_json.c"), "-o", str(exe)],

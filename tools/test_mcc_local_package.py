@@ -44,6 +44,7 @@ static void make_directories(const char *p) {(void)p;}
 static const char *platform_folder(enum port_folder f) {(void)f;return data_root;}
 int config_boolean(const char *p) {(void)p;return 0;}
 const char *config_string(const char *p) {(void)p;return "";}
+int workshop_browser_opted_out(const char *id) {(void)id;return 0;}
 #ifdef _WIN32
 int steam_workshop_windows_roots(char paths[][STEAM_WORKSHOP_PATH_SIZE],int n) {(void)paths;(void)n;return 0;}
 #endif

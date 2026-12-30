@@ -1208,7 +1208,7 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"away as near: surfaces a few millimetres apart (the lights on Blood\n"
 		"Gulch's base) stay apart at any distance in place of flickering\n"
 		"through each other. false: 24 bits, as the Xbox's. Taken up when the\n"
-		"game starts." },
+		"game starts. Only the 32-bit builds use it." },
 	{ "display.light_effects", _config_string, "\"auto\"", "HALO_LIGHT_EFFECTS", _environment_value,
 		_platform_all,
 		"Light from projectiles, muzzle flashes, glowing emitters and held\n"

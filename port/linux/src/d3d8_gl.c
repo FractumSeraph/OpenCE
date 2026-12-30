@@ -3301,8 +3301,14 @@ static void gl_initialize(void)
 		if (!read)
 		{
 			read = TRUE;
+#ifdef HALO_HALO2
+			/* (this fork: the Halo 2 and Halo 3 modes' passes read the depth buffer as 0 near, 1 far: reversed, Halo 3's sky
+			was taken for the level, nearly black. The buffer is 24 bits either way, where reversing gains nothing) */
+			xgpu_reversed_depth = FALSE;
+#else
 			xgpu_reversed_depth = config_boolean("display.reversed_depth");
-			platform_log("depth: %s", xgpu_reversed_depth ? "32-bit float, reversed" : "24 bits, as the Xbox's");
+#endif
+			platform_log("depth: %s", xgpu_reversed_depth ? "reversed" : "24 bits, as the Xbox's");
 		}
 	}
 #endif
