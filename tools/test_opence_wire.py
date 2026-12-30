@@ -394,32 +394,32 @@ int main(void)
 	/* OpenCE 1.1.1's kill feed policy (message 114), shaped as 113: theirs
 	read, ours written as their bytes */
 	{
-		static const unsigned char feed_good[12] = { 0xC8, 0x00, 114, 1, 0x10, 0x20, 0, 0, 0, 0, 0, 0 };
-		unsigned char feed[12];
+		static const unsigned char feed_good[16] = { 0x08, 0x01, 114, 1, 0x10, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+		unsigned char feed[16];
 		int allowed = -1;
 
-		CHECK(network_rules_kill_feed_read(feed_good, 12, 0, &allowed) && allowed == 0, "114: off for everyone");
+		CHECK(network_rules_kill_feed_read(feed_good, 16, 0, &allowed) && allowed == 0, "114: off for everyone");
 		memcpy(feed, feed_good, sizeof(feed));
-		feed[8] = 1;
-		CHECK(network_rules_kill_feed_read(feed, 12, 0, &allowed) && allowed == 1, "114: each player's own");
-		CHECK(!network_rules_kill_feed_read(feed_good, 12, 1, &allowed), "114 from a datagram: dropped");
-		CHECK(!network_rules_kill_feed_read(feed_good, 11, 0, &allowed), "114 of another size: dropped");
+		feed[12] = 1;
+		CHECK(network_rules_kill_feed_read(feed, 16, 0, &allowed) && allowed == 1, "114: each player's own");
+		CHECK(!network_rules_kill_feed_read(feed_good, 16, 1, &allowed), "114 from a datagram: dropped");
+		CHECK(!network_rules_kill_feed_read(feed_good, 12, 0, &allowed), "114 of another size: dropped");
 		memcpy(feed, feed_good, sizeof(feed));
-		feed[8] = 2;
-		CHECK(!network_rules_kill_feed_read(feed, 12, 0, &allowed), "114 saying 2: dropped");
+		feed[12] = 2;
+		CHECK(!network_rules_kill_feed_read(feed, 16, 0, &allowed), "114 saying 2: dropped");
 		memcpy(feed, feed_good, sizeof(feed));
-		feed[10] = 1;
-		CHECK(!network_rules_kill_feed_read(feed, 12, 0, &allowed), "114 whose reserved half isn't 0: dropped");
+		feed[14] = 1;
+		CHECK(!network_rules_kill_feed_read(feed, 16, 0, &allowed), "114 whose reserved half isn't 0: dropped");
 		memcpy(feed, feed_good, sizeof(feed));
 		feed[2] = NETWORK_RULES_SHIELD_LOOK_KIND;
-		CHECK(!network_rules_kill_feed_read(feed, 12, 0, &allowed), "113 is not 114");
+		CHECK(!network_rules_kill_feed_read(feed, 16, 0, &allowed), "113 is not 114");
 		memcpy(feed, feed_good, sizeof(feed));
 		feed[3] = 2;
-		CHECK(!network_rules_kill_feed_read(feed, 12, 0, &allowed), "114 of two entries: dropped");
+		CHECK(!network_rules_kill_feed_read(feed, 16, 0, &allowed), "114 of two entries: dropped");
 		network_rules_kill_feed_write(feed, 0, 0x2010);
 		CHECK(!memcmp(feed, feed_good, sizeof(feed)), "our 114 (off) is OpenCE's bytes");
 		network_rules_kill_feed_write(feed, 5, 0);
-		CHECK(network_rules_kill_feed_read(feed, 12, 0, &allowed) && allowed == 1, "any other value is sent as 1");
+		CHECK(network_rules_kill_feed_read(feed, 16, 0, &allowed) && allowed == 1, "any other value is sent as 1");
 	}
 
 	printf("%d failures\n", failures);

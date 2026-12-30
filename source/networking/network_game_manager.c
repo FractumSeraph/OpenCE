@@ -971,6 +971,17 @@ boolean network_game_create_game_objects(
 		}
 #endif
 	}
+	else
+	{
+		/* port, this fork: a co-op level has no game type, so one left here
+		goes: a host's own, which the playlist's stage set as it opened the
+		game (game_engine_playlist_begin), ran Slayer's rules on the campaign
+		level on the host's machine, and nobody spawned */
+		extern struct game_variant game_variant_global;
+
+		if (game_variant_global.game_engine_index)
+			game_set_game_variant(NULL);
+	}
 
 	if (game_load(&options))
 	{

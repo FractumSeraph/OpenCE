@@ -2169,12 +2169,17 @@ static short network_game_server_mcc_choosing_difficulty = NONE;
 /* port: the server's co-op settings for a campaign level it is on: the
 difficulty (and co-op's most players), and a gametype with no game engine,
 which is what makes a network game co-op (game.c, players.c) */
+static char network_game_server_cooperative_level[0x80];
+
 static void network_game_server_port_cooperative_apply(
 	struct network_game_server *server,
 	short difficulty)
 {
 	struct game_variant variant;
 
+	/* (the level it was applied for: network_game_server_keep_menus_variant) */
+	csstrncpy(network_game_server_cooperative_level, server->game.map.name,
+		sizeof(network_game_server_cooperative_level) - 1);
 	csmemset(&variant, 0, sizeof(variant));
 	ustrncpy(variant.human_readable_game_description, L"Co-op",
 		NUMBEROF(variant.human_readable_game_description) - 1);
@@ -6284,10 +6289,16 @@ void network_game_server_change_game_variant(
 }
 
 #ifdef HALO_GAME_BROWSER
+/* port/linux/game/menu_functions.c's: a game with no game type, on a campaign level */
+boolean ui_network_game_cooperative(struct network_game const *game);
+
 /* port: the game lobby (port/common/ui/game/lobby_screen.c): a hosted game back
 from a game with no game type (the next stage of a playlist the menus' game
 hasn't) gets the menus' game type again, as the postgame map select's
-gametype pick would set it */
+gametype pick would set it. A co-op game has no game type and keeps none (this
+fork): on a campaign level, or the level co-op was set up on (a Halo 2 or 3
+one), the menus' last game type, Slayer if none was picked, made it a Slayer
+game where nobody spawned */
 void network_game_server_keep_menus_variant(
 	struct network_game_server *server)
 {
@@ -6296,6 +6307,11 @@ void network_game_server_keep_menus_variant(
 	if (!server || server->state != _network_game_server_state_pregame ||
 		server->game.variant.game_engine_index > 0 ||
 		!player_ui_game_variant_specified(&chosen) || chosen.game_engine_index <= 0)
+	{
+		return;
+	}
+	if (ui_network_game_cooperative(&server->game) ||
+		(server->game.map.name[0] && !csstrcmp(server->game.map.name, network_game_server_cooperative_level)))
 	{
 		return;
 	}

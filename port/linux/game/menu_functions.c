@@ -5126,6 +5126,12 @@ static boolean game_cooperative(struct network_game const *game)
 	return main_get_solo_level_from_name(game->map.name) != NONE;
 }
 
+/* (network_server_manager.c's network_game_server_keep_menus_variant) */
+boolean ui_network_game_cooperative(struct network_game const *game)
+{
+	return game_cooperative(game);
+}
+
 /* the same, for the game this machine is hosting */
 static boolean hosting_cooperative(void)
 {
