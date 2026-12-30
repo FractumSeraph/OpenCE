@@ -353,6 +353,7 @@ struct distributed_hit_report 9a44ca43a88b
 struct distributed_hit_report_message 37279f2addca
 struct distributed_inventory 05a279a76ba5
 struct distributed_inventory_message 11825a84dc29
+struct distributed_kill_feed_message 298aba2f12ea
 struct distributed_lobby_reply_message a7b3fb90b4e1
 struct distributed_lobby_status_message ea33cd7ac7c6
 struct distributed_map_share_offer 4bea857123c2

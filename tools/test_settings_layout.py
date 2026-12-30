@@ -22,6 +22,11 @@ ROW_HEIGHT = 28
 PLATFORMS = ["desktop", "android", "switch", "console"]
 
 
+def row_places(places):
+    """{platform: its row} of an entry's places (port_settings._placed)"""
+    return {name: place for members, place in places for name in (members.split() if members else PLATFORMS)}
+
+
 def lists(spec):
     """each list's places of rows shown on each platform"""
     entries, _, _ = port_settings._layout(spec)
@@ -38,9 +43,11 @@ def lists(spec):
             platform = entry[1][4]
             if entry[1][1] in spec.get("unplaced", ()):
                 continue
-        for name in PLATFORMS:
+        if entry[0] == "unplaced":
+            continue
+        for name, place in row_places(entry[3]).items():
             if platform is None or name in platform.split():
-                shown.setdefault((view, name), set()).add(entry[3])
+                shown.setdefault((view, name), set()).add(place)
     return shown
 
 
@@ -48,9 +55,11 @@ def lists(spec):
 def test_rows_fit_above_the_help(screen):
     spec = port_settings.SCREENS[screen]
     help_top = spec.get("help_top", 350)
+    # (menu_functions.c scrolls a list by its name, whichever screen's it is)
+    scrolls = {view for other in port_settings.SCREENS.values() for view in other.get("scrolls", ())}
     for (view, platform), places in sorted(lists(spec).items()):
         bottom = LIST_TOP + max(places) * spec["spacing"] + ROW_HEIGHT
-        if view in spec.get("scrolls", ()):
+        if view in scrolls:
             continue
         assert bottom <= help_top, f"{screen} {view} on {platform}: rows end at {bottom}, the help starts at {help_top}"
 

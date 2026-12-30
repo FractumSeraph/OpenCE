@@ -109,7 +109,8 @@ int controller_button_style_for_port(short port)
     controller_device_get(port, &device);
     family = !strcmp(style, "playstation") ? CONTROLLER_PLAYSTATION :
         !strcmp(style, "switch") ? CONTROLLER_SWITCH :
-        !strcmp(style, "xbox") || !strcmp(style, "duke") ? CONTROLLER_XBOX : device.family;
+        !strcmp(style, "xbox") || !strcmp(style, "duke") || !strcmp(style, "xbox_360") || !strcmp(style, "xbox_slim") ?
+        CONTROLLER_XBOX : device.family;
     return family == CONTROLLER_PLAYSTATION ? 4 : family == CONTROLLER_SWITCH ? 8 : 0;
 }
 

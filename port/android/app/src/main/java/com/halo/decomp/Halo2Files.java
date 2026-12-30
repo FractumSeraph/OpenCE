@@ -73,6 +73,14 @@ final class Halo2Files {
     private Halo2Files() {
     }
 
+    /**
+     * (this fork) whether this is the native 64-bit app (build.gradle's native64), the one with
+     * Halo 2 and Halo 3 modes, the second screen and the game's own Steam download
+     */
+    static boolean nativeApp() {
+        return BuildConfig.HALO_UPDATE_ASSET.endsWith("android64");
+    }
+
     private static int little(byte[] bytes, int offset) {
         return (bytes[offset] & 0xFF) | (bytes[offset + 1] & 0xFF) << 8 | (bytes[offset + 2] & 0xFF) << 16
             | (bytes[offset + 3] & 0xFF) << 24;
@@ -161,10 +169,12 @@ final class Halo2Files {
     /**
      * the folders the game makes Halo 2's and Halo 3's kit from, in its order
      * (halo2_files.c's halo2_files_kit_source: d:\maps, d:\maps_ce and
-     * d:\mcc\halo1\maps), each by its name now and the one before 0.9.3
+     * d:\mcc\halo1\maps), each by its name now and the one before 0.9.3;
+     * then MCC's install in the game's own Steam library, where the Guide's
+     * Download from Steam puts Halo CE's files
      */
     private static final String[] KIT_FOLDERS = { "assets_halo/maps", "maps", "assets_halo/ce", "maps_ce",
-        "mcc/halo1/maps" };
+        "mcc/halo1/maps", "steam/steamapps/common/Halo The Master Chief Collection/halo1/maps" };
 
     /** the map the kit is made of (halo2_files.h's HALO2_FILES_KIT_MAP) */
     static final String KIT_MAP = "bloodgulch.map";

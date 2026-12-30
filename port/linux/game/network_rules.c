@@ -987,6 +987,39 @@ int network_rules_shield_look_read(uint8_t const *message, int size, int from_da
 	return 1;
 }
 
+void network_rules_kill_feed_write(uint8_t *message, int allowed, int32_t game_time)
+{
+	put16(message, (NETWORK_RULES_KILL_FEED_SIZE << 4) | (NETWORK_RULES_MESSAGE_TYPE_DATA << 2));
+	message[2] = NETWORK_RULES_KILL_FEED_KIND;
+	message[3] = 1;
+	put32(message + 4, (uint32_t)game_time);
+	/* (the epoch: the sender's header fills it) */
+	put32(message + NETWORK_RULES_EPOCH_OFFSET, 0);
+	put16(message + NETWORK_RULES_HEADER_SIZE, allowed ? 1u : 0u);
+	put16(message + NETWORK_RULES_HEADER_SIZE + 2, 0);
+}
+
+int network_rules_kill_feed_read(uint8_t const *message, int size, int from_datagram, int *allowed)
+{
+	unsigned header;
+
+	if (from_datagram || size != NETWORK_RULES_KILL_FEED_SIZE)
+		return 0;
+	header = content_u16le(message);
+	if ((header >> 4) != NETWORK_RULES_KILL_FEED_SIZE || ((header >> 2) & 3) != NETWORK_RULES_MESSAGE_TYPE_DATA ||
+		message[2] != NETWORK_RULES_KILL_FEED_KIND || message[3] != 1)
+	{
+		return 0;
+	}
+	if (content_u16le(message + NETWORK_RULES_HEADER_SIZE) > 1 ||
+		content_u16le(message + NETWORK_RULES_HEADER_SIZE + 2) != 0)
+	{
+		return 0;
+	}
+	*allowed = (int)content_u16le(message + NETWORK_RULES_HEADER_SIZE);
+	return 1;
+}
+
 float network_rules_static_event_reach(int area, float cutoff_radius)
 {
 	float reach = NETWORK_RULES_STATIC_EVENT_REACH;

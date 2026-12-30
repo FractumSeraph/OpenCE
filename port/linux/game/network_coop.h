@@ -156,9 +156,11 @@ boolean network_coop_vote_skip(short local_player_index);
 cinematic, or because the mission failed); now is the game time before the
 revert */
 void network_coop_reverted(long now);
-/* main.c: before restoring the checkpoint */
+/* main.c: just before it reverts (the scoreboard's kills and deaths kept) */
 void network_coop_reverting(void);
 void network_coop_reset_recovery(void);
+/* game_statistics.c: a unit no player's killed by a player (the host
+counts an enemy's kill for the co-op scoreboard) */
 void network_coop_record_kill(long dead_unit_index, long killing_player_index);
 /* main.c: the skip vote is over once the skip has reverted */
 void network_coop_skip_done(void);

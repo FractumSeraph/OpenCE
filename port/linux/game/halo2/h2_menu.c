@@ -1,8 +1,13 @@
-/* Not yet confirmed against the original game: the rules listed here were
-taken from Halo 2 decompilations; their citations are gone and each rule
-is kept as it is until it is derived again from what can be observed -
-the real game (MCC, or the H2EK's tag test run as a program) against
-this port on the retail maps.
+/* The medal page's rule here is checked against Kirk's Halo 2
+decompilation (Halo 2: kirklandsig/halo2-decompiled, src/ paths; credit KirkLazarus
+and contributors) and matches it: menus_and_screens/postgame_statistics.cpp:1364
+(up to k_shown_medal_limit 8 names, from the highest medal kind down) and
+:735-743 postgame_statistics_build_rows (the chains' and the sprees' highest alone). Retail's report has
+six tabs (k_postgame_tab_count, postgame_statistics.cpp:162), an accuracy
+tab among them. The other rules listed here are not yet checked against it;
+each is kept as it is until it is, or until it is observed - the real game
+(MCC, or the H2EK's tag test run as a program) against this port on the
+retail maps.
   - the postgame report's screen: a tab bar over the pages (team stats
         first in a team game; player, kill, pvp - against the focused row's
         player -, medal stats), each page's columns as listed below, a
@@ -2206,6 +2211,25 @@ static char const *h2_menu_keys_text(char const *text, char *out, long size, cha
 	return out;
 }
 
+/* the title screen's line for the device in use. Each file set has one
+line: the Xbox disc's "PRESS START TO CONTINUE", and Halo 2 Vista's "PRESS
+ANY KEY TO CONTINUE" in MCC's files. A pad on MCC's files was told to press
+a key, and a keyboard on the Xbox's to press START. Both are Halo 2's own
+words, so each device gets its own on either set (the English lines; another
+language's line stays as its file has it) */
+static char const *h2_menu_start_words(short index, char const *words)
+{
+	int halo_keyboard_prompts(void);
+
+	if (index != H2_MENU_SCREEN_START)
+		return words;
+	if (!strcmp(words, "PRESS ANY KEY TO CONTINUE") && !halo_keyboard_prompts())
+		return "PRESS START TO CONTINUE";
+	if (!strcmp(words, "PRESS START TO CONTINUE") && halo_keyboard_prompts())
+		return "PRESS ANY KEY TO CONTINUE";
+	return words;
+}
+
 /* for the mouse: a right-aligned button key's words - "(A) SELECT (B) BACK" -
 each its button's, from its icon (or its key) on */
 static void h2_menu_button_key_targets(struct h2_menu_frame const *frame, struct h2_menu_file_text const *t, char const *text)
@@ -2931,8 +2955,10 @@ static void h2_menu_draw_bitmaps(struct h2_menu_frame const *frame, unsigned cha
 			if (owner < H2_MENU_SCREENS && (strstr(b->tag, "unknown_map") || strstr(b->tag, "temp_map_mp_") || strstr(b->tag, "load_level_load_level")) &&
 				!b->unused && h2_menu_item_picture(owner))
 				continue;
-			/* (the campaign pause's icon: an objective's each, drawn with them) */
-			if ((owner == H2_MENU_SCREEN_SP_PAUSE || owner == H2_MENU_SCREEN_MP_PAUSE) && h2_menu_xbox() && strstr(b->tag, "live_icons"))
+			/* (the campaign pause's icon: an objective's each, drawn with them -
+			on MCC's files too, where it was drawn once as the tag stands, on
+			the first objective's words) */
+			if ((owner == H2_MENU_SCREEN_SP_PAUSE || (owner == H2_MENU_SCREEN_MP_PAUSE && h2_menu_xbox())) && strstr(b->tag, "live_icons"))
 				continue;
 			/* (MCC's GAME MENU: its online status and rank icons, which
 			MCC's own code fills in - drawn here as the tag stands, over
@@ -3952,6 +3978,25 @@ static void h2_menu_lobby_contents(struct h2_menu_frame const *bars, struct h2_m
 	}
 	else if (server_game)
 		snprintf(text, sizeof(text), "The game starts soon");
+	/* (a host that waits for a second player - game.start_with_one_player
+	off, as on the Xbox: a second machine, or split screen's second player,
+	the engine's own rule, server_has_enough_machines - says so in Halo 2's
+	words, its "%d more player(s) needed", where it said "Waiting for you to
+	start the game" over a START GAME that did nothing) */
+	else if (host && !network_game_solo_game() &&
+		(network_game_is_splitscreen_local() ? game->player_count < 2 : game->machine_count < 2))
+	{
+		char const *words = h2_menu_lobby_words("players_needed");
+		char const *number = strstr(words, "%d");
+
+		if (number)
+			snprintf(text, sizeof(text), "%.*s1%s", (int)(number - words), words, number + 2);
+		/* (the menu's file left the count's token out) */
+		else if (words[0])
+			snprintf(text, sizeof(text), "1%s%s", words[0] == ' ' ? "" : " ", words);
+		else
+			snprintf(text, sizeof(text), "1 more player(s) needed");
+	}
 	else
 		snprintf(text, sizeof(text), "%s", h2_menu_lobby_words(host ? "game_start_when_you_get_off_your_ass" : "not_squad_leader"));
 	/* (the joiner's "Waiting for  to start the game" - the
@@ -4818,11 +4863,9 @@ static void h2_menu_draw_screen(struct h2_menu_frame const *bars, short index, u
 			far, under MISSION OBJECTIVES - h2_script_text.c) */
 			char objectives[1024];
 
-			if (h2_script_text_objectives_list(objectives, sizeof(objectives)) > 0 && !h2_menu_xbox())
-				h2_menu_draw_text(frame, t, objectives, 0.0f, 0.0f, 1.0f);
-			else if (objectives[0])
+			if (h2_script_text_objectives_list(objectives, sizeof(objectives)) > 0)
 			{
-				/* (the Xbox's: an objective a paragraph, the
+				/* (an objective a paragraph, the
 				screen's icon at its left - the files hold one, at the
 				header's right -, its words indented past it, as the retail
 				game shows them; one completed fainter) */
@@ -4951,7 +4994,7 @@ static void h2_menu_draw_screen(struct h2_menu_frame const *bars, short index, u
 			h2_menu_draw_text(frame, &shown, t->words, 0.0f, 0.0f, 1.0f);
 		}
 		else
-			h2_menu_draw_text(frame, t, t->words, 0.0f, 0.0f, 1.0f);
+			h2_menu_draw_text(frame, t, h2_menu_start_words(index, t->words), 0.0f, 0.0f, 1.0f);
 		h2_menu_fade = kept;
 	}
 	/* (its header: the list's skin's font, above the list) */
@@ -5084,7 +5127,7 @@ static void h2_menu_draw_screen(struct h2_menu_frame const *bars, short index, u
 	char const *button_words = index == H2_MENU_SCREEN_PCR && h2_menu_buttons_shown ? h2_menu_buttons_shown : screen->buttons;
 
 	if (button_words[0] && skin && !h2_menu_motion_out && (h2_menu_shell_screen(index) || index == H2_MENU_SCREEN_CAMPAIGN_OPTIONS ||
-		(h2_menu_xbox() && (index == H2_MENU_SCREEN_SP_PAUSE || index == H2_MENU_SCREEN_MP_PAUSE || h2_menu.pause))))
+		index == H2_MENU_SCREEN_SP_PAUSE || index == H2_MENU_SCREEN_MP_PAUSE || h2_menu.pause))
 	{
 		for (k = 0; k < f->text_count; k++)
 		{
@@ -6255,12 +6298,16 @@ static void h2_menu_campaign_refresh(short screen)
 
 		if (!strcmp(id, "resume_solo_campaign"))
 			show = profile && h2_progress_saved_game(path, sizeof(path), &difficulty, NULL, 0);
+		/* (Halo 2's list, c_campaign_options_list's constructor in
+		kirklandsig/halo2-decompiled src/settings_and_options_screens.cpp: a
+		profile with no level recorded gets New Campaign and Cooperative, its
+		first run's menu; one with a level recorded gets Select Level in New
+		Campaign's place. That holds for both file sets: the MCC files' menu
+		left New Campaign out for a new profile) */
 		else if (!strcmp(id, "solo"))
-			show = !profile || (h2_menu_xbox() && h2_progress_unlocked() <= 1);
+			show = !profile || h2_progress_unlocked() <= 1;
 		else if (!strcmp(id, "restart_solo_campaign"))
-			show = profile && (!(h2_menu_xbox() && h2_progress_unlocked() <= 1) || h2_menu_levels_open() > 1);   /* (New Campaign
-			by the levels won, not the levels listed - a new profile keeps it -, and with every level
-			listed Select Level beside it) */
+			show = profile && h2_progress_unlocked() > 1;   /* (a fresh profile shows New Campaign and Cooperative only, as the original) */
 		if (!show)
 			continue;
 		memcpy(shown->items[count], master->items[k], sizeof(shown->items[0]));

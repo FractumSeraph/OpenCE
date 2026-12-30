@@ -585,9 +585,7 @@ symbols in this file:
 #include "network_chat.h" /* port: port/linux/game/network_chat.c */
 #include "late_join.h" /* port: port/linux/game/late_join.c */
 #include "host_rules.h" /* port: port/linux/game/host_rules.c */
-#ifdef HALO_CONSOLE_MATCH_LIGHT_LIMITS
-#include "match_light_limits.h" /* port: the original Xbox's match light rule */
-#endif
+#include "match_light_limits.h" /* port: retail's match light rule */
 #include "network_distributed.h" /* port: port/linux/game/network_distributed.c */
 #include "network_host_policy.h" /* port: port/linux/game/network_host_policy.c */
 /* (network_server_manager_internal.h's: the host's game record) */
@@ -657,6 +655,7 @@ boolean cache_file_tags_are_ce(void);
 #include "shadowrun_buy_menu.h" /* port: port/common/modes/shadowrun/game/shadowrun_buy_menu.c */
 #include "shadowrun_abilities.h" /* port: port/common/modes/shadowrun/game/shadowrun_abilities.c */
 #include "lua_sapp.h" /* port: the dedicated server's Lua scripts */
+#include "map_kind.h" /* port: the kill feed's, and the scoreboard's kills and deaths, outside Xbox content */
 #ifndef HALO_CONSOLE_NO_FORGE
 #include "forge.h" /* port: port/linux/game/forge.c */
 #endif
@@ -669,6 +668,7 @@ boolean network_game_distributed_client(void);
 /* port/linux/game/network_distributed.c's */
 void network_distributed_player_killed(long *killing_player_index, long *killing_object_index,
 	long dead_player_index, boolean *friendly_fire);
+boolean network_distributed_player_killed_by_biped(long dead_player_index);
 void distributed_announce_multiple_kills(long player_index, short multiple_kills);
 void distributed_announce_kills_in_a_row(long player_index, short kills_in_a_row);
 /* port/linux/game/network_damage.c's */
@@ -1867,14 +1867,16 @@ the player's ping in a network game (the host's measure:
 network_distributed.c) and, before the name, the logo of the platform its
 client says it plays on over Delta Peer (display.scoreboard_platforms) and
 a verified player's Delta mark after it (display.verified_mark), neither
-with display.scoreboard_icons off, and with display.scoreboard_stats each
-player's kills and deaths after the score, as Halo PC's has them (two columns
-then drawn smaller on a screen too narrow for them: SCOREBOARD_SCALE). More
+with display.scoreboard_icons off. Outside Xbox content (Custom Edition's,
+Halo PC's and MCC's maps), each row has the player's kills, assists and
+deaths after the score, as Halo PC's and Custom Edition's scoreboard has
+them (scoreboard_stats_shown); the Xbox's had none. More
 players than a page are scrolled to with the mouse wheel and Page Up/Down
 (platform_scoreboard_scroll), a footer telling which are shown; opened, it
 shows the viewer's own player's page. Network co-op's campaign, with no
-game engine, lists its players as they joined, with their names and pings,
-and with display.scoreboard_stats the enemies they killed and their deaths. */
+game engine, lists its players as they joined, with only their names and
+pings, and with display.coop_scoreboard_stats their kills and deaths
+(network_coop.c counts the enemies they killed). */
 enum
 {
 	/* the rows' widths (in the scoreboard's text, before it is scaled):
@@ -1890,10 +1892,12 @@ enum
 	SCOREBOARD_MARK_WIDTH = 22,
 	SCOREBOARD_NAME_WIDTH = 150,
 	SCOREBOARD_SCORE_WIDTH = 95,
-	/* port: display.scoreboard_stats's, each as wide as its heading */
-	SCOREBOARD_KILLS_WIDTH = 52,
-	SCOREBOARD_DEATHS_WIDTH = 70,
 	SCOREBOARD_PING_WIDTH = 40,
+	/* port: kills, assists and deaths (scoreboard_stats_shown), each as wide
+	as its English heading (the carnage report's) with room */
+	SCOREBOARD_KILLS_WIDTH = 52,
+	SCOREBOARD_ASSISTS_WIDTH = 84,
+	SCOREBOARD_DEATHS_WIDTH = 72,
 	SCOREBOARD_BASE_COLUMN_WIDTH = SCOREBOARD_PLACE_WIDTH + SCOREBOARD_NAME_WIDTH + SCOREBOARD_SCORE_WIDTH +
 		SCOREBOARD_PING_WIDTH,
 	SCOREBOARD_COLUMN_GAP = 40,
@@ -1909,16 +1913,7 @@ enum
 	SCOREBOARD_WHEEL_STEP = 3,
 };
 
-/* the scoreboard's scale this frame: as much smaller as two columns with
-kills and deaths need on a narrow (4:3) screen */
-#define SCOREBOARD_FULL_SCALE 0.75f
-#define SCOREBOARD_MINIMUM_SCALE 0.6f
-static real scoreboard_scale = SCOREBOARD_FULL_SCALE;
-#define SCOREBOARD_SCALE scoreboard_scale
-
-/* the kills' and deaths' columns this frame (display.scoreboard_stats) */
-static short scoreboard_kills_width = 0;
-static short scoreboard_deaths_width = 0;
+#define SCOREBOARD_SCALE 0.75f
 
 /* the platform logos' column this frame: SCOREBOARD_PLATFORM_WIDTH when
 the scoreboard shows them, and SCOREBOARD_MARK_WIDTH more when it shows a
@@ -1926,8 +1921,13 @@ verified player's Delta mark, else 0 (the original layout); the logos' part
 of it */
 static short scoreboard_platform_width = 0;
 static short scoreboard_logos_width = 0;
-#define SCOREBOARD_COLUMN_WIDTH (SCOREBOARD_BASE_COLUMN_WIDTH + scoreboard_platform_width + \
-	scoreboard_kills_width + scoreboard_deaths_width)
+/* port: the kills', assists' and deaths' columns this frame (0: none, the
+original layout; assists' 0 in co-op) */
+static short scoreboard_kills_width = 0;
+static short scoreboard_assists_width = 0;
+static short scoreboard_deaths_width = 0;
+#define SCOREBOARD_COLUMN_WIDTH (SCOREBOARD_BASE_COLUMN_WIDTH + scoreboard_platform_width + scoreboard_kills_width + \
+	scoreboard_assists_width + scoreboard_deaths_width)
 
 /* network_distributed.c's */
 long distributed_player_ping(short player_index);
@@ -2005,7 +2005,8 @@ static void scoreboard_draw_row(
 	long font_index = hud_get_font_index();
 	/* (brightened as a copy: the team colours serve every row) */
 	real_argb_color color = *row_color;
-	short tab_stops[6];
+	short tab_stops[7];
+	short tab_count;
 	struct font_header *font;
 	long line_height;
 
@@ -2023,12 +2024,22 @@ static void scoreboard_draw_row(
 	tab_stops[0] = left;
 	tab_stops[1] = (short)(left + SCOREBOARD_PLACE_WIDTH + scoreboard_platform_width);
 	tab_stops[2] = (short)(tab_stops[1] + SCOREBOARD_NAME_WIDTH);
-	/* (score, kills, deaths, ping; the kills' and deaths' are empty and no
-	wider than nothing without display.scoreboard_stats) */
 	tab_stops[3] = (short)(tab_stops[2] + SCOREBOARD_SCORE_WIDTH);
-	tab_stops[4] = (short)(tab_stops[3] + scoreboard_kills_width);
-	tab_stops[5] = (short)(tab_stops[4] + scoreboard_deaths_width);
-	draw_string_set_tab_stops(tabs ? tab_stops : NULL, tabs ? (scoreboard_kills_width ? 6 : 4) : 0);
+	tab_count = 4;
+	/* port: the kills', assists' and deaths' stops, those shown */
+	if (scoreboard_kills_width)
+	{
+		tab_stops[tab_count] = (short)(tab_stops[tab_count - 1] + scoreboard_kills_width);
+		tab_count++;
+		if (scoreboard_assists_width)
+		{
+			tab_stops[tab_count] = (short)(tab_stops[tab_count - 1] + scoreboard_assists_width);
+			tab_count++;
+		}
+		tab_stops[tab_count] = (short)(tab_stops[tab_count - 1] + scoreboard_deaths_width);
+		tab_count++;
+	}
+	draw_string_set_tab_stops(tabs ? tab_stops : NULL, tabs ? tab_count : 0);
 	/* (the row as wide as the screen once scaled) */
 	bounds.x1 = (short)(bounds.x0 + (bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
 	if (!tabs)
@@ -2658,6 +2669,29 @@ static void scoreboard_menu_pick(
 	scoreboard_menu.player_index = NONE;
 }
 
+/* port: whether the scoreboard has the players' kills and deaths: a
+multiplayer game outside Xbox content, as Halo PC's and Custom Edition's
+scoreboard has them (with assists); the Xbox's had score and ping alone,
+and its content keeps that (keep it Halo). Network co-op's list has them
+with display.coop_scoreboard_stats (off by default): neither game had one.
+Based on OpenCE #956 and #966 by Guven and chester. */
+static boolean scoreboard_stats_shown(
+	boolean campaign)
+{
+	if (campaign)
+		return config_boolean("display.coop_scoreboard_stats") != 0;
+	return !map_kind_is(MAP_KIND_XBOX);
+}
+
+/* port: a kills', assists' or deaths' count, as the scoreboard's column
+holds it (four digits at most) */
+static void scoreboard_count_string(
+	wchar_t *string,
+	long count)
+{
+	usprintf(string, L"%ld", PIN(count, -999, 9999));
+}
+
 static void game_engine_rasterize_scoreboard(
 	long player_index,
 	real alpha)
@@ -2671,6 +2705,7 @@ static void game_engine_rasterize_scoreboard(
 	wchar_t score_string[256];
 	wchar_t title_string[80];
 	wchar_t ping_string[16];
+	wchar_t stats_string[64];
 	real_argb_color text_color;
 	real_argb_color team_colors[2];
 	real_argb_color color;
@@ -2679,8 +2714,6 @@ static void game_engine_rasterize_scoreboard(
 	boolean network = game_connection() == _game_connection_network_client ||
 		game_connection() == _game_connection_network_server;
 	boolean campaign = !game_engine;
-	/* port: kills and deaths too */
-	boolean stats = config_boolean("display.scoreboard_stats");
 	boolean team_columns;
 	long font_index = hud_get_font_index();
 	long string_list_index;
@@ -2723,6 +2756,9 @@ static void game_engine_rasterize_scoreboard(
 
 	scoreboard_platform_width = 0;
 	scoreboard_logos_width = 0;
+	scoreboard_kills_width = 0;
+	scoreboard_assists_width = 0;
+	scoreboard_deaths_width = 0;
 	if (font_index == NONE)
 		return;
 	offset_rectangle2d(&bounds, -render.camera.viewport_bounds.x0, -render.camera.viewport_bounds.y0);
@@ -2735,9 +2771,6 @@ static void game_engine_rasterize_scoreboard(
 		return;
 	/* (laid out at full size, then drawn scaled about the title's top left:
 	the screen holds 1/SCOREBOARD_SCALE as much) */
-	scoreboard_scale = SCOREBOARD_FULL_SCALE;
-	scoreboard_kills_width = stats ? SCOREBOARD_KILLS_WIDTH : 0;
-	scoreboard_deaths_width = stats ? SCOREBOARD_DEATHS_WIDTH : 0;
 	width = (short)((bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
 	/* (port: a network game's lines beneath, the vote running and how to
 	pick a player, have their rows) */
@@ -2800,17 +2833,18 @@ static void game_engine_rasterize_scoreboard(
 		}
 	}
 	scoreboard_platform_width = (short)(scoreboard_platform_width + scoreboard_logos_width);
-	if (stats && ((has_teams && scoreboard_team_columns()) || ranked_count > rows))
+	/* port: the kills', assists' and deaths' columns, where they are shown
+	and one column of them fits the screen (else the original layout) */
+	if (scoreboard_stats_shown(campaign))
 	{
-		real fit = (real)(bounds.x1 - bounds.x0) / (2 * SCOREBOARD_COLUMN_WIDTH + SCOREBOARD_COLUMN_GAP + 1);
-
-		if (fit >= SCOREBOARD_MINIMUM_SCALE && fit < SCOREBOARD_FULL_SCALE)
+		scoreboard_kills_width = SCOREBOARD_KILLS_WIDTH;
+		scoreboard_assists_width = campaign ? 0 : SCOREBOARD_ASSISTS_WIDTH;
+		scoreboard_deaths_width = SCOREBOARD_DEATHS_WIDTH;
+		if (width < SCOREBOARD_COLUMN_WIDTH)
 		{
-			scoreboard_scale = fit;
-			width = (short)((bounds.x1 - bounds.x0) / SCOREBOARD_SCALE);
-			rows = (long)((bounds.y1 - SCOREBOARD_LAYOUT_TOP_ROWS * line_height) / SCOREBOARD_SCALE / line_height) - 2 -
-				SCOREBOARD_BOTTOM_ROWS - extra_rows;
-			rows = MAX(rows, 1);
+			scoreboard_kills_width = 0;
+			scoreboard_assists_width = 0;
+			scoreboard_deaths_width = 0;
 		}
 	}
 	team_columns = has_teams && scoreboard_team_columns() && width >= 2 * SCOREBOARD_COLUMN_WIDTH + SCOREBOARD_COLUMN_GAP;
@@ -2957,20 +2991,24 @@ static void game_engine_rasterize_scoreboard(
 	score_string[0] = 0;
 	if (!campaign)
 		game_engine->format_score_name(score_string);
-	/* port: bounded (the map's column names); the kills' and deaths' are the
-	carnage report's */
-	if (stats)
+	/* port: the kills', assists' and deaths' headings, the carnage report's
+	names for them (the map's text) */
+	stats_string[0] = 0;
+	if (scoreboard_kills_width)
 	{
-		usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s\t%s\t%s", column_name, score_name, score_string,
-			string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x45) : L"",
-			string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x47) : L"",
-			network ? ping_name : L"");
+		wchar_t const *kills_name = string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x45) : L"";
+		wchar_t const *assists_name = string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x46) : L"";
+		wchar_t const *deaths_name = string_list_index != NONE ? unicode_string_list_get_string(string_list_index, 0x47) : L"";
+
+		if (scoreboard_assists_width)
+			usnprintf(stats_string, NUMBEROF(stats_string), L"%s\t%s\t%s\t", kills_name, assists_name, deaths_name);
+		else
+			usnprintf(stats_string, NUMBEROF(stats_string), L"%s\t%s\t", kills_name, deaths_name);
+		stats_string[NUMBEROF(stats_string) - 1] = 0;
 	}
-	else
-	{
-		usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s", column_name, score_name, score_string,
-			network ? ping_name : L"");
-	}
+	/* port: bounded (the map's column names) */
+	usnprintf(row_string, NUMBEROF(row_string), L"\t%s\t%s\t%s\t%s%s", column_name, score_name, score_string,
+		stats_string, network ? ping_name : L"");
 	row_string[NUMBEROF(row_string) - 1] = 0;
 	{
 		long column;
@@ -3056,30 +3094,30 @@ static void game_engine_rasterize_scoreboard(
 		ping_colored = ping != NONE && latency_meter_shown();
 		shown_name = scoreboard_player_bot(player) ? player->name :
 			scoreboard_player_name(entry->player_index, player, profile_name, SCOREBOARD_PROFILE_NAME_LENGTH);
-		if (stats)
+		/* port: the player's kills, assists and deaths, where shown */
+		stats_string[0] = 0;
+		if (scoreboard_kills_width)
 		{
-			usnprintf(
-				row_string,
-				NUMBEROF(row_string),
-				L"\t%s\t%s\t%s\t%d\t%d\t%s",
-				campaign ? L"" : get_place_string(entry),
-				shown_name,
-				status_string,
-				player->statistics.kills[0],
-				player->statistics.deaths,
-				ping_colored ? L"" : ping_string);
+			wchar_t kills[8], assists[8], deaths[8];
+
+			scoreboard_count_string(kills, player->statistics.kills[0]);
+			scoreboard_count_string(assists, player->statistics.assists[0]);
+			scoreboard_count_string(deaths, player->statistics.deaths);
+			if (scoreboard_assists_width)
+				usnprintf(stats_string, NUMBEROF(stats_string), L"%s\t%s\t%s\t", kills, assists, deaths);
+			else
+				usnprintf(stats_string, NUMBEROF(stats_string), L"%s\t%s\t", kills, deaths);
+			stats_string[NUMBEROF(stats_string) - 1] = 0;
 		}
-		else
-		{
-			usnprintf(
-				row_string,
-				NUMBEROF(row_string),
-				L"\t%s\t%s\t%s\t%s",
-				campaign ? L"" : get_place_string(entry),
-				shown_name,
-				status_string,
-				ping_colored ? L"" : ping_string);
-		}
+		usnprintf(
+			row_string,
+			NUMBEROF(row_string),
+			L"\t%s\t%s\t%s\t%s%s",
+			campaign ? L"" : get_place_string(entry),
+			shown_name,
+			status_string,
+			stats_string,
+			ping_colored ? L"" : ping_string);
 		row_string[NUMBEROF(row_string) - 1] = 0;
 		row_color = has_teams ? &team_colors[PIN(player->team_index, 0, 1)] : &color;
 		/* port: a player talking (or muted) in voice chat, its speaker just
@@ -3190,7 +3228,9 @@ static void game_engine_rasterize_scoreboard(
 
 			latency_meter_color(ping, &ping_color);
 			ping_color.alpha = alpha;
-			usnprintf(row_string, NUMBEROF(row_string), stats ? L"\t\t\t\t\t\t%s" : L"\t\t\t\t%s", ping_string);
+			/* (past the kills, assists and deaths, where they are shown) */
+			usnprintf(row_string, NUMBEROF(row_string), scoreboard_assists_width ? L"\t\t\t\t\t\t\t%s" :
+				scoreboard_kills_width ? L"\t\t\t\t\t\t%s" : L"\t\t\t\t%s", ping_string);
 			row_string[NUMBEROF(row_string) - 1] = 0;
 			scoreboard_draw_row(
 				row_string,
@@ -5597,10 +5637,8 @@ static void game_engine_build_lighting(
 	void)
 {
 	long player_count = 0;
-#ifdef HALO_CONSOLE_MATCH_LIGHT_LIMITS
 	long object_count = 0;
 	struct match_light_limits limits;
-#endif
 
 	{
 		struct data_iterator iterator;
@@ -5610,21 +5648,19 @@ static void game_engine_build_lighting(
 			player_count++;
 	}
 
-	/* port: the Xbox turned dynamic lights off at 13 or more players (or 9
-	or more with two vehicles), and the flashlight off past 4 players or
-	with 4 vehicles. A match on a map with a few vehicles then had a
-	flashlight, and the next one did not. The beam is a dynamic light, so
-	both stay on - on the desktop.
-
-	A console that keeps the Xbox's rule for its GPU's sake
-	(HALO_CONSOLE_MATCH_LIGHT_LIMITS: the original Xbox) draws as retail
-	did: dynamic lights off by the game engine's flag, which only the
-	drawing reads (object_lights.c, should_render_lights), and the
-	flashlights' beams not drawn. The flashlight's own bit
-	(_game_engine_disable_integrated_lights_bit) is never set: unit_update
-	reads it for the flashlight's toggle, battery and effect, which every
-	machine in a game has to run alike (a PC host, OpenCE players). */
-#ifdef HALO_CONSOLE_MATCH_LIGHT_LIMITS
+	/* port: retail's rule, decided once at the game's start (game.c's
+	game_initial_pulse) on every machine from the game's own players (every
+	player, a split screen's each, not machines) and vehicles: dynamic lights
+	off at 13 or more players (or 9 or more with 2 vehicles), flashlights off
+	at 5 or more players or 4 vehicles (match_light_limits.h). The flashlight
+	rule plays as retail on every build and with every map: the flashlight's
+	bit (_game_engine_disable_integrated_lights_bit) is what unit_update
+	reads for its toggle, battery and effect. The dynamic lights stay on on
+	the desktop: their flag is only read by the drawing (object_lights.c,
+	should_render_lights), and a console that keeps the Xbox's rule for its
+	GPU's sake (HALO_CONSOLE_MATCH_LIGHT_LIMITS: the original Xbox) sets it
+	as retail did, and leaves the beams of a Legacy host's flashlights
+	undrawn too. */
 	if (global_variant.universal_variant.vehicle_set != _game_engine_vehicles_none)
 	{
 		if (global_variant.game_engine_index == game_engine_race)
@@ -5663,6 +5699,15 @@ static void game_engine_build_lighting(
 	}
 
 	limits = match_light_limits_for(player_count, object_count);
+	if (limits.no_flashlights)
+		SET_FLAG(game_engine_globals.flags, _game_engine_disable_integrated_lights_bit, TRUE);
+	{
+		void platform_log(char const *format, ...);
+
+		platform_log("Game: %ld players, %ld vehicles: flashlights %s", player_count, object_count,
+			limits.no_flashlights ? "off, as retail" : "on");
+	}
+#ifdef HALO_CONSOLE_MATCH_LIGHT_LIMITS
 	if (limits.no_dynamic_lights)
 		SET_FLAG(game_engine_globals.flags, _game_engine_disable_dynamic_light_bit, TRUE);
 	game_engine_hide_flashlight_beams = limits.no_flashlights ? TRUE : FALSE;
@@ -6543,16 +6588,30 @@ enum
 his next respawn: by the player's absolute index */
 static short game_engine_betrayal_penalty[HALO_PORT_MAXIMUM_NETWORK_PLAYERS];
 
-/* port: whether this machine's players have the kill feed: their own
-display.kill_feed, if the host lets them (network.kill_feed) */
+/* (source/networking/opence_wire_game.c's: the host's kill feed policy,
+OpenCE's message 114) */
+int opence_wire_kill_feed_allowed(void);
+
+/* port: Halo PC's kill feed (display.kill_feed, on by default): every
+player's death in the HUD's messages of the players who took no part in it,
+as Halo PC and Custom Edition show it. The Xbox game told a death only to
+the player who died and to their killer, and Xbox content keeps that (its
+maps, a pack's, Stubbs: keep it Halo). In a network game the host can turn
+it off for everyone (network.kill_feed, OpenCE's message 114). Based on
+OpenCE #958 by Guven and chester. */
 static boolean game_engine_kill_feed_enabled(
 	void)
 {
-	return config_boolean("display.kill_feed") && network_kill_feed_allowed();
+	return !map_kind_is(MAP_KIND_XBOX) && config_boolean("display.kill_feed") && opence_wire_kill_feed_allowed();
 }
 
-/* port: bystanders see the map's death message. The victim and killer
-already get their own lines, including any score the game type adds. */
+/* port: the line of a player's death, as they see it themselves ("Guven
+was killed by Chester", "Guven was killed by a vehicle"), for every other
+local player but the killer, whose own line says whom they killed. Every
+machine has each death's killer (network_distributed_player_killed); an AI
+enemy's a client may lack, and the host says so in the dead player's state
+(network_distributed_player_killed_by_biped). A bystander's line takes a
+free line of the HUD's messages only (hud_print_kill_feed_message) */
 static void game_engine_kill_feed_show(
 	long killing_player_index,
 	long dead_player_index,
@@ -6561,19 +6620,31 @@ static void game_engine_kill_feed_show(
 	struct data_iterator iterator;
 	struct player_datum *player;
 	wchar_t buffer[1024];
+	boolean made;
 
 	if (!game_engine_kill_feed_enabled())
 		return;
-	/* (the client may not have the actor that dealt the killing blow) */
 	if (message == _game_engine_message_killed_by_unknown &&
 		network_distributed_player_killed_by_biped(dead_player_index))
 	{
 		message = _game_engine_message_killed_by_biped;
 	}
-	if (!multiplayer_message_internal(dead_player_index, message, killing_player_index, buffer, NUMBEROF(buffer)))
+	/* (the names with their color codes, as multiplayer_message's: chat.colors) */
+#ifdef HALO_PORT_CHAT
+	scoreboard_names_keep_codes = TRUE;
+#endif
+	made = multiplayer_message_internal(dead_player_index, message, killing_player_index, buffer, NUMBEROF(buffer));
+#ifdef HALO_PORT_CHAT
+	scoreboard_names_keep_codes = FALSE;
+#endif
+	if (!made)
 		return;
 	buffer[NUMBEROF(buffer) - 1] = 0;
 
+	/* (no medals go with a bystander's line: display.medals) */
+#ifdef HALO_MEDAL_ICONS
+	medal_hud_hold(TRUE);
+#endif
 	data_iterator_new(&iterator, player_data);
 	while ((player = (struct player_datum *)data_iterator_next(&iterator)) != NULL)
 	{
@@ -6584,6 +6655,9 @@ static void game_engine_kill_feed_show(
 			hud_print_kill_feed_message(player->local_player_index, buffer);
 		}
 	}
+#ifdef HALO_MEDAL_ICONS
+	medal_hud_hold(FALSE);
+#endif
 
 	return;
 }
@@ -6812,7 +6886,8 @@ void game_engine_player_killed(
 	{
 		if (killing_player_index == NONE)
 		{
-			/* port: a grenade can outlive the object that threw it */
+			/* port: one that is gone since (a grenade can outlive the
+			one who threw it) is no object to read */
 			if (killing_object_index == NONE || !object_try_and_get(killing_object_index))
 				message = _game_engine_message_killed_by_unknown;
 			else
@@ -6844,7 +6919,7 @@ void game_engine_player_killed(
 			dead_player_index,
 			message,
 			killing_player_index);
-		/* port: and to the players who took no part in it */
+		/* port: and to the players who took no part in it (the kill feed) */
 		game_engine_kill_feed_show(killing_player_index, dead_player_index, message);
 	}
 	/* port: keep the HUD quit message when chat did not show the departure
@@ -6935,8 +7010,8 @@ void game_engine_player_killed(
 			distributed_announce_kills_in_a_row(killing_player_index,
 				killing_player->statistics.kills_in_a_row);
 		}
-		/* port: with the kill feed, whom the killer killed, which the
-		multi-kill's or the spree's line would be shown in place of */
+		/* port: with the kill feed, whom the killer killed, which a
+		multi-kill's or a spree's line takes the place of, before it */
 		if (message != _game_engine_message_killed_enemy && game_engine_kill_feed_enabled())
 		{
 			game_show_score_extended(
@@ -11058,7 +11133,7 @@ static void netgame_verify_equipment(
 	}
 
 	if (matching_count == 0)
-		error(_error_silent, error_message);
+		error(_error_silent, "%s", error_message); /* port: never a format */
 
 	return;
 }
@@ -11228,6 +11303,7 @@ static void internal_rasterize_target_name(
 			}
 			if (last_game_time)
 				*last_game_time = game_time_get();
+	HALO2({ void h2_hud_aimed_name_tick(long viewer_player_index, long target_player_index); /* port: Halo 2's fade of the aimed player's name, a tick (h2_hud.c) */ h2_hud_aimed_name_tick(player_index, target_player_index); })
 	if (player->player_display_index != target_player_index)
 	{
 		if (player->player_display_count > 0)
@@ -11242,6 +11318,7 @@ static void internal_rasterize_target_name(
 		}
 	}
 
+	HALO2({ boolean h2_hud_aimed_name_draw(long viewer_player_index); /* port: a Halo 2 level's aimed name, faded as Halo 2 fades it (h2_hud.c) */ if (h2_hud_aimed_name_draw(player_index)) return; })
 	/* port: the name stays on screen for a few ticks after the player
 	under the crosshair is gone, and in that time they can leave the game:
 	their index then names no player, and reading their name crashed (crash

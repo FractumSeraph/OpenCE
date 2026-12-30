@@ -907,6 +907,10 @@ static void get_particle_world_position(
 			traversal_time_indices[0] = glow->marker_time_index[0];
 			traversal_time_indices[3] = glow->marker_time_index[1];
 
+			/* port: the points between two markers take each axis from its own
+			base. The original added the base's y to z and its j to k (here and
+			in the 3-marker case below; Halo PC 1.0.10 has it too), so a glow's
+			middle points sat at the wrong height. Inspired by OpenCE #959 */
 			traversal_points[1].x = (traversal_points[3].x - traversal_points[0].x) * 0.25f + traversal_points[0].x;
 			traversal_points[1].y = (traversal_points[3].y - traversal_points[0].y) * 0.25f + traversal_points[0].y;
 			traversal_points[1].z = (traversal_points[3].z - traversal_points[0].z) * 0.25f + traversal_points[0].z;

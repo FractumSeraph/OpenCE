@@ -291,6 +291,9 @@ void director_dispose_from_old_map(
 	}
 
 	*director_camera_scripted = FALSE;
+	/* port: (Stubbs mode: camera_scripting.c) */
+	if (stubbs_mode_active())
+		scripted_camera_forget_animation();
 	return;
 }
 
@@ -1295,7 +1298,7 @@ void director_update(
 					FALSE);
 			}
 
-			observer_set_camera(local_player_index, &director->command);
+			HALO2(if (__extension__ ({ boolean halo3_mode_active(void); boolean halo3odst_mode_active(void); halo3_mode_active() || halo3odst_mode_active(); }) && __extension__ ({ boolean h3_theater_camera(short, struct observer_command const *); h3_theater_camera(local_player_index, &director->command); })) continue; /* port: a Halo 3 film's Theater camera; the director as recorded (port/linux/game/halo2/h3_theater.c) */) observer_set_camera(local_player_index, &director->command);
 		}
 		/* port: a host with no player of its own runs the scripts' camera all
 		the same, without a player's controls or choice of camera

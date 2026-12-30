@@ -138,6 +138,7 @@ symbols in this file:
 #include "opensauce_transforms.h"
 #include "ragdolls.h" /* port: display.ragdolls (port/common/modes/ragdolls/game/ragdolls.c) */
 #include "hs.h" /* port: hs_runtime_port_rebase_stacks (game_state_image_accept) */
+#include "interface/hud.h" /* port: the nav points past the Xbox's 4 (hud_nav_points.c) */
 /* port: object_bounds_cache.c's */
 void object_bounds_cache_invalidate(void);
 /* port: hs_runtime.c's and hs_globals_external.c's (game_state_image_accept) */
@@ -213,6 +214,9 @@ static game_state_before_save_proc before_save_procs[] =
 	dummy,
 	/* port: the host's vehicle home table follows the saved object handles. */
 	coop_vehicles_before_save,
+	/* port: the stamp of the scripts' nav points past the Xbox's 4
+	(source/interface/hud_nav_points.c) */
+	hud_nav_points_game_state_saving,
 };
 
 static game_state_before_load_proc before_load_procs[] =
@@ -267,7 +271,10 @@ static game_state_after_load_proc after_load_procs[] =
 	opensauce_bsp_sets_game_state_loaded,
 	/* port: an OpenSauce map's scripts' runtime values as they were saved
 	(port/common/modes/opensauce/game/opensauce_scripts.c) */
-	opensauce_scripts_game_state_loaded
+	opensauce_scripts_game_state_loaded,
+	/* port: the scripts' nav points past the Xbox's 4 as they were saved
+	(source/interface/hud_nav_points.c) */
+	hud_nav_points_game_state_loaded
 };
 
 /* ---------- public code */
@@ -598,6 +605,9 @@ boolean game_state_test_persistent_storage(
 void game_state_save_core(
 	const char *name)
 {
+	/* port: what a checkpoint's save does first (the nav points' stamp:
+	hud_nav_points.c), so a core save loads as one does */
+	game_state_call_before_save_procs();
 #ifndef HALO_XBOX_CONSOLE
 	/* port: cores share the checkpoint's console syntax ownership. */
 	if (!hs_console_state_capture())

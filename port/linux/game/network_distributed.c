@@ -312,9 +312,9 @@ enum
 	/* (alive) the host has the unit where the client's own prediction had
 	it at the tick in predicted_time */
 	_distributed_unit_predicted_bit,
-	/* (dead) killed by a biped that is no player's, an actor: in the place of
-	a living player's shields. An older build ignores it, and says that they
-	died. */
+	/* (dead) killed by a biped that is no player's, an actor, in the place
+	of a living player's first shield bit, as OpenCE's 1.1.1 has it: a
+	build before ignores it, and says that the player died */
 	_distributed_unit_killed_by_biped_bit = 4,
 };
 
@@ -673,6 +673,8 @@ static struct distributed_death
 	short killing_player_index;
 	boolean friendly_fire;
 	boolean killed_by_vehicle;
+	/* by a biped no player's (an actor): the host's word (a client may not
+	have the one that did it) */
 	boolean killed_by_biped;
 	/* a client: when the host's states first said the player's living unit
 	here was dead (NONE: not), to wait for the killing blow
@@ -4461,6 +4463,7 @@ static void distributed_handle_unit_state(
 			state->killing_player_index : NONE;
 		death->friendly_fire = TEST_FLAG(state->flags, _distributed_unit_friendly_fire_bit);
 		death->killed_by_vehicle = TEST_FLAG(state->flags, _distributed_unit_killed_by_vehicle_bit);
+		/* (the bit is a living player's shields') */
 		death->killed_by_biped = !alive && TEST_FLAG(state->flags, _distributed_unit_killed_by_biped_bit);
 	}
 	unit_index = distributed_living_unit(player);
@@ -5843,6 +5846,85 @@ static void distributed_tell_shield_look(
 	}
 }
 
+/* OpenCE's kill feed policy (message 114, docs/opence-compat.md): whether
+the host lets each player have the kill feed (display.kill_feed: game_engine.c),
+sent as the shield look permission is, to the machines that read 113 */
+struct distributed_kill_feed_message
+{
+	struct distributed_message_header header;
+	word allowed;
+	word reserved;
+};
+
+typedef char distributed_kill_feed_message_size_assert[
+	sizeof(struct distributed_kill_feed_message) == NETWORK_RULES_KILL_FEED_SIZE &&
+	offsetof(struct distributed_kill_feed_message, allowed) == NETWORK_RULES_HEADER_SIZE ? 1 : -1];
+
+/* the host: the value last sent to every client (NONE: none this game) */
+static long distributed_kill_feed_sent = NONE;
+/* (a dedicated server's setting, kill_feed, once it is set) */
+static boolean distributed_kill_feed_host_set = FALSE;
+static boolean distributed_kill_feed_host_allowed = TRUE;
+
+void network_distributed_set_kill_feed_allowed(
+	boolean allowed)
+{
+	distributed_kill_feed_host_set = TRUE;
+	distributed_kill_feed_host_allowed = allowed ? TRUE : FALSE;
+}
+
+boolean network_distributed_host_allows_kill_feed(
+	void)
+{
+	if (distributed_kill_feed_host_set)
+		return distributed_kill_feed_host_allowed;
+#ifdef HALO_SERVER
+	return TRUE;
+#else
+	return config_boolean("network.kill_feed") != 0;
+#endif
+}
+
+static void distributed_send_kill_feed_to(
+	long machine_index,
+	long allowed)
+{
+	union
+	{
+		struct distributed_kill_feed_message message;
+		byte bytes[NETWORK_RULES_KILL_FEED_SIZE];
+	} feed;
+
+	if (!opence_wire_host_machine_reads_shield_look(machine_index))
+		return;
+	network_rules_kill_feed_write(feed.bytes, (int)allowed, game_time_get());
+	distributed_send_to_machine_reliably(machine_index, &feed.message, NETWORK_RULES_KILL_FEED_KIND, 1,
+		sizeof(feed.message));
+}
+
+/* (the host) a client has loaded: it is told. If the policy is not what the
+clients were last told this game, they all are, once. */
+static void distributed_tell_kill_feed(
+	long machine_index)
+{
+	long wanted = network_distributed_host_allows_kill_feed() ? 1 : 0;
+
+	if (wanted != distributed_kill_feed_sent)
+	{
+		long machine_indices[HALO_PORT_MAXIMUM_NETWORK_MACHINES];
+		short machine_count = distributed_client_machines(machine_indices, HALO_PORT_MAXIMUM_NETWORK_MACHINES);
+		short index;
+
+		distributed_kill_feed_sent = wanted;
+		for (index = 0; index < machine_count; index++)
+			distributed_send_kill_feed_to(machine_indices[index], wanted);
+	}
+	else if (machine_index != NONE)
+	{
+		distributed_send_kill_feed_to(machine_index, wanted);
+	}
+}
+
 /* Co-op: the host's structure BSP. Clients switch BSP only when told
 (their own trigger volumes don't, players.c). A switch is sent at once and
 reliably; it is also resent regularly so a client that joined late catches
@@ -5871,7 +5953,7 @@ static void distributed_send_structure_bsp(
 	boolean switched = index != distributed_sent_structure_bsp_index;
 
 	message.structure_bsp.structure_bsp_index = index;
-	message.structure_bsp.pad = 0;
+	message.structure_bsp.pad = 0; HALO2(message.structure_bsp.pad = (short)__extension__ ({ unsigned short h3_campaign_coop_zone_mask(void); h3_campaign_coop_zone_mask(); });) /* port (Halo 3 mode): a level made in parts - the BSPs of the host's zone set, which its joiners make ahead (h3_campaign.c); 0 otherwise */
 	distributed_send(&message, _distributed_message_structure_bsp, 1, (word)sizeof(message),
 		switched ? _distributed_to_clients_reliably : _distributed_to_clients);
 	distributed_sent_structure_bsp_index = index;
@@ -5881,7 +5963,7 @@ static void distributed_handle_structure_bsp(
 	struct distributed_structure_bsp const *structure_bsp)
 {
 	short index = structure_bsp->structure_bsp_index;
-
+	HALO2(if (__extension__ ({ boolean h3_campaign_coop_client_structure_bsp(short, unsigned short); h3_campaign_coop_client_structure_bsp(index, (unsigned short)structure_bsp->pad); })) return;) /* port (Halo 3 mode): a level made in parts switches when the host's part is made here (h3_campaign.c) */
 	if (network_coop_active() && index >= 0 && index < global_scenario_get()->structure_bsp_references.count &&
 		index != global_structure_bsp_index_get())
 	{
@@ -6193,6 +6275,8 @@ void network_distributed_new_game(
 	distributed_aim_assist_sent = NONE;
 	distributed_shield_look_sent = NONE;
 	opence_wire_shield_look_new_game();
+	distributed_kill_feed_sent = NONE;
+	opence_wire_kill_feed_new_game();
 	csmemset(distributed_unknown_kinds_seen, 0, sizeof(distributed_unknown_kinds_seen));
 	csmemset(distributed_vote_machines_told, 0, sizeof(distributed_vote_machines_told));
 	distributed_statistics_due = FALSE;
@@ -6310,9 +6394,11 @@ void network_distributed_tick(
 					distributed_living_unit(distributed_player(player_index)));
 			}
 		}
+		HALO2({ void h3_film_client_state_begin(void); h3_film_client_state_begin(); /* (a Halo 3 film: the clients' word on their players and vehicles recorded as the host takes it, or the film's taken in its place: halo2/h3_film.c) */ })
 		profile_scope(distributed_tick_apply_predictions_section, distributed_apply_predictions(FALSE);)
 		profile_scope(distributed_tick_apply_vehicle_predictions_section, network_objects_apply_vehicle_predictions();)
 		profile_scope(distributed_tick_apply_predictions_section, distributed_apply_predictions(TRUE);)
+		HALO2({ void h3_film_client_state_end(void); h3_film_client_state_end(); })
 		profile_scope(distributed_tick_objects_host_tick_section, network_objects_host_tick();)
 		profile_scope(distributed_tick_plan_players_section, distributed_host_plan_players();)
 		profile_scope(distributed_tick_damage_host_tick_section, network_damage_host_tick();)
@@ -6322,7 +6408,7 @@ void network_distributed_tick(
 				distributed_send_statistics(game_time_get() % STATISTICS_REFRESH_TICKS == 0);)
 			HALO2(h2_medals_network_send(game_time_get() % STATISTICS_REFRESH_TICKS == 0); h2_emblem_net_host_tick(); h3_appearance_net_host_tick();)
 		}
-		distributed_statistics_due = FALSE; HALO2(h2_dual_wield_network_host_tick(); ragdolls_props_network_host_tick(); h3_equipment_net_host_tick(); h3_host_migration_host_tick();)
+		distributed_statistics_due = FALSE; HALO2(h2_dual_wield_network_host_tick(); ragdolls_props_network_host_tick(); h3_objphys_network_host_tick(); h3_equipment_net_host_tick(); h3_host_migration_host_tick();)
 		if (game_time_get() % PING_INTERVAL_TICKS == 0)
 			profile_scope(distributed_tick_send_pings_section, distributed_send_pings();)
 		if (game_time_get() % PING_REFRESH_TICKS == 0 && latency_meter_enabled())
@@ -6341,6 +6427,7 @@ void network_distributed_tick(
 		/* (a change of the setting, or the first tick of a game) */
 		distributed_tell_aim_assist(NONE);
 		distributed_tell_shield_look(NONE);
+		distributed_tell_kill_feed(NONE);
 		if (game_time_get() % GAME_STATE_INTERVAL_TICKS == 0)
 			profile_scope(distributed_tick_send_game_state_section, distributed_send_game_state(NONE);)
 		network_votekick_host_tick();
@@ -8445,11 +8532,30 @@ static void distributed_handle_message(
 		}
 		return;
 	}
-	/* (OpenCE's kill feed policy, 114, past this build's own kinds: this
-	build shows no feed of others' kills for it to turn off, so it is
-	dropped unread and unlogged, from any machine) */
+	/* (OpenCE's kill feed policy, 114, past this build's own kinds: read
+	from the host alone, reliably and whole, else dropped unlogged) */
 	if (header.type == NETWORK_RULES_KILL_FEED_KIND)
+	{
+		int allowed;
+#ifdef HALO_BIG_ENDIAN
+		byte feed[NETWORK_RULES_KILL_FEED_SIZE];
+
+		if (size == sizeof(feed))
+		{
+			csmemcpy(feed, message, sizeof(feed));
+			distributed_wire_swap(feed, 1, sizeof(message_header));
+			message = (word const *)feed;
+		}
+#endif
+
+		if (machine_index == NONE && game_connection() == _game_connection_network_client && !main_menu_is_active() &&
+			network_rules_kill_feed_read((byte const *)message, size, network_connection_last_read_was_unreliable(),
+				&allowed))
+		{
+			opence_wire_kill_feed_heard(allowed);
+		}
 		return;
+	}
 	/* (a kind this build does not know: dropped before anything reads it) */
 	if (!distributed_kind_known(header.type))
 	{
@@ -8948,9 +9054,11 @@ static void distributed_handle_message(
 		network_objects_client_asked(machine_index, header.count != 0);
 		/* (and the host's policy on aiming assist, and its shield effects and
 		riding choice: network_host_policy.c, which leaves the aim assist to
-		distributed_tell_aim_assist and the shield look permission to
-		distributed_tell_shield_look) */
+		distributed_tell_aim_assist, the shield look permission to
+		distributed_tell_shield_look and the kill feed policy to
+		distributed_tell_kill_feed) */
 		distributed_tell_aim_assist(machine_index);
+		distributed_tell_kill_feed(machine_index);
 		distributed_tell_shield_look(machine_index);
 		network_host_policy_send(machine_index);
 		/* (OpenCE: the chat settings, which its clients wait for, after the

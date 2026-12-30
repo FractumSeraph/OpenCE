@@ -59,7 +59,8 @@ def test_tabs_follow_the_pages():
         .group(1))
     # (ChupathingyCE's MODS page after GAME)
     # (ChupathingyCE's ALL, before ABOUT, only where there is no setup screen: settings_rows.h's SETTINGS_ALL_IN_GUIDE)
-    assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ALL", "ABOUT"]
+    # (the Android app's HANDHELD, and Shadowrun's own page, last)
+    assert pages == ["DISPLAY", "SOUND", "GAME", "MODS", "GUIDE", "ALL", "HANDHELD", "ABOUT", "SHADOWRUN"]
     pages.remove("ALL")
     launcher = (ROOT / "port/common/ui/host/launcher.c").read_text()
     tabs = re.findall(r'"(\w+)"', re.search(r"tab_names\[NUMBER_OF_TABS\] =\s*\{(.*?)\};", launcher, re.S).group(1))
