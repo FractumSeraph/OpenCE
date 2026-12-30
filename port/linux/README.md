@@ -1505,7 +1505,9 @@ If the latest release is newer, the game asks: "Do you want to update?"
 
 - Select "Yes" to update. The game downloads the release for this platform,
   replaces its files and starts the new version. The old files get the
-  extension `.old`. The new version deletes them.
+  extension `.old`. The new version deletes them. If the connection breaks
+  off or stalls, the game tries that download again by itself, up to four
+  times, 2, 4 and 8 seconds apart, before it says that the update failed.
 - Select "No" to continue. The game asks again at the next start.
 - Select "Do not ask again", then "Yes", to stop the questions. The game
   writes `auto = false` in the `[update]` section of `config.toml`. To get

@@ -19,6 +19,7 @@ are the page's own (online_client.js), and nobody is signed in.
 #include "delta_services/delta_services.h"
 #include "delta_services/delta_social.h"
 #include "delta_services/delta_party.h"
+#include "delta_services/delta_bans.h"
 #include "delta_services/delta_presence.h"
 #include "delta_services/delta_config_files.h"
 #include "delta_services/delta_identity.h"
@@ -481,6 +482,22 @@ void delta_party_title_follows(int on)
 }
 
 /* (what the player is doing, told to friends: no one) */
+const char *delta_presence_activity_key(int activity)
+{
+	(void)activity;
+	return "";
+}
+
+/* (delta_planned.c's: no Halo 3 matchmaking here, and so no ban from it) */
+int delta_bans_matchmaking(int title, unsigned long long player, struct delta_ban *ban)
+{
+	(void)title;
+	(void)player;
+	if (ban)
+		memset(ban, 0, sizeof(*ban));
+	return DELTA_SERVICE_NOT_YET;
+}
+
 const char *delta_presence_lobby_key(int lobby)
 {
 	(void)lobby;

@@ -77,8 +77,8 @@ Neither OpenCE nor ChupathingyCE has these.
   ([Game data](#game-data)).
 - **MCC's shared files without Steam.** Some Workshop MCC maps keep their
   textures and sounds in MCC's own shared files. Both projects read them
-  from a Steam installation of MCC or a copy you install, and OpenCE's
-  Android app downloads them with your Steam account. This fork's builds
+  from a Steam installation of MCC or a copy you install, and their
+  Android apps download them with your Steam account. This fork's builds
   download them from its site the first time such a map is chosen (about
   350 MB, [Shared MCC resources](#shared-mcc-resources)).
 - **Invite links that last.** A host's `halo://join/` link can stay the
@@ -136,8 +136,9 @@ working version. Nothing it sends over the network differs from theirs.
 builds of the latest `main` (each push that builds on every platform is a
 release, `v<version>-fs.<run>`, the run's number in five digits, as
 `v0.9.2-fs.00347`). The game updates itself from these releases, lists
-what's new on its UPDATES page, and puts the old version back if a new one
-fails to start three times; the Mac
+what's new on its UPDATES page, tries a download that breaks off again by
+itself, and puts the old version back if a new one fails to start three
+times; the Mac
 version tells you about a new one and opens its download page. At the
 first start it offers to download the game's maps (see
 [Game data](#game-data)), and it downloads Custom Edition maps as a game
