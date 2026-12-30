@@ -450,7 +450,7 @@ int steam_bridge_platform_open_sign_in(const char *steamcmd)
 
 /* (the folders' part, the Android app's too: the game's own Steam download
 there, steam_bridge_pipe.c) */
-#if !defined(_WIN32) && (!defined(HALO_ANDROID) || defined(__ANDROID__))
+#if !defined(_WIN32) && !defined(HALO_WEB) && (!defined(HALO_ANDROID) || defined(__ANDROID__))
 
 #include "steam_client_bridge.h"
 

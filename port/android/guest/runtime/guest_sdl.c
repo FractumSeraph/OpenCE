@@ -13,6 +13,7 @@ type that carries no pointer, which covers all the platform layer reads.
 /* before SDL: musl's alloca.h must come first */
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 #include <SDL3/SDL.h>
 
@@ -303,6 +304,36 @@ bool SDL_GetGamepadButton(SDL_Gamepad *gamepad, SDL_GamepadButton button)
 SDL_GamepadType SDL_GetGamepadType(SDL_Gamepad *gamepad)
 {
 	return (SDL_GamepadType)host_sdl_gamepad_type((unsigned int)gamepad);
+}
+
+/* (the name as the last call left it: the game's thread alone asks) */
+const char *SDL_GetGamepadName(SDL_Gamepad *gamepad)
+{
+	static char name[128];
+
+	host_sdl_gamepad_name((unsigned int)gamepad, name, sizeof(name));
+	return name[0] ? name : NULL;
+}
+
+/* (the joystick under a gamepad is known here by the gamepad's handle) */
+SDL_Joystick *SDL_GetGamepadJoystick(SDL_Gamepad *gamepad)
+{
+	return (SDL_Joystick *)gamepad;
+}
+
+int SDL_GetNumJoystickButtons(SDL_Joystick *joystick)
+{
+	return host_sdl_gamepad_joystick_buttons((unsigned int)joystick);
+}
+
+bool SDL_GetJoystickButton(SDL_Joystick *joystick, int button)
+{
+	return host_sdl_gamepad_joystick_button((unsigned int)joystick, button) != 0;
+}
+
+int SDL_strcasecmp(const char *first, const char *second)
+{
+	return strcasecmp(first, second);
 }
 
 /* (port, this fork: a pad's USB ids, not bridged: unknown, so its prompts

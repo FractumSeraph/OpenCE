@@ -488,6 +488,30 @@ int host_sdl_gamepad_type(uint32_t gamepad)
 	return object ? SDL_GetGamepadType(object) : SDL_GAMEPAD_TYPE_UNKNOWN;
 }
 
+void host_sdl_gamepad_name(uint32_t gamepad, char *buffer, uint32_t size)
+{
+	SDL_Gamepad *object = handle_get(gamepad, _handle_gamepad);
+	const char *name = object ? SDL_GetGamepadName(object) : NULL;
+
+	SDL_strlcpy(buffer, name ? name : "", size);
+}
+
+int host_sdl_gamepad_joystick_buttons(uint32_t gamepad)
+{
+	SDL_Gamepad *object = handle_get(gamepad, _handle_gamepad);
+	SDL_Joystick *joystick = object ? SDL_GetGamepadJoystick(object) : NULL;
+
+	return joystick ? SDL_GetNumJoystickButtons(joystick) : 0;
+}
+
+int host_sdl_gamepad_joystick_button(uint32_t gamepad, int button)
+{
+	SDL_Gamepad *object = handle_get(gamepad, _handle_gamepad);
+	SDL_Joystick *joystick = object ? SDL_GetGamepadJoystick(object) : NULL;
+
+	return joystick ? SDL_GetJoystickButton(joystick, button) : 0;
+}
+
 int host_sdl_rumble_gamepad(uint32_t gamepad, uint32_t low, uint32_t high, uint32_t milliseconds)
 {
 	SDL_Gamepad *object = handle_get(gamepad, _handle_gamepad);

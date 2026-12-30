@@ -744,13 +744,21 @@ page for players, with the devices and what is known of each.
   720, 900, 1080 and NATIVE draw more lines (`display.resolution_limit`).
 - **Battery and heat.** FRAME RATE caps the frames (30 is the Xbox's). The
   app asks for the display's fastest refresh rate at the display's own
-  resolution (`HaloActivity.preferHighestRefreshRate`); it does not ask
-  Android for a sustained performance mode, and it does not touch a
-  maker's fan or performance profiles, which are not open to apps.
+  resolution (`HaloActivity.applyFrameRate`). When Android says the device
+  is about to slow itself down from heat, the 64-bit app draws one step
+  fewer lines until it has cooled (`tuning.heat_resolution`, on);
+  `tuning.sustained_performance` (off) asks Android for its steady speed.
+  It does not touch a maker's fan or performance profiles, which are not
+  open to apps.
 - **Front ends.** A front end that starts the app by its package name
   (`dev.horrible.chupathingyce`) gets the same start as the icon. The
   import is on the Guide's **SETTINGS > GAME** page, for a controller.
-- **A second screen** shows nothing of the game yet.
+- **A second screen** can show the motion tracker, the scoreboard, the
+  map or the chat (`display.second_screen`, off by default; the app asks
+  once when it first sees one). The 64-bit app only.
+- **A handheld's own buttons.** Its extra buttons are back paddles
+  (`input.paddle_1` to `input.paddle_4`), and `input.swap_ab` swaps A with
+  B and X with Y on its built-in controls (AYN, Retroid, AYANEO, Anbernic).
 - **Vulkan drivers.** On Adreno GPUs `vk_driver = "auto"` uses Turnip
   where the app has one for the GPU ([VULKAN.md](VULKAN.md)); on Mali and
   other GPUs the device's own driver is used, and OpenGL ES 3 is the

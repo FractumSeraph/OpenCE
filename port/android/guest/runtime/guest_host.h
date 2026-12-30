@@ -100,6 +100,11 @@ unsigned int host_sdl_gamepad_from_id(unsigned int id);
 int host_sdl_gamepad_axis(unsigned int gamepad, int axis);
 int host_sdl_gamepad_button(unsigned int gamepad, int button);
 int host_sdl_gamepad_type(unsigned int gamepad);
+/* (a handheld's own controls: known by their name, their extra buttons read
+from the joystick under the gamepad: xinput_sdl.c's back paddles) */
+void host_sdl_gamepad_name(unsigned int gamepad, char *buffer, unsigned int size);
+int host_sdl_gamepad_joystick_buttons(unsigned int gamepad);
+int host_sdl_gamepad_joystick_button(unsigned int gamepad, int button);
 int host_sdl_rumble_gamepad(unsigned int gamepad, unsigned int low, unsigned int high, unsigned int milliseconds);
 void host_sdl_close_gamepad(unsigned int gamepad);
 /* (port, this fork) a window let go (sdl_platform.c: a failed context's, bgfx's) */

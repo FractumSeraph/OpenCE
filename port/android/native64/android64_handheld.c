@@ -446,6 +446,7 @@ the game's thread (config_write is the game thread's) */
 static const char *const second_screen_values[] = { "off", "tracker", "scoreboard", "map", "chat" };
 static atomic_int second_screen_picked;
 
+#ifdef HALO_64BIT
 static void second_screen_frame(Uint64 ms)
 {
 	static Uint64 sent_at, asked_at;
@@ -512,6 +513,13 @@ static void second_screen_frame(Uint64 ms)
 		(*env)->ExceptionClear(env);
 	(*env)->DeleteLocalRef(env, activity);
 }
+#else
+/* (the 32-bit app, a watch's: no second screen, and no second_screen.c) */
+static void second_screen_frame(Uint64 ms)
+{
+	(void)ms;
+}
+#endif
 
 /* the player's pick when the app offers a second screen it has found
 (HaloActivity's offer, once): written to config.toml as the row would */
