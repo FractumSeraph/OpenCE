@@ -24,7 +24,8 @@ STATE = SOURCE[SOURCE.index("/* (the host's answer: yes, the map it picked) */")
                SOURCE.index("static short network_game_server_mcc_choosing_difficulty = NONE;") +
                len("static short network_game_server_mcc_choosing_difficulty = NONE;")]
 FUNCTIONS = ("network_game_server_mcc_confirm_answer", "network_game_server_mcc_confirm",
-             "network_game_server_port_cooperative_apply", "network_game_server_port_change_cooperative_level")
+             "network_game_server_port_cooperative_apply", "network_game_server_port_change_cooperative_level",
+             "network_game_server_keep_menus_variant")
 
 HARNESS = r"""
 #include <stdio.h>
@@ -41,8 +42,17 @@ typedef int boolean;
 #define csmemset memset
 #define ustrncpy wcsncpy
 enum { _network_game_server_state_pregame = 1, _network_game_server_state_ingame };
-struct game_variant { wchar_t human_readable_game_description[24]; };
-struct network_game_server { int state; struct { struct { char name[NETWORK_GAME_MAP_NAME_LENGTH]; } map; } game; };
+#define csstrcmp strcmp
+struct game_variant { wchar_t human_readable_game_description[24]; int game_engine_index; struct { int teams; } universal_variant; };
+struct network_game { struct { char name[NETWORK_GAME_MAP_NAME_LENGTH]; } map; struct game_variant variant; int maximum_teams; };
+struct network_game_server { int state; struct network_game game; };
+/* (the menus' last gametype: Slayer; and whether the level is a campaign's) */
+static int menus_variant, campaign_level;
+static boolean player_ui_game_variant_specified(struct game_variant *variant)
+{ memset(variant, 0, sizeof(*variant)); variant->game_engine_index = menus_variant; return menus_variant != 0; }
+static boolean ui_network_game_cooperative(struct network_game const *game)
+{ return !game->variant.game_engine_index && campaign_level; }
+static char network_game_server_cooperative_level[0x80];
 static struct network_game_server the_server;
 static struct network_game_server *global_network_game_server_get(void) { return &the_server; }
 static void network_event(char const *format, ...) { (void)format; }
@@ -57,7 +67,7 @@ static void main_set_difficulty(short difficulty) { menu_difficulty = difficulty
 static void network_game_server_port_set_cooperative(struct network_game_server *server, short difficulty)
 { (void)server; cooperative_difficulty = difficulty; }
 static boolean network_game_server_change_game_variant(struct network_game_server *server, struct game_variant const *variant)
-{ (void)server; variants += variant->human_readable_game_description[0] == L'C'; return TRUE; }
+{ (void)server; variants += variant->human_readable_game_description[0] == L'C'; server->game.variant = *variant; return TRUE; }
 static void (*asked)(boolean yes);
 static int asks;
 static void invite_prompt_ask(char const *title, char const *question, char const *detail, void (*answer_function)(boolean yes))
@@ -104,6 +114,8 @@ static void reset(void)
 	check_waits = 0;
 	waiting = NULL;
 	held = NONE;
+	menus_variant = campaign_level = 0;
+	network_game_server_cooperative_level[0] = 0;
 }
 int main(void)
 {
@@ -163,6 +175,22 @@ int main(void)
 	CHECK(network_game_server_port_change_cooperative_level(&the_server, "mcc_maps\\123\\a10", 3));
 	asked(TRUE);
 	CHECK(held == 3 && cooperative_difficulty == NONE && variants == 0);
+	/* co-op set up after a Slayer game of the menus: the lobby leaves co-op
+	alone, on a campaign level or on the level it was set up on */
+	reset();
+	menus_variant = 2;
+	CHECK(network_game_server_port_change_cooperative_level(&the_server, "h2_level", 2));
+	network_game_server_keep_menus_variant(&the_server);
+	CHECK(the_server.game.variant.game_engine_index == 0);
+	network_game_server_cooperative_level[0] = 0;
+	campaign_level = 1;
+	network_game_server_keep_menus_variant(&the_server);
+	CHECK(the_server.game.variant.game_engine_index == 0);
+	/* (and another map with no gametype gets the menus' again) */
+	reset();
+	menus_variant = 2;
+	network_game_server_keep_menus_variant(&the_server);
+	CHECK(the_server.game.variant.game_engine_index == 2);
 	/* a bad difficulty or no server: refused */
 	reset();
 	CHECK(!network_game_server_port_change_cooperative_level(&the_server, "mcc_maps\\123\\a10", NUMBER_OF_GAME_DIFFICULTY_LEVELS));
@@ -205,3 +233,18 @@ def test_negative_control_package_check(tmp_path):
     functions = mutated(functions, "\tif (mcc_ui_network_hold_cooperative(server, difficulty))\n\t\treturn TRUE;\n", "")
     result = compile_and_run(tmp_path, functions)
     assert result.returncode != 0
+
+
+def test_negative_control_keeps_coop(tmp_path):
+    """the menus' gametype put back over co-op (the bug): caught"""
+    functions = "\n".join(function(SOURCE, name) for name in FUNCTIONS)
+    functions = mutated(functions, "ui_network_game_cooperative(&server->game) ||", "0 ||")
+    result = compile_and_run(tmp_path, functions)
+    assert result.returncode != 0
+
+
+def test_coop_level_loads_with_no_gametype():
+    """a left-over gametype goes when a co-op level is loaded (network_game_manager.c)"""
+    text = read("source/networking/network_game_manager.c")
+    text = text[text.index("if (game->variant.game_engine_index)"):text.index("if (game_load(&options))")]
+    assert re.search(r"else\s*\{.*game_variant_global\.game_engine_index\)\s*game_set_game_variant\(NULL\);", text, re.S)
