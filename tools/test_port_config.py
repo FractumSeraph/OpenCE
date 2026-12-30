@@ -3067,9 +3067,9 @@ def test_rows_frame_rate(program, directory, kind):
 	check("display.max_fps.accept=2" in output and not re.search(r"^max_fps = ", case.text(), re.M) and
 		interpolation_of(case) == 1, f"rows/frame: defaults {output}")
 	# (a number the row doesn't list, from an older version: shown as it is)
-	case.path.write_text(with_lines(text, {"display.max_fps": "90"}))
+	case.path.write_text(with_lines(text, {"display.max_fps": "75"}))
 	_, output = case.run("rows", "value", "display.max_fps")
-	check(row_values(output)["display.max_fps"][:2] == ("90", -1), f"rows/frame: 90 {output}")
+	check(row_values(output)["display.max_fps"][:2] == ("75", -1), f"rows/frame: 75 {output}")
 
 
 def vsync_lines(text):

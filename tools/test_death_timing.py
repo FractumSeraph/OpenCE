@@ -247,6 +247,8 @@ def main():
     for name in ('camera_control', 'dead_camera_command'):
         unit += structure(camera_source, name)
     unit += structure(camera_header, 'dead_camera')
+    # (no Stubbs here: port/linux/game/titles.c's)
+    unit += 'static int stubbs_mode_active(void) {return 0;}\nstatic int stubbs_functions_respawn_disabled(void) {return 0;}\n'
     unit += '#define players_respawn_coop players_respawn_coop_real\n'
     unit += function(players_source, 'players_respawn_coop')
     unit += '\n#undef players_respawn_coop\nstatic boolean players_respawn_coop(void) {attempts++;return players_respawn_coop_real();}\n'
