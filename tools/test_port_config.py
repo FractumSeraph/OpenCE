@@ -3035,7 +3035,9 @@ def test_rows_frame_rate(program, directory, kind):
 		return
 	# (DISPLAY's place and the rows' count: this fork's 165 and 240 on desktop, Android's
 	# 30/60/120/DISPLAY/UNLIMITED, settings_rows.c's max_fps_choices)
-	shown, count = (3, 5) if kind == "android" else (6, 8)
+	# (where DISPLAY is, of how many, and the one a step from 30 gives:
+	# Android's with 40, 45 and 90 too, ChupathingyCE's #4694)
+	shown, count, step = (7, 9, "40") if kind == "android" else (6, 8, "60")
 	check(rows["display.max_fps"] == ("DISPLAY", shown, shown, count), f"rows/frame: {rows}")
 	# (30 picked: display.max_fps 30 alone, the game's own frames)
 	_, output = case.run("rows", "choose", "display.max_fps", "0")
@@ -3048,7 +3050,7 @@ def test_rows_frame_rate(program, directory, kind):
 	_, output = case.run("rows", "value", "display.max_fps")
 	check(row_values(output)["display.max_fps"] == ("30 (XBOX)", 0, shown, count), f"rows/frame: older {output}")
 	_, output = case.run("rows", "change", "display.max_fps", "1")
-	check(row_values(output)["display.max_fps"][:2] == ("60", 1) and "\nmax_fps = 60" in case.text() and
+	check(row_values(output)["display.max_fps"][:2] == (step, 1) and f"\nmax_fps = {step}" in case.text() and
 		"\n# interpolation = true" in case.text() and interpolation_of(case) == 1 and pending(case)[0] == 0,
 		f"rows/frame: older step {output}")
 	# (DEFAULTS, or DISPLAY picked, over the older file: DISPLAY, the older
