@@ -43,7 +43,9 @@ void posix_browser_download_close(int download);
 (the default is hours, for a map): a document that holds the lock other
 requests wait on is given far less */
 void posix_browser_download_deadline(int download, int milliseconds);
-/* one request at a time: the requests above take it themselves; the
+/* one request at a time: the requests above take it themselves, the
+downloads above do not (theirs is a lock of their own, so that a slow one
+stops no request); the
 self-updater's downloads (posix_update.c) take it around their uses of
 Mbed TLS too. (Mbed TLS has locks of its own, MBEDTLS_THREADING_C: the game
 thread's DTLS, posix_dtls.c, does not take this one) */

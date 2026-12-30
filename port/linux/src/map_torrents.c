@@ -436,6 +436,9 @@ or one seen and found no newer) needs no download. */
 #ifndef INDEX_OFFLINE_SECONDS
 #define INDEX_OFFLINE_SECONDS 60
 #endif
+/* the list's download: the first connection, and the second one's longer try */
+#define INDEX_DOWNLOAD_MILLISECONDS (15 * 1000)
+#define INDEX_DOWNLOAD_AGAIN_MILLISECONDS (2 * 60 * 1000)
 #ifndef INDEX_ASKED_SECONDS
 #define INDEX_ASKED_SECONDS (2 * 60)
 #endif
@@ -502,8 +505,9 @@ const char *build_identity_user_agent(void);
 
 /* the document at url, at most MAP_LIST_INDEX_MAXIMUM_SIZE bytes, after room
 for the signature's line (offset bytes) before it, NUL terminated: malloc'd,
-or NULL and why in error */
-static char *index_download(const char *url, size_t offset, size_t *size, char *error, int error_size)
+or NULL and why in error. Given up after so many milliseconds: some
+connections to a site crawl where the next one takes no time at all */
+static char *index_download(const char *url, size_t offset, size_t *size, int milliseconds, char *error, int error_size)
 {
 	int status = 0, length = -1, download, count;
 	size_t used = 0, capacity;
@@ -522,6 +526,7 @@ static char *index_download(const char *url, size_t offset, size_t *size, char *
 		snprintf(error, (size_t)error_size, "it is %d bytes, more than a list may be", length);
 		return NULL;
 	}
+	posix_browser_download_deadline(download, milliseconds);
 	capacity = offset + (length > 0 ? (size_t)length : 2 * 1024 * 1024) + 1;
 	buffer = malloc(capacity);
 	while (buffer)
@@ -600,7 +605,11 @@ static int index_fetch_from(const char *url, int *absent)
 	pthread_mutex_unlock(&index_lock);
 	if (known)
 		return 1;
-	text = index_download(url, line, &size, error, (int)sizeof(error));
+	/* (a second connection where the first one crawled, with longer for a
+	line that is slow itself; map downloads wait for this one's turn) */
+	text = index_download(url, line, &size, INDEX_DOWNLOAD_MILLISECONDS, error, (int)sizeof(error));
+	if (!text)
+		text = index_download(url, line, &size, INDEX_DOWNLOAD_AGAIN_MILLISECONDS, error, (int)sizeof(error));
 	if (!text)
 	{
 		platform_log("map torrents: no approved map list from %s (%s)", url, error);

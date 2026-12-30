@@ -748,7 +748,8 @@ int posix_browser_request(const char *url, const char *form, const char *content
 static int request_as(const char *url, const char *body_data, size_t body_length, const char *content_type,
 	const char *user_agent, const char *headers, char *response, int response_size, char *error, int error_size);
 
-/* (one request at a time across the program's threads, and around the
+/* (one request at a time across the program's threads, but not the
+downloads, which have a lock of their own (download_lock), and around the
 uses of Mbed TLS of the self-updater's downloads (posix_update.c): the game
 list's thread, the crash reporter's, Delta Stats' uploads, a dedicated
 server's Delta Control link and the player key's first making. Mbed TLS
@@ -1032,9 +1033,33 @@ static int header_value(const char *head, const char *name, char *value, size_t 
 	return 0;
 }
 
+/* (port, this fork: a lock of the download's own, held until it is closed.
+It held posix_browser_lock, so one slow download, a map or the approved map
+list over a bad line, stopped the game list, matchmaking and every other
+request until it ended. Mbed TLS has its own locks (MBEDTLS_THREADING_C),
+and the certificates are only read once they are loaded) */
+#ifdef _WIN32
+static SRWLOCK download_turn = SRWLOCK_INIT;
+#else
+static pthread_mutex_t download_turn = PTHREAD_MUTEX_INITIALIZER;
+#endif
+
+static void download_lock(void)
+{
+#ifdef _WIN32
+	AcquireSRWLockExclusive(&download_turn);
+#else
+	pthread_mutex_lock(&download_turn);
+#endif
+}
+
 static void download_unlock(void)
 {
-	posix_browser_unlock();
+#ifdef _WIN32
+	ReleaseSRWLockExclusive(&download_turn);
+#else
+	pthread_mutex_unlock(&download_turn);
+#endif
 }
 
 /* one GET of url on download.connection, its head read: the status, else
@@ -1130,13 +1155,12 @@ int posix_browser_download_open(const char *url, const char *user_agent, int *st
 		set_error(error, error_size, "this thread has a download open already", 0);
 		return 0;
 	}
-	/* (held until it is closed: one Mbed TLS user at a time, as the
-	requests are; another thread's download is waited for, as a request
-	waits for it) */
-	posix_browser_lock();
+	/* (held until it is closed: another thread's download is waited for;
+	requests go on beside it) */
+	download_lock();
 	if (download.open)
 	{
-		posix_browser_unlock();
+		download_unlock();
 		set_error(error, error_size, "a download is open already", 0);
 		return 0;
 	}

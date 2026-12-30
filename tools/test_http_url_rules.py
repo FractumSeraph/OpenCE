@@ -73,7 +73,7 @@ def test_updater_is_https_only():
 
 
 def test_documents_get_a_short_body_deadline_and_no_second_open():
-    """The map repository's index and mirror list hold the shared TLS lock
+    """The map repository's index and mirror list hold the downloads' turn
     ten minutes at most (a slow link still gets a full index through), a
     host that goes silent is given up on after each read's ten seconds,
     and a thread that has a download open can't open another (it would
@@ -86,7 +86,14 @@ def test_documents_get_a_short_body_deadline_and_no_second_open():
     assert "mbedtls_ssl_conf_read_timeout(&connection->config, TIMEOUT_MILLISECONDS)" in text
     assert "receive_until_deadline(connection, buffer, size, TIMEOUT_MILLISECONDS)" in text
     body = re.search(r"^int posix_browser_download_open\(.*?^\}", text, re.M | re.S).group(0)
-    assert body.index("owner_get() == thread_token()") < body.index("posix_browser_lock();")
+    assert body.index("owner_get() == thread_token()") < body.index("download_lock();")
+    # (this fork: a download never holds the requests' lock, or one slow
+    # download would stop the game list and matchmaking)
+    for name in ("open", "read", "close"):
+        part = re.search(rf"^\w+ posix_browser_download_{name}\(.*?^\}}", text, re.M | re.S).group(0)
+        assert "posix_browser_lock" not in part and "posix_browser_unlock" not in part
+    torrents = (SOURCE / "map_torrents.c").read_text()
+    assert "posix_browser_download_deadline(download, milliseconds)" in torrents
     close = re.search(r"^void posix_browser_download_close\(.*?^\}", text, re.M | re.S).group(0)
     assert close.index("owner_put(0);") < close.index("download_unlock();")
     art = (ROOT / "port" / "common" / "content" / "host" / "map_art.c").read_text()
