@@ -1220,6 +1220,67 @@ static int updater_take_results(void)
 
 /* ---------- updating */
 
+/* (port, this fork) downloads with no window, on the thread that asks:
+the dedicated server's (updater_server_install) */
+static int updater_quietly;
+
+/* (port, this fork) whether a download failed by the network, so that the same
+request may well work a moment later: a connection that didn't come or broke
+off, or a server too busy to answer. Not a refused certificate (Windows's
+12175), a file that isn't there, one too large, or internet play off: posix_update.c's
+and win32_update.c's words for each */
+static int updater_failure_passes(const char *error)
+{
+	static const char *const passing[] = { "could not connect", "the TLS handshake failed", "no answer from ",
+		"a broken answer from ", "could not reach the server" };
+	const char *answered = strstr(error, "the server answered ");
+	int which;
+
+	if (answered)
+	{
+		int status = atoi(answered + strlen("the server answered "));
+
+		return status == 408 || status == 429 || (status >= 500 && status <= 599);
+	}
+	if (strstr(error, "(error 12175)"))
+		return 0;
+	for (which = 0; which < (int)(sizeof(passing) / sizeof(passing[0])); which++)
+	{
+		if (!strncmp(error, passing[which], strlen(passing[which])))
+			return 1;
+	}
+	return strstr(error, " broke off") != NULL;
+}
+
+/* (port, this fork) the tries an install's download gets, and the wait
+before the second, doubled before each one after it: 2, 4 and 8 seconds */
+#define UPDATER_TRIES 4
+#define UPDATER_RETRY_MILLISECONDS 2000
+
+/* (port, this fork) updater_get for an install, asked again by itself when
+the network failed it (GitHub's downloads stall now and then), before the
+player hears of a failed update. Each try fetches the whole file anew, and
+what came is checked as ever */
+static int updater_get_again(const char *url, const char *path, unsigned long long maximum,
+	update_progress_proc progress, void *context, char *error, int error_size)
+{
+	unsigned int wait = UPDATER_RETRY_MILLISECONDS;
+	int attempt;
+
+	for (attempt = 1;; attempt++, wait *= 2)
+	{
+		/* (a dedicated server's own update asks as it is, no player's) */
+		int succeeded = updater_quietly ? update_download(url, path, maximum, progress, context, error, error_size) :
+			updater_get(url, path, maximum, progress, context, error, error_size);
+
+		if (succeeded || attempt >= UPDATER_TRIES || !updater_failure_passes(error))
+			return succeeded;
+		platform_log("update: the download failed (%s): trying again in %u seconds (%d of %d)", error, wait / 1000,
+			attempt + 1, UPDATER_TRIES);
+		SDL_Delay(wait);
+	}
+}
+
 struct updater_download
 {
 	SDL_Mutex *lock;
@@ -1244,7 +1305,7 @@ static int SDLCALL updater_download_thread(void *context)
 {
 	struct updater_download *download = context;
 	char error[512] = "";
-	int succeeded = updater_get(download->url, download->zip_path,
+	int succeeded = updater_get_again(download->url, download->zip_path,
 		updater_file.listed ? updater_file.size : MAXIMUM_UPDATE_SIZE, updater_download_progress, download, error,
 		sizeof(error));
 
@@ -1265,10 +1326,6 @@ static void updater_background_progress(void *context, unsigned long long receiv
 	updater_background.total = total;
 	SDL_UnlockMutex(updater_background.lock);
 }
-
-/* (port, this fork) downloads with no window, on the thread that asks:
-the dedicated server's (updater_server_install) */
-static int updater_quietly;
 
 /* the release's zip's address: the file the release's list names (its tag
 and name), or the zip by its old name (updater_find_file) */
@@ -1327,13 +1384,13 @@ static int updater_download_zip(const char *zip_path, char *error, size_t error_
 	thread that installs, with no window: updater_server_install) */
 	if (updater_quietly)
 	{
-		return update_download(download.url, download.zip_path,
+		return updater_get_again(download.url, download.zip_path,
 			updater_file.listed ? updater_file.size : MAXIMUM_UPDATE_SIZE, NULL, NULL, error, (int)error_size);
 	}
 	if (updater_in_background)
 	{
 		char reason[512] = "";
-		int succeeded = updater_get(download.url, download.zip_path,
+		int succeeded = updater_get_again(download.url, download.zip_path,
 			updater_file.listed ? updater_file.size : MAXIMUM_UPDATE_SIZE, updater_background_progress, NULL, reason,
 			sizeof(reason));
 
@@ -1487,7 +1544,7 @@ static int updater_unpack(const char *zip_path, char names[][256], int *executab
 		updater_partial_path(signature_path, sizeof(signature_path), signature_name);
 		snprintf(path, sizeof(path), "v%s/%s", updater_install_version, signature_name);
 		updater_url(url, sizeof(url), 0, path);
-		if (!updater_get(url, signature_path, MAXIMUM_SIGNATURE_SIZE, NULL, NULL, reason, sizeof(reason)))
+		if (!updater_get_again(url, signature_path, MAXIMUM_SIGNATURE_SIZE, NULL, NULL, reason, sizeof(reason)))
 		{
 			snprintf(error, error_size, "the new version's signature could not be downloaded (%s)", reason);
 			goto done;
@@ -1583,7 +1640,7 @@ static int updater_find_file(char *error, size_t error_size)
 	updater_partial_path(signature_path, sizeof(signature_path), UPDATE_MANIFEST ".sig");
 	snprintf(path, sizeof(path), "v%s/" UPDATE_MANIFEST, updater_install_version);
 	updater_url(url, sizeof(url), 0, path);
-	if (!updater_get(url, manifest_path, MAXIMUM_CHECK_SIZE, NULL, NULL, reason, sizeof(reason)))
+	if (!updater_get_again(url, manifest_path, MAXIMUM_CHECK_SIZE, NULL, NULL, reason, sizeof(reason)))
 	{
 		/* (an AppImage updates only from the list: the zip is not one) */
 		if (updater_appimage)
@@ -1607,7 +1664,7 @@ static int updater_find_file(char *error, size_t error_size)
 	{
 		snprintf(path, sizeof(path), "v%s/" UPDATE_MANIFEST ".sig", updater_install_version);
 		updater_url(url, sizeof(url), 0, path);
-		if (!updater_get(url, signature_path, MAXIMUM_SIGNATURE_SIZE, NULL, NULL, reason, sizeof(reason)))
+		if (!updater_get_again(url, signature_path, MAXIMUM_SIGNATURE_SIZE, NULL, NULL, reason, sizeof(reason)))
 		{
 			snprintf(error, error_size, "the release's list of update files has no signature (%s)", reason);
 			goto done;

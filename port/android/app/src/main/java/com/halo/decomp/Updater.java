@@ -35,6 +35,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLPeerUnverifiedException;
 
 /**
  * The app's self-updater, as the desktop games' (port/linux/src/updater.c).
@@ -872,14 +874,56 @@ final class Updater {
         }
     }
 
+    /** (this fork) a refusal that asking again won't change: a missing file, one too large */
+    private static final class RefusedException extends IOException {
+        RefusedException(String why) {
+            super(why);
+        }
+    }
+
+    /** (this fork) a download's tries, and the wait before the second, doubled before each one after */
+    private static final int TRIES = 4;
+    private static final long RETRY_MILLISECONDS = 2000;
+
+    /**
+     * (this fork) downloadOnce, asked again by itself when the network failed it (GitHub's downloads
+     * stall now and then), as the desktop's updater does (updater.c's updater_get_again). Not after a
+     * refused certificate or a RefusedException
+     */
     private static void download(String address, File file, long maximum, Progress progress) throws IOException {
+        long wait = RETRY_MILLISECONDS;
+
+        for (int attempt = 1; ; attempt++, wait *= 2) {
+            try {
+                downloadOnce(address, file, maximum, progress);
+                return;
+            } catch (RefusedException | SSLHandshakeException | SSLPeerUnverifiedException e) {
+                throw e;
+            } catch (IOException e) {
+                if (attempt >= TRIES)
+                    throw e;
+                android.util.Log.w(LOG_TAG, "update: the download failed (" + e.getMessage() + "): trying again (" + (attempt + 1) + " of "
+                    + TRIES + ")");
+            }
+            try {
+                Thread.sleep(wait);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IOException("stopped");
+            }
+        }
+    }
+
+    private static void downloadOnce(String address, File file, long maximum, Progress progress) throws IOException {
         HttpURLConnection connection = open(address);
 
         try {
             int status = connection.getResponseCode();
 
-            if (status != 200)
+            if (status == 408 || status == 429 || status >= 500)
                 throw new IOException("the server answered " + status);
+            if (status != 200)
+                throw new RefusedException("the server answered " + status);
             long total = connection.getContentLengthLong();
             long received = 0, reported = 0;
             byte[] buffer = new byte[65536];
@@ -890,7 +934,7 @@ final class Updater {
                 while ((count = in.read(buffer)) > 0) {
                     received += count;
                     if (received > maximum)
-                        throw new IOException("the download is larger than expected");
+                        throw new RefusedException("the download is larger than expected");
                     out.write(buffer, 0, count);
                     if (received - reported >= 256 * 1024 || received == total) {
                         progress.report(received, total);

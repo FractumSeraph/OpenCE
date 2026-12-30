@@ -188,6 +188,9 @@ class Server:
         self.authority = authority
         self.files = {}
         self.requests = []
+        # {path under /files/: its next answers' faults, in order: "cut" (half of it, then
+        # the connection closed) or a status}
+        self.faults = {}
         server = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -210,6 +213,18 @@ class Server:
                     return
                 elif self.path.startswith("/files/") and self.path[7:] in server.files:
                     body = server.files[self.path[7:]]
+                    faults = server.faults.get(self.path[7:])
+                    fault = faults.pop(0) if faults else None
+                    if fault == "cut":
+                        self.send_response(200)
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body[:len(body) // 2])
+                        self.close_connection = True
+                        return
+                    if fault:
+                        self.send_error(fault)
+                        return
                 else:
                     self.send_error(404)
                     return
@@ -335,6 +350,57 @@ def test_update_from_the_list(keys, builds, server, tmp_path):
     assert (folder / "THIRD-PARTY-NOTICES.txt").read_bytes() == b"new data\n"
     assert (folder / "masters.txt").read_bytes() == b"new list\n"
     assert not any(name.endswith(".old") for name in after) and not (folder / "update.partial").exists()
+
+
+def listed_release(keys, builds, server, tmp_path):
+    """the new version's release, its zip named by a signed list"""
+    release = tmp_path / "release"
+    zip_path = release_zip(release, builds)
+    update_sign.manifest(keys[0][0], NEW, f"v{NEW}", f"v{NEW}-debug", "0" * 40, [zip_path])
+    server.release(NEW, release, [ASSET, "updates.json", "updates.json.sig"])
+
+
+def test_broken_downloads_tried_again(keys, builds, server, tmp_path):
+    """(this fork) a download that breaks off, or a server too busy to answer,
+    is asked again by itself, and the update goes in with nothing shown"""
+    folder = install(tmp_path, builds)
+    listed_release(keys, builds, server, tmp_path)
+    server.faults = {f"v{NEW}/{ASSET}": ["cut", 503]}
+    lines = run(tmp_path, folder, server, f"{NEW} halo")
+    again = [line for line in lines if "trying again in" in line]
+    assert len(again) == 2, lines
+    assert "broke off" in again[0] and "in 2 seconds (2 of 4)" in again[0]
+    assert "the server answered 503" in again[1] and "in 4 seconds (3 of 4)" in again[1]
+    assert has(lines, f"{OLD} halo update: the download's SHA-256 is the release list's")
+    assert has(lines, f"{OLD} halo update: starting version {NEW} (halo)")
+    assert not any("update: failed" in line or " dialog: " in line and "failed" in line for line in lines)
+    assert server.requests.count(f"/files/v{NEW}/{ASSET}") == 3
+    assert snapshot(folder)["halo"][0] == hashlib.sha256(builds[NEW].read_bytes()).hexdigest()
+
+
+def test_download_that_keeps_breaking_fails(keys, builds, server, tmp_path):
+    """(this fork) four tries, then the update fails as ever, the folder as it was"""
+    folder = install(tmp_path, builds)
+    before = snapshot(folder)
+    listed_release(keys, builds, server, tmp_path)
+    server.faults = {f"v{NEW}/{ASSET}": ["cut"] * 9}
+    lines = run(tmp_path, folder, server, f"{OLD} halo")
+    assert server.requests.count(f"/files/v{NEW}/{ASSET}") == 4
+    assert any(line.startswith(f"{OLD} halo update: failed: ") and "broke off" in line for line in lines)
+    assert snapshot(folder) == before
+
+
+def test_missing_download_not_tried_again(keys, builds, server, tmp_path):
+    """(this fork) a file that isn't there is asked for once"""
+    folder = install(tmp_path, builds)
+    before = snapshot(folder)
+    listed_release(keys, builds, server, tmp_path)
+    server.faults = {f"v{NEW}/{ASSET}": [404] * 9}
+    lines = run(tmp_path, folder, server, f"{OLD} halo")
+    assert server.requests.count(f"/files/v{NEW}/{ASSET}") == 1
+    assert not any("trying again" in line for line in lines)
+    assert any(line.startswith(f"{OLD} halo update: failed: ") for line in lines)
+    assert snapshot(folder) == before
 
 
 def test_no_update_with_internet_play_off(keys, builds, server, tmp_path):
