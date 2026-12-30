@@ -62,7 +62,7 @@ def console_state_tool(tmp_path_factory, request):
         if line.startswith("#define HS_TYPE_IS_OBJECT"))
     types += "\n" + enum_with(hs, "_hs_node_refusal_none")
     types += "\n" + structure(compiler, "hs_compile_globals") + "\n" + structure(compiler, "hs_tokenizer")
-    definitions = "\n".join(line for text in (checkpoint, read("port/linux/game/mcc_campaign.h"),
+    definitions = read("port/linux/include/game_state_tail.h") + "\n" + "\n".join(line for text in (checkpoint, read("port/linux/game/mcc_campaign.h"),
         read("port/linux/game/mcc_object_names.h")) for line in text.splitlines() if line.startswith("#define MCC_"))
     data_code = "\n".join(function(data, name) for name in ("data_initialize", "data_verify", "data_usable",
         "datum_initialize", "datum_get", "datum_try_and_get", "data_delete_all", "data_make_valid",

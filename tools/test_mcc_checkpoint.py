@@ -375,7 +375,9 @@ static void check_encounters(int expand_squads, int expand_platoons)
     int platoon_count = expand_platoons ? 257 : MAXIMUM_PLATOONS_PER_MAP;
     unsigned long bytes = (expand_squads ? squad_count * sizeof(*squad_array) : 0) +
                           (expand_platoons ? platoon_count * sizeof(*platoon_array) : 0);
-    unsigned char *end = live + used + bytes;
+    /* (the arrays stay above the tail's head: game_state_tail.h) */
+    unsigned long room = GAME_STATE_TAIL_HEAD(used) + GAME_STATE_TAIL_HEAD_BYTES;
+    unsigned char *end = live + room + bytes;
     long ref, i;
     encounters_initialize();
     test_scenario.ai_encounters.address = definitions;
@@ -418,18 +420,18 @@ static void check_encounters(int expand_squads, int expand_platoons)
         if (expand_squads) squad_array[1046].original_count = 5;
         if (expand_platoons) platoon_array[256].original_count = 7;
         game_state_save();
-        assert(!mcc_checkpoint_capture(live, sizeof(live), used + 1, GAME_STATE_CPU_SIZE));
-        memset(live + used, 0, bytes);
-        saved[used] ^= 1;
+        assert(!mcc_checkpoint_capture(live, sizeof(live), room + 1, GAME_STATE_CPU_SIZE));
+        memset(live + room, 0, bytes);
+        saved[room] ^= 1;
         assert(!game_state_image_accept(saved, sizeof(saved)));
-        saved[used] ^= 1;
+        saved[room] ^= 1;
         assert(game_state_image_accept(saved, sizeof(saved)));
         if (expand_squads) assert(squad_array[1046].original_count == 5);
         if (expand_platoons) assert(platoon_array[256].original_count == 7);
     }
     mcc_checkpoint_dispose();
     assert(!extended_encounter_limits && squad_array == squads && platoon_array == platoons);
-    for (i = 0; i < (long)bytes; ++i) assert(live[used + i] == 0xA5);
+    for (i = 0; i < (long)bytes; ++i) assert(live[room + i] == 0xA5);
     next_encounter = 0;
     encounters_initialize_for_new_map();
     assert(!definitions[16].squads.count && !definitions[16].platoons.count);
