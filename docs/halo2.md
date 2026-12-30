@@ -48,8 +48,7 @@ this fork, download MCC's
 
 ## What works
 
-- The 64-bit macOS, Linux and Windows builds, the 32-bit Linux build
-  made with `configure.py --halo2`, and early on the 64-bit Android app
+- The 64-bit Windows, Mac and Linux builds, and early on the Android app
   ([On Android](#on-android)).
 - 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**,
   **Get Halo 3 (Beta)** and **Get Halo 3: ODST (Alpha)**, and the app asks which game to play once the
