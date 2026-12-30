@@ -1319,7 +1319,7 @@ static void host_map(void)
 	struct delta_wire_map map;
 	const char *name = main_get_multiplayer_map_name();
 
-	if (name && name[0] && delta_maps_identity(name, &map) == 1)
+	if (name && name[0] && delta_maps_host_identity(name, &map) == 1)
 		delta_peer_set_map(&delta_game.peer, &map);
 	else
 		delta_peer_set_map(&delta_game.peer, NULL);
@@ -1758,6 +1758,10 @@ void delta_peer_game_stop(int host)
 {
 	if (delta_game.ready && delta_game.role == (host ? _role_host : _role_client))
 		stop();
+#ifndef HALO_CONSOLE_DELTA
+	if (host)
+		delta_maps_host_forget();
+#endif
 }
 
 #ifdef HALO_BROWSER
