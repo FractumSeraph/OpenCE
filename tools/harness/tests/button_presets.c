@@ -54,6 +54,9 @@ static char const *config_string(
 	return !strcmp(name, "controls.controller_layout") ? custom_layout : NULL;
 }
 
+/* (no Stubbs here: port/linux/game/titles.c's) */
+static boolean stubbs_mode_active(void) { return FALSE; }
+
 #include "under_test.inc"
 
 /* the Master Chief Collection's Bumper Jumper for Halo: Combat Evolved; the

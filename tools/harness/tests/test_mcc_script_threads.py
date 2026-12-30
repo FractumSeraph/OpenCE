@@ -25,6 +25,7 @@ def thread_tool(tmp_path_factory):
     definitions += "\n" + read("port/linux/game/mcc_object_names.h")
     # Headers only contribute the capacity constants; no private implementation is copied.
     definitions = "\n".join(line for line in definitions.splitlines() if line.startswith("#define MCC_"))
+    definitions += "\n" + read("port/linux/include/game_state_tail.h")
     implementation = re.sub(r'^#include .*$', '', read("port/linux/game/mcc_script_threads.inl"), flags=re.M)
     code = definitions + "\n" + function(checkpoint, "mcc_checkpoint_script_storage") + "\n" + implementation
     code += "\n" + function(runtime, "hs_stack_push") + "\n" + function(runtime, "hs_stack_allocate")

@@ -32,7 +32,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 RELEASE = ROOT / "tools/tests/host_fuzz/spv3_release/seeds/test_release.zip"
 SOURCES = [
-	"port/linux/src/spv3_installer.c",
+	"port/common/modes/spv3/host/spv3_installer.c",
 	"port/linux/src/posix_files.c",
 	"port/common/content/game/content_sha256.c",
 	"port/third_party/zlib/adler32.c",
@@ -60,7 +60,8 @@ def release_program(tmp_path_factory):
 	folder = tmp_path_factory.mktemp("release") / "port/linux/src"
 	folder.mkdir(parents=True)
 	(folder / "platform.h").write_text("void platform_log(const char *format, ...);\n")
-	text = (ROOT / SOURCES[0]).read_text(encoding="utf-8").replace('"../game/', f'"{ROOT.as_posix()}/port/linux/game/')
+	text = (ROOT / SOURCES[0]).read_text(encoding="utf-8").replace(
+		'"../../../../linux/src/platform.h"', '"platform.h"').replace('"../../../../linux/', f'"{ROOT.as_posix()}/port/linux/')
 	(folder / "spv3_installer.c").write_text(text, encoding="utf-8")
 	return build(tmp_path_factory, installer=folder / "spv3_installer.c")
 
@@ -152,7 +153,7 @@ def test_known_lua_files(program, release_program, data):
 	assert known(release_program, "lua/spv3/scripts/global/extra.lua", script) == "unknown"
 	# (another file of the size of one of them)
 	weapons = "lua/spv3/modules/CMT/weapons.lua"
-	assert f'"{weapons}", 41UL' in (ROOT / "port/linux/src/spv3_installer.c").read_text(encoding="utf-8")
+	assert f'"{weapons}", 41UL' in (ROOT / "port/common/modes/spv3/host/spv3_installer.c").read_text(encoding="utf-8")
 	script.write_bytes(b"-" * 41)
 	assert known(release_program, weapons, script) == "unknown"
 	# (the test release's own: no list of them, none known)

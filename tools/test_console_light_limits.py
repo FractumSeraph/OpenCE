@@ -2,11 +2,10 @@
 port/linux/game/match_light_limits.h, source/game/game_engine.c,
 source/objects/object_lights.c).
 
-The rule decides only what is drawn. The flashlight's simulation (its toggle,
+The gate decides only what is drawn. The flashlight's simulation (its toggle,
 battery and effect in unit_update, read through
-game_engine_allow_integrated_lights) has to run alike on every machine of a
-game, a PC host and OpenCE players with an Xbox, so the gate must never reach
-it. The decision itself is compiled alone and checked against the retail
+game_engine_allow_integrated_lights) follows the retail rule on every build,
+so the gate must never reach it. The decision itself is compiled alone and checked against the retail
 game's table."""
 import re
 import shutil
@@ -79,14 +78,16 @@ def test_retail_table():
         assert bool(no_flashlights) == retail_flashlights, line
 
 
-def test_gate_never_sets_the_flashlight_simulation_bit():
+def test_flashlight_bit_is_the_retail_rules_alone():
+    """The flashlight stops on every build as retail did (more than 4 players,
+    or 4 vehicles): decided for every machine alike, never by the console's gate."""
     text = GAME_ENGINE.read_text()
     blocks = gated_blocks(text)
     assert blocks, "the gate is gone from game_engine.c"
     for block in blocks:
         assert "_game_engine_disable_integrated_lights_bit" not in block
-    # nothing in the file sets that bit at all (the retail rule set it)
-    assert not re.search(r"SET_FLAG\([^;]*_game_engine_disable_integrated_lights_bit", text)
+    sets = re.findall(r"if \(([^)]*)\)\s*SET_FLAG\([^;]*_game_engine_disable_integrated_lights_bit", text)
+    assert sets == ["limits.no_flashlights"]
 
 
 def test_simulation_reads_are_ungated():

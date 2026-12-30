@@ -214,6 +214,9 @@ typedef unsigned int Uint32;
 typedef int SDL_GamepadAxis;
 #define PLATFORM_GAMEPAD_TRIGGER_PRESSED 8000
 struct gamepad_taps {Uint32 buttons;unsigned int triggers;};
+/* (a handheld's A and B, and the back paddles: none here) */
+static BOOL gamepad_face_swapped(SDL_Gamepad *p){(void)p;return 0;}
+static void gamepad_paddles_merge(SDL_Gamepad *p,XINPUT_GAMEPAD *pad,int *l,int *r){(void)p;(void)pad;(void)l;(void)r;}
 static void platform_gamepad_presses_take(Uint32 id,Uint32 *buttons,unsigned int *triggers){(void)id;*buttons=0;*triggers=0;}
 ''' + '\n'.join(function(original, name) for name in ['stick', 'merge_button', 'gamepad_taps_take', 'gamepad_button_down', 'gamepad_trigger', 'sdl_gamepad_state']) +
           source('port/linux/src/controller_remap_input.c') + r'''
