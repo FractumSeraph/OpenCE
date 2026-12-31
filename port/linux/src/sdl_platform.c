@@ -6188,7 +6188,12 @@ static void platform_text_wipe(void)
 		at[index] = 0;
 }
 
-#ifdef HALO_ARM64_GUEST
+/* (this fork: the guest has SDL through its host alone; the browser build,
+which counts as a guest elsewhere, has SDL itself) */
+#if defined(HALO_ARM64_GUEST) && !defined(__EMSCRIPTEN__)
+#define PLATFORM_TEXT_HOST 1
+#endif
+#ifdef PLATFORM_TEXT_HOST
 /* port/android/guest/runtime/guest_host.h (below, with the on-screen keyboard's) */
 int host_sdl_text_input(unsigned int window, int type);
 int host_sdl_text_input_active(unsigned int window);
@@ -6197,8 +6202,7 @@ int host_sdl_text_input_active(unsigned int window);
 /* (a field's text input started: its keyboard's kind) */
 static void platform_text_start(int secret)
 {
-#ifdef HALO_ARM64_GUEST
-	/* (this fork: the guest has SDL through its host alone) */
+#ifdef PLATFORM_TEXT_HOST
 	host_sdl_text_input((unsigned int)(size_t)platform_window,
 		secret == 1 ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : secret == 2 ? SDL_TEXTINPUT_TYPE_TEXT :
 		SDL_TEXTINPUT_TYPE_TEXT_USERNAME);
@@ -6221,7 +6225,7 @@ static void platform_text_start(int secret)
 
 static int platform_text_active(void)
 {
-#ifdef HALO_ARM64_GUEST
+#ifdef PLATFORM_TEXT_HOST
 	return host_sdl_text_input_active((unsigned int)(size_t)platform_window);
 #else
 	return SDL_TextInputActive(platform_window);
@@ -6230,7 +6234,7 @@ static int platform_text_active(void)
 
 static void platform_text_stop(void)
 {
-#ifdef HALO_ARM64_GUEST
+#ifdef PLATFORM_TEXT_HOST
 	host_sdl_text_input((unsigned int)(size_t)platform_window, -1);
 #else
 	SDL_StopTextInput(platform_window);
@@ -6280,7 +6284,7 @@ static void platform_text_follow(void)
 
 int platform_text_keyboard_shown(void)
 {
-#ifdef HALO_ARM64_GUEST
+#ifdef PLATFORM_TEXT_HOST
 	return platform_window && platform_text_active();
 #else
 	return platform_window && SDL_ScreenKeyboardShown(platform_window);
