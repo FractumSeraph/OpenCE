@@ -375,6 +375,8 @@ ChupathingyCE's layouts with one, after a checkpoint) */
 static boolean distributed_layout_valid;
 static unsigned long distributed_epoch;
 static void distributed_layout_refresh(void){distributed_layout_valid=TRUE;}
+/* (the shots' shared spread: its host's lead forgotten) */
+static void distributed_shots_reset(void){}
 static struct {long time,unit_index;} distributed_own_positions[2][4];
 static int provisional_inputs;
 static void update_queues_distributed_reset(void){provisional_inputs=0;}
