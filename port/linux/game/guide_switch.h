@@ -30,6 +30,9 @@ char const *guide_switch_prompt(boolean in_game);
 /* drawn in the panel's body (the menus' 640x480), the row lit when
 selected */
 void guide_switch_render(float left, float top, float right, float bottom, boolean selected, boolean in_game);
+/* (port, this fork) the row's top and bottom in a body from top on, for a
+click or a tap on it */
+void guide_switch_row_place(float top, float *row_top, float *row_bottom);
 
 #endif
 

@@ -164,6 +164,12 @@ char const *guide_switch_prompt(boolean in_game)
 	return in_game && guide_switch.armed ? "CONFIRM" : "SWITCH";
 }
 
+void guide_switch_row_place(float top, float *row_top, float *row_bottom)
+{
+	*row_top = top + PANE_HEIGHT + 10;
+	*row_bottom = *row_top + ROW_HEIGHT;
+}
+
 void guide_switch_render(float left, float top, float right, float bottom, boolean selected, boolean in_game)
 {
 	float y = top, x = left + 12;

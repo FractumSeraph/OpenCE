@@ -8393,6 +8393,14 @@ static void guide_render_frame(void)
 #ifdef HALO_GUIDE_SWITCH
 	case SOCIAL_SECTION_SWITCH_GAME:
 		guide_switch_render(CONTENT_LEFT, BODY_Y, CONTENT_RIGHT, BODY_BOTTOM, TRUE, in_game());
+		{
+			/* (port, this fork: the row itself takes a click or a tap, not
+			only A's word at the bottom) */
+			float row_top, row_bottom;
+
+			guide_switch_row_place(BODY_Y, &row_top, &row_bottom);
+			target_add(CONTENT_LEFT, row_top, CONTENT_RIGHT, row_bottom, _target_action, 0);
+		}
 		break;
 #endif
 	case SOCIAL_SECTION_WORKSHOP:
