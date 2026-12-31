@@ -83,7 +83,7 @@
 
   The layouts are the game's (port/common/content/game/tag_schema_render.c,
   tag_schema_models.c, tag_schema_scenario.c, ce_bsp.c, ce_models.c,
-  ce_resources.c, object_mesh.c, source/structures/structure_bsp_definitions.h,
+  ce_resources.c, source/structures/structure_bsp_definitions.h,
   source/models/, source/cache/cache_files.c, source/rasterizer/
   rasterizer_geometry.c, tools/ce_cache.py), and every count and pointer
   read is checked against what holds it: a damaged map throws a

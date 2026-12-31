@@ -478,6 +478,7 @@ static const struct settings_row settings_rows[] =
 	  touch_controls_names, 0, 0 },
 #endif
 	{ _in_display | _in_guide, "SCOREBOARD ICONS", "display.scoreboard_icons", _kind_toggle, NULL, NULL, 0, 0 },
+	{ _in_display | _in_guide, "NET INFO", "display.net_info", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_display | _in_guide, "KILL FEED", "display.kill_feed", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_display | _in_guide, "PING METER", "display.latency_meter", _kind_toggle, NULL, NULL, 0, 0 },
 	{ _in_display | _in_guide, "PRESET", "display.preset", _kind_preset, preset_choices, NULL, 0, 0 },
@@ -510,6 +511,9 @@ static const struct settings_row settings_rows[] =
 	/* (port, this fork: ChupathingyCE's row, lost in an earlier merge while
 	the Display page kept listing it) */
 	{ _in_display | _in_guide, "WEAPON MODEL", "display.first_person_weapon", _kind_toggle, NULL, NULL, 0, 0 },
+#ifndef HALO_XBOX_CONSOLE
+	{ _in_display | _in_guide, "FIRST-PERSON LEGS", "display.first_person_legs", _kind_toggle, NULL, NULL, 0, 0 },
+#endif
 
 #ifdef HALO_LAUNCHER
 	{ _in_audio, "OUTPUT", "audio.output_device", _kind_audio_devices, NULL, NULL, 1, 0 },
@@ -725,6 +729,13 @@ static void current(const char *key, char *text, int size)
 	if (!strcmp(key, "audio.spatial") && config_audio_spatial_word())
 	{
 		snprintf(text, (size_t)size, "%s", config_audio_spatial_word());
+		return;
+	}
+	/* (RENDERER: what draws, Direct3D 11 on NVIDIA while it follows the
+	default, config_renderer_shown) */
+	if (!strcmp(key, "display.renderer") && config_setting_kind(key) >= 0)
+	{
+		snprintf(text, (size_t)size, "%s", config_renderer_shown());
 		return;
 	}
 	if (!config_text(key, text, (size_t)size))
@@ -1267,9 +1278,9 @@ static const char *const display_lines[] =
 	/* (Apple's Metal HUD, the frame rate's and frame time's: macOS with
 	Metal only, row_shown; NEEDS A RESTART, as it is read at the start, #2746) */
 	"display.metal_hud",
-	"#HUD", "display.reticle_scale", "display.crosshair_position", "display.latency_meter", "display.scoreboard_icons",
-	"display.kill_feed",
-	"#EFFECTS", "display.first_person_weapon", "display.camo_weapon_fix", "display.plasma_sparks",
+	"#HUD", "display.reticle_scale", "display.crosshair_position", "display.latency_meter", "display.net_info",
+	"display.scoreboard_icons", "display.kill_feed",
+	"#EFFECTS", "display.first_person_weapon", "display.first_person_legs", "display.camo_weapon_fix", "display.plasma_sparks",
 	"display.shield_look", "display.ragdolls",
 	"display.developer_flames",
 	/* (LIGHTING; ray tracing's rows are parked, row_shown) */
@@ -1801,6 +1812,8 @@ static const struct
 	  "The reticle's size. 100% is the Xbox's." },
 	{ "display.first_person_weapon",
 	  "Draw your weapon and arms. Off hides them." },
+	{ "display.first_person_legs",
+	  "See your own legs when you look down. Maps with their own (SPV3) keep theirs." },
 	{ "display.resolution_scaling",
 	  "Native draws at full resolution. Original draws at 640x480 and scales it up." },
 	{ "display.shadow_resolution",
@@ -2234,6 +2247,8 @@ static const struct
 	{ "display.console_height", "CONSOLE HEIGHT", "How much of the screen the drop-down console covers.",
 	  "0.25|0.35|0.45|0.55|0.65|0.75|0.9", "0.25=25%|0.35=35%|0.45=45%|0.55=55%|0.65=65%|0.75=75%|0.9=90%", NULL },
 	{ "display.skip_intro", "SKIP INTRO", "Go straight to the main menu.", NULL, NULL, NULL },
+	{ "display.lod_by_distance", "DETAIL BY DISTANCE", "Detail stays put as you turn. Off: the Xbox's.", NULL, NULL,
+	  NULL },
 	{ "display.match_timer_position", "TIMER POSITION", "Where the match timer sits.", NULL,
 	  "bottom_right=BOTTOM RIGHT", NULL },
 	{ "display.medals", "MEDALS ON HUD", "Show medals on the HUD as you earn them.", NULL, NULL, NULL },
@@ -2287,7 +2302,7 @@ static const struct
 	{ "display.crt_filter", "CRT FILTER", "Scanlines and a curved screen.", NULL, NULL, NULL },
 	{ "display.dithering", "DITHERING", "Hides the steps in skies, fog and glows in a fine grain.", NULL, NULL,
 	  NULL },
-	{ "display.vulkan_blocklist", "VULKAN BLOCKLIST", "Skip Vulkan drivers known to be broken. Takes effect on restart.",
+	{ "display.vulkan_blocklist", "VULKAN BLOCKLIST", "Skip drivers known to be broken. Takes effect on restart.",
 	  NULL, NULL, NULL },
 	{ "display.gl_buffer_ring", "BUFFER RING", "Try it if the game stutters. Takes effect on restart.",
 	  NULL, NULL, NULL },
@@ -2406,6 +2421,26 @@ static const struct
 	  NULL },
 	{ "game.forge_grab_range", "FORGE REACH", "How far Forge's crosshair grabs.", "near|medium|far", NULL, NULL },
 	{ "game.forge_full_list", "FORGE FULL LIST", "Every object the map has, and other maps'.", NULL, NULL, NULL },
+#ifdef HALO_HALO2
+	{ "game.forge_hosted", "FORGE HOSTED GAMES", "Halo 3: a game hosted for others is Forge, edited together.", NULL,
+	  NULL, NULL },
+	{ "game.forge_halo3_menus", "FORGE HALO 3 MENUS", "Halo 3: Halo 3's own Forge screens and HUD, or this engine's.", NULL,
+	  NULL, NULL },
+	{ "game.forge_camera_panning", "FORGE CAMERA PANNING", "Halo 3: the right stick keeps the monitor level, held or toggled.",
+	  "hold|toggle", NULL, NULL },
+	{ "game.forge_camera_speed", "FORGE CAMERA SPEED", "Halo 3: how fast the monitor flies.",
+	  "slow|normal|fast|very_fast", NULL, NULL },
+	{ "game.forge_camera_thrust", "FORGE CAMERA THRUST", "Halo 3: how much the left trigger speeds the monitor.",
+	  "slow|normal|fast", NULL, NULL },
+#endif
+	{ "game.forge_multi_select", "FORGE MULTI-SELECT", "Back with A, X, Y, RB, B or LB selects objects to move as one.", NULL,
+	  NULL, NULL },
+	{ "game.forge_magnets", "FORGE MAGNETS", "An object let go meets the nearest snap point of the object beside it.", NULL,
+	  NULL, NULL },
+	{ "game.forge_magnets_shown", "FORGE MAGNETS SHOWN", "Mark the points that will meet while an object is held.", NULL,
+	  NULL, NULL },
+	{ "game.forge_magnet_strength", "FORGE MAGNET STRENGTH", "How close two points must be to meet.",
+	  "weak|medium|strong", NULL, NULL },
 	{ "game.forge_held_facing", "FORGE FACING", "Keep a held object's facing, or turn it with the view.",
 	  "keep|view", NULL, NULL },
 	{ "game.workshop_item_limit_mb", "WORKSHOP ITEM LIMIT", "The largest Workshop item the game downloads.",
@@ -2566,6 +2601,8 @@ static const struct
 	{ "game.defaults_answered", "the game's own record" },
 	{ "delta.hint_shown", "the game's own record" },
 	{ "display.duct_tape_logo", "a main menu secret" },
+	/* (MCC maps' nav point trail: a map may turn it on itself) */
+	{ "game.mcc_nav_points", "config.toml only" },
 	/* (the Steam Link's performance mode: PRESET's) */
 	{ "display.performance_mode", "PRESET sets it" },
 	{ "display.performance_lines", "PRESET sets it" },
@@ -2580,9 +2617,13 @@ static const struct
 	{ "network.host_platform_limits", "for testing" },
 	{ "network.ce_servers", "not finished: the console's ce_connect" },
 	{ "network.opensauce_coop", "not finished" },
+	{ "network.game_files_test", "for testing" },
+	{ "films.record", "not finished: films play back in a later step" },
+	{ "films.keep", "not finished: films play back in a later step" },
 	/* (a dedicated server's Delta Stats) */
 	{ "network.events_positions", "a dedicated server's" },
 	{ "network.events_limit", "a dedicated server's" },
+	{ "network.events_tracks", "a dedicated server's" },
 	{ "network.events_part_minutes", "a dedicated server's" },
 	{ "mpbots.dedicated", "a dedicated server's" },
 	/* (a number typed in: Server Setup's PORT has it in the menus) */
@@ -2599,7 +2640,6 @@ static const struct
 	{ "display.shader_cache", "this fork's: not on ALL yet" },
 	{ "display.viewmodel_visible", "this fork's: not on ALL yet" },
 	{ "display.viewmodel_shield", "this fork's: not on ALL yet" },
-	{ "display.first_person_legs", "this fork's: not on ALL yet" },
 	{ "display.shield_glow", "this fork's: not on ALL yet" },
 	{ "display.shield_glow_intensity", "this fork's: not on ALL yet" },
 	{ "display.overshield_effect", "this fork's: not on ALL yet" },

@@ -119,6 +119,7 @@ symbols in this file:
 #include "stubbs_mode.h" /* port: port/linux/game/stubbs_mode.c */
 #include "stubbs_looks.h" /* port: port/linux/game/stubbs_looks.c */
 #include "ragdolls.h" /* port: display.ragdolls (port/common/modes/ragdolls/game/ragdolls.c) */
+#include "first_person_body.h" /* port: display.first_person_legs (port/linux/game/first_person_body.c) */
 #include "render/render.h"
 
 /* ---------- constants */
@@ -458,9 +459,6 @@ void render_objects(
 	return;
 }
 
-/* port: port/linux/game/first_person_legs.c */
-boolean first_person_legs_wanted(long object_index);
-real_matrix4x3 const *first_person_legs_node_matrices(long object_index, real_matrix4x3 const *nodes);
 /* port: port/linux/game/overshield_effect.c */
 real const *overshield_effect_values(long unit_index, real const *values);
 
@@ -611,6 +609,29 @@ static void find_rendered_objects(
 	return;
 }
 
+/* port: display.lod_by_distance (on by default): models pick their level
+of detail by their straight-line distance from the camera
+(object_get_level_of_detail_pixels). Not in the modes that keep the
+original Xbox's look, Halo CE+ Xbox's and Stubbs' (game.pack_menus): there
+it is the Xbox's, by the depth in the view */
+static boolean render_object_lod_by_distance(
+	void)
+{
+	extern char const *map_pack_menus(void);
+	static unsigned long read_at = (unsigned long)-1;
+	static boolean lod_by_distance = TRUE;
+
+	if (read_at != config_changes())
+	{
+		char const *pack = map_pack_menus();
+
+		read_at = config_changes();
+		lod_by_distance = config_boolean("display.lod_by_distance") != 0 &&
+			!(pack && (!_stricmp(pack, "cex") || !_stricmp(pack, "stubbs")));
+	}
+	return lod_by_distance;
+}
+
 static real object_get_level_of_detail_pixels(
 	long object_index)
 {
@@ -624,6 +645,22 @@ static real object_get_level_of_detail_pixels(
 	}
 
 	object_get_bounding_sphere(object_index, &center, &radius);
+
+	/* port: display.lod_by_distance: the size from the straight-line
+	distance to the bounding sphere's center, not from its depth in the view
+	(render_frustum_sphere_diameter_in_pixels), which is less than the
+	distance towards the edges of the screen: there objects counted as
+	bigger, so their levels of detail changed, and small ones showed and
+	hid, as the camera turned in place. Visibility still culls with the
+	frustum; only the drawing changes, never the game.
+	Based on Halo 1 Unlimited by Llama Juice (AnthonyChester3D), CC0,
+	commit f7050227. */
+	if (render_object_lod_by_distance())
+	{
+		real distance = distance3d(&render.camera.position, &center);
+
+		return (render.frustum.projection_world_to_screen.j / MAX(distance, 0.1f)) * radius * 2.0f;
+	}
 
 	return render_frustum_sphere_diameter_in_pixels(&render.frustum, &center, radius);
 }
@@ -656,14 +693,6 @@ static void render_object_list(
 	while (object_index != NONE)
 	{
 		struct object_datum *object = object_get(object_index);
-		/* port: the player's own legs, seen looking down in first person
-		(port/linux/game/first_person_legs.c): its body drawn from the waist
-		down, nothing it carries */
-		boolean legs = !data->shadow && !render.camera.mirrored &&
-			object_is_first_person_camera(object_index) && first_person_legs_wanted(object_index);
-		real_matrix4x3 const *node_matrices = legs ?
-			first_person_legs_node_matrices(object_index, object_get_node_matrices(object_index)) :
-			object_get_node_matrices(object_index);
 		/* port: the function values the picture shows
 		(object_function_values_for_render), kept in the rasterizer's memory
 		for the frame: a modifier's group, a queued transparent part and a
@@ -672,8 +701,25 @@ static void render_object_list(
 		(overshield_effect.c), so they are not copied again */
 		real const *shown_functions = object->object.outgoing_function_values;
 		short region_count; /* port: the regions an object's permutations cover */
+		/* port: display.first_person_legs: the view's own unit drawn as its
+		body below the view (its legs and lower torso), without what it
+		holds; its shadow whole (port/linux/game/first_person_body.c) */
+		boolean first_person_body = FALSE;
+		/* port: ... in the picture, not the shadow */
+		boolean legs;
+		real_matrix4x3 const *node_matrices;
 
-		if (!object_is_first_person_camera(object_index) || render.camera.mirrored || (legs && node_matrices))
+		if (!render.camera.mirrored && object_is_first_person_camera(object_index))
+		{
+			first_person_body = first_person_body_shown(object_index);
+		}
+
+		legs = first_person_body && !data->shadow;
+		node_matrices = legs
+			? first_person_body_node_matrices(object_index)
+			: object_get_node_matrices(object_index);
+
+		if (!object_is_first_person_camera(object_index) || render.camera.mirrored || first_person_body)
 		{
 			struct render_model_effect model_effect;
 
@@ -881,7 +927,7 @@ static void render_object_list(
 				}
 			}
 
-			if (!data->shadow && !legs && object->object.first_widget_index != NONE)
+			if (!data->shadow && object->object.first_widget_index != NONE && !first_person_body)
 			{
 				struct render_animation animation;
 				real widget_functions[NUMBER_OF_OUTGOING_OBJECT_FUNCTIONS];
@@ -894,7 +940,7 @@ static void render_object_list(
 				widgets_render(object_index, data->lighting, &animation);
 			}
 
-			if (object->object.first_child_object_index != NONE && !legs)
+			if (object->object.first_child_object_index != NONE && (data->shadow || !first_person_body))
 			{
 				render_object_list(
 					data,
@@ -1380,7 +1426,10 @@ static void render_object(
 	{
 		struct object_datum *object = object_get(data->object_index);
 
-		if (!object_is_first_person_camera(data->object_index) &&
+		/* (port: display.first_person_legs casts the view's own unit's
+		shadow as everyone else's: port/linux/game/first_person_body.c) */
+		if ((!object_is_first_person_camera(data->object_index) ||
+				(!render.camera.mirrored && first_person_body_shown(data->object_index))) &&
 			!TEST_FLAG(object->object.flags, _object_shadowless_bit) &&
 			(!TEST_FLAG(object->object.flags, _object_invisible_bit) ||
 				object->object.first_child_object_index != NONE))

@@ -232,6 +232,9 @@ static void ce_map_tidy_name(
 enum
 {
 	XBOX_MAP_COUNT = 13,
+	/* (ui.map's map pictures, mp_map_grafix: the thirteen maps', then the
+	question mark of a map it doesn't know) */
+	XBOX_UNKNOWN_LEVEL_PICTURE = XBOX_MAP_COUNT,
 	/* (the Xbox's thirteen, then the Custom Edition, HaloMD, Halo PC and
 	map packs' maps found, up to this many rows in all; the maps past it
 	are left out, and logged: ui_map_list_refresh) */
@@ -261,9 +264,6 @@ enum
 	/* and from here Halo PC's pictures of the profile settings' rows
 	(ui_map_list_profile_picture_index) */
 	UI_MAP_LIST_PROFILE_PICTURE_BASE = 0x5000,
-	/* the Xbox's map pictures' (ui.map's mp_map_grafix) unknown level
-	(ui_widget_game_data_input_functions.c) */
-	XBOX_UNKNOWN_LEVEL_PICTURE = 13,
 
 	/* the campaign maps found, at most; their string list indices from
 	here, after the multiplayer rows' and as theirs (row times the kinds,
@@ -1204,7 +1204,7 @@ static void add_pack_entry(
 	wchar_t display_name[DISPLAY_NAME_LENGTH];
 	wchar_t lobby_name[DISPLAY_NAME_LENGTH];
 	wchar_t description[DESCRIPTION_LENGTH];
-	short picture_index = xbox_index != NONE ? xbox_index : 9;
+	short picture_index = xbox_index != NONE ? xbox_index : ui_map_list_unknown_picture();
 	short known;
 
 	map_family_parse(map_name, file, sizeof(file));
@@ -1331,7 +1331,7 @@ static void add_pc_entry(
 	wchar_t const *mark = L"CE";
 	struct ui_map_entry *entry;
 	long ce_index = CE_UNKNOWN_LEVEL;
-	short picture_index = campaign ? XBOX_UNKNOWN_LEVEL_PICTURE : 9;
+	short picture_index = XBOX_UNKNOWN_LEVEL_PICTURE;
 	short known;
 	boolean separate = campaign && !campaign_rows_in_map_list;
 
@@ -3389,13 +3389,15 @@ short ui_map_list_mcc_picture(
 short ui_map_list_unknown_picture(
 	void)
 {
-	/* (Halo PC's picture for an unknown level; without Halo PC's ui.map, the Xbox's frame 9) */
+	/* (Halo PC's picture for an unknown level; without Halo PC's ui.map, the
+	Xbox's question mark, ui.map's mp_map_grafix frame 13, as its System Link
+	screen shows a map it doesn't know: frame 9 is Blood Gulch's) */
 #ifdef HALO_CUSTOM_EDITION
 	ce_ui_read();
 	if (CE_UNKNOWN_LEVEL < ce_ui.picture_count)
 		return (short)(UI_MAP_LIST_PICTURE_BASE + CE_UNKNOWN_LEVEL);
 #endif
-	return 9;
+	return XBOX_UNKNOWN_LEVEL_PICTURE;
 }
 
 /* the text of a string list index of this list's (UI_MAP_LIST_STRING_BASE

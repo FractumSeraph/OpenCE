@@ -1,14 +1,15 @@
 name: Tests
 description: >-
-  The few tests that have caught real breaks, against the 32-bit Linux
-  build's tree: the console gates, the network version guard and the
-  platform layer's build checks, the server's control API, the Delta docs
-  against the code, the host's fuzz targets replaying their saved inputs
-  (fuzz.yml fuzzes them every night), the renderer interface's contract, the
-  lowering of the game's state to it and the call trace of the files moved
-  onto it, the clips' VAAPI encoder against a stand-in for libva, Halo 2 mode's
-  gates, the Legacy wire (Halo 1 with OpenCE's 44 to 46), the small tests of
-  single fixes, and the settings test.
+  The tests that guard what can break again without anyone seeing, against
+  the 32-bit Linux build's tree: the console builds (no console builds in
+  CI), the network version guard and the platform layer's build checks, the
+  server's control API, Delta's docs, numbers and profile shapes, the Custom
+  Edition wire, the renderer interface's contract, the titles kept apart,
+  the code and pages fetched or run from others, Halo 2 mode's gates and
+  hooks, the Android app against the desktop, the Legacy wire (Halo 1 with
+  OpenCE's 44 to 46), determinism runs, the service record and the settings
+  test. The other tools/test_*.py files still run by hand, and in
+  tools/safety_net.py (docs/ci.md, Which tests run).
 runs:
   using: composite
   steps:
@@ -50,10 +51,11 @@ runs:
         python3 -m pytest -q -n auto -rs --durations=5 \
           tools/test_legacy_wire.py tools/test_opence_wire.py tools/test_opence_join_features.py \
           tools/test_opence_utf8_chat.py tools/test_legacy_table_alias.py
-    # (the small tests of single fixes: each reads the code or builds a few of
-    # its functions into a harness, none plays the game, and together they
-    # take well under a minute. The ones that need a played game, maps or
-    # Steam stay with tools/safety_net.py)
+    # (the Custom Edition server's join and listing wire, the wire's mode
+    # and weapon set numbers, the host's datagram sources, the big-endian
+    # consoles' tag swap, the server's OPs, the service record's file, the
+    # SPV3 news's pages and determinism runs' input. Each reads the code or
+    # builds a few of its functions into a harness; none plays the game)
     - shell: bash
       run: |
         python3 -m pytest -q -n auto -rs --durations=10 \

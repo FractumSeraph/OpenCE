@@ -806,6 +806,15 @@ void platform_text_field(int typing, int password)
 	platform_screen_keyboard(text_typing_field, typing && password);
 }
 
+/* port (this fork): as above with no on-screen keyboard of its own, for a
+field whose text comes from platform_text_input (guide_workshop.c's Steam
+sign-in, ChupathingyCE's) */
+void platform_text_field_keys(int typing)
+{
+	text_typing_field = typing != 0;
+	text_typing_update();
+}
+
 static void typing_gamepad(const struct platform_input_state *input, XINPUT_GAMEPAD *pad)
 {
 	const unsigned char *k = input->keys;

@@ -656,6 +656,13 @@ typedef char distributed_unit_bits_assert[_distributed_unit_alive_bit == 0 && _d
 	_distributed_unit_part_powerups_bit == 3 && _distributed_unit_part_camouflage_bit == 4 &&
 	_distributed_unit_part_killer_bit == 5 && NUMBER_OF_PLAYER_POWERUPS == 2 ? 1 : -1];
 static void distributed_send_boundary(long machine_index);
+/* port (this fork): whether a kind is ChupathingyCE's Halo 3 Forge edits: 92,
+OpenCE's client build (_distributed_message_client_build) in any other game */
+static boolean distributed_forge_edits(
+	byte type)
+{
+	return HALO2_ELSE(type == _distributed_message_h3_forge_edits && halo3_mode_active(), FALSE);
+}
 static boolean distributed_held_back(byte type); HALO2(boolean h2_net_kind_held_back(int type); boolean h2_net_kind_known(int type); void h2_net_kind_sent(int type, int size); unsigned short h2_net_stamp_entry_size(void); void h2_net_stamp_send(long machine_index); void h2_net_stamp_handle(void const *entries, short count, long machine_index); void *h2_tag_map_out(void *message, word size); void const *h2_tag_map_in(void const *message, word size);) /* port (Halo 2 and Halo 3 modes' kinds: halo2/h2_net_kinds.c; their tags by name, halo2/h2_tag_map.c) */
 static void distributed_checkpoint_reset(boolean keep_receive_times);
 /* the checkpoint epoch: a host's own (counted up at each map and co-op
@@ -4226,7 +4233,7 @@ static void distributed_take_prediction(
 	}
 	distributed_divergence.taken_host_time[player_index] = NONE;
 	/* (each refusal counted for the server's moderators: host_evidence.h) */
-	if (!(dx * dx + dy * dy + dz * dz <= HOST_ACCEPT_TOLERANCE * HOST_ACCEPT_TOLERANCE))
+	if (!(dx * dx + dy * dy + dz * dz <= HALO2_ELSE(__extension__ ({ real h3_gameplay_position_accept(short player_index, long unit_index, real accept); real accept = h3_gameplay_position_accept(player_index, unit_index, HOST_ACCEPT_TOLERANCE); /* port: a Halo 3 game's own distance (halo2/h3_gameplay.c) */ accept * accept; }), HOST_ACCEPT_TOLERANCE * HOST_ACCEPT_TOLERANCE)))
 	{
 		/* (port, this fork: the fair play checks count it, network_fairplay.c) */
 		network_fairplay_refused_move(player_index, NETWORK_FAIRPLAY_MOVE_FAR, (real)sqrt(dx * dx + dy * dy + dz * dz));
@@ -4281,7 +4288,8 @@ static void distributed_take_prediction(
 	}
 	/* (the client told which of its ticks the host has it at) */
 	if (distributed_apply_state(_net_monitor_host, unit_index, state, &position, leash ? &kept_velocity : NULL, 0.0f,
-		leash ? 0.f : HOST_BLEND_DISTANCE, leash ? 0.f : bound->speed,
+		leash ? 0.f : HALO2_ELSE(__extension__ ({ real h3_gameplay_position_blend(real blend); h3_gameplay_position_blend(HOST_BLEND_DISTANCE); }), HOST_BLEND_DISTANCE),
+		leash ? 0.f : bound->speed,
 		leash ? 0.f : distributed_on_foot_fall_speed(bound, position.z)))
 	{
 		distributed_predictions[player_index].taken_time = distributed_predictions[player_index].time;
@@ -6408,7 +6416,7 @@ void network_distributed_tick(
 				distributed_send_statistics(game_time_get() % STATISTICS_REFRESH_TICKS == 0);)
 			HALO2(h2_medals_network_send(game_time_get() % STATISTICS_REFRESH_TICKS == 0); h2_emblem_net_host_tick(); h3_appearance_net_host_tick();)
 		}
-		distributed_statistics_due = FALSE; HALO2(h2_dual_wield_network_host_tick(); ragdolls_props_network_host_tick(); h3_objphys_network_host_tick(); h3_equipment_net_host_tick(); h3_host_migration_host_tick();)
+		distributed_statistics_due = FALSE; HALO2(h2_dual_wield_network_host_tick(); ragdolls_props_network_host_tick(); h3_objphys_network_host_tick(); h3_equipment_net_host_tick(); h3_host_migration_host_tick(); forge_network_host_tick();)
 		if (game_time_get() % PING_INTERVAL_TICKS == 0)
 			profile_scope(distributed_tick_send_pings_section, distributed_send_pings();)
 		if (game_time_get() % PING_REFRESH_TICKS == 0 && latency_meter_enabled())
@@ -6779,7 +6787,8 @@ void distributed_client_send_build(
 	char mods[DISTRIBUTED_CLIENT_BUILD_MODS_SIZE];
 	long number;
 
-	if (distributed_build_sent)
+	/* (not in a Halo 3 game, where its number is ChupathingyCE's Forge edits) */
+	if (distributed_build_sent || distributed_forge_edits(_distributed_message_client_build))
 		return;
 	csmemset(&message, 0, sizeof(message));
 	main_build_identity(&number, flavor, sizeof(flavor), repository, sizeof(repository), version, sizeof(version));
@@ -7115,6 +7124,10 @@ static boolean distributed_write_record(
 	unsigned long until,
 	long machine_index);
 
+/* (network_distributed_ban_games's) the games the next BANS_FILE line
+written keeps its machine out for (0: none, a time's ban or for ever) */
+static long distributed_record_games;
+
 static void distributed_write_player_record(
 	char const *file_name,
 	char const *address,
@@ -7185,6 +7198,10 @@ static boolean distributed_write_record(
 	is for ever) */
 	if (until)
 		fprintf(file, "\tuntil=%lu", until);
+	/* (a ban for a number of games: those that start from now on count,
+	network_distributed_bans_game_ended) */
+	if (distributed_record_games > 0 && !strcmp(file_name, BANS_FILE))
+		fprintf(file, "\tgames=%ld\tgames_after=%lu", distributed_record_games, (unsigned long)now);
 #ifdef HALO_GAME_BROWSER
 	/* (a machine whose players proved who they are over Delta Peer, bound
 	to this host: their accounts and device, so the ban follows the account
@@ -7357,6 +7374,19 @@ static unsigned long distributed_ban_until(
 	return strtoul(text, NULL, 10);
 }
 
+/* whether a line of BANS_FILE's ban is over: for a while, and that time
+past; or for a number of games ("games="), and none left */
+static boolean distributed_ban_over(
+	char const *line)
+{
+	unsigned long until = distributed_ban_until(line);
+	char text[24];
+
+	if (until && (unsigned long)time(NULL) >= until)
+		return TRUE;
+	return distributed_ban_field(line, "games=", text, sizeof(text)) && strtol(text, NULL, 10) <= 0;
+}
+
 /* whether a line of BANS_FILE's is a ban (an address or a hardware id to
 refuse, or a dedicated server's name rule: a field "name="; # begins a
 comment) */
@@ -7404,14 +7434,12 @@ boolean network_distributed_name_banned(
 		return FALSE;
 	while (!banned && fgets(line, sizeof(line), file))
 	{
-		unsigned long until;
 		char const *start;
 		char const *end;
 
 		if (line[0] == '#' || !distributed_ban_field(line, "name=", text, sizeof(text)))
 			continue;
-		until = distributed_ban_until(line);
-		if (until && (unsigned long)time(NULL) >= until)
+		if (distributed_ban_over(line))
 			continue;
 		/* (the rule's own text, as it is in the file: UTF-8 kept for its
 		key, unlike distributed_ban_field's printable copy) */
@@ -7564,7 +7592,6 @@ static boolean distributed_banned_in(
 	hashed_length = csstrlen(hashed);
 	while (!banned && fgets(line, sizeof(line), file))
 	{
-		unsigned long until = distributed_ban_until(line);
 		/* (OpenCE's: the field's own "ip=", not one inside another field) */
 		char const *ip = strstr(line, "\tip=");
 		char const *hwid = strstr(line, "hwid=");
@@ -7574,7 +7601,7 @@ static boolean distributed_banned_in(
 
 		line_number++;
 		/* (not a comment, nor a ban for a while that is over) */
-		if (!distributed_ban_line(line) || (until && (unsigned long)time(NULL) >= until))
+		if (!distributed_ban_line(line) || distributed_ban_over(line))
 			continue;
 
 		/* (the whole address: 1.2.3.4 is not 1.2.3.45; an IPv6 /64 however
@@ -7718,10 +7745,9 @@ boolean network_distributed_identity_banned(
 		return distributed_more_bans && distributed_more_bans("", "", identity);
 	while (!banned && fgets(line, sizeof(line), file))
 	{
-		unsigned long until = distributed_ban_until(line);
 		char const *cursor;
 
-		if (!distributed_ban_line(line) || (until && (unsigned long)time(NULL) >= until))
+		if (!distributed_ban_line(line) || distributed_ban_over(line))
 			continue;
 		if (device[0] && distributed_ban_field(line, "device=", field, sizeof(field)) && !strcmp(field, device))
 			banned = TRUE;
@@ -7837,6 +7863,233 @@ void network_distributed_ban_until(
 		console_warning("%s", notice);
 		error(_error_log, "%s", notice);
 	}
+}
+
+/* BANS_FILE rewritten, each ban line (not a comment, nor another's) given
+to edit, which changes it in place (within LINE_SIZE) and answers whether
+it stays; FALSE when nothing changed, or the file could not be rewritten */
+typedef boolean (*distributed_ban_edit)(char *line, long size, void *context, boolean *changed);
+
+static boolean distributed_bans_rewrite(
+	distributed_ban_edit edit,
+	void *context)
+{
+	enum
+	{
+		MAXIMUM_BANS_FILE_SIZE = 1024 * 1024,
+	};
+	char *contents;
+	char line[512];
+	long size = 0;
+	boolean changed = FALSE;
+	FILE *file = fopen(BANS_FILE, "r");
+
+	if (!file)
+		return FALSE;
+	contents = malloc(MAXIMUM_BANS_FILE_SIZE);
+	if (!contents)
+	{
+		fclose(file);
+		error(_error_log, "no memory to rewrite %s", BANS_FILE);
+		return FALSE;
+	}
+	while (fgets(line, sizeof(line), file))
+	{
+		long length;
+
+		if (distributed_ban_line(line) && !edit(line, (long)sizeof(line), context, &changed))
+		{
+			changed = TRUE;
+			continue;
+		}
+		length = (long)strlen(line);
+		if (size + length >= MAXIMUM_BANS_FILE_SIZE)
+		{
+			fclose(file);
+			free(contents);
+			error(_error_log, "%s is too large to rewrite", BANS_FILE);
+			return FALSE;
+		}
+		csmemcpy(contents + size, line, length);
+		size += length;
+	}
+	fclose(file);
+	if (changed)
+	{
+		file = fopen(BANS_FILE, "w");
+		if (!file || (size && fwrite(contents, 1, (size_t)size, file) != (size_t)size))
+		{
+			if (file)
+				fclose(file);
+			error(_error_log, "could not write %s", BANS_FILE);
+			changed = FALSE;
+		}
+		else
+			fclose(file);
+	}
+	free(contents);
+	return changed;
+}
+
+/* a line's "games=" set to games, the rest of it as it was */
+static void distributed_ban_set_games(
+	char *line,
+	long size,
+	long games)
+{
+	char rest[512];
+	char *field = strstr(line, "\tgames=");
+	char *end;
+
+	if (!field)
+		return;
+	field += 7;
+	end = field;
+	while (*end >= '0' && *end <= '9')
+		end++;
+	if (*end == '-')
+		end++;
+	snprintf(rest, sizeof(rest), "%s", end);
+	snprintf(field, (size_t)(size - (field - line)), "%ld%s", games, rest);
+}
+
+struct distributed_ban_games_add
+{
+	char const *hardware_id;
+	char const *address;
+	long games;
+	boolean added;
+};
+
+/* (network_distributed_ban_games's) a games ban of the same machine, not
+over: its games added to */
+static boolean distributed_ban_games_add_edit(
+	char *line,
+	long size,
+	void *context,
+	boolean *changed)
+{
+	struct distributed_ban_games_add *add = (struct distributed_ban_games_add *)context;
+	char text[48];
+	long games;
+
+	if (add->added || !distributed_ban_field(line, "games=", text, sizeof(text)) || distributed_ban_over(line))
+		return TRUE;
+	games = strtol(text, NULL, 10);
+	if ((add->hardware_id[0] && distributed_ban_field(line, "hwid=", text, sizeof(text)) &&
+		!strcmp(text, add->hardware_id)) ||
+		(add->address[0] && distributed_ban_field(line, "ip=", text, sizeof(text)) && !strcmp(text, add->address)))
+	{
+		distributed_ban_set_games(line, size, games + add->games);
+		add->added = TRUE;
+		*changed = TRUE;
+	}
+	return TRUE;
+}
+
+/* (the dedicated server's sv_ban <player> 3g) a machine banned for a
+number of games, the games that start from now on: as
+network_distributed_ban_until does, with "games=" in its line; a games ban
+of that machine already (by hardware id or address) gets them added to
+what it has left */
+void network_distributed_ban_games(
+	long machine_index,
+	unsigned long address,
+	char const *names,
+	char const *reason,
+	long games)
+{
+	struct distributed_ban_games_add add;
+	char text[32];
+	char hashed[48];
+	char kept_address[48];
+	char hardware_id[40] = "";
+
+	if (games < 1)
+		return;
+	distributed_address_text(address, text, sizeof(text));
+	distributed_ban_address(text, hashed, sizeof(hashed));
+	distributed_printable(kept_address, sizeof(kept_address), hashed);
+	if (machine_index >= 0 && machine_index < HALO_PORT_MAXIMUM_NETWORK_MACHINES)
+		p2p_hardware_id_sanitize(hardware_id, 33, network_game_server_machine_hardware_id(machine_index));
+	add.hardware_id = hardware_id;
+	add.address = kept_address;
+	add.games = games;
+	add.added = FALSE;
+	if (distributed_bans_rewrite(distributed_ban_games_add_edit, &add) && add.added)
+	{
+		error(_error_log, "%s: %ld more games on their ban", names, games);
+		return;
+	}
+	distributed_record_games = games;
+	network_distributed_ban_until(machine_index, address, names, reason, 0);
+	distributed_record_games = 0;
+}
+
+/* (network_distributed_bans_game_ended's) a games ban made before the
+game started: one game fewer; none left, the line taken out */
+static boolean distributed_ban_game_ended_edit(
+	char *line,
+	long size,
+	void *context,
+	boolean *changed)
+{
+	unsigned long started = *(unsigned long const *)context;
+	char text[24];
+	long games;
+
+	if (!distributed_ban_field(line, "games=", text, sizeof(text)))
+		return TRUE;
+	games = strtol(text, NULL, 10);
+	if (distributed_ban_field(line, "games_after=", text, sizeof(text)) && strtoul(text, NULL, 10) >= started)
+		return TRUE;
+	*changed = TRUE;
+	if (games <= 1)
+	{
+		char players[96];
+
+		distributed_ban_field(line, "players=", players, sizeof(players));
+		error(_error_log, "the ban of %s is over: its games are played", players[0] ? players : "a machine");
+		return FALSE;
+	}
+	distributed_ban_set_games(line, size, games - 1);
+	return TRUE;
+}
+
+/* (the dedicated server: dedicated.c, as a game ends) the bans for a number
+of games counted down: each one made before the game started (Unix seconds)
+has one game fewer, and one with none left is taken out of BANS_FILE.
+Nothing is written when no line has "games=" */
+void network_distributed_bans_game_ended(
+	unsigned long started)
+{
+	(void)distributed_bans_rewrite(distributed_ban_game_ended_edit, &started);
+}
+
+/* (the dedicated server's sv_banlist) the games BANS_FILE's index-th ban
+(as network_distributed_ban_entry counts) has left: 0 when it is not a
+ban for a number of games */
+long network_distributed_ban_entry_games(
+	long index)
+{
+	char line[512];
+	char text[24];
+	FILE *file = fopen(BANS_FILE, "r");
+	long count = 0;
+	long games = 0;
+
+	if (!file)
+		return 0;
+	while (fgets(line, sizeof(line), file))
+	{
+		if (!distributed_ban_line(line) || count++ != index)
+			continue;
+		if (distributed_ban_field(line, "games=", text, sizeof(text)))
+			games = strtol(text, NULL, 10);
+		break;
+	}
+	fclose(file);
+	return games > 0 ? games : 0;
 }
 
 /* (the host: network_server_manager.c, its ban command) a machine banned
@@ -8337,6 +8590,8 @@ static word distributed_kind_entry_size(
 	case _distributed_message_damage_animations: size = network_objects_damage_animation_entry_size(); break;
 	case _distributed_message_coop_screen_effect: size = network_coop_screen_effect_entry_size(); break;
 	case _distributed_message_coop_device_states: size = network_coop_device_state_entry_size(); break; HALO2(case _distributed_message_props_states: size = ragdolls_props_network_entry_size(); break; case _distributed_message_h2_medals: size = h2_medals_network_entry_size(); break; case _distributed_message_h2_emblems: size = h2_emblem_net_entry_size(); break; case _distributed_message_h2_dual_wield: size = h2_dual_wield_network_entry_size(); break; case _distributed_message_h2_build_stamp: size = h2_net_stamp_entry_size(); break; case _distributed_message_h3_appearance: size = h3_appearance_net_entry_size(); break; case _distributed_message_h3_equipment: size = h3_equipment_net_entry_size(); break; case _distributed_message_h3_host_migration: size = h3_host_migration_entry_size(); break;)
+	/* (92 in a Halo 3 game is its Forge edits: distributed_forge_edits) */
+	case _distributed_message_client_build: size = HALO2(distributed_forge_edits(type) ? forge_network_entry_size() :) sizeof(struct distributed_client_build); break;
 	case _distributed_message_pickups: size = sizeof(struct distributed_pickup); break;
 	case _distributed_message_aim_assist_policy: size = NETWORK_RULES_AIM_ASSIST_SIZE - sizeof(struct distributed_message_header); break;
 	case _distributed_message_shield_effects: size = NETWORK_RULES_SHIELD_EFFECTS_SIZE - sizeof(struct distributed_message_header); break;
@@ -8462,6 +8717,11 @@ static void distributed_handle_message(
 	{
 		net_monitor_message_in(header.type, size, header.game_time, distributed_handling_batch,
 			!distributed_handling_batch && network_connection_last_read_was_unreliable());
+#ifndef HALO_XBOX_CONSOLE
+		/* (the network info's loss, display.net_info: counted only) */
+		if (!distributed_handling_batch && network_connection_last_read_was_unreliable())
+			latency_meter_host_tick(header.game_time);
+#endif
 	}
 	/* MCC messages never execute in an ordinary OpenCE session, even in a batch. */
 	if (header.type >= _distributed_message_mcc_grenades && !mcc_cache_tags_loaded())
@@ -8617,7 +8877,7 @@ static void distributed_handle_message(
 	case _distributed_message_notice:
 	case _distributed_message_client_ready: entry_size = 0; break;
 	case _distributed_message_client_identity: entry_size = sizeof(struct distributed_client_identity); break;
-	case _distributed_message_client_build: entry_size = sizeof(struct distributed_client_build); break;
+	case _distributed_message_client_build: entry_size = HALO2(distributed_forge_edits(header.type) ? forge_network_entry_size() :) sizeof(struct distributed_client_build); break;
 	case _distributed_message_damage_events:
 	case _distributed_message_hit_reports:
 	case _distributed_message_fire_origins: entry_size = network_damage_entry_size(header.type); break;
@@ -8674,6 +8934,17 @@ static void distributed_handle_message(
 		return;
 	}
 	/* (each kind from the host, or from a client) */
+	/* (a Halo 3 game's Forge edits, from the host or a client, over the stream
+	alone; the same number as a client's build: distributed_forge_edits) */
+	if (distributed_forge_edits(header.type))
+	{
+		if (machine_index == NONE ? network_connection_last_read_was_unreliable() : !distributed_handling_stream_message)
+		{
+			net_monitor_warning(_net_monitor_wrong_sender, header.type, size);
+			return;
+		}
+	}
+	else
 	switch (header.type)
 	{
 	case _distributed_message_player_prediction:
@@ -8934,6 +9205,7 @@ static void distributed_handle_message(
 		}
 		break;
 	case _distributed_message_client_build:
+		HALO2(if (distributed_forge_edits(header.type)) { forge_network_handle(entries, header.count, machine_index); break; })
 		/* (a client's build, as it tells it: its text kept printable, and
 		said once in the log) */
 		if (header.count >= 1 && machine_index >= 0 && machine_index < HALO_PORT_MAXIMUM_NETWORK_MACHINES)
@@ -9071,7 +9343,7 @@ static void distributed_handle_message(
 		{
 			distributed_send_all_statistics(machine_index);
 			distributed_send_game_state(machine_index);
-		} HALO2(h2_medals_network_send_all(machine_index); h2_emblem_net_send_all(machine_index); h3_appearance_net_send_all(machine_index); h3_equipment_net_send_all(machine_index);) HALO2({ void h3_static_state_send_all(long machine_index); /* port (a Halo 3 level: its broken scenery and machines, network_damage.c) */ h3_static_state_send_all(machine_index); })
+		} HALO2(h2_medals_network_send_all(machine_index); h2_emblem_net_send_all(machine_index); h3_appearance_net_send_all(machine_index); h3_equipment_net_send_all(machine_index); forge_network_send_all(machine_index);) HALO2({ void h3_static_state_send_all(long machine_index); /* port (a Halo 3 level: its broken scenery and machines, network_damage.c) */ h3_static_state_send_all(machine_index); })
 		break;
 	}
 	case _distributed_message_damage_events:

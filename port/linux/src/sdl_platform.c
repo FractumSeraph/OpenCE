@@ -4106,8 +4106,8 @@ static const char *platform_bgfx_name(void)
 		return "OpenGL";
 #endif
 #ifdef _WIN32
-	return strcmp(config_string("display.renderer"), "d3d11") == 0 ? "Direct3D 11" :
-		strcmp(config_string("display.renderer"), "d3d12") == 0 ? "Direct3D 12" : "Vulkan";
+	return strcmp(config_renderer_shown(), "d3d11") == 0 ? "Direct3D 11" :
+		strcmp(config_renderer_shown(), "d3d12") == 0 ? "Direct3D 12" : "Vulkan";
 #else
 	return "Vulkan";
 #endif
@@ -4573,6 +4573,14 @@ BOOL platform_video_initialize(unsigned long width, unsigned long height)
 
 #ifdef HALO_BGFX
 	config_renderer_written = platform_renderer_record_clear;
+#ifdef _WIN32
+	{
+		/* (d3d8_bgfx.inl's: the RENDERER row and bgfx's start ask it) */
+		extern int bg_windows_nvidia(void);
+
+		config_renderer_nvidia = bg_windows_nvidia;
+	}
+#endif
 #endif
 	if (platform_window)
 		return TRUE;
@@ -6143,6 +6151,88 @@ void platform_clipboard_set(const char *text)
 }
 
 
+/* a text field's typing from the system's own keyboard (the phone's, the
+Steam Deck's, a desktop's IME): text input on for the window, as a name
+or as a password (hidden, never learned by the phone's keyboard), and
+the text typed since, wiped here once taken. secret -1: off */
+static pthread_mutex_t platform_text_lock = PTHREAD_MUTEX_INITIALIZER;
+static char platform_text[256];
+static int platform_text_on;
+
+static void platform_text_wipe(void)
+{
+	volatile char *at = platform_text;
+	size_t index;
+
+	for (index = 0; index < sizeof(platform_text); index++)
+		at[index] = 0;
+}
+
+void platform_text_input(int secret)
+{
+	if (!platform_window)
+		return;
+	if (SDL_TextInputActive(platform_window))
+		SDL_StopTextInput(platform_window);
+	pthread_mutex_lock(&platform_text_lock);
+	platform_text_wipe();
+	platform_text_on = secret >= 0;
+	pthread_mutex_unlock(&platform_text_lock);
+	if (secret >= 0)
+	{
+		SDL_PropertiesID properties = SDL_CreateProperties();
+
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTINPUT_TYPE_NUMBER,
+			secret ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME);
+		SDL_SetNumberProperty(properties, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER, SDL_CAPITALIZE_NONE);
+		SDL_SetBooleanProperty(properties, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, false);
+		SDL_SetBooleanProperty(properties, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, false);
+		if (!SDL_StartTextInputWithProperties(platform_window, properties))
+			platform_log("could not start text input: %s", SDL_GetError());
+		SDL_DestroyProperties(properties);
+	}
+}
+
+int platform_text_take(char *out, int size)
+{
+	int length;
+
+	if (!out || size <= 0)
+		return 0;
+	pthread_mutex_lock(&platform_text_lock);
+	snprintf(out, (size_t)size, "%s", platform_text);
+	length = (int)strlen(out);
+	platform_text_wipe();
+	pthread_mutex_unlock(&platform_text_lock);
+	return length;
+}
+
+/* (the event loop's: text typed, kept for platform_text_take) */
+static void platform_text_event(const char *text)
+{
+	size_t used, more;
+
+	if (!text)
+		return;
+	pthread_mutex_lock(&platform_text_lock);
+	if (platform_text_on)
+	{
+		used = strlen(platform_text);
+		more = strlen(text);
+		if (used + more < sizeof(platform_text))
+			memcpy(platform_text + used, text, more + 1);
+	}
+	pthread_mutex_unlock(&platform_text_lock);
+}
+
+#ifndef HALO_RELEASE
+/* (debug.delta_test's "type=": text as if typed, for the screenshot runs) */
+void platform_text_debug_type(const char *text)
+{
+	platform_text_event(text);
+}
+#endif
+
 /* the battery, for the Guide's card: 1 running on it, 2 charging, 0 none
 (a desktop, or plugged in and full, or not known); its percent in percent
 (-1 not known). debug.battery stands in for one in screenshots ("40",
@@ -6917,6 +7007,12 @@ void platform_pump_events(void)
 		case SDL_EVENT_TEXT_INPUT:
 			if (chat_ime_active && event.text.windowID == SDL_GetWindowID(platform_window))
 				chat_ime_queue_event(_chat_ime_text, event.text.text);
+			else
+				platform_text_event(event.text.text);
+			break;
+#else
+		case SDL_EVENT_TEXT_INPUT:
+			platform_text_event(event.text.text);
 			break;
 #endif
 #ifdef __APPLE__
@@ -7622,6 +7718,9 @@ static void screen_keyboard_update(void)
 	if (chat_ime_active)
 		return;
 #endif
+	/* (a field of platform_text_input's runs the text input itself) */
+	if (platform_text_on)
+		return;
 	if (!wanted)
 	{
 		open_time = 0;
@@ -7747,6 +7846,12 @@ static void screen_keyboard_update(void)
 	int requests = __atomic_load_n(&screen_keyboard_requests, __ATOMIC_SEQ_CST);
 	int wanted = __atomic_load_n(&screen_keyboard_wanted, __ATOMIC_SEQ_CST);
 
+	/* (a field of platform_text_input's runs the text input itself) */
+	if (platform_text_on)
+	{
+		started = FALSE;
+		return;
+	}
 	if (!wanted)
 	{
 		if (started)

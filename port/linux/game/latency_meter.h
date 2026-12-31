@@ -2,7 +2,8 @@
 LATENCY_METER.H
 
 A network game's round trip to the host, at the screen's top right while
-the game is played (display.latency_meter: latency_meter.c).
+the game is played (display.latency_meter), and the network info under it
+(display.net_info: latency_meter.c).
 */
 
 #ifndef __LATENCY_METER_H
@@ -21,5 +22,10 @@ else distributed_player_ping's */
 long latency_meter_player_ping(short player_index);
 /* (interface.c's overlays, over the whole screen) */
 void latency_meter_draw(void);
+
+/* (network_distributed.c) a client heard a datagram from its host carrying
+this tick: the network info's loss (display.net_info) */
+void latency_meter_host_tick(
+	long game_time);
 
 #endif

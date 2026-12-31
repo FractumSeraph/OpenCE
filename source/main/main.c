@@ -5309,6 +5309,15 @@ static boolean main_loop_iteration(
 				MAIN_STAGE("game_list_claims_update");
 				game_list_claims_update();
 				discord_game_update();
+#ifndef HALO_CONSOLE_NO_DELTA_PROFILE
+				{
+					/* Halo 1's color kept on the Delta profile, in the main menu
+					(port/linux/game/appearance_sync.c) */
+					void appearance_sync_halo1_update(void);
+
+					appearance_sync_halo1_update();
+				}
+#endif
 			}
 #endif
 #ifdef HALO_PORT_GAME_REPORTS

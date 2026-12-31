@@ -64,14 +64,14 @@ invalid:
     return FALSE;
 }
 
-enum { _mcc_damage_does_not_hurt_players_bit = 15 };
-
+/* MCC's flag 15 ("doesn't hurt players"): area damage spares a unit with a
+ * player while no multiplayer game engine runs (campaign and co-op). Only
+ * area damage reads it; direct hits, melee and collisions never do. Flag 14,
+ * which Cursed Halo's kicks also set, is not read here. */
 boolean mcc_damage_spares_player(struct damage_definition const *definition, long object_index)
 {
     struct unit_datum *unit;
-    if (!mcc_cache_tags_loaded()) return FALSE;
-    if (!TEST_FLAG(definition->flags, _mcc_damage_does_not_hurt_players_bit)) return FALSE;
-    if (game_engine_running()) return FALSE;
+    if (!mcc_cache_tags_loaded() || !(definition->flags & 0x8000u) || game_engine_running()) return FALSE;
     unit = unit_try_and_get(object_index);
     return unit && unit->unit.player_index != NONE;
 }

@@ -1968,6 +1968,7 @@ boolean network_game_server_machine_without_delta(struct network_game_server *se
 #ifdef HALO_GAME_BROWSER
 boolean dedicated_server_active(void); /* (port/common/server/host/dedicated.c) */
 boolean server_matchmaking_pregame(struct network_game *game); /* (port/common/server/host/server_matchmaking.c) */
+boolean server_matchmaking_active(void);
 long dedicated_playlist_count(void);
 char const *dedicated_playlist_map(long entry);
 #else
@@ -8181,9 +8182,15 @@ static boolean network_game_server_idle_pregame_tasks(
 			network_game_server_send_game_data_pregame(server);
 #endif
 		/* port: the gametype's auto team balance: the lobby's teams kept
-		within a player of each other */
-		while (network_game_server_balance_teams_step(server))
-			network_game_server_send_game_data_pregame(server);
+		within a player of each other. Not on a matchmaking server: its
+		teams are its tickets', the site's, which keep a party on one team
+		(a party of 3 against 1 before the bots are in would lose a member
+		to the other team, then get them back on the next frame) */
+#ifdef HALO_GAME_BROWSER
+		if (!server_matchmaking_active())
+#endif
+			while (network_game_server_balance_teams_step(server))
+				network_game_server_send_game_data_pregame(server);
 
 		/* send the lobby changes collected since the last settings update */
 		network_game_server_flush_game_data_pregame(server);

@@ -16,6 +16,7 @@ are the page's own (online_client.js), and nobody is signed in.
 #include "platform.h"
 #include "browser.h"
 #include "launcher.h"
+#include "../../linux/game/appearance_sync.h"
 #include "delta_services/delta_services.h"
 #include "delta_services/delta_social.h"
 #include "delta_services/delta_party.h"
@@ -25,9 +26,9 @@ are the page's own (online_client.js), and nobody is signed in.
 #include "delta_services/delta_identity.h"
 #include "delta_services/delta_playlists.h"
 #include "delta_services/delta_content.h"
-#include "delta_services/delta_appearance.h"
 #include "delta_services/delta_clans.h"
 #include "delta_services/delta_inbox.h"
+#include "delta_services/delta_ratings.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -231,6 +232,66 @@ int delta_social_recent(struct delta_social_recent *rows, int most)
 	return DELTA_SERVICE_OFFLINE;
 }
 
+int delta_social_join_recent(const char *handle, char *line, int size)
+{
+	(void)handle;
+	return social_refused(line, size);
+}
+
+/* (a recent player's look: there are none) */
+int delta_social_halo2_look(const char *look, int *model, int *color)
+{
+	(void)look;
+	(void)model;
+	(void)color;
+	return 0;
+}
+
+int delta_social_appear_offline(void)
+{
+	return DELTA_SERVICE_OFFLINE;
+}
+
+int delta_social_set_appear_offline(int on)
+{
+	(void)on;
+	return DELTA_SERVICE_OFFLINE;
+}
+
+/* (what a player is doing, for their friends on Delta: nobody to tell) */
+int delta_presence_detail_fields(char *fields, int size, int title, const struct delta_presence_detail *detail)
+{
+	(void)title;
+	(void)detail;
+	text_none(fields, size);
+	return -1;
+}
+
+const char *delta_presence_difficulty_key(int difficulty)
+{
+	(void)difficulty;
+	return "";
+}
+
+void browser_presence_detail(int title, const char *members)
+{
+	(void)title;
+	(void)members;
+}
+
+void browser_presence_voice(int on)
+{
+	(void)on;
+}
+
+/* (a level from Delta's ratings: none) */
+int delta_ratings_best(int title, char *playlist, int size)
+{
+	(void)title;
+	text_none(playlist, size);
+	return 0;
+}
+
 unsigned delta_social_flags(int title, const char *handle)
 {
 	(void)title;
@@ -316,67 +377,21 @@ int delta_clans_act_answer(char *line, int size)
 	return social_refused(line, size);
 }
 
-/* (the look kept on a Delta profile: nobody is signed in, so each stays in
-this browser: appearance_sync.c) */
-int browser_appearance_send(const char *fields)
+/* (the look kept on a Delta profile, appearance_sync.c: nobody is signed
+in, so each stays in this browser) */
+void appearance_sync_edited(long profile_index, int title)
 {
-	(void)fields;
-	return 0;
-}
-
-int browser_appearance_answer(int *status, char *text, int size)
-{
-	if (status)
-		*status = 0;
-	return text_none(text, size);
-}
-
-const char *delta_appearance_field(int title, int index)
-{
+	(void)profile_index;
 	(void)title;
-	(void)index;
-	return NULL;
 }
 
-int delta_appearance_add(struct delta_appearance_look *look, const char *field, const char *value)
+void appearance_sync_update(void)
 {
-	(void)look;
-	(void)field;
-	(void)value;
+}
+
+unsigned long appearance_sync_taken(void)
+{
 	return 0;
-}
-
-const char *delta_appearance_value(const struct delta_appearance_look *look, const char *field)
-{
-	(void)look;
-	(void)field;
-	return NULL;
-}
-
-int delta_appearance_save_fields(char *fields, int size, const struct delta_appearance_look *look, long base_serial)
-{
-	(void)look;
-	(void)base_serial;
-	text_none(fields, size);
-	return -1;
-}
-
-int delta_appearance_answer(const char *text, int length, struct delta_appearance_look *looks, int most)
-{
-	(void)text;
-	(void)length;
-	(void)looks;
-	(void)most;
-	return -1;
-}
-
-int delta_appearance_decide(long synced, int edited, int local, const struct delta_appearance_look *site)
-{
-	(void)synced;
-	(void)edited;
-	(void)local;
-	(void)site;
-	return DELTA_APPEARANCE_KEEP;
 }
 
 /* (parties: none) */

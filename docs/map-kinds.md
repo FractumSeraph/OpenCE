@@ -119,8 +119,9 @@ Chimera script has changed them to. A Chimera script's `hud_message` and
 Chimera's text on Halo PC was never hidden by OpenSauce's.
 
 **First-person legs.** A map whose scripts draw legs (SPV3's `fp_legs.lua`)
-draws its own. The game has no first-person legs of its own yet, so there
-are never two pairs. On `spv3b30_evolved`, SPV3's script
+draws its own. The game has first-person legs too (**FIRST-PERSON LEGS**,
+`display.first_person_legs`, off by default): leave them off on such a map,
+or you may see two pairs. On `spv3b30_evolved`, SPV3's script
 logs `invalid tag in spawn_object` once and draws no legs. That map has no
 legs tag for its player (SPV3's other levels do), and Chimera gives the same
 error there.
