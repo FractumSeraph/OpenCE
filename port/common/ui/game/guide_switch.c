@@ -39,6 +39,7 @@ takes the Guide button).
 
 int halo2_mode_game(void);
 extern boolean pc_menu_setup_offered(void);
+int launcher_restart_to_setup(void);
 boolean h2_menu_scene(void);
 boolean h3_menu_scene(void);
 boolean main_menu_is_active(void);
@@ -118,7 +119,12 @@ boolean guide_switch_front_end_up(void)
 
 boolean guide_switch_shown(void)
 {
+#ifdef HALO_LAUNCHER
 	return pc_menu_setup_offered();
+#else
+	/* (port, this fork: Android's app always has its list) */
+	return TRUE;
+#endif
 }
 
 void guide_switch_open(void)
@@ -145,7 +151,11 @@ void guide_switch_activate(boolean in_game, void (*message)(char const *text))
 	/* (Chupathingy starts again on the setup screen's Play, and this one
 	quits) */
 	if (!launcher_restart_to_setup() && message)
+#ifdef HALO_LAUNCHER
 		message("The setup screen didn't start.");
+#else
+		message("The list of games didn't open.");
+#endif
 }
 
 char const *guide_switch_prompt(boolean in_game)

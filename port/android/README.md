@@ -500,14 +500,17 @@ The buttons at the top of the screen:
     screen. "Export" and "Import", beside it, write and read a layout
     file with the file picker of the system.
   - "Look sensitivity".
+  - "Change game (Halo 2, Halo 3, ODST...)", the first entry: the running
+    game ends, and the "Play" list shows the games whose files are here and
+    the downloads of the others.
   - "Get Halo 2 (Beta)", "Get Halo 3 (Beta)" and "Get Halo 3: ODST (Alpha)",
     in the 64-bit app only: MCC's files for ChupathingyCE's Halo 2, Halo 3
     and ODST modes, from this fork's site (3.5 GB, 9.5 GB and 3.3 GB, asked
     first), with Halo's `bloodgulch.map` when you have none. You can play on while they
     come, a download that stops goes on the next time, and each file is
     checked. They go into `maps_halo2_mcc`, `maps_halo3_mcc` and `maps_halo3odst` in the app's
-    data folder, where your own copy can go too. Close the app and start it
-    again: it asks which game to play. Refer to
+    data folder, where your own copy can go too. "Change game" then
+    plays it. Refer to
     [docs/halo2.md](../../docs/halo2.md).
 
 "Hide" and "Options" act when the finger lifts on them: a swipe that

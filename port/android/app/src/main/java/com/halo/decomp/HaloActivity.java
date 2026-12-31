@@ -416,6 +416,34 @@ public class HaloActivity extends SDLActivity {
         TitleDownloads.start(this, set, null);
     }
 
+    /**
+     * Another of the games this app plays, without closing it by hand (the
+     * touch controls' Options): this one ends, and the Play list opens, with
+     * the downloads of those that aren't here (LauncherActivity.changeGame).
+     */
+    public void changeGame() {
+        new AlertDialog.Builder(this)
+            .setTitle("Change game")
+            .setMessage("This ends the game that is running and shows the list of games: Halo, and the others whose "
+                + "files are here. Those that aren't can be downloaded there.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Change game", (dialog, which) -> endForGameList())
+            .show();
+    }
+
+    /**
+     * This game ends and the Play list opens: once the player said so, here or in
+     * the Delta Guide's SWITCH GAME, from the game's thread (android64_steam_secret.c)
+     */
+    public void endForGameList() {
+        runOnUiThread(() -> {
+            startActivity(new Intent(this, LauncherActivity.class)
+                .setAction(LauncherActivity.ACTION_CHANGE_GAME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+            finishAndRemoveTask();
+        });
+    }
+
     /** the Delta Guide's WORKSHOP, from the game's thread (android64_steam_secret.c): the three to pick from */
     public void chooseTitleDownload() {
         runOnUiThread(() -> TitleDownloads.choose(this, null));

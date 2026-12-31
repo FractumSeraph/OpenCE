@@ -9,7 +9,11 @@ DELTA's SWITCH GAME section (guide_switch.c), the last of the Guide's
 #ifndef GUIDE_SWITCH_H
 #define GUIDE_SWITCH_H
 
-#if defined(HALO_GUIDE) && defined(HALO_HALO2) && defined(HALO_LAUNCHER)
+/* (port, this fork: and Android's native 64-bit app, whose own list of games
+is LauncherActivity.java's: android64_halo2.c) */
+#include "halo_port_features.h"
+
+#if defined(HALO_GUIDE) && defined(HALO_HALO2) && (defined(HALO_LAUNCHER) || defined(HALO_PORT_ANDROID_STEAM))
 #define HALO_GUIDE_SWITCH 1
 
 /* whether it is listed (the setup screen offered: launcher.menu_entry) */

@@ -51,9 +51,10 @@ this fork, download MCC's
 
 - The 64-bit Windows, Mac and Linux builds, and early on the Android app
   ([On Android](#on-android)).
-- 64-bit Android: the touch controls' **Options** has **Get Halo 2 (Beta)**,
-  **Get Halo 3 (Beta)** and **Get Halo 3: ODST (Alpha)**, and the app asks which game to play once the
-  files are here. It is built and checked, but not yet played on many
+- 64-bit Android: the touch controls' **Options** has **Change game**, which
+  lists the games whose files are here and downloads the others, and **Get
+  Halo 2 (Beta)**, **Get Halo 3 (Beta)** and **Get Halo 3: ODST (Alpha)**,
+  which download while you play on. It is built and checked, but not yet played on many
   devices: tell us how it goes.
 - The browser version, alone: no online or system link games, and Halo 2's
   menu has **Split Screen** where **Live** is. **Game settings**, **Game**
@@ -197,9 +198,14 @@ import leaves out `sounds_remastered.dat`, which the game doesn't read), and
 MCC's Halo 3 maps about 5.3 GB. The import stops if the phone would have
 less than 256 MB free. A level takes about 0.5 GB of memory.
 
-To switch between Halo, Halo 2, Halo 3 and ODST, close the app completely
-(swipe it away from the recent apps: Home only pauses it) and open it again:
-**Play** asks each time. Switching to another title's game from a game list
+To switch between Halo, Halo 2, Halo 3 and ODST, any of these: hold the
+app's icon, then **Change game**; the main menu's **DELTA**, then **SWITCH
+GAME** (the Guide, which a controller opens too); or, in a game, the touch
+controls' **Options**, then **Change game**. The running game ends and **Play** lists
+the games whose files are here, and the downloads of the others. The app
+also asks each time it starts anew once another game's files are here (with
+Halo's alone it goes straight to Halo; Home only pauses the app, so close it
+from the recent apps first). Switching to another title's game from a game list
 isn't there yet. The OpenGL ES renderer has none of Halo 2's and Halo
 3's own effects; the default renderer (bgfx on Vulkan) does. Halo 2's
 lighting is the classic one on Android and its shadows are off, on both

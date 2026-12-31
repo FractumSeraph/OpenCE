@@ -2,7 +2,7 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Android: Halo 2, Halo 3 and ODST files download from our own site too, no Steam needed (first screen, PLAY, WORKSHOP).
+Android: hold the app icon > Change game (or DELTA > SWITCH GAME) for Halo 2, 3, ODST; files from our site, no Steam.
 Halo 3: its own front end for any files, hits, melee and aim assist as in Halo 3, Forge prefabs, Xbox 360 variants.
 Halo CE: films of your last games, first-person legs (off by default), a network info overlay under the ping meter.
 Servers: chat votes to kick, shuffle teams or end the game, bans for a number of games, and a vote on the next game.

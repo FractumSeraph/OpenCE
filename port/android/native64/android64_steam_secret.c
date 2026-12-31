@@ -28,6 +28,7 @@ SPDX-License-Identifier: MIT
 /* (steam_bridge_pipe.c's pipe_init hands these to the content client) */
 int android64_steam_downloads_asked(int take);
 void android64_site_downloads(void);
+int android64_change_game(void);
 int android64_steam_secret_put(const char *account, const char *token);
 int android64_steam_secret_get(const char *account, char *token, int size);
 void android64_steam_secret_delete(const char *account);
@@ -176,4 +177,18 @@ void android64_site_downloads(void)
 		return;
 	(*env)->CallVoidMethod(env, activity, method);
 	done_with(env, activity, NULL);
+}
+
+/* (this fork) the game ends and the app's list of games opens
+(HaloActivity.endForGameList), for android64_halo2.c; 0 if it could not be asked */
+int android64_change_game(void)
+{
+	JNIEnv *env;
+	jobject activity;
+	jmethodID method;
+
+	if (!method_of(&env, &activity, &method, "endForGameList", "()V"))
+		return 0;
+	(*env)->CallVoidMethod(env, activity, method);
+	return done_with(env, activity, NULL);
 }

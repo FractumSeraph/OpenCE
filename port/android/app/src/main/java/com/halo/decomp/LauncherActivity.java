@@ -13,6 +13,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -59,6 +61,10 @@ public class LauncherActivity extends Activity {
     private static final int PICK_IMAGE = 1;
     /* the launcher icon's shortcut (addShortcuts): the campaign's maps */
     static final String ACTION_DOWNLOAD_CAMPAIGN = "net.fractumseraph.halo.DOWNLOAD_CAMPAIGN";
+    /* the icon's shortcut and the game's Options (HaloActivity.changeGame): the Play list, whatever is installed */
+    static final String ACTION_CHANGE_GAME = "net.fractumseraph.halo.CHANGE_GAME";
+    /** how long the game that was running gets to end by itself, in milliseconds */
+    private static final long GAME_ENDS = 4000;
     /** the import's name, on the icon's shortcut and in the touch controls' Options (MapImporter takes all three) */
     static final String IMPORT_LABEL = "Import maps, SPV3, Lua";
 
@@ -94,11 +100,31 @@ public class LauncherActivity extends Activity {
             new Thread(() -> downloadMaps(MapsDownloader.CAMPAIGN)).start();
             return;
         }
+        if (haveData() && ACTION_CHANGE_GAME.equals(getIntent().getAction())) {
+            choosing = true;
+            changeGame(SystemClock.uptimeMillis() + GAME_ENDS);
+            return;
+        }
         if (haveData()) {
             startGameAfterDriver();
             return;
         }
         buildInterface();
+    }
+
+    /** the Play list once the game that was running has ended (its process: a new game needs a new one) */
+    private void changeGame(long until) {
+        int process = runningGame();
+        if (isFinishing())
+            return;
+        if (process == 0) {
+            startGameAfterDriver();
+            return;
+        }
+        // (it had its time: what it saves is saved as it goes)
+        if (SystemClock.uptimeMillis() >= until)
+            Process.killProcess(process);
+        handler.postDelayed(() -> changeGame(until), 100);
     }
 
     /**
@@ -178,7 +204,16 @@ public class LauncherActivity extends Activity {
                 .setIcon(Icon.createWithResource(this, R.mipmap.ic_fractum))
                 .setIntent(new Intent(this, LauncherActivity.class).setAction(ACTION_DOWNLOAD_CAMPAIGN))
                 .build();
-            shortcuts.setDynamicShortcuts(java.util.Arrays.asList(importShortcut, campaignShortcut));
+            // (the native 64-bit app's: Halo 2, Halo 3 and ODST, here or to download)
+            ShortcutInfo gameShortcut = new ShortcutInfo.Builder(this, "change-game")
+                .setShortLabel("Change game")
+                .setLongLabel("Change game")
+                .setIcon(Icon.createWithResource(this, R.mipmap.ic_fractum))
+                .setIntent(new Intent(this, LauncherActivity.class).setAction(ACTION_CHANGE_GAME))
+                .build();
+            shortcuts.setDynamicShortcuts(Halo2Files.nativeApp()
+                ? java.util.Arrays.asList(gameShortcut, importShortcut, campaignShortcut)
+                : java.util.Arrays.asList(importShortcut, campaignShortcut));
         } catch (RuntimeException e) {
             // (a launcher without shortcuts: the touch controls' Options has both)
         }
@@ -219,15 +254,9 @@ public class LauncherActivity extends Activity {
      */
     private boolean resumeRunningGame() {
         try {
-            ActivityManager manager = getSystemService(ActivityManager.class);
-            List<ActivityManager.RunningAppProcessInfo> processes = manager.getRunningAppProcesses();
-            if (processes == null)
-                return false;
-            for (ActivityManager.RunningAppProcessInfo process : processes) {
-                if ((getPackageName() + ":game").equals(process.processName)) {
-                    startActivity(new Intent(this, HaloActivity.class));
-                    return true;
-                }
+            if (runningGame() != 0) {
+                startActivity(new Intent(this, HaloActivity.class));
+                return true;
             }
         } catch (RuntimeException e) {
             // (no answer from the system: the start as before)
@@ -235,7 +264,22 @@ public class LauncherActivity extends Activity {
         return false;
     }
 
+    /** the game's process (HaloActivity's, ":game"), or 0 with none */
+    private int runningGame() {
+        List<ActivityManager.RunningAppProcessInfo> processes =
+            getSystemService(ActivityManager.class).getRunningAppProcesses();
+        if (processes == null)
+            return 0;
+        for (ActivityManager.RunningAppProcessInfo process : processes) {
+            if ((getPackageName() + ":game").equals(process.processName))
+                return process.pid;
+        }
+        return 0;
+    }
+
     private boolean gameStarted;
+    /** the Play list was asked for (changeGame): shown with one game to play too, for its downloads */
+    private boolean choosing;
 
     private void startGame() {
         if (gameStarted)
@@ -253,7 +297,7 @@ public class LauncherActivity extends Activity {
         List<String[]> modes = modes();
         // (only Halo 2's or Halo 3's files: Halo itself still listed, saying it needs its Xbox maps)
         boolean xboxMaps = haveXboxMaps();
-        if (modes.size() > 1 || !xboxMaps) {
+        if (choosing || modes.size() > 1 || !xboxMaps) {
             String[] names = new String[modes.size()];
             for (int index = 0; index < names.length; index++)
                 names[index] = modes.get(index)[1];

@@ -76,8 +76,11 @@ final class TitleDownloads {
         }
         String title = MapsDownloader.titleName(set);
         if (MapsDownloader.haveTitle(dataRoot, set)) {
-            say(activity, title + " is here" + (activity instanceof HaloActivity
-                ? ": close the app and start it again to play it." : "."));
+            // (in the game: to the Play list, which has it)
+            if (activity instanceof HaloActivity)
+                ((HaloActivity) activity).changeGame();
+            else
+                say(activity, title + " is here.");
             run(done);
             return;
         }
@@ -142,7 +145,7 @@ final class TitleDownloads {
             boolean failed = false;
             try {
                 patiently(dataRoot, files, stop, (text, permille) -> activity.runOnUiThread(() -> dialog.setMessage(text)));
-                said = title + " is downloaded" + (game ? ": close the app and start it again to play it." : ".");
+                said = title + " is downloaded" + (game ? ": Options, then Change game, plays it." : ".");
             } catch (InterruptedException e) {
                 said = title + "'s download stopped. It goes on from here the next time.";
             } catch (MapsDownloader.NoRoomException e) {

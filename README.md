@@ -42,7 +42,9 @@ Neither OpenCE nor ChupathingyCE has these.
   browser (**Game settings**, **Game**) and has them in the 64-bit Android
   app, and gets MCC's files for you, with permission: the setup screen's
   MAPS on a computer; on Android the first screen, the **Play** list, the
-  import, **Options** and the Guide's **Workshop** ([docs/halo2.md](docs/halo2.md)).
+  import, **Options** and the Guide's
+  **Workshop** ([docs/halo2.md](docs/halo2.md)). The app icon's **Change
+  game** and the Guide's **SWITCH GAME** go from one to another.
 - **Watch games live, or again.** Servers can keep a public copy of every
   game (`network.record_public`): each player's moves, aim and kills, with
   no address or hardware id, held back 30 seconds so that no one watching
