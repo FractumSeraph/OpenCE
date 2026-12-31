@@ -429,7 +429,7 @@ tools/test_mcc_tag_validation.py); unset, no room is made */
 extern void *(*tag_validate_other_tags_allocate)(unsigned long size);
 extern void (*tag_validate_other_tags_release)(void *memory);
 /* the same for tags of another layout (Halo 2 mode's kit from a Custom
-Edition map: port/linux/game/halo2/h2_ce_check.c); the room is
+Edition map: port/linux/game/titles/h2_ce_check.c); the room is
 tag_validate_other_tags_room's when it was made, else this check's own */
 boolean tag_validate_other_tags_layout(
 	struct tag_schema_layout const *layout,

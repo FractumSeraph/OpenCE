@@ -26,7 +26,7 @@ from .linux_build import (
     EXPAT_DIR,
     EXPAT_SOURCES,
     HALO2_DEFINES,
-    HALO2_DIR,
+    HALO2_DIRS,
     HALO2_PORT_HEADER,
     HALO2_WMA_FLAGS,
     KCP_DIR,
@@ -293,7 +293,7 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
     release = getattr(sln, "port_release", False)
     release_flags = ["-DHALO_RELEASE"] if release else []
     # (port, this fork: Halo 2's and Halo 3's modes, configure.py --halo2, as
-    # the 32-bit Linux build has them: linux_build.py, HALO2_DIR. No Jolt here:
+    # the 32-bit Linux build has them: linux_build.py, HALO2_DIRS. No Jolt here:
     # the mode's props move by its own particle solver)
     halo2 = bool(getattr(sln, "halo2", False))
     debug_flags = [] if release else ["-g"]
@@ -328,7 +328,7 @@ def generate_browser_build(n: Writer, sln: Any) -> None:
             f"-I{port_include}",
             # the headers of the port's own game units (port/linux/game)
             f"-iquote {Path(config['game_sources'])}",
-            *([f"-iquote {HALO2_DIR}"] if halo2 else []),
+            *([f"-iquote {d}" for d in HALO2_DIRS] if halo2 else []),
             game_defines_and_includes(config),
             sdk_flags,
         ]

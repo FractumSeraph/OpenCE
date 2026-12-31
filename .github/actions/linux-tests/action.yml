@@ -35,7 +35,8 @@ runs:
           tools/test_halo2_mode.py tools/test_keyboard_actions.py tools/test_textures_ready.py tools/test_halo2_key_tables.py tools/test_halo2_hooks_reviewed.py \
           tools/test_h2_dual_wield_asks.py tools/test_h3_dual_wield.py tools/test_h3_x360_output_budget.py tools/test_h3_static_state.py \
           tools/test_file_set_picks.py tools/test_xiso_import.py tools/test_halo2_kit_source.py \
-          tools/test_halo2_kit_bitmap_layout.py tools/test_halo2_kit_hostile_tags.py tools/test_title_download.py
+          tools/test_halo2_kit_bitmap_layout.py tools/test_halo2_kit_hostile_tags.py tools/test_title_download.py \
+          tools/test_quiet_features.py
     # (the Legacy wire: Halo 1 games with OpenCE's machines of network 44,
     # 45 and 46 never break. Every message's bytes against upstream's table,
     # a game each way with each number over the loopback address (join,

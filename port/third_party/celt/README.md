@@ -33,7 +33,7 @@ configuration (floating point, `CUSTOM_MODES`, `CUSTOM_MODES_ONLY`,
 of the library's external names a `celt011_` prefix so that they do not
 meet Opus's CELT, and routes the library's few allocations (the mode's,
 made once: about 6 KB) to the port's. The port's face on it is
-`port/linux/game/halo2/fsb_celt.c` (`fsb_celt.h`), built only with Halo 2
+`port/linux/game/titles/fsb_celt.c` (`fsb_celt.h`), built only with Halo 2
 mode (the desktop builds, the 64-bit Android app and the Halo 2 servers);
 the consoles do not build Halo 2 mode.
 

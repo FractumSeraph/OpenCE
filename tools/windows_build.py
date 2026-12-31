@@ -57,7 +57,7 @@ from .linux_build import (JOLT_CXX_FLAGS, JOLT_DEFINES, JOLT_DIR, JOLT_INCLUDES,
                           march_flag, miniupnpc_sources,
                           pgo_mode, compile_launcher, game_defines_and_includes,
                           game_sources, musl_math_cflags, musl_math_sources, opus_cflags, opus_sources, pgo_profile,
-                          profile_use_flags, quote_path, updater_defines, xdk_headers, HALO2_DEFINES, HALO2_DIR, HALO2_PORT_HEADER, HALO2_WMA_FLAGS, WMA_DIR, CELT_FLAGS, celt_sources,
+                          profile_use_flags, quote_path, updater_defines, xdk_headers, HALO2_DEFINES, HALO2_DIR, HALO2_DIRS, HALO2_PORT_HEADER, HALO2_WMA_FLAGS, WMA_DIR, CELT_FLAGS, celt_sources,
                           halo2_sources)
 from .bgfx_build import BgfxTarget, bgfx_build, bgfx_available, bgfx_include_flags
 from .lp64_build import lp64_excluded
@@ -682,7 +682,7 @@ def generate_windows_target(n: Writer, sln: Any, target: WindowsTarget) -> None:
             # the game sources that call them
             f"-iquote {Path(linux_config['game_sources'])}",
             # (Halo 2 mode's headers, which the game's units include with it)
-            *([f"-iquote {HALO2_DIR}"] if use_halo2 else []),
+            *([f"-iquote {d}" for d in HALO2_DIRS] if use_halo2 else []),
             game_defines_and_includes(linux_config),
             # the Xbox SDK declarations (port/include/xdk) come before the
             # Windows SDK, which has headers of the same names
