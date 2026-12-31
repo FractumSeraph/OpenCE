@@ -85,8 +85,10 @@ def test_matchmaking_teams_are_the_tickets():
     would lose a member to the other team). The tickets' teams go on first,
     then the balance, which a matchmaking server skips."""
     source = (ROOT / "source/networking/network_server_manager.c").read_text(encoding="utf-8")
-    start = source.index("static boolean network_game_server_idle_pregame_tasks(")
+    start = source.index("static boolean network_game_server_idle_pregame_tasks(\n\tstruct network_game_server *server)\n{")
     body = source[start:source.index("send the lobby changes collected", start)]
-    assert body.index("server_matchmaking_pregame(&server->game)") < body.index("auto_team_balance")
-    assert re.search(r"variant_options\.auto_team_balance\s*#ifdef HALO_GAME_BROWSER\s*&& !server_matchmaking_active\(\)",
+    assert body.index("server_matchmaking_pregame(&server->game)") < \
+        body.index("network_game_server_balance_teams_step(server)")
+    # (this fork: the balance is a step of its own, which asks the variant)
+    assert re.search(r"if \(!server_matchmaking_active\(\)\)\s*#endif\s*while \(network_game_server_balance_teams_step\(server\)\)",
                      body)

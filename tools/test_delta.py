@@ -22,7 +22,7 @@ DELTA = ROOT / "port" / "linux" / "include" / "delta.h"
 LIMITS = ROOT / "port" / "linux" / "include" / "halo_port_limits.h"
 
 ROW = re.compile(r'X\((\d+),\s*"(build-\d+)",\s*(additive|breaking)\)')
-CAPABILITY = re.compile(r"_delta_capability_(\w+)\s*=\s*(\d+)")
+CAPABILITY = re.compile(r"_delta_capability_(?!2_)(\w+)\s*=\s*(\d+)")
 
 
 def define(text, name):

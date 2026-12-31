@@ -90,5 +90,8 @@ def test_no_two_stream_kinds_share_a_number():
     for path in sorted((GAME / "halo2").glob("*.[ch]")) + sorted(GAME.glob("*.[ch]")):
         for name, value in re.findall(r"\b([A-Z0-9_]*LOBBY[A-Z0-9_]*_KIND)\s*=\s*(\d+)", read(path)):
             kinds.setdefault(int(value), []).append(name)
+    # (this fork: 92 is its build's message in every game but a Halo 3 one, whose
+    # Forge edits have it there: distributed_forge_edits, h2_net_kind)
+    assert kinds.pop(92) == ["_distributed_message_h3_forge_edits", "_distributed_message_client_build"]
     shared = {value: names for value, names in kinds.items() if len(set(names)) > 1}
     assert not shared, shared

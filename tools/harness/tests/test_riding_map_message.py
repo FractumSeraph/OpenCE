@@ -46,4 +46,6 @@ def test_message_ids():
     import network_format
     messages = {k: int(v) for k, v in network_format.items().items() if k.startswith('enum _distributed_message_')}
     assert messages['enum _distributed_message_vehicle_riding_map'] == 107
+    # (92 is two kinds, told apart by the mode in play: distributed_forge_edits)
+    assert messages.pop('enum _distributed_message_h3_forge_edits') == messages['enum _distributed_message_client_build'] == 92
     assert len(set(messages.values())) == len(messages), messages

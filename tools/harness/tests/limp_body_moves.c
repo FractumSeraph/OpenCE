@@ -73,6 +73,8 @@ static boolean distributed_transform_valid(real_point3d const *position, real_ve
 	*valid_up = *up;
 	return TRUE;
 }
+/* (no Halo 3 Forge holds a body here) */
+#define DISTRIBUTED_FORGE_HELD(object_index) FALSE
 #include "under_test.inc"
 
 static boolean limp(void) { return TEST_FLAG(body.biped.flags, _biped_limp_body_physics_active_bit); }

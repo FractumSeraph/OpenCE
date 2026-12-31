@@ -118,7 +118,7 @@ def test_fonts_follow_the_enumeration():
     order = re.findall(r"\bPOSIX_UI_FONT_(STEAM_DECK|STEAM_CONTROLLER|WIIU|PLATFORMS),", header)
     assert order == ["PLATFORMS", "STEAM_DECK", "STEAM_CONTROLLER", "WIIU"]
     names = [path.name for path in embed_assets.UI_FONT_FILES]
-    assert names[-4:] == ["platform_icons.ttf", "input_steam_deck.ttf", "input_steam_controller.ttf", "input_wiiu.ttf"]
+    assert names[-6:-2] == ["platform_icons.ttf", "input_steam_deck.ttf", "input_steam_controller.ttf", "input_wiiu.ttf"]
     assert list(embed_assets.PROMPT_FONTS) == ["steam_deck", "steam_controller", "wiiu"]
 
 
@@ -141,14 +141,15 @@ def test_a_build_embeds_only_its_prompt_fonts(tmp_path):
     everything = sizes()
     steam_controller = sizes("--prompt-fonts", "steam_controller")
     none = sizes("--prompt-fonts", "none")
-    count = len(embed_assets.UI_FONT_FILES)
+    # (the Online menu style's two faces come last)
+    count = len(embed_assets.UI_FONT_FILES) - 2
     deck, controller, wiiu = count - 3, count - 2, count - 1
     assert all(everything[index] > 1 for index in (deck, controller, wiiu))
     assert steam_controller[controller] == everything[controller]
     assert steam_controller[deck] == 1 and steam_controller[wiiu] == 1
     assert all(none[index] == 1 for index in (deck, controller, wiiu))
     # (the other fonts are always whole)
-    assert none[:deck] == everything[:deck]
+    assert none[:deck] == everything[:deck] and none[count:] == everything[count:]
 
 
 def test_unknown_prompt_font_is_refused(tmp_path):

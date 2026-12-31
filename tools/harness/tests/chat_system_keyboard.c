@@ -105,6 +105,8 @@ static unsigned long halo_chat_pad_buttons_for_port(
 #define error(...) ((void)0)
 
 static short chat_scroll;
+/* (no sign-in form has the keyboard: platform_text_input) */
+static int platform_text_on;
 
 #include "under_test.inc"
 

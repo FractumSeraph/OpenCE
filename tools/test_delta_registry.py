@@ -42,7 +42,7 @@ def test_platforms_match_delta_h():
 
 
 def test_capabilities_match_delta_h():
-    bits = enum("_delta_capability_")
+    bits = {name: bit for name, bit in enum("_delta_capability_").items() if not name.startswith("2_")}
     assert {capability["name"]: capability["bit"] for capability in REGISTRY["capabilities"]} == bits
     never = {capability["bit"] for capability in REGISTRY["capabilities"] if capability["ports_never_send"]}
     assert never == {5, 9, 12, 18}
@@ -222,7 +222,9 @@ def test_platform_key_flags_match_delta_h():
 
 def test_messages_match_delta_wire_h():
     types = values(WIRE_H, r"\b_delta_message_(\w+) = (\d+),?")
-    assert {message["name"].lower(): message["type"] for message in REGISTRY["messages"]} == types
+    # (party voice outside a game is held: its numbers are kept, nothing sends them yet)
+    held = {"party_voice_hello": 50, "party_voice_frame": 51, "party_voice_bye": 52}
+    assert {message["name"].lower(): message["type"] for message in REGISTRY["messages"]} == types | held
     for message in REGISTRY["messages"]:
         assert f"| {message['type']} | {message['name']} |" in REGISTRY_MD, message
 

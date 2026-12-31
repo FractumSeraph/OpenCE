@@ -55,6 +55,8 @@ static int delivered[256];
 static int distributed_handling_batch, distributed_handling_stream_message;
 static unsigned long distributed_checkpoint_epoch, distributed_host_epoch;
 static boolean distributed_checkpoint_synchronized;
+static inline boolean distributed_forge_edits(byte type){(void)type;return 0;} /* (Halo 3 alone) */
+static inline void latency_meter_host_tick(long time){(void)time;}
 static boolean distributed_identity_sent=1, distributed_build_sent=1;
 static long distributed_host_time=NONE;
 static unsigned long distributed_host_time_received;

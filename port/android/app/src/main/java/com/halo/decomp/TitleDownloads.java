@@ -134,21 +134,32 @@ final class TitleDownloads {
             activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         thread[0] = new Thread(() -> {
             String said;
+            boolean failed = false;
             try {
                 patiently(dataRoot, files, (text, permille) -> activity.runOnUiThread(() -> dialog.setMessage(text)));
                 said = title + " is downloaded" + (game ? ": close the app and start it again to play it." : ".");
             } catch (InterruptedException e) {
                 said = title + "'s download stopped. It goes on from here the next time.";
+            } catch (MapsDownloader.NoRoomException e) {
+                said = title + " was not downloaded: " + e.getMessage() + ".";
+                failed = true;
             } catch (Exception e) {
                 said = "Downloading " + title + " failed: " + e.getMessage() + ". It goes on from here the next time.";
+                failed = true;
             }
             String result = said;
+            boolean stays = failed;
             activity.runOnUiThread(() -> {
                 if (!activity.isFinishing() && !activity.isDestroyed())
                     dialog.dismiss();
                 if (!game)
                     activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                say(activity, result);
+                // (why it failed stays on screen until it has been read)
+                if (stays && !activity.isFinishing() && !activity.isDestroyed())
+                    new AlertDialog.Builder(activity).setTitle(title).setMessage(result)
+                        .setPositiveButton("OK", null).show();
+                else
+                    say(activity, result);
                 run(done);
             });
         }, "title-files");

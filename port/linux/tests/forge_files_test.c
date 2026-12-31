@@ -1227,9 +1227,9 @@ static void test_volumes(void)
 		if (result == _forge_file_ok)
 			printf("  (volume change %d passed)\n", index);
 	}
-	/* (another kind's own bytes: zeros) */
+	/* (another kind's own bytes: zeros, or Halo 3's symmetry of an object, 1 or 2) */
 	sample_layout(&layout_a);
-	layout_a.records[0].params[0] = 1;
+	layout_a.records[0].params[0] = 3;
 	CHECK(forge_file_layout_check(&layout_a, "bloodgulch") == _forge_file_bad_record);
 	/* (the most volumes, and one more) */
 	sample_layout(&layout_a);
@@ -1332,9 +1332,9 @@ static void test_environment(void)
 	/* (a sky's path for an object) */
 	layout_a.records[0].path_index = (unsigned short)(layout_a.path_count - 1);
 	CHECK(forge_file_layout_check(&layout_a, "bloodgulch") != _forge_file_ok);
-	/* (another kind's own bytes: zeros) */
+	/* (another kind's own bytes: zeros, or Halo 3's symmetry of an object, 1 or 2) */
 	sample_layout(&layout_a);
-	layout_a.records[0].params[0] = 1;
+	layout_a.records[0].params[0] = 3;
 	CHECK(forge_file_layout_check(&layout_a, "bloodgulch") == _forge_file_bad_record);
 	/* (in a file: round trip; a byte changed, resealed, refused) */
 	sample_layout(&layout_a);
@@ -1440,9 +1440,9 @@ static void test_effects(void)
 	layout_a.record_count--;
 	add_effect(&layout_a, _forge_record_decal, layout_a.path_count - 1, 10);
 	CHECK(forge_file_layout_check(&layout_a, "bloodgulch") == _forge_file_too_many);
-	/* (another kind's own bytes: zeros) */
+	/* (another kind's own bytes: zeros, or Halo 3's symmetry of an object, 1 or 2) */
 	sample_layout(&layout_a);
-	layout_a.records[0].params[0] = 1;
+	layout_a.records[0].params[0] = 3;
 	CHECK(forge_file_layout_check(&layout_a, "bloodgulch") == _forge_file_bad_record);
 	/* (in a file: round trip; bytes changed, resealed, refused) */
 	sample_layout(&layout_a);

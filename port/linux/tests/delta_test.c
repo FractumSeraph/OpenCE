@@ -1387,7 +1387,7 @@ static void test_wire_report(void)
 		size = delta_wire_write_host_rules(data, 7, &rules);
 		CHECK(size > 0 && delta_wire_read_host_rules(data + DELTA_WIRE_HEADER_SIZE, DELTA_WIRE_HOST_RULES_SIZE,
 			&rules_in) && rules_in.flags == DELTA_WIRE_HOST_AIR_TURN_AIM);
-		data[DELTA_WIRE_HEADER_SIZE + 1] |= 0x20;
+		data[DELTA_WIRE_HEADER_SIZE + 1] |= 0x40;
 		CHECK(delta_wire_read_host_rules(data + DELTA_WIRE_HEADER_SIZE, DELTA_WIRE_HOST_RULES_SIZE,
 			&rules_in) && rules_in.flags == DELTA_WIRE_HOST_AIR_TURN_AIM);
 	}
@@ -2860,14 +2860,16 @@ static void test_platform_names(void)
 static void test_wire_byte_order(void)
 {
 	static const unsigned char expected[] = {
-		'D', 'P', DELTA_MAJOR, _delta_message_hello, 0x23, 0x00, 0x00, 0x00, 0x01, 0xEF, 0xCD, 0xAB,
+		'D', 'P', DELTA_MAJOR, _delta_message_hello, 0x2B, 0x00, 0x00, 0x00, 0x01, 0xEF, 0xCD, 0xAB,
 		0x04, 0x03, 0x02, 0x01, 0x27, 0x01, 0x07, 0x07, 0xD4, 0xC3, 0xB2, 0xA1,
 		_delta_platform_xbox360, DELTA_PLATFORM_KEY_VERSION, 0x00, 0x10, 0x10, 0x80, 0x09, 0x00,
 		'W', 'a', 'r', 't', 'h', 'o', 'g',
 		/* (the game modes, after the build text: SWAT and Hardcore) */
 		0x03, 0x00, 0x00, 0x00,
 		/* (ChupathingyCE's local players, then 3 reserved bytes) */
-		0x02, 0x00, 0x00, 0x00
+		0x02, 0x00, 0x00, 0x00,
+		/* (and the second capability word, then the title's features) */
+		0x0D, 0x0C, 0x0B, 0x0A, 0x05, 0x00, 0x00, 0x00
 	};
 	unsigned char data[DELTA_WIRE_MAXIMUM_DATAGRAM];
 	struct delta_wire_header header;
@@ -2888,10 +2890,12 @@ static void test_wire_byte_order(void)
 	strcpy(hello.build, "Warthog");
 	hello.modes = 0x03;
 	hello.local_players = 2;
+	hello.capabilities_2 = 0x0A0B0C0Du;
+	hello.title_features = 5;
 	size = delta_wire_write_hello(data, 0xABCDEF01u, &hello);
 	CHECK(size == (int)sizeof(expected) && !memcmp(data, expected, sizeof(expected)));
 	CHECK(delta_wire_read_header(expected, (int)sizeof(expected), &header));
-	CHECK(header.session == 0xABCDEF01u && header.length == 0x23);
+	CHECK(header.session == 0xABCDEF01u && header.length == 0x2B);
 	CHECK(delta_wire_read_hello(expected + 12, header.length, &hello_back));
 	CHECK(hello_back.capabilities == 0x01020304u && hello_back.legacy_version == 0x0127);
 	CHECK(hello_back.legacy_table_serial == 0xA1B2C3D4u && hello_back.key.platform == _delta_platform_xbox360);
@@ -2927,7 +2931,7 @@ static void test_wire(void)
 	hello.local_players = 2;
 	size = delta_wire_write_hello(data, 0xABCDEF01u, &hello);
 	CHECK(size == DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_HELLO_SIZE + (int)strlen(hello.build) + DELTA_WIRE_MODES_SIZE +
-		DELTA_WIRE_LOCAL_PLAYERS_SIZE);
+		DELTA_WIRE_LOCAL_PLAYERS_SIZE + DELTA_WIRE_HELLO_WORDS_SIZE);
 	CHECK(data[0] == 'D' && data[1] == 'P' && data[2] == DELTA_MAJOR && data[3] == _delta_message_hello);
 	CHECK(delta_wire_read_header(data, size, &header));
 	CHECK(header.session == 0xABCDEF01u && header.type == _delta_message_hello && header.length == size - 12);
@@ -2971,7 +2975,7 @@ static void test_wire(void)
 	strcpy(welcome.build, "server");
 	welcome.modes = 0x03;
 	size = delta_wire_write_welcome(data, 5, &welcome);
-	CHECK(size == DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_WELCOME_SIZE + 6 + DELTA_WIRE_MODES_SIZE);
+	CHECK(size == DELTA_WIRE_HEADER_SIZE + DELTA_WIRE_WELCOME_SIZE + 6 + DELTA_WIRE_MODES_SIZE + DELTA_WIRE_WELCOME_WORDS_SIZE);
 	CHECK(delta_wire_read_header(data, size, &header) && header.type == _delta_message_welcome);
 	CHECK(delta_wire_read_welcome(data + 12, header.length, &welcome_back));
 	CHECK(welcome_back.agreed == 1 && welcome_back.host_machine_index == 0xFF && welcome_back.legacy_table_serial == 9);
@@ -3009,7 +3013,8 @@ static void test_wire(void)
 	CHECK(roster_back.count == roster.count && roster_back.room_players == 16 && roster_back.room_capabilities == 3);
 	CHECK(!memcmp(roster_back.entries, roster.entries, sizeof(roster.entries[0]) * roster.count));
 	/* (a count the payload does not hold, or over the most) */
-	CHECK(!delta_wire_read_roster(data + 12, header.length - 1, &roster_back));
+	CHECK(!delta_wire_read_roster(data + 12, DELTA_WIRE_ROSTER_SIZE + roster.count * DELTA_WIRE_ROSTER_ENTRY_SIZE - 1,
+		&roster_back));
 	data[12 + 8] = DELTA_WIRE_MAXIMUM_ROSTER_ENTRIES + 1;
 	CHECK(!delta_wire_read_roster(data + 12, DELTA_WIRE_MAXIMUM_PAYLOAD, &roster_back));
 	roster.count = DELTA_WIRE_MAXIMUM_ROSTER_ENTRIES + 1;
