@@ -6168,16 +6168,32 @@ static void platform_text_wipe(void)
 		at[index] = 0;
 }
 
+#ifdef HALO_ARM64_GUEST
+/* port/android/guest/runtime/guest_host.h (below, with the on-screen keyboard's) */
+int host_sdl_text_input(unsigned int window, int type);
+int host_sdl_text_input_active(unsigned int window);
+#endif
+
 void platform_text_input(int secret)
 {
 	if (!platform_window)
 		return;
+#ifdef HALO_ARM64_GUEST
+	/* (this fork: the guest has SDL through its host alone) */
+	if (host_sdl_text_input_active((unsigned int)(size_t)platform_window))
+		host_sdl_text_input((unsigned int)(size_t)platform_window, -1);
+#else
 	if (SDL_TextInputActive(platform_window))
 		SDL_StopTextInput(platform_window);
+#endif
 	pthread_mutex_lock(&platform_text_lock);
 	platform_text_wipe();
 	platform_text_on = secret >= 0;
 	pthread_mutex_unlock(&platform_text_lock);
+#ifdef HALO_ARM64_GUEST
+	if (secret >= 0)
+		host_sdl_text_input((unsigned int)(size_t)platform_window, secret ? SDL_TEXTINPUT_TYPE_TEXT_PASSWORD_HIDDEN : SDL_TEXTINPUT_TYPE_TEXT_USERNAME);
+#else
 	if (secret >= 0)
 	{
 		SDL_PropertiesID properties = SDL_CreateProperties();
@@ -6191,6 +6207,7 @@ void platform_text_input(int secret)
 			platform_log("could not start text input: %s", SDL_GetError());
 		SDL_DestroyProperties(properties);
 	}
+#endif
 }
 
 int platform_text_take(char *out, int size)

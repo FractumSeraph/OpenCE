@@ -3384,7 +3384,9 @@ static void network_test_say(
 	if (line[0])
 	{
 		platform_log("network test: says %s", line);
+#ifdef HALO_PORT_CHAT
 		chat_test_say(line);
+#endif
 	}
 }
 
