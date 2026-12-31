@@ -220,6 +220,9 @@ struct client_actor
 {
 	long unit_index;
 	long received_time;
+	/* the host's game time of the entry received then (the shots' spread,
+	network_distributed.c) */
+	long host_time;
 	struct unit_control_data control;
 	/* when the host said it throws a grenade (NONE: not, or thrown here) */
 	long throw_time;
@@ -594,7 +597,8 @@ static void actor_state_from_unit(
 Returns FALSE for an entry with invalid values. */
 static boolean actor_state_apply(
 	struct distributed_actor_state const *state,
-	long now)
+	long now,
+	long host_time)
 {
 	struct client_actor *actor;
 	struct unit_datum *unit;
@@ -639,6 +643,7 @@ static boolean actor_state_apply(
 
 	/* the control, applied every tick until the next entry */
 	actor->received_time = now;
+	actor->host_time = host_time;
 	actor->control.animation_state = (char)state->animation_state;
 	actor->control.aiming_speed = (char)state->aiming_speed;
 	actor->control.control_flags = state->control_flags;
@@ -1041,14 +1046,34 @@ word network_actors_entry_size(
 /* client: entries from the host */
 void network_actors_handle_states(
 	void const *entries,
-	short count)
+	short count,
+	long host_time)
 {
 	struct distributed_actor_state const *states = entries;
 	long now = game_time_get();
 	short index;
 
 	for (index = 0; index < count; index++)
-		actor_state_apply(&states[index], now);
+		actor_state_apply(&states[index], now, host_time);
+}
+
+boolean network_actors_control_time(
+	long unit_index,
+	long *host_time,
+	long *received_time)
+{
+	short index;
+
+	for (index = 0; index < client_actor_count; index++)
+	{
+		if (client_actors[index].unit_index == unit_index)
+		{
+			*host_time = client_actors[index].host_time;
+			*received_time = client_actors[index].received_time;
+			return TRUE;
+		}
+	}
+	return FALSE;
 }
 
 /* Client: the unit no longer driven by the host's control: no longer

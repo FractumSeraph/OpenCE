@@ -137,12 +137,13 @@ source/devices/devices.c f73a5e4db9d465e7
 source/devices/devices.c f78fa1821134c788
 source/effects/contrails.c 7b2c5c384e3d3681
 source/effects/contrails.c 9e110cb40ee8f7dc
+source/effects/effects.c 1255edb2c0d1b07e
+source/effects/effects.c 1ed88235bbf4658b
 source/effects/effects.c 6bde8bcf516b5c8b
 source/effects/effects.c 884aeab0f9bc3baa
 source/effects/effects.c 97a0255a48b8f589
 source/effects/effects.c a75a2a4ea7d3bcb8
 source/effects/effects.c b2acdc33bf153bbb
-source/effects/effects.c dffcaec288d0d901
 source/effects/effects.c e82e37a4718fabaa
 source/effects/effects.c f6ba761f36192aa4
 source/effects/material_effects.c 181abd03363df448
@@ -540,6 +541,7 @@ source/items/weapons.c 324df0209337aded
 source/items/weapons.c 35afddd50dc289d7
 source/items/weapons.c 391b440397210fdd
 source/items/weapons.c 4c367e13dcba27b7
+source/items/weapons.c 786092cc317b4325
 source/items/weapons.c 787afb946468e21c
 source/items/weapons.c 7a8baeefe461a983
 source/items/weapons.c 836dd61cc924e662
@@ -556,7 +558,6 @@ source/items/weapons.c abfbb885e51b02b8
 source/items/weapons.c b17a2ce22a1c6a1c
 source/items/weapons.c ba58a0865024af62
 source/items/weapons.c c163c6090982bd31
-source/items/weapons.c c2fa701093fdc18d
 source/items/weapons.c c5a03ba289cc8223
 source/items/weapons.c c5d55c3d7b3ae1b9
 source/items/weapons.c cd7e076c0a80e6b2

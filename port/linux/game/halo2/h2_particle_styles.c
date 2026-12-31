@@ -165,6 +165,85 @@ void h2_particle_style_child_write(void *definition, struct h2_particle_child co
 	p[STYLE_CHILD_RADIUS_RATIO] = style_byte(r1 > 0.0f ? child->radius[0] / r1 : 1.0f);
 }
 
+/* (the level's make fills it - h2_effects.c -, the particles read it as they shed: a kept level brings it back) */
+static struct
+{
+	struct { long parent; struct h2_particle_child child; } entries[H2_PARTICLE_MORE_CHILDREN];
+	int count;
+} more_children;
+H2_MAKE_STATE(more_children);
+
+void h2_particle_more_children_clear(void)
+{
+	memset(&more_children, 0, sizeof(more_children));
+}
+
+int h2_particle_more_children_add(long parent_definition_index, struct h2_particle_child const *child)
+{
+	int i, had = 0;
+
+	for (i = 0; i < more_children.count; i++)
+		had += more_children.entries[i].parent == parent_definition_index;
+	if (more_children.count >= H2_PARTICLE_MORE_CHILDREN || had + 1 >= H2_PARTICLE_CHILDREN_EACH)
+		return 0;
+	more_children.entries[more_children.count].parent = parent_definition_index;
+	more_children.entries[more_children.count].child = *child;
+	more_children.count++;
+	return 1;
+}
+
+int h2_particle_more_children(long parent_definition_index, struct h2_particle_child *children, int maximum)
+{
+	int i, n = 0;
+
+	for (i = 0; i < more_children.count && n < maximum; i++)
+	{
+		if (more_children.entries[i].parent == parent_definition_index)
+			children[n++] = more_children.entries[i].child;
+	}
+	return n;
+}
+
+/* (the level's make fills it - h2_effects.c -, effects.c reads it each update of an event with one: a kept level brings
+it back) */
+static struct
+{
+	struct h2_effect_acceleration entries[H2_EFFECT_ACCELERATIONS];
+	long count;
+} effect_accelerations;
+H2_MAKE_STATE(effect_accelerations);
+
+void h2_effect_accelerations_set(struct h2_effect_acceleration const *entries, long count)
+{
+	if (count > H2_EFFECT_ACCELERATIONS)
+		count = H2_EFFECT_ACCELERATIONS;
+	memset(&effect_accelerations, 0, sizeof(effect_accelerations));
+	if (count > 0)
+		memcpy(effect_accelerations.entries, entries, sizeof(*entries) * (size_t)count);
+	effect_accelerations.count = count > 0 ? count : 0;
+}
+
+int h2_effect_acceleration_entry(void const *data, int n, short *location, float *acceleration, float *inner_cone, float *outer_cone,
+	short *h2_event)
+{
+	unsigned int words[3];  /* (the tag's: four bytes each) */
+	struct h2_effect_acceleration const *a;
+
+	memcpy(words, data, sizeof(words));
+	if (words[0] != (unsigned int)H2_EFFECT_ACCELERATION_MARK || n < 0 || (unsigned long)n >= words[2] ||
+		(long)words[1] + n >= effect_accelerations.count)
+	{
+		return 0;
+	}
+	a = &effect_accelerations.entries[words[1] + (unsigned int)n];
+	*location = a->location;
+	*acceleration = a->acceleration;
+	*inner_cone = a->inner_cone;
+	*outer_cone = a->outer_cone;
+	*h2_event = a->h2_event;
+	return 1;
+}
+
 int h2_particle_style_child(void const *definition, struct h2_particle_child *child)
 {
 	unsigned char const *p = (unsigned char const *)definition;

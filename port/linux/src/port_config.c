@@ -1465,11 +1465,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 #endif
 #endif
 #if !defined(HALO_GL_ES) && !defined(HALO_CONSOLE_GL_LAYER) && !defined(HALO_CONSOLE) && !defined(HALO_SWITCH_CONSOLE) && !defined(HALO_XBOX_CONSOLE) && !defined(HALO_SERVER)
-	{ "display.gl_buffer_ring", _config_boolean, "false", "HALO_GL_BUFFER_RING", _environment_value, _platform_desktop,
+	{ "display.gl_buffer_ring", _config_boolean, "true", "HALO_GL_BUFFER_RING", _environment_value, _platform_desktop,
 		"OpenGL: stream the frame's vertices and indices through a ring of three\n"
 		"buffers, each reused once the GPU is done with it, instead of asking\n"
-		"the driver for a new 32 MB buffer every frame. Try it if OpenGL crashes\n"
-		"or stutters on Linux with Mesa. Off by default while it is tested.\n"
+		"the driver for a new 32 MB buffer every frame. Drivers without fences\n"
+		"get the old way. Set false if OpenGL draws wrong or stutters with it.\n"
 		"Read when Chupathingy starts." },
 #endif
 
@@ -4018,6 +4018,35 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		"equipment and vehicle it has, where it is and who holds it (the host\n"
 		"also the map's item spawns, once a game), for the machines' items to be\n"
 		"compared (tools/item_sync_check.py). 0 never does." },
+	{ "debug.network_test_devices", _config_real, "0.0", "HALO_NETWORK_TEST_DEVICES", _environment_value,
+		_platform_all,
+		"In a test game, each machine logs its devices' positions and power each\n"
+		"second, and every this many seconds the host flips each device's\n"
+		"position group (open to closed and back), for the machines' devices to\n"
+		"be compared (tools/device_sync_check.py). 0 never does." },
+	{ "debug.network_test_looks", _config_real, "0.0", "HALO_NETWORK_TEST_LOOKS", _environment_value,
+		_platform_all,
+		"In a test game, each machine logs its vehicles' regions' permutations\n"
+		"each second, and every this many seconds the host gives each vehicle's\n"
+		"first region of several permutations its next, for the machines' looks\n"
+		"to be compared. 0 never does." },
+	{ "debug.network_test_extras", _config_real, "0.0", "HALO_NETWORK_TEST_EXTRAS", _environment_value,
+		_platform_all,
+		"In a test game, each machine logs each player's flashlight and weapon\n"
+		"heat each second, and every this many seconds the host turns every\n"
+		"player's flashlight the other way and heats every one's weapon, for the\n"
+		"machines' to be compared. 0 never does." },
+	{ "debug.network_test_shots", _config_boolean, "false", "HALO_NETWORK_TEST_SHOTS", _environment_value,
+		_platform_all,
+		"In a test game, each machine logs every round it fires, as the shots'\n"
+		"spread drew it, and where its projectile ended, for the machines' shots\n"
+		"to be compared (tools/shot_sync_check.py); a joining machine's player\n"
+		"holds the trigger a second in every three." },
+	{ "debug.network_shots_own_random", _config_boolean, "false", "HALO_NETWORK_SHOTS_OWN_RANDOM", _environment_value,
+		_platform_all,
+		"In a network game, each machine draws the rounds' error from its own\n"
+		"random numbers, as builds before 0.9.3c did, instead of alike on every\n"
+		"machine (for comparing the two)." },
 	{ "debug.network_test_bomb", _config_real, "0.0", "HALO_NETWORK_TEST_BOMB", _environment_value, _platform_all,
 		"For an automated test Bomb game (host:<map>:grifball). After this many\n"
 		"seconds, and again each time that long after, the last player is stood\n"
@@ -4421,9 +4450,11 @@ entry, which ChupathingyCE fixed in e3bd5a15) */
 		_platform_desktop,
 		"Keep the Steam link's token in its file in the data folder, never the\n"
 		"system's secret store (the Keychain), for tests." },
-	{ "debug.steam_link_fake", _config_string, "\"\"", "HALO_STEAM_LINK_FAKE", _environment_value, _platform_desktop,
+	{ "debug.steam_link_fake", _config_string, "\"\"", "HALO_STEAM_LINK_FAKE", _environment_value, _platform_all,
 		"Steam's link and the Workshop's downloads played out without Steam, for\n"
-		"screenshots: \"linked\", \"link=offline\", \"link=expire\", \"get=ok\",\n"
+		"screenshots (the phone's too): \"linked\", \"link=offline\", \"link=expire\",\n"
+		"\"link=wait\" (a password's code asked for: by email with \"email\" in the\n"
+		"account name, the app's code or its approval with \"approve\"), \"get=ok\",\n"
 		"\"get=offline\", \"get=notowned\", \"get=diskfull\", \"get=busy\", \"get=retry\",\n"
 		"joined by commas.\n"
 		"Leave it empty for none." },
@@ -7857,7 +7888,7 @@ static const struct
 	/* (the log line for another word is config_lighting_apply's, which uses "enhanced") */
 	{ "display.lighting", { "xbox", "enhanced", "max", NULL }, NULL },
 #if HALO_MPBOTS
-	{ "mpbots.skill", { "easy", "normal", "heroic", "legendary", NULL }, "\"normal\"" },
+	{ "mpbots.skill", { "easy", "normal", "heroic", "legendary", "mixed", NULL }, "\"normal\"" },
 	{ "mpbots.teams", { "even", "against", NULL }, "\"even\"" },
 	{ "mpbots.routes", { "direct", "lanes", "mixed", NULL }, "\"direct\"" },
 #endif

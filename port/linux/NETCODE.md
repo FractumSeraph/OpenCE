@@ -103,6 +103,18 @@ with ideas from VALORANT's netcode articles, keeping the 30 Hz tick:
   skipping players without units, so a scripted BSP transition does not
   leave the extra players in the unloaded part of the level.
 
+  A multiplayer game sends the device groups and positions the same way,
+  to each client that agreed to Delta's `mp_devices` (a slower rotation of
+  the unchanged groups, the moved devices' positions every two seconds,
+  and everything that has moved when a client first agrees, so a late
+  joiner sees the host's doors and platforms), and the objects' looks (a
+  region's permutation changed after the object was made: a part shot off)
+  to each that agreed to `mp_looks` (docs/delta/peer.md, Multiplayer
+  devices). A Legacy machine gets neither and has its own, as before.
+  Over `unit_extras` (UNIT_EXTRAS, peer.md, Unit extras) a client also gets
+  each player's flashlight and the heat of the weapon in their hand, and
+  corrects its copies of other players' where they stay apart.
+
   Every machine follows the host's structure BSP: a switch is sent at once
   and reliably, and each client's input says which BSP it has loaded.
   Until a client has the host's, the host takes none of its players'
@@ -1786,6 +1798,25 @@ validation gates; native results do not establish browser compatibility.
      them: the host's shields and health, which the client has, say
      whether the shield or the body took the hit, and how much is left of
      it (the host's own copies of a client's projectiles likewise).
+   - Every machine draws a shot's spread alike. The Xbox drew each
+     round's error from the one random seed every machine shared in
+     lockstep; here each machine fires every player's rounds itself, so
+     each drew its own, and a burst or a shotgun's pellets landed apart on
+     each screen (3 to 4 degrees apart at the median in a bots game). In a
+     network game of Halo 1 with another machine in it, a round's error
+     comes instead from a seed made of the shooter, the host's tick it was
+     fired on, the trigger and barrel, the shot of that tick and the
+     projectile of the shot (`network_shot_vector_in_cone3d`,
+     `network_distributed.c`). Each machine finds the host's tick for its
+     own players (its lead on the host, from their own unit states'
+     stamps), for other players (the host's update number in their relayed
+     actions) and for actors (the objects' states' stamp). Nothing new goes
+     on the wire, and a Legacy machine draws as before (its rounds then
+     still differ from ours). The aim and the muzzle still differ a little
+     between machines, an actor's aim error is the host's alone, and what
+     a projectile does after it is fired (its timer, a bounce's random
+     angle) is each machine's own. A solo game and a recording's replay
+     draw from the shared seed as before.
 
 ## Transport
 
@@ -1957,7 +1988,18 @@ most players (not co-op, if it can), as the server browser does
 screen game instead, as Multiplayer, Split Screen does: no other machine
 joins it. `debug.network_test_elevator` rides a campaign
 level's elevator in co-op, each machine logging its riders' heights over its
-own floor every tick. `debug.network_latency` and
+own floor every tick. `debug.network_test_devices` logs every machine's
+devices each second while the host flips their groups, for
+`tools/device_sync_check.py` to compare, and `debug.network_test_looks` its
+vehicles' regions' permutations while the host changes them, and
+`debug.network_test_extras` each player's flashlight and weapon heat while
+the host turns them.
+`debug.network_test_shots` logs every round each
+machine fires, keyed by its shooter and the host's tick, with its
+direction and where its projectile ended (a joining machine's player holds
+the trigger a second in every three), and `tools/shot_sync_check.py`
+compares the machines' rounds (`debug.network_shots_own_random` draws each
+machine's own spread again, for a before). `debug.network_latency` and
 `debug.network_loss` hold back what a machine receives and drop some of its
 datagrams, to test as over the internet. `debug.network_corrupt` damages
 that share of the datagrams a machine receives at random (bytes changed,
