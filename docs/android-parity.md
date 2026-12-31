@@ -27,7 +27,7 @@ list.
 | --- | --- | --- |
 | Steam's own client for the Workshop (`game.workshop_steam`, **WORKSHOP FOLDER**, **STEAM'S MCC MAPS**) | The phone has no Steam client or library; the app uses the game's own Steam code instead | Not planned |
 | Halo PC's disc and Custom Edition's installer as a source of maps | The app's importer reads disc images, map files, folders and zips, not installers | To do |
-| Starting with no Halo map at all | Halo 2 and Halo 3 need one `bloodgulch.map` from Halo (Xbox, Custom Edition or MCC's Halo CE files); then the Xbox maps aren't needed | To do |
+| Starting with no Halo map at all | Halo 2 and Halo 3 need one `bloodgulch.map` from Halo (Xbox, Custom Edition or MCC's Halo CE files; this fork's own download brings it); then the Xbox maps aren't needed | To do |
 | **HALO 2 MENUS**, **HALO 3 MENUS** and `halo2.gameplay` | Left as desktop settings when the modes came to Android | To do |
 | Halo 2's new lighting and shadows | Off until they are seen drawing right on a phone's GPU | To test |
 | Ragdolls | Built in, never played on a phone | To test |

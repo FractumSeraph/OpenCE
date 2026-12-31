@@ -325,6 +325,14 @@ storage left free. The sign-in's token is sealed with a key in the Android Keyst
 and kept in the app's private storage (`SteamSecret.java`,
 `native64/android64_steam_secret.c`), never in the data folder.
 
+Steam can be down, slow or refuse a sign-in, so the same files come from
+this fork's site too, with no Steam account: **Download Halo 2, Halo 3 or
+ODST** (`TitleDownloads.java`), on the first screen, at the end of the
+**Play** list, in the import's list above **Download from Steam (MCC)**, and
+in the Guide's **Workshop** as **HALO 2, 3 AND ODST** (**DOWNLOAD**). **Play**'s
+"bloodgulch.map needed" message has a **Download** button for that one map.
+Outside the game, keep the screen open while it downloads.
+
 Or copy the files from a computer, for example
 `adb push <folder>/. /sdcard/Android/data/net.fractumseraph.halo/files/assets_halo/ce/`.
 The older `maps/ce` and `md_maps` of earlier versions are moved into

@@ -41,7 +41,8 @@ Neither OpenCE nor ChupathingyCE has these.
   (Alpha) modes need a 64-bit computer and your own copy. This fork also plays them alone in the
   browser (**Game settings**, **Game**) and has them in the 64-bit Android
   app, and gets MCC's files for you, with permission: the setup screen's
-  MAPS on a computer, **Options** on Android ([docs/halo2.md](docs/halo2.md)).
+  MAPS on a computer; on Android the first screen, the **Play** list, the
+  import, **Options** and the Guide's **Workshop** ([docs/halo2.md](docs/halo2.md)).
 - **Watch games live, or again.** Servers can keep a public copy of every
   game (`network.record_public`): each player's moves, aim and kills, with
   no address or hardware id, held back 30 seconds so that no one watching

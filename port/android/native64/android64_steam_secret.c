@@ -27,6 +27,7 @@ SPDX-License-Identifier: MIT
 
 /* (steam_bridge_pipe.c's pipe_init hands these to the content client) */
 int android64_steam_downloads_asked(int take);
+void android64_site_downloads(void);
 int android64_steam_secret_put(const char *account, const char *token);
 int android64_steam_secret_get(const char *account, char *token, int size);
 void android64_steam_secret_delete(const char *account);
@@ -160,4 +161,19 @@ int android64_steam_downloads_asked(int take)
 	if (take)
 		return __atomic_exchange_n(&downloads_asked, 0, __ATOMIC_ACQ_REL);
 	return __atomic_load_n(&downloads_asked, __ATOMIC_ACQUIRE);
+}
+
+/* (this fork) the other way to those files, without Steam: the app's own
+list of what this fork's site has (HaloActivity.chooseTitleDownload,
+TitleDownloads.java), from the Guide's WORKSHOP (guide_workshop.c) */
+void android64_site_downloads(void)
+{
+	JNIEnv *env;
+	jobject activity;
+	jmethodID method;
+
+	if (!method_of(&env, &activity, &method, "chooseTitleDownload", "()V"))
+		return;
+	(*env)->CallVoidMethod(env, activity, method);
+	done_with(env, activity, NULL);
 }

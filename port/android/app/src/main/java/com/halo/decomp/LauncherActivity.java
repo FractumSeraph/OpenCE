@@ -69,6 +69,7 @@ public class LauncherActivity extends Activity {
     private Button download;
     private Button downloadAll;
     private Button pickMaps;
+    private Button titles;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     @Override
@@ -265,8 +266,17 @@ public class LauncherActivity extends Activity {
                 if (!kitMap && Halo2Files.isMode(modes.get(index)[0]))
                     names[index] += " - bloodgulch.map needed";
             }
+            // (and the sets this phone hasn't, from this fork's site, last)
+            if (TitleDownloads.offered(dataRoot)) {
+                names = java.util.Arrays.copyOf(names, names.length + 1);
+                names[names.length - 1] = TitleDownloads.LABEL;
+            }
             new AlertDialog.Builder(this).setTitle("Play")
                 .setItems(names, (dialog, which) -> {
+                    if (which == modes.size()) {
+                        TitleDownloads.choose(this, this::listAgain);
+                        return;
+                    }
                     String mode = modes.get(which)[0];
                     if (!xboxMaps && !Halo2Files.isMode(mode))
                         xboxMapsNeeded();
@@ -282,36 +292,41 @@ public class LauncherActivity extends Activity {
         startGame(null);
     }
 
+    /** the Play list again, with what has come since */
+    private void listAgain() {
+        if (isFinishing())
+            return;
+        gameStarted = false;
+        startGame();
+    }
+
     /** Halo picked with only Halo 2's or Halo 3's files: what it needs, then the list again */
     private void xboxMapsNeeded() {
         new AlertDialog.Builder(this).setTitle("Xbox maps needed")
             .setMessage("Halo needs the maps from your Halo Xbox disc (or Halo PC), with their ui.map. "
-                + "MCC's Halo CE files can't start it. Import them, then pick it again. "
+                + "MCC's Halo CE files can't start it. Import them, or download the multiplayer maps (0.5 GB). "
                 + "Halo 2 and Halo 3 play without them.")
-            .setPositiveButton("OK", (dialog, which) -> {
+            .setPositiveButton("Download", (dialog, which) -> {
+                buildInterface();
+                setBusy(true);
+                status.setText("Asking for the list of maps...");
                 gameStarted = false;
-                startGame();
+                new Thread(() -> downloadMaps(MapsDownloader.MULTIPLAYER)).start();
             })
-            .setOnCancelListener(dialog -> {
-                gameStarted = false;
-                startGame();
-            })
+            .setNegativeButton("Back", (dialog, which) -> listAgain())
+            .setOnCancelListener(dialog -> listAgain())
             .show();
     }
 
-    /** Halo 2 or Halo 3 picked without Halo's bloodgulch.map: what to import, then the list again */
+    /** Halo 2 or Halo 3 picked without Halo's bloodgulch.map: this fork's site has it, then the list again */
     private void kitMapNeeded() {
         new AlertDialog.Builder(this).setTitle("bloodgulch.map needed")
-            .setMessage("Halo 2 and Halo 3 also need Halo's bloodgulch.map. Import your Halo maps with it, "
-                + "then pick them again.")
-            .setPositiveButton("OK", (dialog, which) -> {
-                gameStarted = false;
-                startGame();
-            })
-            .setOnCancelListener(dialog -> {
-                gameStarted = false;
-                startGame();
-            })
+            .setMessage("Halo 2 and Halo 3 also need Halo's bloodgulch.map. Download it, or import your Halo maps "
+                + "with it, then pick them again.")
+            .setPositiveButton("Download", (dialog, which) ->
+                TitleDownloads.start(this, MapsDownloader.KIT_SET, this::listAgain))
+            .setNegativeButton("Back", (dialog, which) -> listAgain())
+            .setOnCancelListener(dialog -> listAgain())
             .show();
     }
 
@@ -507,6 +522,8 @@ public class LauncherActivity extends Activity {
             + "an Xbox disc image of Halo: Combat Evolved (an .iso or .xiso file, any version) on this "
             + "device to copy it from; you can delete the image afterwards.\n\n"
             + "Or choose the .map files of an Xbox maps folder, or a .zip of them. ui.map is needed.\n\n"
+            + (TitleDownloads.offered(dataRoot) ? "Halo 2, Halo 3 and Halo 3: ODST can be downloaded here too, without "
+                + "Steam. They play without Halo's other maps.\n\n" : "")
             + "You can also copy a maps folder from a computer:\n"
             + "adb push <folder with maps>/. " + (dataRoot != null ? dataRoot.getAbsolutePath() : "") + "/");
         message.setTextColor(Color.rgb(200, 205, 210));
@@ -552,11 +569,20 @@ public class LauncherActivity extends Activity {
         layout.addView(pick, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        // (this fork: Halo 2's, Halo 3's and ODST's, with the one map of Halo's
+        // they need: they play without the rest, canStart)
+        titles = new Button(this);
+        titles.setText(TitleDownloads.LABEL);
+        titles.setVisibility(TitleDownloads.offered(dataRoot) ? View.VISIBLE : View.GONE);
+        titles.setOnClickListener(v -> TitleDownloads.choose(this, this::startIfReady));
+        layout.addView(titles, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT));
+
         // (the maps folder's files, or a .zip of them: MapImporter puts each
         // Xbox map in assets_halo/maps, as the disc image's go)
         pickMaps = new Button(this);
         pickMaps.setText("Choose maps");
-        pickMaps.setOnClickListener(v -> MapImporter.choose(this, null));
+        pickMaps.setOnClickListener(v -> MapImporter.choose(this, this::startIfReady));
         LinearLayout.LayoutParams mapsLayout = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
             LinearLayout.LayoutParams.WRAP_CONTENT);
         mapsLayout.topMargin = dp(8);
@@ -590,6 +616,12 @@ public class LauncherActivity extends Activity {
         super.onResume();
         // data pushed with adb while this screen was open
         if (pick != null && pick.isEnabled() && haveData())
+            startGameAfterDriver();
+    }
+
+    /** the game, once what it needs is here (a download from TitleDownloads or MapImporter's list) */
+    private void startIfReady() {
+        if (!isFinishing() && haveData())
             startGameAfterDriver();
     }
 
@@ -635,6 +667,7 @@ public class LauncherActivity extends Activity {
         download.setEnabled(!busy);
         downloadAll.setEnabled(!busy);
         pickMaps.setEnabled(!busy);
+        titles.setEnabled(!busy);
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
         if (!busy)
             download.requestFocus();

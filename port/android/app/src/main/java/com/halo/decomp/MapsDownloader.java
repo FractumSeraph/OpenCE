@@ -290,15 +290,25 @@ final class MapsDownloader {
     private static final String TITLE_FILES_URL = "https://halo.fractumseraph.net/assets/title_files/";
     /** Halo's bloodgulch.map, which every set's effects and sounds are made from: it comes with a set when the player has none */
     private static final String KIT = "halo1_kit/" + Halo2Files.KIT_MAP;
+    /** ... and that map alone (LauncherActivity.kitMapNeeded), for a player with a set and without it */
+    static final String KIT_SET = "halo1_kit";
     private static final String TITLE_FILES_HEADER = "# Halo 2 and Halo 3 files 1";
 
+    /** not enough storage: no use in trying again */
+    static final class NoRoomException extends IOException {
+        NoRoomException(String message) {
+            super(message);
+        }
+    }
+
     static String titleName(String set) {
-        return set.equals(HALO2) ? "Halo 2" : set.equals(ODST) ? "Halo 3: ODST" : "Halo 3";
+        return set.equals(KIT_SET) ? Halo2Files.KIT_MAP : set.equals(HALO2) ? "Halo 2" : set.equals(ODST) ? "Halo 3: ODST" : "Halo 3";
     }
 
     /** whether a set is here and whole (its shared.map, which a download puts in place last), with the map its kit is made from */
     static boolean haveTitle(File dataRoot, String set) {
-        return new File(dataRoot, "maps_" + set + "/shared.map").isFile() && Halo2Files.kitMapPresent(dataRoot);
+        return (set.equals(KIT_SET) || new File(dataRoot, "maps_" + set + "/shared.map").isFile())
+            && Halo2Files.kitMapPresent(dataRoot);
     }
 
     /**
@@ -336,6 +346,12 @@ final class MapsDownloader {
         } finally {
             list.disconnect();
         }
+        if (set.equals(KIT_SET)) {
+            files.clear();
+            if (kit != null)
+                files.add(kit);
+            return files;
+        }
         if (sharedMap == null)
             files.clear();
         else
@@ -369,7 +385,7 @@ final class MapsDownloader {
         for (String[] file : files)
             total += Long.parseLong(file[1]);
         if (titleMissing(dataRoot, files) + (256L << 20) > dataRoot.getUsableSpace())
-            throw new IOException("there is not enough room on this device: "
+            throw new NoRoomException("there is not enough room on this device: "
                 + (titleMissing(dataRoot, files) >> 20) + " MB are needed");
         long done = 0;
         byte[] buffer = new byte[1 << 16];

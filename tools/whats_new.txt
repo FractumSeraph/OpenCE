@@ -2,8 +2,8 @@
 # The release's update list carries them (tools/update_sign.py manifest), and
 # the game shows them on UPDATES and when it offers the update. Rewrite them
 # for each release; lines that start with # are left out.
-Fixed: nobody spawned in online co-op hosted after another gametype. A stalled update download is now tried again.
-Custom Edition, Halo PC and MCC maps: a kill feed, and kills, assists and deaths on the scoreboard, as on Halo PC.
-Halo 3: saved films and the Theater (PC); LAN games go on when the host leaves; Xbox 360 and MCC files play together.
-Android: a second screen on dual-screen handhelds, back paddles, SWAP A/B, and your own MCC files from Steam.
-Halo 2: closer to the original: no falling damage online, spread, jumps, motion sensor, Oddball and King spawns.
+Android: Halo 2, Halo 3 and ODST files download from our own site too, no Steam needed (first screen, PLAY, WORKSHOP).
+Halo 3: its own front end for any files, hits, melee and aim assist as in Halo 3, Forge prefabs, Xbox 360 variants.
+Halo CE: films of your last games, first-person legs (off by default), a network info overlay under the ping meter.
+Servers: chat votes to kick, shuffle teams or end the game, bans for a number of games, and a vote on the next game.
+Halo 2: Appear Offline, join from Recent Players, films, Forge and extra medals; ODST Firefight waves by its own rules.

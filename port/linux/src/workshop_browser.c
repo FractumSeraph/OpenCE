@@ -829,6 +829,9 @@ static int title_look(int title)
 		return halo2_files_set_folder(2, HALO2_FILES_SET_MCC, NULL, 1024);
 	if (title == STEAM_TITLE_HALO3)
 		return halo2_files_set_folder(3, HALO2_FILES_SET_MCC, NULL, 1024);
+	/* (this fork: ODST's own folder too, the site's download's) */
+	if (title == STEAM_TITLE_ODST && halo3odst_files_folder(NULL, 1024))
+		return 1;
 	{
 		char folder[STEAM_BRIDGE_PATH_SIZE], relative[128], on_disk[256];
 		char *slash;

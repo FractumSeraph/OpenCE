@@ -110,11 +110,22 @@ final class MapImporter {
         // (this fork: the native 64-bit app's alone, the one with Steam's download in it)
         boolean steam = Halo2Files.nativeApp()
             && (activity instanceof HaloActivity || LauncherActivity.canStart(activity.getExternalFilesDir(null)));
-        String[] items = steam ? new String[] { "Files", "A folder", "Download from Steam (MCC)" }
-            : new String[] { "Files", "A folder" };
+        // (this fork: Halo 2's, Halo 3's and ODST's files from its own site too, which needs no Steam: TitleDownloads)
+        boolean site = TitleDownloads.offered(activity.getExternalFilesDir(null));
+        List<String> items = new ArrayList<>();
+        items.add("Files");
+        items.add("A folder");
+        if (site)
+            items.add(TitleDownloads.LABEL);
+        if (steam)
+            items.add("Download from Steam (MCC)");
         new AlertDialog.Builder(activity).setTitle("Import")
-            .setItems(items, (dialog, which) -> {
-                if (which == 2) {
+            .setItems(items.toArray(new String[0]), (dialog, which) -> {
+                if (which == 2 && site) {
+                    TitleDownloads.choose(activity, cancelled);
+                    return;
+                }
+                if (which >= 2) {
                     downloadFromSteam(activity);
                     if (!(activity instanceof HaloActivity) && cancelled != null)
                         cancelled.run();

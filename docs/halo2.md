@@ -154,10 +154,17 @@ The Android app has both modes, early.
    maps, Custom Edition's, or MCC's Halo CE files. With one of those and
    your Halo 2 or Halo 3 files in, the app starts without the Xbox maps.
    Halo itself still needs the Xbox maps (with their `ui.map`); without
-   them **Play** lists it as **Halo - Xbox maps needed**. **Download from
-   Steam (MCC)** is offered once the game can start, so on a phone with
-   nothing yet, import Halo 2's or Halo 3's files and a `bloodgulch.map`
-   first.
+   them **Play** lists it as **Halo - Xbox maps needed**.
+
+   The simplest way, with no Steam account and nothing to import:
+   **Download Halo 2, Halo 3 or ODST** gets a game's files from this fork's
+   site, with the `bloodgulch.map` when you have none. It is on the app's
+   first screen, at the end of the **Play** list, in **Import maps, SPV3,
+   Lua**, and in the Guide's **Workshop** as **HALO 2, 3 AND ODST**. It says
+   the size first (3.5, 9.6 and 3.3 GB: use Wi-Fi), checks each file, tries
+   again when the connection drops, and goes on where it stopped. Use it
+   too when Steam's download fails. **Download from Steam (MCC)** is
+   offered once the game can start.
 2. Import the maps: **Import maps, SPV3, Lua** (the app icon's shortcut,
    or the touch controls' **Options**), then **A folder**, and pick a copy
    of MCC's `halo2` or `halo3` folder. The app takes the maps and the files

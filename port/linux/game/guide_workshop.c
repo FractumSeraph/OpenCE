@@ -94,6 +94,9 @@ int config_write_boolean(char const *name, int value);
 void platform_log(char const *format, ...);
 void platform_open_url(char const *url);
 void platform_clipboard_set(char const *text);
+/* (port, this fork: the typing alone, without the on-screen keyboard
+platform_text_field brings up: platform_text_input brings up its own) */
+void platform_text_field_keys(int typing);
 void platform_text_input(int secret);
 int platform_text_take(char *out, int size);
 
@@ -142,6 +145,10 @@ enum
 	_row_steam,
 	/* a game's files from the player's own MCC (its row_view: STEAM_TITLE_*) */
 	_row_title,
+#ifdef HALO_PORT_ANDROID_STEAM
+	/* (this fork) the same games' files from its own site, without Steam */
+	_row_site,
+#endif
 	/* DELETE for a title's stopped or failed download (its row_view: STEAM_TITLE_*) */
 	_row_title_discard,
 	/* the game whose items show (workshop_browser_game) */
@@ -153,7 +160,7 @@ enum
 	_row_page,
 };
 
-#define MAXIMUM_ROWS (WORKSHOP_BROWSER_MAXIMUM_ITEMS + 8 + 2 * STEAM_TITLE_COUNT)
+#define MAXIMUM_ROWS (WORKSHOP_BROWSER_MAXIMUM_ITEMS + 9 + 2 * STEAM_TITLE_COUNT)
 
 /* where an item stands, for its page's buttons and its row's word */
 enum
@@ -314,6 +321,18 @@ static boolean old_paths(void)
 
 /* ---------- the rows */
 
+#ifdef HALO_PORT_ANDROID_STEAM
+/* (android64_steam_secret.c) the app's list of what this fork's site has */
+void android64_site_downloads(void);
+
+/* whether Halo 2's, Halo 3's or ODST's files are still to get */
+static boolean site_offered(void)
+{
+	return !workshop_browser_title_found(STEAM_TITLE_HALO2) || !workshop_browser_title_found(STEAM_TITLE_HALO3) ||
+		!workshop_browser_title_found(STEAM_TITLE_ODST);
+}
+#endif
+
 static void rows_build(void)
 {
 	short count = (short)workshop_browser_count(), index, rows = 0;
@@ -328,6 +347,15 @@ static void rows_build(void)
 		workshop_view.row_kind[rows] = _row_steam;
 		workshop_view.row_view[rows++] = -1;
 	}
+#ifdef HALO_PORT_ANDROID_STEAM
+	/* (this fork: above Steam's, which is there only sometimes; while a
+	game's files are missing) */
+	if (site_offered())
+	{
+		workshop_view.row_kind[rows] = _row_site;
+		workshop_view.row_view[rows++] = -1;
+	}
+#endif
 	/* (each game the build offers, its files here or not; without the
 	Halo 2 mode, Halo CE's alone, when a map needed them or while they come) */
 	for (index = 0; index < STEAM_TITLE_COUNT; index++)
@@ -950,7 +978,7 @@ static void form_open(void)
 	workshop_view.form_typing = -1;
 	workshop_view.link_shown_code = workshop_view.link_scanned = workshop_view.link_refreshing = FALSE;
 	workshop_view.link_refreshes = 0;
-	platform_text_field(TRUE);
+	platform_text_field_keys(TRUE);
 	form_focus(workshop_view.form_account[0] ? 1 : 0);
 }
 
@@ -962,7 +990,7 @@ static void form_close(void)
 	workshop_view.form = FORM_NONE;
 	workshop_view.form_sent = FALSE;
 	form_type_into(-1);
-	platform_text_field(FALSE);
+	platform_text_field_keys(FALSE);
 	{
 		char rest[256];
 
@@ -2238,6 +2266,11 @@ static void row_press(void)
 	case _row_steam:
 		link_begin(NULL);
 		return;
+#ifdef HALO_PORT_ANDROID_STEAM
+	case _row_site:
+		android64_site_downloads();
+		return;
+#endif
 	case _row_title:
 	{
 		short title = workshop_view.row_view[workshop_view.row];
@@ -2488,6 +2521,9 @@ char const *guide_workshop_prompt(void)
 	case _row_page: return workshop_browser_page_offered(1) ? "NEXT PAGE" : "PREVIOUS";
 	case _row_search: return "SEARCH";
 	case _row_steam: return "LINK";
+#ifdef HALO_PORT_ANDROID_STEAM
+	case _row_site: return "DOWNLOAD";
+#endif
 	case _row_title:
 	{
 		char const *word = workshop_browser_title_button(workshop_view.row_view[workshop_view.row]);
@@ -2828,6 +2864,12 @@ static void control_render(short row, float left, float y, boolean on,
 		ui_style_setting_plain();
 		ui_style_setting(left, y, LIST_WIDTH, CONTROL_HEIGHT, 0.9f, "STEAM", NULL, "NOT LINKED", on);
 		return;
+#ifdef HALO_PORT_ANDROID_STEAM
+	case _row_site:
+		ui_style_setting_plain();
+		ui_style_setting(left, y, LIST_WIDTH, CONTROL_HEIGHT, 0.9f, "HALO 2, 3 AND ODST", NULL, "WITHOUT STEAM", on);
+		return;
+#endif
 	case _row_title:
 	{
 		struct steam_bridge_title const *title = steam_bridge_title(workshop_view.row_view[row]);
