@@ -9,6 +9,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * (this fork) Halo 2's, Halo 3's and Halo 3: ODST's files from this fork's
@@ -121,10 +122,14 @@ final class TitleDownloads {
         // (in the game it goes on out of sight; outside it, this screen is all that keeps the app going)
         boolean game = activity instanceof HaloActivity;
         Thread[] thread = new Thread[1];
+        AtomicBoolean stop = new AtomicBoolean();
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
             .setTitle("Downloading " + title)
             .setMessage("Starting...")
-            .setNegativeButton("Stop", (stopped, which) -> thread[0].interrupt());
+            .setNegativeButton("Stop", (stopped, which) -> {
+                stop.set(true);
+                thread[0].interrupt();
+            });
         if (game)
             builder.setPositiveButton("Hide", null);
         AlertDialog dialog = builder.create();
@@ -136,7 +141,7 @@ final class TitleDownloads {
             String said;
             boolean failed = false;
             try {
-                patiently(dataRoot, files, (text, permille) -> activity.runOnUiThread(() -> dialog.setMessage(text)));
+                patiently(dataRoot, files, stop, (text, permille) -> activity.runOnUiThread(() -> dialog.setMessage(text)));
                 said = title + " is downloaded" + (game ? ": close the app and start it again to play it." : ".");
             } catch (InterruptedException e) {
                 said = title + "'s download stopped. It goes on from here the next time.";
@@ -168,17 +173,24 @@ final class TitleDownloads {
     }
 
     /** the download, gone on with after a network's hiccup (a phone's: Wi-Fi to mobile and back) */
-    static void patiently(File dataRoot, List<String[]> files, MapsDownloader.Progress progress) throws Exception {
+    static void patiently(File dataRoot, List<String[]> files, AtomicBoolean stop, MapsDownloader.Progress progress)
+            throws Exception {
         long missing = MapsDownloader.titleMissing(dataRoot, files);
         for (int failed = 0; ; ) {
             try {
-                MapsDownloader.downloadTitle(dataRoot, files, progress);
+                MapsDownloader.downloadTitle(dataRoot, files, (text, permille) -> {
+                    progress.report(text, permille);
+                    // (downloadTitle looks for the interrupt after each report)
+                    if (stop.get())
+                        Thread.currentThread().interrupt();
+                });
                 return;
             } catch (MapsDownloader.NoRoomException e) {
                 throw e;
             } catch (java.io.IOException e) {
-                // (the player's Stop: MapsDownloader's own "stopped", or this thread told to while it read)
-                if ("stopped".equals(e.getMessage()) || Thread.interrupted())
+                // (the player's Stop: Android's network code takes the interrupt and
+                // says a read failed, so the player's word is kept apart from it)
+                if (stop.get() || Thread.interrupted())
                     throw new InterruptedException();
                 long left = MapsDownloader.titleMissing(dataRoot, files);
                 failed = left < missing ? 1 : failed + 1;
