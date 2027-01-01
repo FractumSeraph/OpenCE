@@ -264,7 +264,7 @@ static void test_elevator_correction(void)
 	float z;
 
 	/* the same elevator: the height is discarded within 4.0 (and the error
-	across within 3.0), and what is left is within 3.0: nothing is corrected */
+	across within 1.25), and what is left is within 1.25: nothing is corrected */
 	z = corrected(7, 7, 0.0f, 0.0f, 3.9f, &applied);
 	CHECK(!applied && z == 0.0f);
 	z = corrected(7, 7, 0.0f, 0.0f, 4.0f, &applied);
@@ -275,29 +275,29 @@ static void test_elevator_correction(void)
 	CHECK(applied && z == 4.1f);
 	z = corrected(7, 7, 0.0f, 0.0f, -4.1f, &applied);
 	CHECK(applied && z == -4.1f);
-	/* across beyond 3.0 keeps the height: corrected by the whole error */
-	z = corrected(7, 7, 3.1f, 0.0f, 2.0f, &applied);
+	/* across beyond 1.25 keeps the height: corrected by the whole error */
+	z = corrected(7, 7, 1.3f, 0.0f, 2.0f, &applied);
 	CHECK(applied && z == 2.0f);
-	z = corrected(7, 7, 3.1f, 0.0f, 0.0f, &applied);
+	z = corrected(7, 7, 1.3f, 0.0f, 0.0f, &applied);
 	CHECK(applied);
-	z = corrected(7, 7, 3.0f, 0.0f, 3.0f, &applied);
+	z = corrected(7, 7, 1.25f, 0.0f, 3.0f, &applied);
 	CHECK(!applied && z == 0.0f);
 	/* across and height together: the height dropped when the across is within
-	3.0 (so nothing is left to correct), kept beyond it */
-	z = corrected(7, 7, 2.0f, 2.0f, 3.5f, &applied);
+	1.25 (so nothing is left to correct), kept beyond it */
+	z = corrected(7, 7, 0.8f, 0.8f, 3.5f, &applied);
 	CHECK(!applied && z == 0.0f);
-	z = corrected(7, 7, 2.5f, 2.5f, 3.5f, &applied);
+	z = corrected(7, 7, 1.0f, 1.0f, 3.5f, &applied);
 	CHECK(applied && z == 3.5f);
 	/* a different elevator, none recorded (a jump), or none now: the error is
-	whole, within 3.0 ignored, beyond corrected */
-	z = corrected(7, 8, 0.0f, 0.0f, 2.0f, &applied);
-	CHECK(!applied && z == 2.0f);
+	whole, within 1.25 ignored, beyond corrected */
+	z = corrected(7, 8, 0.0f, 0.0f, 1.2f, &applied);
+	CHECK(!applied && z == 1.2f);
 	z = corrected(7, 8, 0.0f, 0.0f, 3.5f, &applied);
 	CHECK(applied && z == 3.5f);
 	z = corrected(-1, -1, 0.0f, 0.0f, 3.5f, &applied);
 	CHECK(applied && z == 3.5f);
-	z = corrected(-1, 7, 0.0f, 0.0f, 2.0f, &applied);
-	CHECK(!applied && z == 2.0f);
+	z = corrected(-1, 7, 0.0f, 0.0f, 1.2f, &applied);
+	CHECK(!applied && z == 1.2f);
 	z = corrected(7, -1, 0.0f, 0.0f, 3.5f, &applied);
 	CHECK(applied && z == 3.5f);
 	/* an error not a number corrects nothing */
