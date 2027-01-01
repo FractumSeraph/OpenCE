@@ -103,7 +103,7 @@ HARNESS_FORK_ELEVATOR) */
 static int network_rules_elevator_correction(int recorded_elevator, int current_elevator, float *error)
 {
 	float across_squared = error[0] * error[0] + error[1] * error[1];
-	const float tolerance = 3.0f;
+	const float tolerance = 1.25f;
 
 	if (recorded_elevator != -1 && recorded_elevator == current_elevator &&
 		across_squared <= tolerance * tolerance && error[2] >= -4.0f && error[2] <= 4.0f)
@@ -113,5 +113,8 @@ static int network_rules_elevator_correction(int recorded_elevator, int current_
 	return error[0] * error[0] + error[1] * error[1] + error[2] * error[2] > tolerance * tolerance;
 }
 #endif
+
+/* (HALO_NET_TRACE's lines, network_distributed.c: nothing to trace here) */
+#define distributed_trace_line(...) ((void)0)
 
 #endif

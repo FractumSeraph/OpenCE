@@ -4,6 +4,8 @@
 typedef unsigned short word;
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+/* (network_rules.h) */
+#define NETWORK_RULES_SLOWEST_PERIOD_TICKS 8
 #include "config.inc"
 
 /* A client's world: the host's objects, each here or not yet (the stream
